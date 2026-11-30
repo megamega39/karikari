@@ -11,6 +11,9 @@
 #include <unordered_map>
 #include <mutex>
 #include <atomic>
+#include <functional>
+#include <memory>
+#include <set>
 #include <chrono>
 #include <numeric>
 #include <algorithm>
@@ -83,6 +86,8 @@ static const GUID CLSID_CFormatRar5 =
 static const PROPID kpidPath = 3;
 static const PROPID kpidSize = 7;
 static const PROPID kpidIsDir = 6;
+static const PROPID kpidSolid = 13;
+static const PROPID kpidEncrypted = 15;
 
 // 7z.dll 関数ポインタ
 typedef HRESULT (WINAPI *Func_CreateObject)(const GUID* clsID, const GUID* iid, void** outObject);
@@ -106,6 +111,8 @@ struct CachedArchiveHandle {
     std::wstring path;
     std::unordered_map<std::wstring, UInt32> entryIndexMap;
     std::vector<ArchiveEntry> entryList;
+    std::unordered_map<UInt32, ULONGLONG> sizes; // index → 展開後サイズ
+    std::set<UInt32> encrypted;
 };
 
 static constexpr int kMaxArchiveCache = 3;
@@ -125,24 +132,116 @@ static CachedArchiveHandle* g_currentHandle = nullptr;
 static void NormalizePathInPlace(std::wstring& p) { NormalizeArchivePathInPlace(p); }
 static std::wstring NormalizePath(const std::wstring& p) { return NormalizeArchivePath(p); }
 
-// 展開・読み込みを途中でやめるか（終了処理中）
-// 削除・改名のための一時停止中（ArchiveSuspend）は、ワーカーの処理だけ中断する
-static std::atomic<int> g_archiveSuspend{0};
+// === 展開の優先度と中断 ===
+// 書庫の操作は g_archiveMutex で直列化される。表示中のページ（前面）を、先読み等（背面）より先に通す。
+
+static std::atomic<int> g_archiveSuspend{0}; // 削除・改名のための一時停止中（ArchiveSuspend）
+static std::atomic<int> g_uiWaiting{0};      // UI スレッドがロックを待っている
+static std::atomic<int> g_fgWaiting{0};      // 前面の要求がロックを待っている
+static std::mutex g_fgTargetsMutex;
+static std::multiset<std::wstring> g_fgTargets; // 前面の要求が待っているページ（正規化済みキー）
+
 static bool IsMainThread();
-static bool ExtractAborted()
+
+static std::wstring TargetKey(const std::wstring& archivePath, const std::wstring& entryPath)
 {
-    return TaskIsShuttingDown() || (g_archiveSuspend.load() > 0 && !IsMainThread());
+    return NormalizePath(archivePath) + L"!" + NormalizePath(entryPath);
 }
 
-// ワーカー用: 最大 timeoutMs 待つ。終了処理に入ったらすぐ諦める
-static bool LockArchiveFor(std::unique_lock<std::timed_mutex>& lock, int timeoutMs)
+// このスレッドで実行中の展開
+struct ExtractJob {
+    bool foreground = false;
+    const std::function<bool()>* cancelled = nullptr;
+    std::set<std::wstring> pending; // これから取り出すページ（一括展開のみ）
+    std::set<std::wstring> delivered; // 取り出してキャッシュに入れたページ（待つ側が気づくまでの間、中断しないため）
+    bool aborted = false;
+};
+static thread_local ExtractJob* t_job = nullptr;
+
+struct JobScope {
+    explicit JobScope(ExtractJob& job) { t_job = &job; }
+    ~JobScope() { t_job = nullptr; }
+};
+
+// 前面が待っているページを、この展開がすべて取り出す予定か
+static bool ServesAllWaiters(const ExtractJob& job)
 {
-    for (int waited = 0; waited < timeoutMs; waited += 50)
+    std::lock_guard<std::mutex> lock(g_fgTargetsMutex);
+    for (auto& t : g_fgTargets)
+        if (!job.pending.count(t) && !job.delivered.count(t)) return false;
+    return true;
+}
+
+// 展開・読み込みを途中でやめるか。7z のコールバックから頻繁に呼ばれる
+static bool ExtractAborted()
+{
+    if (TaskIsShuttingDown()) return true;
+    if (IsMainThread()) return false;
+    bool abort = g_archiveSuspend.load() > 0;
+    if (ExtractJob* job = t_job)
     {
-        if (ExtractAborted()) return false;
-        if (lock.try_lock_for(std::chrono::milliseconds(50))) return true;
+        if (!abort && g_uiWaiting.load() > 0) abort = true;
+        if (!abort && job->cancelled && *job->cancelled && (*job->cancelled)()) abort = true;
+        if (!abort && !job->foreground && g_fgWaiting.load() > 0) abort = !ServesAllWaiters(*job);
+        if (abort) job->aborted = true;
     }
-    return false;
+    return abort;
+}
+
+static bool IsCancelled(const ExtractOptions& o)
+{
+    return TaskIsShuttingDown() || (o.cancelled && o.cancelled());
+}
+
+// 前面の要求として待っていることを示す
+class ForegroundWait
+{
+    std::vector<std::wstring> keys_;
+public:
+    explicit ForegroundWait(std::vector<std::wstring> keys) : keys_(std::move(keys))
+    {
+        { std::lock_guard<std::mutex> lock(g_fgTargetsMutex); for (auto& k : keys_) g_fgTargets.insert(k); }
+        ++g_fgWaiting;
+    }
+    ~ForegroundWait()
+    {
+        --g_fgWaiting;
+        std::lock_guard<std::mutex> lock(g_fgTargetsMutex);
+        for (auto& k : keys_) { auto it = g_fgTargets.find(k); if (it != g_fgTargets.end()) g_fgTargets.erase(it); }
+    }
+    ForegroundWait(const ForegroundWait&) = delete;
+    ForegroundWait& operator=(const ForegroundWait&) = delete;
+};
+
+enum class LockResult { Locked, Ready, GiveUp };
+
+// ロックを取る。
+// 前面: 取り消されるまで待つ。待つ間に ready()（先読みで届いた等）になれば Ready
+// 背面: 前面が待っている間は取らない。timeoutMs < 0 なら取り消されるまで待つ
+static LockResult LockArchive(std::unique_lock<std::timed_mutex>& lock, const ExtractOptions& o, int timeoutMs,
+                              const std::vector<std::wstring>& targets, const std::function<bool()>& ready)
+{
+    if (IsMainThread())
+    {
+        ++g_uiWaiting;
+        lock.lock();
+        --g_uiWaiting;
+        return LockResult::Locked;
+    }
+    std::unique_ptr<ForegroundWait> wait;
+    if (o.foreground) wait = std::make_unique<ForegroundWait>(targets);
+    const ULONGLONG start = GetTickCount64();
+    for (;;)
+    {
+        if (IsCancelled(o)) return LockResult::GiveUp;
+        if (ready && ready()) return LockResult::Ready;
+        const bool hold = g_archiveSuspend.load() > 0 || g_uiWaiting.load() > 0
+                       || GetTickCount64() - start < (ULONGLONG)o.leadMs
+                       || (!o.foreground && g_fgWaiting.load() > 0);
+        if (hold) Sleep(10);
+        else if (lock.try_lock_for(std::chrono::milliseconds(20))) return LockResult::Locked;
+        if (!o.foreground && timeoutMs >= 0 && GetTickCount64() - start >= (ULONGLONG)timeoutMs) return LockResult::GiveUp;
+    }
 }
 
 // === IInStream 実装 ===
@@ -258,21 +357,17 @@ public:
 
 // === バッチメモリ展開コールバック（複数エントリを1パスで展開） ===
 class BatchMemoryExtractCallback : public IArchiveExtractCallback {
-    LONG refCount_ = 1;
-    std::unordered_map<UInt32, size_t> indexToResult_;
-    std::vector<BatchExtractResult>& results_;
-    std::unordered_map<UInt32, ULONGLONG> indexToSize_;
 public:
-    BatchMemoryExtractCallback(
-        std::vector<BatchExtractResult>& results,
-        const std::vector<UInt32>& indices,
-        const std::vector<size_t>& resultIndices,
-        const std::unordered_map<UInt32, ULONGLONG>& sizes)
-        : results_(results), indexToSize_(sizes)
-    {
-        for (size_t i = 0; i < indices.size(); i++)
-            indexToResult_[indices[i]] = resultIndices[i];
-    }
+    struct Item { std::wstring path, key; ULONGLONG size; };
+private:
+    LONG refCount_ = 1;
+    std::unordered_map<UInt32, Item> items_;
+    ExtractJob& job_;
+    std::vector<BYTE> buffer_;
+    const Item* current_ = nullptr;
+public:
+    BatchMemoryExtractCallback(std::unordered_map<UInt32, Item> items, ExtractJob& job)
+        : items_(std::move(items)), job_(job) {}
     STDMETHOD(QueryInterface)(REFIID iid, void** ppv) override {
         if (iid == __uuidof(IUnknown) || iid == __uuidof(IProgress) || iid == __uuidof(IArchiveExtractCallback)) {
             *ppv = static_cast<IArchiveExtractCallback*>(this); AddRef(); return S_OK;
@@ -291,17 +386,31 @@ public:
         *outStream = nullptr;
         if (ExtractAborted()) return E_ABORT;
         if (askExtractMode != 0) return S_OK;
-        auto it = indexToResult_.find(index);
-        if (it == indexToResult_.end()) { *outStream = nullptr; return S_OK; }
-        auto& buf = results_[it->second].buffer;
-        buf.clear();
-        auto sizeIt = indexToSize_.find(index);
-        if (sizeIt != indexToSize_.end()) buf.reserve((size_t)sizeIt->second);
-        *outStream = new MemoryOutStream(buf);
+        current_ = nullptr;
+        buffer_.clear();
+        auto it = items_.find(index);
+        if (it == items_.end()) return S_OK;
+        current_ = &it->second;
+        if (current_->size <= kMaxExtractBytes) buffer_.reserve((size_t)current_->size); // 偽のサイズに備える
+        *outStream = new MemoryOutStream(buffer_);
         return S_OK;
     }
     STDMETHOD(PrepareOperation)(Int32) override { return S_OK; }
-    STDMETHOD(SetOperationResult)(Int32) override { return S_OK; }
+    // 1ページ終わるごとに格納する。途中で中断されても、終わった分は無駄にならない
+    STDMETHOD(SetOperationResult)(Int32) override {
+        if (current_)
+        {
+            if (!job_.aborted && !buffer_.empty())
+            {
+                StreamCachePut(current_->path, std::move(buffer_));
+                if (StreamCacheGet(current_->path)) job_.delivered.insert(current_->key); // 大きすぎると入らない
+            }
+            job_.pending.erase(current_->key);
+            current_ = nullptr;
+        }
+        buffer_ = {};
+        return S_OK;
+    }
 };
 
 // === ファイル出力ストリーム（大ファイルをテンプファイルに直接展開） ===
@@ -400,6 +509,9 @@ static bool IsReplaced(const CachedArchiveHandle& h)
     const ULONGLONG size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
     return size != h.stamp.size || CompareFileTime(&fad.ftLastWriteTime, &h.stamp.writeTime) != 0;
 }
+
+static std::mutex g_solidMutex;
+static std::set<std::wstring> g_solidArchives; // 開いたことのあるソリッド書庫
 
 static constexpr ULONGLONG kReplaceCheckMs = 500; // 展開のたびに照合すると遅いため間隔を空ける
 
@@ -543,13 +655,35 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         else if (prop.vt == VT_UI4) sz = prop.ulVal;
         PropVariantClear(&prop);
 
+        archive->GetProperty(i, kpidEncrypted, &prop);
+        if (prop.vt == VT_BOOL && prop.boolVal != VARIANT_FALSE) handle.encrypted.insert(i);
+        PropVariantClear(&prop);
+
+        handle.sizes[i] = sz;
         handle.entryIndexMap[NormalizePath(path)] = i;
         handle.entryList.push_back({ i, path, sz });
+    }
+
+    {
+        PROPVARIANT prop;
+        PropVariantInit(&prop);
+        archive->GetArchiveProperty(kpidSolid, &prop);
+        const bool solid = (prop.vt == VT_BOOL && prop.boolVal != VARIANT_FALSE);
+        PropVariantClear(&prop);
+        std::lock_guard<std::mutex> lock(g_solidMutex);
+        if (solid) g_solidArchives.insert(NormalizePath(archivePath));
+        else g_solidArchives.erase(NormalizePath(archivePath));
     }
 
     g_currentHandle = &handle;
 
     return archive;
+}
+
+bool IsSolidArchive(const std::wstring& archivePath)
+{
+    std::lock_guard<std::mutex> lock(g_solidMutex);
+    return g_solidArchives.count(NormalizePath(archivePath)) != 0;
 }
 
 // === 公開関数 ===
@@ -655,108 +789,175 @@ bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
 static DWORD g_mainThreadId = GetCurrentThreadId();
 static bool IsMainThread() { return GetCurrentThreadId() == g_mainThreadId; }
 
-bool ExtractToMemory(const std::wstring& archivePath,
-                     const std::wstring& entryPath,
-                     std::vector<BYTE>& buffer)
+// ロックを取得した状態で1ページ展開する
+static ExtractStatus ExtractOneLocked(const std::wstring& archivePath, const std::wstring& entryPath,
+                                      std::vector<BYTE>& buffer, ExtractJob& job)
 {
-    std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
-    if (GetCurrentThreadId() == g_mainThreadId)
-    {
-        lock.lock(); // UIスレッド: 即座にロック（待つ）
-    }
-    else
-    {
-        // ワーカー: 最大2秒待つ（サムネイル生成等で確実に取得）
-        if (!LockArchiveFor(lock, 2000)) return false;
-    }
+    JobScope scope(job);
     buffer.clear();
 
     IInArchive* archive = GetCachedArchive(archivePath);
-    if (!archive) return false;
+    if (job.aborted) return ExtractStatus::Cancelled; // 開く途中で譲った
+    if (!archive || !g_currentHandle) return ExtractStatus::Failed;
 
-    // インデックスマップで O(1) 検索（in-placeで正規化、コピー削減）
-    std::wstring key = entryPath;
-    NormalizePathInPlace(key);
-    if (!g_currentHandle) return false;
-    auto it = g_currentHandle->entryIndexMap.find(key);
-    if (it == g_currentHandle->entryIndexMap.end()) return false;
+    auto it = g_currentHandle->entryIndexMap.find(NormalizePath(entryPath));
+    if (it == g_currentHandle->entryIndexMap.end()) return ExtractStatus::Failed;
+    const UInt32 index = it->second;
+    const bool encrypted = g_currentHandle->encrypted.count(index) != 0;
 
     // 既知サイズで事前確保（再アロケーション削減）
-    UInt32 targetIndex = it->second;
-    for (auto& e : g_currentHandle->entryList) {
-        if (e.index == targetIndex && e.size <= kMaxExtractBytes) { buffer.reserve(static_cast<size_t>(e.size)); break; }
-    }
+    auto size = g_currentHandle->sizes.find(index);
+    if (size != g_currentHandle->sizes.end() && size->second <= kMaxExtractBytes)
+        buffer.reserve((size_t)size->second);
 
     MemoryExtractCallback* cb = new MemoryExtractCallback(buffer);
-    HRESULT hr = archive->Extract(&targetIndex, 1, 0, cb);
+    HRESULT hr = archive->Extract(&index, 1, 0, cb);
     cb->Release();
 
-    return SUCCEEDED(hr) && !buffer.empty();
+    if (job.aborted) { buffer.clear(); return ExtractStatus::Cancelled; }
+    if (SUCCEEDED(hr) && !buffer.empty()) return ExtractStatus::Ok;
+    return encrypted ? ExtractStatus::Encrypted : ExtractStatus::Failed;
 }
 
-// === バッチ展開（プリフェッチ用、1回のロックで複数エントリ展開） ===
-bool ExtractBatchToMemory(const std::wstring& archivePath,
-                          const std::vector<std::wstring>& entryPaths,
-                          std::vector<BatchExtractResult>& results)
+ExtractStatus ExtractPage(const std::wstring& archivePath, const std::wstring& entryPath,
+                          std::shared_ptr<const std::vector<BYTE>>& out, const ExtractOptions& options)
 {
-    results.clear();
-    results.resize(entryPaths.size());
-    for (size_t i = 0; i < entryPaths.size(); i++)
+    const std::wstring fullPath = archivePath + L"!" + entryPath;
+    const std::vector<std::wstring> targets{ TargetKey(archivePath, entryPath) };
+    const std::function<bool()> ready = [&] { out = StreamCacheGet(fullPath); return out != nullptr; };
+
+    for (int attempt = 0;; attempt++)
     {
-        results[i].entryPath = entryPaths[i];
-        results[i].ok = false;
+        if (!IsMainThread() && IsCancelled(options)) return ExtractStatus::Cancelled;
+        if (ready()) return ExtractStatus::Ok;
+
+        std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
+        switch (LockArchive(lock, options, 2000, targets, ready))
+        {
+        case LockResult::Ready:  return ExtractStatus::Ok;
+        case LockResult::GiveUp: return ExtractStatus::Cancelled;
+        case LockResult::Locked: break;
+        }
+        if (ready()) return ExtractStatus::Ok; // 待っている間に先読みで届いた
+
+        ExtractJob job;
+        job.foreground = options.foreground;
+        job.cancelled = &options.cancelled;
+        std::vector<BYTE> buffer;
+        const ExtractStatus status = ExtractOneLocked(archivePath, entryPath, buffer, job);
+        lock.unlock();
+
+        if (status == ExtractStatus::Ok)
+        {
+            // 大きすぎるものはキャッシュに入らないので、自分で保持して返す
+            auto data = std::make_shared<const std::vector<BYTE>>(std::move(buffer));
+            StreamCachePutShared(fullPath, data);
+            out = std::move(data);
+            return ExtractStatus::Ok;
+        }
+        if (status != ExtractStatus::Cancelled) return status;
+        // 譲るために中断された。前面は取り消されるまで、背面は数回だけやり直す
+        if (!options.foreground && attempt >= 2) return ExtractStatus::Cancelled;
     }
+}
 
-    std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
-    if (GetCurrentThreadId() == g_mainThreadId)
-        lock.lock();
-    else
-        if (!LockArchiveFor(lock, 2000)) return false;
+bool ExtractToMemory(const std::wstring& archivePath, const std::wstring& entryPath, std::vector<BYTE>& buffer)
+{
+    const ExtractOptions options;
+    for (int attempt = 0; attempt < 3; attempt++)
+    {
+        std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
+        if (LockArchive(lock, options, 2000, {}, nullptr) != LockResult::Locked) break;
+        ExtractJob job;
+        const ExtractStatus status = ExtractOneLocked(archivePath, entryPath, buffer, job);
+        if (status == ExtractStatus::Ok) return true;
+        if (status != ExtractStatus::Cancelled || TaskIsShuttingDown()) break;
+    }
+    buffer.clear();
+    return false;
+}
 
+// === バッチ展開（1回のロックで複数ページ。終わった順に StreamCache へ格納） ===
+// ロックを取得した状態で呼ぶ
+static ExtractStatus ExtractBatchOnce(const std::wstring& archivePath, const std::vector<std::wstring>& entryPaths, ExtractJob& job)
+{
+    JobScope scope(job);
     IInArchive* archive = GetCachedArchive(archivePath);
-    if (!archive || !g_currentHandle) return false;
+    if (job.aborted) return ExtractStatus::Cancelled;
+    if (!archive || !g_currentHandle) return ExtractStatus::Failed;
 
-    // 全エントリのインデックスを収集
+    std::unordered_map<UInt32, BatchMemoryExtractCallback::Item> items;
     std::vector<UInt32> indices;
-    std::vector<size_t> resultIndices;
-    std::unordered_map<UInt32, ULONGLONG> indexToSize;
-
-    for (size_t i = 0; i < entryPaths.size(); i++)
+    for (auto& entry : entryPaths)
     {
-        std::wstring key = entryPaths[i];
-        NormalizePathInPlace(key);
-        auto it = g_currentHandle->entryIndexMap.find(key);
+        const std::wstring fullPath = archivePath + L"!" + entry;
+        if (StreamCacheGet(fullPath)) continue; // 展開済み
+        auto it = g_currentHandle->entryIndexMap.find(NormalizePath(entry));
         if (it == g_currentHandle->entryIndexMap.end()) continue;
+        auto size = g_currentHandle->sizes.find(it->second);
+        const std::wstring key = TargetKey(archivePath, entry);
+        if (!items.emplace(it->second, BatchMemoryExtractCallback::Item{ fullPath, key,
+                size != g_currentHandle->sizes.end() ? size->second : 0 }).second) continue;
         indices.push_back(it->second);
-        resultIndices.push_back(i);
-        for (auto& e : g_currentHandle->entryList)
-            if (e.index == it->second) { indexToSize[it->second] = e.size; break; }
+        job.pending.insert(key);
     }
+    if (indices.empty()) return ExtractStatus::Ok;
 
-    if (indices.empty()) return true;
+    // 7z.dll は昇順のインデックスを期待する（ソリッド書庫は1回の走査で済む）
+    std::sort(indices.begin(), indices.end());
 
-    // インデックスをソート（7z.dllはソート済みインデックスを期待、ソリッド書庫で1パス展開）
-    std::vector<size_t> order(indices.size());
-    std::iota(order.begin(), order.end(), 0);
-    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
-        return indices[a] < indices[b];
-    });
-    std::vector<UInt32> sortedIndices;
-    std::vector<size_t> sortedResultIndices;
-    for (size_t i : order) {
-        sortedIndices.push_back(indices[i]);
-        sortedResultIndices.push_back(resultIndices[i]);
-    }
-
-    // 一括展開（ソリッド7z/RARで大幅高速化）
-    auto* cb = new BatchMemoryExtractCallback(results, sortedIndices, sortedResultIndices, indexToSize);
-    HRESULT hr = archive->Extract(sortedIndices.data(), (UInt32)sortedIndices.size(), 0, cb);
+    auto* cb = new BatchMemoryExtractCallback(std::move(items), job);
+    archive->Extract(indices.data(), (UInt32)indices.size(), 0, cb);
     cb->Release();
+    return job.aborted ? ExtractStatus::Cancelled : ExtractStatus::Ok;
+}
 
-    for (size_t i = 0; i < sortedResultIndices.size(); i++)
-        results[sortedResultIndices[i]].ok = SUCCEEDED(hr) && !results[sortedResultIndices[i]].buffer.empty();
+void ExtractBatch(const std::wstring& archivePath, const std::vector<std::wstring>& entryPaths, const ExtractOptions& options)
+{
+    std::vector<std::wstring> targets;
+    for (auto& e : entryPaths) targets.push_back(TargetKey(archivePath, e));
+    const std::function<bool()> ready = [&] {
+        for (auto& e : entryPaths)
+            if (!StreamCacheGet(archivePath + L"!" + e)) return false;
+        return true;
+    };
+    for (;;)
+    {
+        if (IsCancelled(options) || ready()) return;
+        std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
+        if (LockArchive(lock, options, -1, targets, ready) != LockResult::Locked) return;
+        ExtractJob job;
+        job.foreground = options.foreground;
+        // 先読みは、始めたら取り消しでは止めない（ページを送っても、次に見るページを含むことが多い）。
+        // 前面が別のページを待っているときだけ譲る
+        if (options.foreground) job.cancelled = &options.cancelled;
+        if (ExtractBatchOnce(archivePath, entryPaths, job) != ExtractStatus::Cancelled) return;
+    }
+}
 
-    return true;
+static std::atomic<int> g_windowSerial{0};
+
+void ExtractWindow(const std::wstring& archivePath, const std::wstring& target,
+                   const std::vector<std::wstring>& entries, const std::function<bool()>& cancelled)
+{
+    ExtractOptions options;
+    options.foreground = true;
+    options.cancelled = cancelled;
+    const int serial = ++g_windowSerial;
+    const std::wstring fullPath = archivePath + L"!" + target;
+    std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
+    const LockResult r = LockArchive(lock, options, -1, { TargetKey(archivePath, target) },
+                                     [&] { return StreamCacheGet(fullPath) != nullptr; });
+    if (r == LockResult::GiveUp) return;
+    if (r == LockResult::Ready)
+    {
+        // target は別の展開で届いた。先のページは、より新しい要求が来ていなければ背面として続ける
+        ExtractOptions background;
+        background.cancelled = [serial] { return serial != g_windowSerial.load(); };
+        if (LockArchive(lock, background, -1, {}, nullptr) != LockResult::Locked) return;
+    }
+    ExtractJob job; // 展開中は背面扱い。取り消しでは止めない（先のページを次に見ることが多い）
+    ExtractBatchOnce(archivePath, entries, job);
 }
 
 // === ハイブリッド展開 ===
@@ -824,10 +1025,7 @@ bool ExtractSmart(const std::wstring& archivePath,
     bool ok = false;
     {
         std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
-        if (GetCurrentThreadId() == g_mainThreadId)
-            lock.lock();
-        else
-            if (!LockArchiveFor(lock, 5000)) { CloseHandle(hFile); DeleteFileW(finalPath.c_str()); return false; }
+        if (LockArchive(lock, {}, 5000, {}, nullptr) != LockResult::Locked) { CloseHandle(hFile); DeleteFileW(finalPath.c_str()); return false; }
 
         IInArchive* archive = GetCachedArchive(archivePath);
         if (archive && g_currentHandle)

@@ -107,3 +107,9 @@ void StreamCachePurgePrefix(const std::wstring& prefix)
         else ++it;
     }
 }
+
+void StreamCachePutShared(const std::wstring& key, std::shared_ptr<const std::vector<BYTE>> data)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    PutInternal(key, std::move(data));
+}

@@ -34,7 +34,11 @@ struct AsyncDecodeDoneMsg {
     IWICBitmap* wicBmp;
     std::wstring path;
     int generation;
+    int error = 0; // LoadError。wicBmp が null のとき有効
 };
+
+enum LoadError { LoadFailed = 1, LoadEncrypted = 2 };
+void ViewerShowLoadError(const std::wstring& path, int error); // 前の画像を消し、理由を表示する
 
 struct AsyncSpreadDoneMsg {
     IWICBitmap* wicBmp1;
@@ -42,6 +46,7 @@ struct AsyncSpreadDoneMsg {
     std::wstring path1;
     std::wstring path2;
     int generation;
+    int error = 0; // 1枚目が読めなかった理由（LoadError）
 };
 
 void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2);

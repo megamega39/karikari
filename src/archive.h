@@ -1,5 +1,7 @@
 #pragma once
 #include "app.h"
+#include <functional>
+#include <memory>
 
 bool InitArchive();       // 7z.dll ロード
 void CloseArchive();      // クリーンアップ
@@ -28,11 +30,29 @@ bool ExtractToMemory(const std::wstring& archivePath,
                      const std::wstring& entryPath,
                      std::vector<BYTE>& buffer);
 
-// バッチ展開: 1回のロックで複数エントリを展開（プリフェッチ用）
-struct BatchExtractResult { std::wstring entryPath; std::vector<BYTE> buffer; bool ok; };
-bool ExtractBatchToMemory(const std::wstring& archivePath,
-                          const std::vector<std::wstring>& entryPaths,
-                          std::vector<BatchExtractResult>& results);
+// 展開の要求。foreground は表示中のページ用（先読み等より先に通し、取り消されるまで待つ）
+struct ExtractOptions {
+    bool foreground = false;
+    int leadMs = 0;                  // この間は自分で展開せず、ExtractWindow に先を譲って届くのを待つ
+    std::function<bool()> cancelled; // true を返したら不要になった（別のページへ移った等）
+};
+enum class ExtractStatus { Ok, Cancelled, Encrypted, Failed };
+
+// 1ページを展開する（StreamCache にあればそれを返す）。キャッシュに入らない大きさでも out で返す
+ExtractStatus ExtractPage(const std::wstring& archivePath, const std::wstring& entryPath,
+                          std::shared_ptr<const std::vector<BYTE>>& out, const ExtractOptions& options);
+
+// 複数ページを1回の走査で展開し、終わった順に StreamCache へ格納する
+void ExtractBatch(const std::wstring& archivePath, const std::vector<std::wstring>& entryPaths,
+                  const ExtractOptions& options);
+
+// ソリッド書庫用: 表示中のページ target と、その先の entries を1回の走査で展開する。
+// target のために優先してロックを取り、以降は先読みとして続ける（前面が別のページを待てば譲る）
+void ExtractWindow(const std::wstring& archivePath, const std::wstring& target,
+                   const std::vector<std::wstring>& entries, const std::function<bool()>& cancelled);
+
+// ソリッド書庫か（開いたことのある書庫のみ。1ページずつの展開は毎回先頭からになり遅い）
+bool IsSolidArchive(const std::wstring& archivePath);
 
 // ハイブリッド展開: 小ファイル→メモリ、大ファイル→テンポラリ
 // 戻り値: メモリの場合 buffer にデータ、テンポラリの場合 tempPath にファイルパス

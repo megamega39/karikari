@@ -1,6 +1,9 @@
 #include "viewer.h"
 #include "task_pool.h"
 #include "command.h"
+#include "filelist.h"
+#include "i18n.h"
+#include "statusbar.h"
 #include "decoder.h"
 #include "nav.h"
 #include "view_scale.h"
@@ -1074,6 +1077,48 @@ bool IsConfirmedAnimation(const std::wstring& path)
     return false;
 }
 
+// ソリッド書庫なら、表示するページから進行方向の数枚をまとめて展開する処理を始める（UI スレッドから呼ぶ）。
+// 始めたら、表示側が待つべき時間（ExtractOptions::leadMs）を返す
+static int StartSolidWindow(const std::wstring& path, int generation)
+{
+    constexpr int kWindowPages = 12;
+    std::wstring arcPath, entryPath;
+    if (!SplitArchivePath(path, arcPath, entryPath) || !IsSolidArchive(arcPath) || StreamCacheGet(path)) return 0;
+
+    struct Ctx { std::wstring arc, target; std::vector<std::wstring> entries; int generation; };
+    auto ctx = std::make_unique<Ctx>();
+    ctx->arc = arcPath;
+    ctx->target = entryPath;
+    ctx->generation = generation;
+    ctx->entries.push_back(entryPath);
+    const auto& files = g_app.nav.viewableFiles;
+    const int dir = (g_app.nav.lastNavDirection < 0) ? -1 : 1;
+    auto add = [&](int idx) {
+        if (idx < 0 || idx >= (int)files.size()) return false;
+        std::wstring arc, entry;
+        if (!IsImageFile(files[idx]) || !SplitArchivePath(files[idx], arc, entry)
+            || _wcsicmp(arc.c_str(), arcPath.c_str()) != 0) return false;
+        ctx->entries.push_back(entry);
+        return true;
+    };
+    // 進行方向を優先し、端に近くて余れば反対側も取る（末尾へ飛んだ直後に戻る場合など）
+    const int cur = g_app.nav.currentFileIndex;
+    add(cur - dir); // 見開きの相手・引き返した場合
+    for (int i = 1; i < kWindowPages && (int)ctx->entries.size() < kWindowPages; i++) add(cur + i * dir);
+    for (int i = 2; i < kWindowPages && (int)ctx->entries.size() < kWindowPages; i++) add(cur - i * dir);
+
+    if (TaskSubmit([](void* p) {
+            std::unique_ptr<Ctx> c(static_cast<Ctx*>(p));
+            const int gen = c->generation;
+            ExtractWindow(c->arc, c->target, c->entries, [gen] { return gen != g_asyncDecodeGeneration.load(); });
+        }, ctx.get()))
+    {
+        ctx.release();
+        return 200;
+    }
+    return 0;
+}
+
 void ViewerLoadImageAsync(const std::wstring& path)
 {
     // アニメーションGIF/WebPはストリーミングデコード（書庫内対応）
@@ -1144,9 +1189,10 @@ void ViewerLoadImageAsync(const std::wstring& path)
         int generation;
         ComPtr<IWICBitmap> wicBitmap;
         std::wstring path;
+        int leadMs;
     };
 
-    auto result = std::make_unique<AsyncDecodeResult>(AsyncDecodeResult{ generation, {}, pathCopy });
+    auto result = std::make_unique<AsyncDecodeResult>(AsyncDecodeResult{ generation, {}, pathCopy, StartSolidWindow(path, generation) });
 
     const bool submitted = TaskSubmit([](void* ctx) {
         // unique_ptr で所有権を再取得（スコープアウト時に自動delete）
@@ -1158,34 +1204,36 @@ void ViewerLoadImageAsync(const std::wstring& path)
         if (r->generation != g_asyncDecodeGeneration.load()) { return; }
 
         HRESULT hr;
+        int error = LoadFailed;
         std::wstring arcPath, entryPath;
         if (SplitArchivePath(r->path, arcPath, entryPath))
         {
-            // 書庫内画像: ストリームキャッシュ → ExtractToMemory → デコード（ゼロコピー）
-            auto cachedStream = StreamCacheGet(r->path);
-            if (!cachedStream)
-            {
-                std::vector<BYTE> buffer;
-                if (!ExtractToMemory(arcPath, entryPath, buffer))
-                { return; }
-                StreamCachePut(r->path, std::move(buffer));
-                cachedStream = StreamCacheGet(r->path);
-            }
-            if (!cachedStream || r->generation != g_asyncDecodeGeneration.load()) { return; }
-            hr = DecodeMemoryToWicBitmap(cachedStream->data(), cachedStream->size(), factory, r->wicBitmap.GetAddressOf());
+            // 書庫内画像: 表示中のページなので、別のページへ移るまで待つ
+            ExtractOptions options;
+            options.foreground = true;
+            options.leadMs = r->leadMs;
+            const int gen = r->generation;
+            options.cancelled = [gen] { return gen != g_asyncDecodeGeneration.load(); };
+            std::shared_ptr<const std::vector<BYTE>> data;
+            const ExtractStatus status = ExtractPage(arcPath, entryPath, data, options);
+            if (status == ExtractStatus::Cancelled) return;
+            error = (status == ExtractStatus::Encrypted) ? LoadEncrypted : LoadFailed;
+            hr = (status == ExtractStatus::Ok)
+                ? DecodeMemoryToWicBitmap(data->data(), data->size(), factory, r->wicBitmap.GetAddressOf())
+                : E_FAIL;
         }
         else
         {
             hr = DecodeToWicBitmap(r->path, factory, r->wicBitmap.GetAddressOf());
         }
 
-        if (FAILED(hr) || !r->wicBitmap || r->generation != g_asyncDecodeGeneration.load())
-        { return; }
+        if (r->generation != g_asyncDecodeGeneration.load()) return;
+        if (FAILED(hr)) r->wicBitmap.Reset();
 
         // UIスレッドに通知（パスを構造体で渡す）
-        auto* msg = new AsyncDecodeDoneMsg{ r->wicBitmap.Detach(), r->path, r->generation };
+        auto* msg = new AsyncDecodeDoneMsg{ r->wicBitmap.Detach(), r->path, r->generation, error };
         if (!PostMessageW(g_app.wnd.hwndMain, WM_ASYNC_DECODE_DONE, 0, (LPARAM)msg)) {
-            msg->wicBmp->Release();
+            if (msg->wicBmp) msg->wicBmp->Release();
             delete msg;
         }
         // r はスコープアウト時に自動delete
@@ -1193,6 +1241,18 @@ void ViewerLoadImageAsync(const std::wstring& path)
 
     if (submitted) result.release(); // 所有権をスレッドプールに移転
     // 投入できなかった場合、result のデストラクタが自動的に delete する
+}
+
+void ViewerShowLoadError(const std::wstring& path, int error)
+{
+    ViewerStopAnimation();
+    g_app.viewer.bitmap.Reset();
+    g_app.viewer.bitmap2.Reset();
+    g_app.viewer.isSpreadActive = false;
+    g_app.viewer.pagesInView = 1; // 読めなかったページの次へ、飛ばさずに進めるように
+    g_app.nav.currentPath = path;
+    InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+    UpdateStatusBar(path, 0, 0, I18nGet(error == LoadEncrypted ? L"status.encrypted" : L"status.loadfailed"));
 }
 
 void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
@@ -1228,8 +1288,9 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
     struct SpreadDecodeCtx {
         int generation;
         std::wstring path1, path2;
+        int leadMs;
     };
-    auto* ctx = new SpreadDecodeCtx{ generation, path1, path2 };
+    auto* ctx = new SpreadDecodeCtx{ generation, path1, path2, StartSolidWindow(path1, generation) };
 
     const bool submitted = TaskSubmit([](void* param) {
         auto* c = (SpreadDecodeCtx*)param;
@@ -1240,49 +1301,35 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
         IWICImagingFactory* factory = GetAsyncWicFactory();
         if (!factory) { return; }
 
-        // 1枚目デコード
-        ComPtr<IWICBitmap> wic1;
-        {
-            std::wstring arcPath, entryPath;
-            if (SplitArchivePath(ctx->path1, arcPath, entryPath)) {
-                auto cached = StreamCacheGet(ctx->path1);
-                if (!cached) {
-                    std::vector<BYTE> buf;
-                    if (ExtractToMemory(arcPath, entryPath, buf)) {
-                        StreamCachePut(ctx->path1, std::move(buf));
-                        cached = StreamCacheGet(ctx->path1);
-                    }
-                }
-                if (cached)
-                    DecodeMemoryToWicBitmap(cached->data(), cached->size(), factory, wic1.GetAddressOf());
-            } else {
-                DecodeToWicBitmap(ctx->path1, factory, wic1.GetAddressOf());
-            }
-        }
+        ExtractOptions options;
+        options.foreground = true;
+        options.leadMs = ctx->leadMs;
+        const int gen = ctx->generation;
+        options.cancelled = [gen] { return gen != g_asyncDecodeGeneration.load(); };
 
-        if (ctx->generation != g_asyncDecodeGeneration.load()) { return; }
+        // 同じ書庫の2枚は1回の走査で取り出す（ソリッド書庫で2度展開しない）
+        std::wstring arc1, ent1, arc2, ent2;
+        const bool inArc1 = SplitArchivePath(ctx->path1, arc1, ent1);
+        const bool inArc2 = SplitArchivePath(ctx->path2, arc2, ent2);
+        if (inArc1 && inArc2 && _wcsicmp(arc1.c_str(), arc2.c_str()) == 0)
+            ExtractBatch(arc1, { ent1, ent2 }, options);
 
-        // 2枚目デコード
-        ComPtr<IWICBitmap> wic2;
-        {
-            std::wstring arcPath, entryPath;
-            if (SplitArchivePath(ctx->path2, arcPath, entryPath)) {
-                auto cached = StreamCacheGet(ctx->path2);
-                if (!cached) {
-                    std::vector<BYTE> buf;
-                    if (ExtractToMemory(arcPath, entryPath, buf)) {
-                        StreamCachePut(ctx->path2, std::move(buf));
-                        cached = StreamCacheGet(ctx->path2);
-                    }
-                }
-                if (cached)
-                    DecodeMemoryToWicBitmap(cached->data(), cached->size(), factory, wic2.GetAddressOf());
-            } else {
-                DecodeToWicBitmap(ctx->path2, factory, wic2.GetAddressOf());
-            }
-        }
-
-        if (ctx->generation != g_asyncDecodeGeneration.load()) { return; }
+        int error = LoadFailed;
+        bool cancelled = false;
+        auto load = [&](const std::wstring& path, bool inArc, const std::wstring& arc, const std::wstring& ent,
+                        ComPtr<IWICBitmap>& out, bool isFirst) {
+            if (!inArc) { DecodeToWicBitmap(path, factory, out.GetAddressOf()); return; }
+            std::shared_ptr<const std::vector<BYTE>> data;
+            const ExtractStatus status = ExtractPage(arc, ent, data, options);
+            if (status == ExtractStatus::Cancelled) { cancelled = true; return; }
+            if (status == ExtractStatus::Ok) DecodeMemoryToWicBitmap(data->data(), data->size(), factory, out.GetAddressOf());
+            else if (isFirst && status == ExtractStatus::Encrypted) error = LoadEncrypted;
+        };
+        ComPtr<IWICBitmap> wic1, wic2;
+        load(ctx->path1, inArc1, arc1, ent1, wic1, true);
+        if (cancelled || ctx->generation != g_asyncDecodeGeneration.load()) { return; }
+        load(ctx->path2, inArc2, arc2, ent2, wic2, false);
+        if (cancelled || ctx->generation != g_asyncDecodeGeneration.load()) { return; }
 
         // 画像サイズキャッシュ
         UINT w, h;
@@ -1294,7 +1341,7 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
         auto* msg = new AsyncSpreadDoneMsg{
             wic1 ? wic1.Detach() : nullptr,
             wic2 ? wic2.Detach() : nullptr,
-            ctx->path1, ctx->path2, ctx->generation
+            ctx->path1, ctx->path2, ctx->generation, error
         };
         if (!PostMessageW(g_app.wnd.hwndMain, WM_ASYNC_SPREAD_DONE, 0, (LPARAM)msg)) {
             if (msg->wicBmp1) msg->wicBmp1->Release();
@@ -1462,22 +1509,22 @@ void CacheImageSize(const std::wstring& path, UINT w, UINT h)
 
 void PreloadImageSizes(const std::vector<std::wstring>& paths)
 {
+    const ULONGLONG deadline = GetTickCount64() + 1500;
     for (auto& path : paths)
     {
         // 既にサイズキャッシュにあればスキップ
         UINT w = 0, h = 0;
         if (GetImageSize(path, w, h, true)) continue;
 
-        // 書庫内画像ならStreamCacheに先行展開
+        // 書庫内画像ならStreamCacheに先行展開。遅い書庫では待たせすぎないよう打ち切る
         std::wstring arcPath, entryPath;
-        if (SplitArchivePath(path, arcPath, entryPath))
+        if (SplitArchivePath(path, arcPath, entryPath) && !StreamCacheGet(path))
         {
-            if (!StreamCacheGet(path))
-            {
-                std::vector<BYTE> buffer;
-                if (ExtractToMemory(arcPath, entryPath, buffer))
-                    StreamCachePut(path, std::move(buffer));
-            }
+            ExtractOptions options;
+            options.foreground = true;
+            options.cancelled = [deadline] { return GetTickCount64() >= deadline; };
+            std::shared_ptr<const std::vector<BYTE>> data;
+            ExtractPage(arcPath, entryPath, data, options);
         }
         // サイズ取得（StreamCacheまたはファイルから）
         GetImageSize(path, w, h, false);

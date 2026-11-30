@@ -71,22 +71,16 @@ static void PrefetchWorker(int index, const std::wstring& path, int generation)
     IWICImagingFactory* factory = GetThreadWicFactory();
     if (!factory) return;
 
+    std::shared_ptr<const std::vector<BYTE>> cachedStream;
     ComPtr<IWICBitmap> wicBmp;
     HRESULT hr;
 
     std::wstring arcPath, entryPath;
     if (SplitArchivePath(path, arcPath, entryPath))
     {
-        // ストリームキャッシュ確認（ゼロコピー）
-        auto cachedStream = StreamCacheGet(path);
-        if (!cachedStream)
-        {
-            std::vector<BYTE> buffer;
-            if (!ExtractToMemory(arcPath, entryPath, buffer)) return;
-            StreamCachePut(path, std::move(buffer));
-            cachedStream = StreamCacheGet(path);
-        }
-        if (!cachedStream) return;
+        ExtractOptions options;
+        options.cancelled = [generation] { return generation != g_prefetchGeneration.load(); };
+        if (ExtractPage(arcPath, entryPath, cachedStream, options) != ExtractStatus::Ok) return;
 
         hr = DecodeMemoryToWicBitmap(cachedStream->data(), cachedStream->size(), factory, wicBmp.GetAddressOf());
     }
@@ -172,14 +166,12 @@ static void PrefetchSizesForSpread(int currentIndex, int direction, int gen,
         if (SplitArchivePath(path, arcPath, entryPath))
         {
             auto cached = StreamCacheGet(path);
-            if (!cached)
+            // ソリッド書庫の個別展開は毎回先頭からになる。一括の先読みに任せる
+            if (!cached && !IsSolidArchive(arcPath))
             {
-                std::vector<BYTE> buffer;
-                if (ExtractToMemory(arcPath, entryPath, buffer) && !buffer.empty())
-                {
-                    StreamCachePut(path, std::move(buffer));
-                    cached = StreamCacheGet(path);
-                }
+                ExtractOptions options;
+                options.cancelled = [gen] { return gen != g_prefetchGeneration.load(); };
+                ExtractPage(arcPath, entryPath, cached, options);
             }
             if (cached)
                 GetSizeFromWicStream(cached->data(), cached->size(), path);
@@ -323,15 +315,11 @@ void PrefetchStart(int currentIndex, int direction)
 
             if (ctx->generation != g_prefetchGeneration.load()) return;
 
-            // バッチ展開（バックグラウンド）
-            std::vector<BatchExtractResult> results;
-            ExtractBatchToMemory(ctx->arcPath, ctx->entries, results);
-
-            // StreamCacheに格納
-            for (size_t i = 0; i < results.size() && i < ctx->paths.size(); i++) {
-                if (results[i].ok && !results[i].buffer.empty())
-                    StreamCachePut(ctx->paths[i], std::move(results[i].buffer));
-            }
+            // 一括展開（終わった順に StreamCache へ入る）。順番待ちの間に別のページへ移ったら取りやめる
+            ExtractOptions options;
+            const int gen = ctx->generation;
+            options.cancelled = [gen] { return gen != g_prefetchGeneration.load(); };
+            ExtractBatch(ctx->arcPath, ctx->entries, options);
 
             // 各エントリを順次デコード（StreamCacheヒット→デコードのみ）
             for (size_t i = 0; i < ctx->indices.size(); i++) {
@@ -381,6 +369,14 @@ void PrefetchIdleStart(int currentIndex, int direction)
     int startOffset = normalFwd + 1;
 
     struct WorkItem { int idx; std::wstring path; int generation; };
+
+    // ソリッド書庫は1枚ずつだと毎回先頭から展開し直すため、アイドル時の追加先読みはしない
+    {
+        std::wstring arcPath, entryPath;
+        if (currentIndex >= 0 && currentIndex < total
+            && SplitArchivePath(g_app.nav.viewableFiles[currentIndex], arcPath, entryPath) && IsSolidArchive(arcPath))
+            return;
+    }
 
     for (int i = startOffset; i < startOffset + idleCount; i++)
     {

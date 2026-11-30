@@ -1971,6 +1971,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 UpdateStatusBar(msg->path, (int)size.width, (int)size.height, pageInfo, 0);
             }
         }
+        else if (!msg->wicBmp) ViewerShowLoadError(msg->path, msg->error);
         if (msg->wicBmp) msg->wicBmp->Release();
         delete msg;
         return 0;
@@ -2015,6 +2016,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 UpdateStatusBar(msg->path1, (int)size.width, (int)size.height, pageInfo, 0);
             } else if (ok1) {
                 ViewerSetBitmap(bmp1, msg->path1);
+            } else {
+                ViewerShowLoadError(msg->path1, msg->error);
             }
         }
         if (msg->wicBmp1) msg->wicBmp1->Release();
