@@ -2,6 +2,9 @@
 #include "archive_utils.h"
 #include "utils.h"
 #include "task_pool.h"
+#include "cache.h"
+#include "stream_cache.h"
+#include "viewer.h"
 #include <shlwapi.h>
 #include <objbase.h>
 #include <propidl.h>
@@ -93,7 +96,12 @@ static const wchar_t* kArchiveExts[] = {
 // === 書庫ハンドルキャッシュ ===
 struct ArchiveEntry { UInt32 index; std::wstring path; ULONGLONG size; };
 
+// 開いている書庫が、同じ名前の別ファイルに置き換えられていないかを見分ける
+struct FileStamp { FILETIME writeTime = {}; ULONGLONG size = 0; };
+
 struct CachedArchiveHandle {
+    FileStamp stamp;
+    ULONGLONG lastCheck = 0; // 最後に照合した時刻
     IInArchive* archive = nullptr;
     std::wstring path;
     std::unordered_map<std::wstring, UInt32> entryIndexMap;
@@ -359,7 +367,7 @@ public:
 // ファイル先頭のマジックバイトで RAR5 かどうか判定
 static bool IsRar5File(const std::wstring& path)
 {
-    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
                                nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
     if (hFile == INVALID_HANDLE_VALUE) return false;
     BYTE header[8] = {};
@@ -383,13 +391,43 @@ static const GUID* GetFormatGUID(const std::wstring& path)
 }
 
 // LRU キャッシュ付き書庫オープン（最大3個保持）
-static IInArchive* GetCachedArchive(const std::wstring& archivePath)
+// パスの実体が、開いたときと違うものになっているか。
+// パスが無い（削除・改名された）場合は false。開いているハンドルで読み続けられる
+static bool IsReplaced(const CachedArchiveHandle& h)
+{
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    if (!GetFileAttributesExW(h.path.c_str(), GetFileExInfoStandard, &fad)) return false;
+    const ULONGLONG size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
+    return size != h.stamp.size || CompareFileTime(&fad.ftLastWriteTime, &h.stamp.writeTime) != 0;
+}
+
+static constexpr ULONGLONG kReplaceCheckMs = 500; // 展開のたびに照合すると遅いため間隔を空ける
+
+// recheck: 間隔に関わらず照合する（書庫を開き直すとき）
+static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool recheck = false)
 {
     // LRU キャッシュから探す
     for (auto it = g_archiveCache.begin(); it != g_archiveCache.end(); ++it)
     {
         if (_wcsicmp(it->path.c_str(), archivePath.c_str()) == 0)
         {
+            const ULONGLONG now = GetTickCount64();
+            if (recheck || now - it->lastCheck >= kReplaceCheckMs)
+            {
+                it->lastCheck = now;
+                if (IsReplaced(*it))
+                {
+                    // 別のファイルになった → 古い中身を捨てて開き直す
+                    if (g_currentHandle == &*it) g_currentHandle = nullptr;
+                    if (it->archive) { it->archive->Close(); it->archive->Release(); }
+                    g_archiveCache.erase(it);
+                    const std::wstring prefix = archivePath + L"!";
+                    CachePurgePrefix(prefix);
+                    StreamCachePurgePrefix(prefix);
+                    PurgeImageSizes(prefix);
+                    break;
+                }
+            }
             // ヒット → 先頭に移動（LRU更新）
             g_archiveCache.splice(g_archiveCache.begin(), g_archiveCache, it);
             g_currentHandle = &g_archiveCache.front();
@@ -409,6 +447,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
     const GUID* primaryGuid = GetFormatGUID(archivePath);
 
     IInArchive* archive = nullptr;
+    FileStamp stamp;
 
     // まず拡張子から推定したフォーマットで試行
     auto tryOpen = [&](const GUID* guid) -> bool {
@@ -416,9 +455,14 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
         HRESULT hr = g_CreateObject(guid, &iid, (void**)&arc);
         if (FAILED(hr) || !arc) return false;
 
-        HANDLE hFile = CreateFileW(archivePath.c_str(), GENERIC_READ, FILE_SHARE_READ,
+        // 開いている間も削除・改名を許可する（書き換えは許可しない）
+        HANDLE hFile = CreateFileW(archivePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
                                    nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
         if (hFile == INVALID_HANDLE_VALUE) { arc->Release(); return false; }
+
+        BY_HANDLE_FILE_INFORMATION info = {};
+        if (GetFileInformationByHandle(hFile, &info))
+            stamp = { info.ftLastWriteTime, ((ULONGLONG)info.nFileSizeHigh << 32) | info.nFileSizeLow };
 
         FileInStream* stream = new FileInStream(hFile);
         UInt64 maxCheck = 1 << 22;
@@ -457,6 +501,8 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
     auto& handle = g_archiveCache.front();
     handle.archive = archive;
     handle.path = archivePath;
+    handle.stamp = stamp;
+    handle.lastCheck = GetTickCount64();
 
     // 全エントリを列挙
     handle.entryIndexMap.clear();
@@ -595,7 +641,7 @@ bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
     std::lock_guard<std::timed_mutex> lock(g_archiveMutex);
     if (ExtractAborted()) return false; // ロックを待つ間に止められた
 
-    IInArchive* archive = GetCachedArchive(archivePath);
+    IInArchive* archive = GetCachedArchive(archivePath, true);
     if (!archive || !g_currentHandle) return false;
 
     outEntries.clear();

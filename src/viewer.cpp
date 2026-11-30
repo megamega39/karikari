@@ -791,7 +791,7 @@ static bool WebPDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, in
 // === ファイルをバイト配列として読み込む ===
 static bool ReadFileToBytes(const std::wstring& path, std::vector<BYTE>& out)
 {
-    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hFile == INVALID_HANDLE_VALUE) return false;
     LARGE_INTEGER sz;
@@ -893,7 +893,6 @@ static bool TryLoadGifAnimation(const std::wstring& path, AnimState& anim, ComPt
     std::wstring arcPath, entryPath;
     if (SplitArchivePath(path, arcPath, entryPath))
     {
-        // デコーダは後のフレームでも元データを読むため、anim が生きている間は保持する
         auto cached = StreamCacheGet(path);
         if (!cached)
         {
@@ -902,19 +901,22 @@ static bool TryLoadGifAnimation(const std::wstring& path, AnimState& anim, ComPt
             cached = std::make_shared<const std::vector<BYTE>>(std::move(buf));
         }
         anim.gifData = cached;
-        const BYTE* data = cached->data();
-        const size_t size = cached->size();
-        ComPtr<IWICStream> stream;
-        if (FAILED(v.wicFactory->CreateStream(stream.GetAddressOf()))) return false;
-        if (FAILED(stream->InitializeFromMemory(const_cast<BYTE*>(data), (DWORD)size))) return false;
-        if (FAILED(v.wicFactory->CreateDecoderFromStream(
-            stream.Get(), nullptr, WICDecodeMetadataCacheOnLoad, anim.gifDecoder.GetAddressOf()))) return false;
     }
     else
     {
-        if (FAILED(v.wicFactory->CreateDecoderFromFilename(
-            path.c_str(), nullptr, GENERIC_READ,
-            WICDecodeMetadataCacheOnLoad, anim.gifDecoder.GetAddressOf()))) return false;
+        // ファイルから直接デコードすると、表示中ずっと開いたままになり削除・改名できない
+        std::vector<BYTE> buf;
+        if (!ReadFileToBytes(path, buf)) return false;
+        anim.gifData = std::make_shared<const std::vector<BYTE>>(std::move(buf));
+    }
+
+    // デコーダは後のフレームでも元データを読むため、anim が生きている間は gifData を保持する
+    {
+        ComPtr<IWICStream> stream;
+        if (FAILED(v.wicFactory->CreateStream(stream.GetAddressOf()))) return false;
+        if (FAILED(stream->InitializeFromMemory(const_cast<BYTE*>(anim.gifData->data()), (DWORD)anim.gifData->size()))) return false;
+        if (FAILED(v.wicFactory->CreateDecoderFromStream(
+            stream.Get(), nullptr, WICDecodeMetadataCacheOnLoad, anim.gifDecoder.GetAddressOf()))) return false;
     }
 
     anim.gifDecoder->GetFrameCount(&anim.gifFrameCount);
@@ -1433,6 +1435,16 @@ static bool GetImageSize(const std::wstring& path, UINT& w, UINT& h, bool cacheO
 }
 
 // プリフェッチスレッドから画像サイズキャッシュを先読みする
+void PurgeImageSizes(const std::wstring& prefix)
+{
+    std::lock_guard<std::mutex> lock(g_sizeCacheMutex);
+    for (auto it = g_sizeCache.begin(); it != g_sizeCache.end();)
+    {
+        if (_wcsnicmp(it->first.c_str(), prefix.c_str(), prefix.size()) == 0) it = g_sizeCache.erase(it);
+        else ++it;
+    }
+}
+
 void CacheImageSize(const std::wstring& path, UINT w, UINT h)
 {
     std::lock_guard<std::mutex> lock(g_sizeCacheMutex);

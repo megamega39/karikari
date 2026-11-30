@@ -8,3 +8,4 @@ ComPtr<ID2D1Bitmap> CacheGet(const std::wstring& key);
 bool CacheContains(const std::wstring& key); // LRU更新なし、存在チェックのみ
 void CachePut(const std::wstring& key, ComPtr<ID2D1Bitmap> bmp);
 void CacheClear();
+void CachePurgePrefix(const std::wstring& prefix); // キーの先頭が一致するものを捨てる（大文字小文字は区別しない）

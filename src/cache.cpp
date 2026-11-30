@@ -102,3 +102,18 @@ void CacheClear()
     g_cacheMap.clear();
     g_totalBytes = 0;
 }
+
+void CachePurgePrefix(const std::wstring& prefix)
+{
+    std::lock_guard<std::mutex> lock(g_cacheMutex);
+    for (auto it = g_lruList.begin(); it != g_lruList.end();)
+    {
+        if (_wcsnicmp(it->key.c_str(), prefix.c_str(), prefix.size()) == 0)
+        {
+            g_totalBytes -= it->sizeBytes;
+            g_cacheMap.erase(it->key);
+            it = g_lruList.erase(it);
+        }
+        else ++it;
+    }
+}
