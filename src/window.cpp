@@ -1036,8 +1036,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     std::wstring newPath = parentDir + pdi->item.pszText;
 
                     // 書庫ファイルのロック解放
-                    if (IsArchiveFile(realPath))
-                        CloseCurrentArchive();
+                    ArchiveSuspend suspend(IsArchiveFile(realPath));
                     if (_wcsicmp(realPath.c_str(), g_app.nav.currentPath.c_str()) == 0)
                     {
                         ViewerStopAnimation();
@@ -1046,7 +1045,9 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         MediaStop();
                     }
 
-                    if (MoveFileW(realPath.c_str(), newPath.c_str()))
+                    const bool moved = MoveFileW(realPath.c_str(), newPath.c_str()) != FALSE;
+                    suspend.Release();
+                    if (moved)
                     {
                         // ツリーのlParamを新パスに更新
                         std::wstring newTag = L"ITEM:" + newPath;
@@ -1079,8 +1080,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     std::wstring newPath = parentDir + pdi->item.pszText;
 
                     // 書庫ファイルのロック解放
-                    if (IsArchiveFile(tag))
-                        CloseCurrentArchive();
+                    ArchiveSuspend suspend(IsArchiveFile(tag));
                     // 表示中のファイルのロック解放
                     if (_wcsicmp(tag.c_str(), g_app.nav.currentPath.c_str()) == 0)
                     {
@@ -1090,7 +1090,9 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         MediaStop();
                     }
 
-                    if (MoveFileW(tag.c_str(), newPath.c_str()))
+                    const bool moved = MoveFileW(tag.c_str(), newPath.c_str()) != FALSE;
+                    suspend.Release();
+                    if (moved)
                     {
                         // ツリーのlParamを新パスに更新
                         wchar_t* newStr = new wchar_t[newPath.size() + 1];

@@ -477,8 +477,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
                 MediaStop();
             }
             // 書庫キャッシュ（削除対象が書庫ファイルの場合）
-            if (IsArchiveFile(path))
-                CloseCurrentArchive();
+            ArchiveSuspend suspend(IsArchiveFile(path));
 
             // ごみ箱へ移動
             std::wstring delPath = path;
@@ -488,7 +487,9 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
             op.wFunc = FO_DELETE;
             op.pFrom = delPath.c_str();
             op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION;
-            if (SHFileOperationW(&op) == 0)
+            const bool deleted = (SHFileOperationW(&op) == 0);
+            suspend.Release();
+            if (deleted)
             {
                 RemoveFileItemByPath(path);
                 RemoveTreeItemByPath(path);

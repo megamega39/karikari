@@ -3,7 +3,21 @@
 
 bool InitArchive();       // 7z.dll ロード
 void CloseArchive();      // クリーンアップ
-void CloseCurrentArchive(); // キャッシュされた書庫ハンドルを閉じる
+
+// 書庫ファイルの削除・改名の間、書庫を閉じて先読み等が開き直すのを止める。
+// UI スレッドで、ファイル操作を囲むスコープに置く（enable=false なら何もしない）
+class ArchiveSuspend
+{
+public:
+    explicit ArchiveSuspend(bool enable);
+    ~ArchiveSuspend() { Release(); }
+    void Release(); // スコープ終了前に解除する
+    ArchiveSuspend(const ArchiveSuspend&) = delete;
+    ArchiveSuspend& operator=(const ArchiveSuspend&) = delete;
+private:
+    bool active_;
+};
+
 bool IsArchiveFile(const std::wstring& path);
 // 書庫エントリ参照（所有権を持つ std::wstring を使用してダングリングポインタを防止）
 struct ArchiveEntryRef { std::wstring path; ULONGLONG size; };

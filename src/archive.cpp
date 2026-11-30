@@ -7,6 +7,7 @@
 #include <propidl.h>
 #include <unordered_map>
 #include <mutex>
+#include <atomic>
 #include <chrono>
 #include <numeric>
 #include <algorithm>
@@ -203,14 +204,20 @@ static void NormalizePathInPlace(std::wstring& p) { NormalizeArchivePathInPlace(
 static std::wstring NormalizePath(const std::wstring& p) { return NormalizeArchivePath(p); }
 
 // 展開・読み込みを途中でやめるか（終了処理中）
-static bool ExtractAborted() { return TaskIsShuttingDown(); }
+// 削除・改名のための一時停止中（ArchiveSuspend）は、ワーカーの処理だけ中断する
+static std::atomic<int> g_archiveSuspend{0};
+static bool IsMainThread();
+static bool ExtractAborted()
+{
+    return TaskIsShuttingDown() || (g_archiveSuspend.load() > 0 && !IsMainThread());
+}
 
 // ワーカー用: 最大 timeoutMs 待つ。終了処理に入ったらすぐ諦める
 static bool LockArchiveFor(std::unique_lock<std::timed_mutex>& lock, int timeoutMs)
 {
     for (int waited = 0; waited < timeoutMs; waited += 50)
     {
-        if (TaskIsShuttingDown()) return false;
+        if (ExtractAborted()) return false;
         if (lock.try_lock_for(std::chrono::milliseconds(50))) return true;
     }
     return false;
@@ -526,6 +533,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
     if ((int)g_archiveCache.size() >= kMaxArchiveCache)
     {
         auto& oldest = g_archiveCache.back();
+        if (g_currentHandle == &oldest) g_currentHandle = nullptr;
         if (oldest.archive) { oldest.archive->Close(); oldest.archive->Release(); }
         g_archiveCache.pop_back();
     }
@@ -552,7 +560,15 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
 
     for (UInt32 i = 0; i < numItems; i++)
     {
-        if (ExtractAborted()) return nullptr; // 終了処理中（不完全な一覧を保存しない）
+        if (ExtractAborted())
+        {
+            // 不完全な一覧を残さない
+            archive->Close();
+            archive->Release();
+            g_archiveCache.pop_front();
+            g_currentHandle = nullptr;
+            return nullptr;
+        }
         PROPVARIANT prop;
         PropVariantInit(&prop);
 
@@ -606,20 +622,39 @@ bool InitArchive()
     return g_CreateObject != nullptr;
 }
 
-void CloseCurrentArchive()
+// g_archiveMutex を取得した状態で呼ぶ
+static void CloseAllArchivesLocked()
 {
-    // 全キャッシュをクリア
+    g_currentHandle = nullptr;
     for (auto& h : g_archiveCache)
     {
         if (h.archive) { h.archive->Close(); h.archive->Release(); }
     }
     g_archiveCache.clear();
-    g_currentHandle = nullptr;
+}
+
+ArchiveSuspend::ArchiveSuspend(bool enable) : active_(enable)
+{
+    if (!active_) return;
+    // 先に止める印を立てると、展開中のワーカーが中断して早くロックを手放す
+    ++g_archiveSuspend;
+    std::lock_guard<std::timed_mutex> lock(g_archiveMutex);
+    CloseAllArchivesLocked();
+}
+
+void ArchiveSuspend::Release()
+{
+    if (!active_) return;
+    active_ = false;
+    --g_archiveSuspend;
 }
 
 void CloseArchive()
 {
-    CloseCurrentArchive();
+    {
+        std::lock_guard<std::timed_mutex> lock(g_archiveMutex);
+        CloseAllArchivesLocked();
+    }
     if (g_7zDll) { FreeLibrary(g_7zDll); g_7zDll = nullptr; }
     g_CreateObject = nullptr;
 }
@@ -632,10 +667,13 @@ bool IsArchiveFile(const std::wstring& path)
 bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
                               std::vector<ArchiveEntryRef>& outEntries)
 {
+    outEntries.clear();
+    if (ExtractAborted()) return false;
     std::lock_guard<std::timed_mutex> lock(g_archiveMutex);
+    if (ExtractAborted()) return false; // ロックを待つ間に止められた
 
     IInArchive* archive = GetCachedArchive(archivePath);
-    if (!archive || !g_currentHandle) { outEntries.clear(); return false; }
+    if (!archive || !g_currentHandle) return false;
 
     outEntries.clear();
     outEntries.reserve(g_currentHandle->entryList.size());
@@ -646,6 +684,7 @@ bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
 }
 
 static DWORD g_mainThreadId = GetCurrentThreadId();
+static bool IsMainThread() { return GetCurrentThreadId() == g_mainThreadId; }
 
 bool ExtractToMemory(const std::wstring& archivePath,
                      const std::wstring& entryPath,

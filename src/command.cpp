@@ -690,15 +690,16 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
                         g_app.viewer.bitmap2.Reset();
                         MediaStop();
                     }
-                    if (IsArchiveFile(delPath))
-                        CloseCurrentArchive();
+                    ArchiveSuspend suspend(IsArchiveFile(delPath));
                     std::wstring shPath = delPath;
                     shPath.push_back(L'\0');
                     SHFILEOPSTRUCTW op = {};
                     op.wFunc = FO_DELETE;
                     op.pFrom = shPath.c_str();
                     op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION;
-                    if (SHFileOperationW(&op) == 0)
+                    const bool deleted = (SHFileOperationW(&op) == 0);
+                    suspend.Release();
+                    if (deleted)
                     {
                         RemoveFileItemByPath(delPath);
                         RemoveTreeItemByPath(delPath);

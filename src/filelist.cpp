@@ -935,10 +935,11 @@ static LRESULT CALLBACK RenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                         parentDir = parentDir.substr(0, lastSlash + 1);
                     std::wstring newPath = parentDir + newName;
                     // 書庫/表示中ファイルのロック解放
-                    if (IsArchiveFile(item.fullPath))
-                        CloseCurrentArchive();
+                    ArchiveSuspend suspend(IsArchiveFile(item.fullPath));
 
-                    if (MoveFileW(item.fullPath.c_str(), newPath.c_str()))
+                    const bool moved = MoveFileW(item.fullPath.c_str(), newPath.c_str()) != FALSE;
+                    suspend.Release();
+                    if (moved)
                     {
                         LoadFolder(g_app.nav.currentFolder);
                         PopulateListView();
