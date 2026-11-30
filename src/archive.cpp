@@ -1,6 +1,7 @@
 #include "archive.h"
 #include "archive_utils.h"
 #include "utils.h"
+#include "task_pool.h"
 #include <shlwapi.h>
 #include <objbase.h>
 #include <propidl.h>
@@ -201,6 +202,20 @@ static CachedArchiveHandle* g_currentHandle = nullptr;
 static void NormalizePathInPlace(std::wstring& p) { NormalizeArchivePathInPlace(p); }
 static std::wstring NormalizePath(const std::wstring& p) { return NormalizeArchivePath(p); }
 
+// 展開・読み込みを途中でやめるか（終了処理中）
+static bool ExtractAborted() { return TaskIsShuttingDown(); }
+
+// ワーカー用: 最大 timeoutMs 待つ。終了処理に入ったらすぐ諦める
+static bool LockArchiveFor(std::unique_lock<std::timed_mutex>& lock, int timeoutMs)
+{
+    for (int waited = 0; waited < timeoutMs; waited += 50)
+    {
+        if (TaskIsShuttingDown()) return false;
+        if (lock.try_lock_for(std::chrono::milliseconds(50))) return true;
+    }
+    return false;
+}
+
 // === IInStream 実装 ===
 class FileInStream : public IInStream {
     HANDLE hFile_;
@@ -225,6 +240,7 @@ public:
         return r;
     }
     STDMETHOD(Read)(void* data, UInt32 size, UInt32* processedSize) override {
+        if (ExtractAborted()) { if (processedSize) *processedSize = 0; return E_ABORT; }
         DWORD read = 0;
         BOOL ok = ReadFile(hFile_, data, size, &read, nullptr);
         if (processedSize) *processedSize = read;
@@ -264,6 +280,7 @@ public:
         return r;
     }
     STDMETHOD(Write)(const void* data, UInt32 size, UInt32* processedSize) override {
+        if (ExtractAborted()) { if (processedSize) *processedSize = 0; return E_ABORT; }
         if (buf_.size() + size > kMaxExtractBytes) {
             if (processedSize) *processedSize = 0;
             return E_OUTOFMEMORY; // ZIP爆弾等のOOM防止
@@ -297,10 +314,12 @@ public:
         if (r == 0) delete this;
         return r;
     }
-    STDMETHOD(SetTotal)(UInt64) override { return S_OK; }
-    STDMETHOD(SetCompleted)(const UInt64*) override { return S_OK; }
+    STDMETHOD(SetTotal)(UInt64) override { return ExtractAborted() ? E_ABORT : S_OK; }
+    STDMETHOD(SetCompleted)(const UInt64*) override { return ExtractAborted() ? E_ABORT : S_OK; }
     STDMETHOD(GetStream)(UInt32, ISequentialOutStream** outStream, Int32 askExtractMode) override {
-        if (askExtractMode != 0) { *outStream = nullptr; return S_OK; }
+        *outStream = nullptr;
+        if (ExtractAborted()) return E_ABORT;
+        if (askExtractMode != 0) return S_OK;
         *outStream = new MemoryOutStream(buffer_);
         return S_OK;
     }
@@ -337,10 +356,12 @@ public:
         if (r == 0) delete this;
         return r;
     }
-    STDMETHOD(SetTotal)(UInt64) override { return S_OK; }
-    STDMETHOD(SetCompleted)(const UInt64*) override { return S_OK; }
+    STDMETHOD(SetTotal)(UInt64) override { return ExtractAborted() ? E_ABORT : S_OK; }
+    STDMETHOD(SetCompleted)(const UInt64*) override { return ExtractAborted() ? E_ABORT : S_OK; }
     STDMETHOD(GetStream)(UInt32 index, ISequentialOutStream** outStream, Int32 askExtractMode) override {
-        if (askExtractMode != 0) { *outStream = nullptr; return S_OK; }
+        *outStream = nullptr;
+        if (ExtractAborted()) return E_ABORT;
+        if (askExtractMode != 0) return S_OK;
         auto it = indexToResult_.find(index);
         if (it == indexToResult_.end()) { *outStream = nullptr; return S_OK; }
         auto& buf = results_[it->second].buffer;
@@ -373,6 +394,7 @@ public:
         return r;
     }
     STDMETHOD(Write)(const void* data, UInt32 size, UInt32* processedSize) override {
+        if (ExtractAborted()) { if (processedSize) *processedSize = 0; return E_ABORT; }
         DWORD written = 0;
         BOOL ok = WriteFile(hFile_, data, size, &written, nullptr);
         if (processedSize) *processedSize = written;
@@ -397,10 +419,12 @@ public:
         if (r == 0) delete this;
         return r;
     }
-    STDMETHOD(SetTotal)(UInt64) override { return S_OK; }
-    STDMETHOD(SetCompleted)(const UInt64*) override { return S_OK; }
+    STDMETHOD(SetTotal)(UInt64) override { return ExtractAborted() ? E_ABORT : S_OK; }
+    STDMETHOD(SetCompleted)(const UInt64*) override { return ExtractAborted() ? E_ABORT : S_OK; }
     STDMETHOD(GetStream)(UInt32, ISequentialOutStream** outStream, Int32 askExtractMode) override {
-        if (askExtractMode != 0) { *outStream = nullptr; return S_OK; }
+        *outStream = nullptr;
+        if (ExtractAborted()) return E_ABORT;
+        if (askExtractMode != 0) return S_OK;
         *outStream = new FileOutStream(hFile_);
         return S_OK;
     }
@@ -528,6 +552,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
 
     for (UInt32 i = 0; i < numItems; i++)
     {
+        if (ExtractAborted()) return nullptr; // 終了処理中（不完全な一覧を保存しない）
         PROPVARIANT prop;
         PropVariantInit(&prop);
 
@@ -634,7 +659,7 @@ bool ExtractToMemory(const std::wstring& archivePath,
     else
     {
         // ワーカー: 最大2秒待つ（サムネイル生成等で確実に取得）
-        if (!lock.try_lock_for(std::chrono::seconds(2))) return false;
+        if (!LockArchiveFor(lock, 2000)) return false;
     }
     buffer.clear();
 
@@ -678,7 +703,7 @@ bool ExtractBatchToMemory(const std::wstring& archivePath,
     if (GetCurrentThreadId() == g_mainThreadId)
         lock.lock();
     else
-        if (!lock.try_lock_for(std::chrono::seconds(2))) return false;
+        if (!LockArchiveFor(lock, 2000)) return false;
 
     IInArchive* archive = GetCachedArchive(archivePath);
     if (!archive || !g_currentHandle) return false;
@@ -794,7 +819,7 @@ bool ExtractSmart(const std::wstring& archivePath,
         if (GetCurrentThreadId() == g_mainThreadId)
             lock.lock();
         else
-            if (!lock.try_lock_for(std::chrono::seconds(5))) { CloseHandle(hFile); DeleteFileW(finalPath.c_str()); return false; }
+            if (!LockArchiveFor(lock, 5000)) { CloseHandle(hFile); DeleteFileW(finalPath.c_str()); return false; }
 
         IInArchive* archive = GetCachedArchive(archivePath);
         if (archive && g_currentHandle)

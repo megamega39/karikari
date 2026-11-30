@@ -1,4 +1,5 @@
 #include "filelist.h"
+#include "task_pool.h"
 #include "archive.h"
 #include "tree.h"
 #include "stream_cache.h"
@@ -586,7 +587,7 @@ struct ThumbWorkItem { int idx; std::wstring path; HWND hwndMain; };
 static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
 {
     auto* wi = (ThumbWorkItem*)ctx;
-    if (g_thumbCancelFlag.load(std::memory_order_relaxed))
+    if (g_thumbCancelFlag.load(std::memory_order_relaxed) || TaskIsShuttingDown())
     { delete wi; return; }
 
     IWICImagingFactory* factory = GetThumbWicFactory();
@@ -687,6 +688,17 @@ static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
     delete wi;
 }
 
+// 終了時: 生成スレッドの完了を待つ。時間内に終われば true
+// （join されない std::thread は破棄時にプロセスを強制終了させる）
+bool ThumbShutdown(DWORD timeoutMs)
+{
+    g_thumbCancelFlag.store(true, std::memory_order_release);
+    if (!g_thumbThread.joinable()) return true;
+    if (WaitForSingleObject(g_thumbThread.native_handle(), timeoutMs) != WAIT_OBJECT_0) return false;
+    g_thumbThread.join();
+    return true;
+}
+
 static void ThumbGeneratorThread(std::vector<std::pair<int, std::wstring>> items, HWND hwndMain)
 {
     // バッチ単位（12個ずつ）でスレッドプール投入→完了待ち→次バッチ
@@ -694,7 +706,7 @@ static void ThumbGeneratorThread(std::vector<std::pair<int, std::wstring>> items
     size_t i = 0;
     while (i < items.size())
     {
-        if (g_thumbCancelFlag.load(std::memory_order_relaxed)) break;
+        if (g_thumbCancelFlag.load(std::memory_order_relaxed) || TaskIsShuttingDown()) break;
         std::vector<PTP_WORK> batch;
         for (int b = 0; b < kBatchSize && i < items.size(); b++, i++)
         {

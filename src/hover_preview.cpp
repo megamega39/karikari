@@ -1,4 +1,5 @@
 #include "hover_preview.h"
+#include "task_pool.h"
 #include "archive.h"
 #include "filelist.h"
 #include "stream_cache.h"
@@ -136,17 +137,17 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
 
     struct HoverResult { int generation; HBITMAP hBmp; UINT w, h; POINT pos; wchar_t path[MAX_PATH]; };
 
-    PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK work) {
+    const bool submitted = TaskSubmit([](void* ctx) {
         auto* params = (std::tuple<std::wstring, int, POINT>*)ctx;
         auto& [path, gen, pos] = *params;
 
-        if (gen != g_hoverGeneration.load()) { delete params; CloseThreadpoolWork(work); return; }
+        if (gen != g_hoverGeneration.load()) { delete params; return; }
 
         // COM初期化
         CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         ComPtr<IWICImagingFactory> factory;
         CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(factory.GetAddressOf()));
-        if (!factory) { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+        if (!factory) { CoUninitialize(); delete params; return; }
 
         ComPtr<IWICBitmapDecoder> decoder;
         ComPtr<IWICBitmapFrameDecode> frame;
@@ -161,12 +162,12 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
             if (!cachedStream)
             {
                 if (!ExtractToMemory(arcPath, entryPath, buffer))
-                { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+                { CoUninitialize(); delete params; return; }
                 StreamCachePut(path, std::move(buffer));
                 cachedStream = StreamCacheGet(path);
             }
             if (!cachedStream)
-            { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+            { CoUninitialize(); delete params; return; }
             hr = factory->CreateStream(wicStream.GetAddressOf());
             if (SUCCEEDED(hr)) hr = wicStream->InitializeFromMemory(
                 const_cast<BYTE*>(cachedStream->data()), (DWORD)cachedStream->size());
@@ -176,12 +177,12 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         {
             std::vector<ArchiveEntryRef> entries;
             if (!OpenArchiveAndGetEntries(path, entries) || entries.empty())
-            { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+            { CoUninitialize(); delete params; return; }
             std::wstring firstImage;
             for (int i = 0; i < (int)entries.size(); i++)
                 if (IsImageFile(entries[i].path)) { firstImage = entries[i].path; break; }
             if (firstImage.empty() || !ExtractToMemory(path, firstImage, buffer))
-            { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+            { CoUninitialize(); delete params; return; }
             hr = factory->CreateStream(wicStream.GetAddressOf());
             if (SUCCEEDED(hr)) hr = wicStream->InitializeFromMemory(buffer.data(), (DWORD)buffer.size());
             if (SUCCEEDED(hr)) hr = factory->CreateDecoderFromStream(wicStream.Get(), nullptr, WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf());
@@ -192,13 +193,13 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         }
 
         if (FAILED(hr) || !decoder || gen != g_hoverGeneration.load())
-        { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+        { CoUninitialize(); delete params; return; }
         hr = decoder->GetFrame(0, frame.GetAddressOf());
-        if (FAILED(hr)) { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+        if (FAILED(hr)) { CoUninitialize(); delete params; return; }
 
         UINT imgW, imgH;
         frame->GetSize(&imgW, &imgH);
-        if (imgW == 0 || imgH == 0) { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+        if (imgW == 0 || imgH == 0) { CoUninitialize(); delete params; return; }
 
         float scale = std::min((float)g_previewSize / imgW, (float)g_previewSize / imgH);
         if (scale > 1.0f) scale = 1.0f;
@@ -220,7 +221,7 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         HDC hdcScreen = GetDC(nullptr);
         HBITMAP hBmp = CreateDIBSection(hdcScreen, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
         ReleaseDC(nullptr, hdcScreen);
-        if (!hBmp) { CoUninitialize(); delete params; CloseThreadpoolWork(work); return; }
+        if (!hBmp) { CoUninitialize(); delete params; return; }
         converter->CopyPixels(nullptr, dstW * 4, dstW * dstH * 4, (BYTE*)pBits);
 
         // UIスレッドに通知
@@ -232,10 +233,9 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
 
         CoUninitialize();
         delete params;
-        CloseThreadpoolWork(work);
-    }, new std::tuple<std::wstring, int, POINT>(pathCopy, generation, posCopy), nullptr);
+    }, new std::tuple<std::wstring, int, POINT>(pathCopy, generation, posCopy));
 
-    if (work) SubmitThreadpoolWork(work);
+    (void)submitted; // 終了処理中なら何もしない
 }
 
 void HideHoverPreview()

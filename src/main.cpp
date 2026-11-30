@@ -15,6 +15,8 @@
 #include "i18n.h"
 #include "settings.h"
 #include "window.h"
+#include "filelist.h"
+#include "task_pool.h"
 #include "command.h"
 #include <shellscalingapi.h>
 
@@ -88,13 +90,27 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         DispatchMessageW(&msg);
     }
 
-    FsWatcherStop();
-    MediaShutdown();
-    PrefetchShutdown();
-    CleanupTempFiles();
+    // 1. 利用者データを最初に保存（以降で何が起きても失わない）
     FavoritesSave();
     HistorySave();
     NavHistorySave();
+
+    // 2. 新しい処理を止める
+    TaskBeginShutdown();
+    PrefetchShutdown();
+    FsWatcherStop();
+    MediaShutdown();
+
+    // 3. 実行中の処理を待つ。使用中の資源を解放するとクラッシュするため、
+    //    時間内に終わらなければ（応答しないネットワークドライブ等）解放せずに終了する
+    constexpr DWORD kShutdownTimeoutMs = 3000;
+    const bool thumbsDone = ThumbShutdown(kShutdownTimeoutMs);
+    const bool tasksDone = TaskWaitAll(kShutdownTimeoutMs);
+    CleanupTempFiles();
+    if (!thumbsDone || !tasksDone)
+        TerminateProcess(GetCurrentProcess(), 0);
+
+    // 4. 資源の解放
     CacheClear();
     StreamCacheClear();
     CloseArchive();

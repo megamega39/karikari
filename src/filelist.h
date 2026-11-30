@@ -26,3 +26,4 @@ void SwitchToListView();
 void ApplyThumbnailSize(int size);
 int GetThumbnailIndex(int fileItemIndex);  // グリッド用サムネイルインデックス
 void OnThumbnailDone(WPARAM wParam, LPARAM lParam); // WM_THUMB_DONE ハンドラ
+bool ThumbShutdown(DWORD timeoutMs); // 終了時: サムネイル生成の完了を待つ

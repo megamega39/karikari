@@ -34,6 +34,7 @@ add_executable(karikari WIN32
     src/menubar.cpp
     src/help.cpp
     src/icon_font.cpp
+    src/task_pool.cpp
     src/hover_preview.cpp
     src/context_menu.cpp
     src/viewer_toolbar.cpp
@@ -104,6 +105,8 @@ if(BUILD_TESTS)
         tests/test_nav.cpp
         tests/test_settings.cpp
         tests/settings_testable.cpp
+        tests/test_task_pool.cpp
+        src/task_pool.cpp
     )
     target_include_directories(karikari_tests PRIVATE src/)
     target_compile_definitions(karikari_tests PRIVATE UNICODE _UNICODE)

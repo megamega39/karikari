@@ -1,4 +1,5 @@
 #include "prefetch.h"
+#include "task_pool.h"
 #include "decoder.h"
 #include "settings.h"
 #include <shlwapi.h>
@@ -222,14 +223,13 @@ void PrefetchStart(int currentIndex, int direction)
     {
         struct SizeCtx { int idx; int dir; int gen; std::vector<std::wstring> files; };
         auto* ctx = new SizeCtx{ currentIndex, direction, gen, g_app.nav.viewableFiles };
-        PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID p, PTP_WORK) {
+        const bool submitted = TaskSubmit([](void* p) {
             auto* c = (SizeCtx*)p;
             ComInitGuard com;
             PrefetchSizesForSpread(c->idx, c->dir, c->gen, c->files);
             delete c;
-        }, ctx, nullptr);
-        if (work) SubmitThreadpoolWork(work);
-        else delete ctx;
+        }, ctx);
+        if (!submitted) delete ctx;
     }
 
     // 設定値から枚数を取得
@@ -318,7 +318,7 @@ void PrefetchStart(int currentIndex, int direction)
                                            std::move(batchIndices),
                                            std::move(batchPaths) };
 
-        PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID p, PTP_WORK) {
+        const bool submitted = TaskSubmit([](void* p) {
             std::unique_ptr<BatchPrefetchCtx> ctx(static_cast<BatchPrefetchCtx*>(p));
 
             if (ctx->generation != g_prefetchGeneration.load()) return;
@@ -338,10 +338,9 @@ void PrefetchStart(int currentIndex, int direction)
                 if (ctx->generation != g_prefetchGeneration.load()) break;
                 PrefetchWorker(ctx->indices[i], ctx->paths[i], ctx->generation);
             }
-        }, ctx, nullptr);
+        }, ctx);
 
-        if (work) SubmitThreadpoolWork(work);
-        else delete ctx;
+        if (!submitted) delete ctx;
     }
 
     // 通常ファイル
@@ -351,13 +350,12 @@ void PrefetchStart(int currentIndex, int direction)
         std::wstring path = g_app.nav.viewableFiles[idx];
 
         auto* item = new WorkItem{ idx, path, gen };
-        PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK) {
+        const bool submitted = TaskSubmit([](void* ctx) {
             auto* wi = (WorkItem*)ctx;
             PrefetchWorker(wi->idx, wi->path, wi->generation);
             delete wi;
-        }, item, nullptr);
-        if (work) SubmitThreadpoolWork(work);
-        else delete item;
+        }, item);
+        if (!submitted) delete item;
     }
 }
 
@@ -393,12 +391,11 @@ void PrefetchIdleStart(int currentIndex, int direction)
 
         std::wstring path = g_app.nav.viewableFiles[idx];
         auto* item = new WorkItem{ idx, path, gen };
-        PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK) {
+        const bool submitted = TaskSubmit([](void* ctx) {
             auto* wi = (WorkItem*)ctx;
             PrefetchWorker(wi->idx, wi->path, wi->generation);
             delete wi;
-        }, item, nullptr);
-        if (work) SubmitThreadpoolWork(work);
-        else delete item;
+        }, item);
+        if (!submitted) delete item;
     }
 }

@@ -1,4 +1,5 @@
 ﻿#include "nav.h"
+#include "task_pool.h"
 #include "navbar.h"
 #include "nav_utils.h"
 #include "filelist.h"
@@ -293,7 +294,7 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
 
         auto* resultPtr = new ArchiveLoadResult{ gen, path, {}, {}, {}, {}, capturedOpts };
 
-        PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK work) {
+        const bool submitted = TaskSubmit([](void* ctx) {
             // ワーカースレッドでCOM初期化（7z.dll使用のため必須）
             struct ComGuard { bool ok; ComGuard() : ok(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) {} ~ComGuard() { if (ok) CoUninitialize(); } } comGuard;
 
@@ -301,7 +302,7 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
 
             // 世代チェック
             if (result->generation != g_archiveLoadGeneration.load()) {
-                CloseThreadpoolWork(work); return;
+                return;
             }
 
             // OpenArchiveAndGetEntries（重い処理）
@@ -311,12 +312,12 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
                 auto* raw = result.release();
                 if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
                     delete raw;
-                CloseThreadpoolWork(work); return;
+                return;
             }
 
             // 世代チェック
             if (result->generation != g_archiveLoadGeneration.load()) {
-                CloseThreadpoolWork(work); return;
+                return;
             }
 
             // fileItems構築
@@ -372,11 +373,9 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
             auto* raw = result.release();
             if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
                 delete raw;
-            CloseThreadpoolWork(work);
-        }, resultPtr, nullptr);
+        }, resultPtr);
 
-        if (work) SubmitThreadpoolWork(work);
-        else delete resultPtr;
+        if (!submitted) delete resultPtr;
     }
     else if (IsImageFile(path) || IsMediaFile(path))
     {

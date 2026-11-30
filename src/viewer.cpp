@@ -1,4 +1,5 @@
 #include "viewer.h"
+#include "task_pool.h"
 #include "command.h"
 #include "decoder.h"
 #include "nav.h"
@@ -1138,14 +1139,14 @@ void ViewerLoadImageAsync(const std::wstring& path)
 
     auto result = std::make_unique<AsyncDecodeResult>(AsyncDecodeResult{ generation, {}, pathCopy });
 
-    PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK work) {
+    const bool submitted = TaskSubmit([](void* ctx) {
         // unique_ptr で所有権を再取得（スコープアウト時に自動delete）
         std::unique_ptr<AsyncDecodeResult> r((AsyncDecodeResult*)ctx);
         IWICImagingFactory* factory = GetAsyncWicFactory();
-        if (!factory) { CloseThreadpoolWork(work); return; }
+        if (!factory) { return; }
 
         // 世代チェック（新しいリクエストが来ていたらスキップ）
-        if (r->generation != g_asyncDecodeGeneration.load()) { CloseThreadpoolWork(work); return; }
+        if (r->generation != g_asyncDecodeGeneration.load()) { return; }
 
         HRESULT hr;
         std::wstring arcPath, entryPath;
@@ -1157,11 +1158,11 @@ void ViewerLoadImageAsync(const std::wstring& path)
             {
                 std::vector<BYTE> buffer;
                 if (!ExtractToMemory(arcPath, entryPath, buffer))
-                { CloseThreadpoolWork(work); return; }
+                { return; }
                 StreamCachePut(r->path, std::move(buffer));
                 cachedStream = StreamCacheGet(r->path);
             }
-            if (!cachedStream || r->generation != g_asyncDecodeGeneration.load()) { CloseThreadpoolWork(work); return; }
+            if (!cachedStream || r->generation != g_asyncDecodeGeneration.load()) { return; }
             hr = DecodeMemoryToWicBitmap(cachedStream->data(), cachedStream->size(), factory, r->wicBitmap.GetAddressOf());
         }
         else
@@ -1170,7 +1171,7 @@ void ViewerLoadImageAsync(const std::wstring& path)
         }
 
         if (FAILED(hr) || !r->wicBitmap || r->generation != g_asyncDecodeGeneration.load())
-        { CloseThreadpoolWork(work); return; }
+        { return; }
 
         // UIスレッドに通知（パスを構造体で渡す）
         auto* msg = new AsyncDecodeDoneMsg{ r->wicBitmap.Detach(), r->path, r->generation };
@@ -1179,11 +1180,10 @@ void ViewerLoadImageAsync(const std::wstring& path)
             delete msg;
         }
         // r はスコープアウト時に自動delete
-        CloseThreadpoolWork(work);
-    }, result.get(), nullptr);
+    }, result.get());
 
-    if (work) { result.release(); SubmitThreadpoolWork(work); } // 所有権をスレッドプールに移転
-    // work が null の場合、result のデストラクタが自動的に delete する
+    if (submitted) result.release(); // 所有権をスレッドプールに移転
+    // 投入できなかった場合、result のデストラクタが自動的に delete する
 }
 
 void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
@@ -1222,14 +1222,14 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
     };
     auto* ctx = new SpreadDecodeCtx{ generation, path1, path2 };
 
-    PTP_WORK work = CreateThreadpoolWork([](PTP_CALLBACK_INSTANCE, PVOID param, PTP_WORK work) {
+    const bool submitted = TaskSubmit([](void* param) {
         auto* c = (SpreadDecodeCtx*)param;
         std::unique_ptr<SpreadDecodeCtx> ctx(c);
 
-        if (ctx->generation != g_asyncDecodeGeneration.load()) { CloseThreadpoolWork(work); return; }
+        if (ctx->generation != g_asyncDecodeGeneration.load()) { return; }
 
         IWICImagingFactory* factory = GetAsyncWicFactory();
-        if (!factory) { CloseThreadpoolWork(work); return; }
+        if (!factory) { return; }
 
         // 1枚目デコード
         ComPtr<IWICBitmap> wic1;
@@ -1251,7 +1251,7 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
             }
         }
 
-        if (ctx->generation != g_asyncDecodeGeneration.load()) { CloseThreadpoolWork(work); return; }
+        if (ctx->generation != g_asyncDecodeGeneration.load()) { return; }
 
         // 2枚目デコード
         ComPtr<IWICBitmap> wic2;
@@ -1273,7 +1273,7 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
             }
         }
 
-        if (ctx->generation != g_asyncDecodeGeneration.load()) { CloseThreadpoolWork(work); return; }
+        if (ctx->generation != g_asyncDecodeGeneration.load()) { return; }
 
         // 画像サイズキャッシュ
         UINT w, h;
@@ -1292,11 +1292,9 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
             if (msg->wicBmp2) msg->wicBmp2->Release();
             delete msg;
         }
-        CloseThreadpoolWork(work);
-    }, ctx, nullptr);
+    }, ctx);
 
-    if (work) SubmitThreadpoolWork(work);
-    else delete ctx;
+    if (!submitted) delete ctx;
 }
 
 // 単一画像をキャッシュ付きで取得するヘルパー

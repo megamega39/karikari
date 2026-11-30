@@ -1,4 +1,5 @@
 #include "help.h"
+#include "task_pool.h"
 #include "app.h"
 #include "i18n.h"
 #include <commctrl.h>
@@ -219,7 +220,7 @@ static INT_PTR CALLBACK HelpDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
             if (g_updateLabel) { SetWindowTextW(g_updateLabel, L""); ShowWindow(g_updateLabel, SW_HIDE); }
             g_downloadUrl.clear();
             // バックグラウンドスレッドで確認
-            std::thread(CheckUpdateThread, hDlg).detach();
+            TaskSubmit([](void* p) { CheckUpdateThread(static_cast<HWND>(p)); }, hDlg);
             return TRUE;
         }
         break;
