@@ -185,3 +185,87 @@ TEST(GifBlit, AnimSizeLimit) {
     EXPECT_FALSE(IsAnimSizeAllowed(0, 10));
     EXPECT_FALSE(IsAnimSizeAllowed(65535, 65535));
 }
+
+// === 安全な保存 ===
+
+struct SafeFileTest : ::testing::Test {
+    std::wstring dir, path;
+    void SetUp() override {
+        wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
+        dir = std::wstring(tmp) + L"karikari_test_" + std::to_wstring(GetCurrentProcessId());
+        CreateDirectoryW(dir.c_str(), nullptr);
+        path = dir + L"\\data.json";
+    }
+    void TearDown() override {
+        for (auto& f : Files()) DeleteFileW((dir + L"\\" + f).c_str());
+        RemoveDirectoryW(dir.c_str());
+        MarkUnreadable(path, false);
+    }
+    std::vector<std::wstring> Files() {
+        std::vector<std::wstring> r; WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) return r;
+        do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) r.push_back(fd.cFileName); } while (FindNextFileW(h, &fd));
+        FindClose(h); return r;
+    }
+};
+
+TEST_F(SafeFileTest, RoundTripAndNoTempLeft) {
+    ASSERT_TRUE(WriteWStringToFile(path, L"日本語\nabc"));
+    ASSERT_TRUE(WriteWStringToFile(path, L"二回目"));
+    EXPECT_EQ(ReadFileToWString(path), L"二回目");
+    EXPECT_EQ(Files().size(), 1u);
+}
+
+TEST_F(SafeFileTest, LargerThan1MB) {
+    std::wstring big(3 * 1024 * 1024, L'x'); // 以前は 1MB を超えると読めなかった
+    ASSERT_TRUE(WriteWStringToFile(path, big));
+    EXPECT_EQ(ReadFileToWString(path).size(), big.size());
+}
+
+TEST_F(SafeFileTest, MissingFileIsWritable) {
+    EXPECT_EQ(ReadFileToWString(path), L"");
+    EXPECT_TRUE(WriteWStringToFile(path, L"new"));
+}
+
+TEST_F(SafeFileTest, UnreadableFileIsNotOverwritten) {
+    ASSERT_TRUE(WriteWStringToFile(path, L"important"));
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr); // 共有なしで占有
+    ASSERT_NE(h, INVALID_HANDLE_VALUE);
+    EXPECT_EQ(ReadFileToWString(path), L"");
+    CloseHandle(h);
+    EXPECT_FALSE(WriteWStringToFile(path, L""));          // 読めなかったので上書きしない
+    EXPECT_EQ(ReadFileToWString(path), L"important");     // 読めたら解除される
+    EXPECT_TRUE(WriteWStringToFile(path, L"updated"));
+}
+
+TEST_F(SafeFileTest, FailedReplaceKeepsOriginal) {
+    ASSERT_TRUE(WriteWStringToFile(path, L"original"));
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr); // 置き換え不可
+    EXPECT_FALSE(WriteWStringToFile(path, L"new"));
+    CloseHandle(h);
+    EXPECT_EQ(ReadFileToWString(path), L"original");
+    EXPECT_EQ(Files().size(), 1u);
+}
+
+TEST_F(SafeFileTest, BackupOnlyWhenCorrupt) {
+    ASSERT_TRUE(WriteWStringToFile(path, L"[\n]\n"));
+    LoadStringArray(path);
+    EXPECT_EQ(Files().size(), 1u);
+    ASSERT_TRUE(WriteWStringToFile(path, L"broken content without quotes"));
+    EXPECT_TRUE(LoadStringArray(path).empty());
+    EXPECT_EQ(ReadFileToWString(path + L".bak"), L"broken content without quotes");
+}
+
+TEST_F(SafeFileTest, CleansOnlyOwnStaleTempFiles) {
+    EXPECT_TRUE(IsOurTempName(L"settings.json.123-456.tmp"));
+    for (auto n : { L"a.tmp", L"settings.json.tmp", L"x.1-.tmp", L"x.-1.tmp", L"x.1a-2.tmp", L"x.1-2.txt", L".1-2.tmp" })
+        EXPECT_FALSE(IsOurTempName(n));
+    auto touch = [&](const wchar_t* n) { HANDLE h = CreateFileW((dir + L"\\" + n).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr); CloseHandle(h); };
+    touch(L"data.json.1-2.tmp"); touch(L"other.tmp");
+    CleanupStaleTempFiles(dir);            // 新しいものは消さない（別の起動が書き込み中かもしれない）
+    EXPECT_EQ(Files().size(), 2u);
+    CleanupStaleTempFiles(dir, 0);
+    ASSERT_EQ(Files().size(), 1u);
+    EXPECT_EQ(Files()[0], L"other.tmp");
+}

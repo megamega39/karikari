@@ -17,6 +17,7 @@
 #include "window.h"
 #include "filelist.h"
 #include "task_pool.h"
+#include "utils.h"
 #include "command.h"
 #include <shellscalingapi.h>
 
@@ -63,6 +64,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         g_app.showNavBar = startupSettings.showNavBar;
     }
 
+    CleanupStaleTempFiles(GetDataDir()); // 前回の強制終了で残った一時ファイル
     LoadKeyBindings(); // ショートカットキー読み込み（デフォルト初期化含む）
     InitArchive();
     HistoryLoad();

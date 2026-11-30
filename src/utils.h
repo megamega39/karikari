@@ -2,6 +2,8 @@
 #include <string>
 #include <shlwapi.h>
 #include <shlobj.h>
+#include <mutex>
+#include <set>
 
 // === データ保存先 ===
 // Program Files配下ならAppData、それ以外はexe横（ポータブル）
@@ -81,35 +83,117 @@ inline std::wstring UnescapeJsonPath(const std::wstring& s) {
 }
 
 // === ファイルI/O ===
+
+// 「存在するのに読めなかった」ファイル。空のデータで上書きしないよう、書き込みを拒否する
+inline std::mutex& UnreadableFilesMutex() { static std::mutex m; return m; }
+inline std::set<std::wstring>& UnreadableFiles() { static std::set<std::wstring> s; return s; }
+
+inline void MarkUnreadable(const std::wstring& path, bool unreadable)
+{
+    std::lock_guard<std::mutex> lock(UnreadableFilesMutex());
+    if (unreadable) UnreadableFiles().insert(path);
+    else UnreadableFiles().erase(path);
+}
+
+inline bool IsMarkedUnreadable(const std::wstring& path)
+{
+    std::lock_guard<std::mutex> lock(UnreadableFilesMutex());
+    return UnreadableFiles().count(path) != 0;
+}
+
+// 一時ファイルへ書いてから置き換える。途中で落ちても、新旧どちらかの完全な内容が残る
 inline bool WriteWStringToFile(const std::wstring& path, const std::wstring& content)
 {
+    if (IsMarkedUnreadable(path)) return false;
+
     int len = (int)content.size();
     int u8len = WideCharToMultiByte(CP_UTF8, 0, content.c_str(), len, nullptr, 0, nullptr, nullptr);
     std::string u8(u8len, '\0');
     WideCharToMultiByte(CP_UTF8, 0, content.c_str(), len, &u8[0], u8len, nullptr, nullptr);
 
-    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+    // 複数起動・複数スレッドで衝突しない名前
+    const std::wstring tmp = path + L"." + std::to_wstring(GetCurrentProcessId()) + L"-"
+                           + std::to_wstring(GetCurrentThreadId()) + L".tmp";
+    HANDLE hFile = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hFile == INVALID_HANDLE_VALUE) return false;
-    DWORD written;
-    BOOL ok = WriteFile(hFile, u8.c_str(), (DWORD)u8.size(), &written, nullptr);
+    DWORD written = 0;
+    bool ok = WriteFile(hFile, u8.data(), (DWORD)u8.size(), &written, nullptr)
+           && written == (DWORD)u8.size()
+           && FlushFileBuffers(hFile);
     CloseHandle(hFile);
-    return ok && written == (DWORD)u8.size();
+    if (ok) ok = MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+    if (!ok) DeleteFileW(tmp.c_str());
+    return ok;
 }
 
+// 書き込み中に強制終了されると一時ファイル（<名前>.<PID>-<TID>.tmp）が残る。古いものだけ消す
+inline bool IsOurTempName(const std::wstring& name)
+{
+    const std::wstring ext = L".tmp";
+    if (name.size() <= ext.size() || name.compare(name.size() - ext.size(), ext.size(), ext) != 0) return false;
+    const std::wstring stem = name.substr(0, name.size() - ext.size());
+    const auto dot = stem.rfind(L'.');
+    const auto dash = stem.rfind(L'-');
+    if (dot == std::wstring::npos || dot == 0 || dash == std::wstring::npos || dash <= dot + 1 || dash + 1 >= stem.size()) return false;
+    for (size_t i = dot + 1; i < stem.size(); i++)
+        if (i != dash && (stem[i] < L'0' || stem[i] > L'9')) return false;
+    return true;
+}
+
+inline void CleanupStaleTempFiles(const std::wstring& dir, ULONGLONG minAgeMs = 60ULL * 60 * 1000)
+{
+    FILETIME nowFt; GetSystemTimeAsFileTime(&nowFt);
+    const ULONGLONG now = ((ULONGLONG)nowFt.dwHighDateTime << 32) | nowFt.dwLowDateTime;
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*.tmp").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do
+    {
+        const ULONGLONG t = ((ULONGLONG)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime;
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && IsOurTempName(fd.cFileName)
+            && now >= t && (now - t) / 10000 >= minAgeMs)
+            DeleteFileW((dir + L"\\" + fd.cFileName).c_str());
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+}
+
+constexpr DWORD kMaxTextFileBytes = 64 * 1024 * 1024;
+
+// 読めなければ空文字列。ファイルが存在するのに読めなかった場合は、上書きを防ぐ印を付ける
 inline std::wstring ReadFileToWString(const std::wstring& path)
 {
-    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (hFile == INVALID_HANDLE_VALUE) return L"";
-    DWORD size = GetFileSize(hFile, nullptr);
-    if (size == 0 || size > 1024 * 1024) { CloseHandle(hFile); return L""; }
-    std::string buf(size, '\0');
-    DWORD read;
-    ReadFile(hFile, &buf[0], size, &read, nullptr);
+    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                               nullptr, OPEN_EXISTING, 0, nullptr);
+    if (hFile == INVALID_HANDLE_VALUE)
+    {
+        DWORD err = GetLastError();
+        MarkUnreadable(path, err != ERROR_FILE_NOT_FOUND && err != ERROR_PATH_NOT_FOUND);
+        return L"";
+    }
+    LARGE_INTEGER size = {};
+    std::string buf;
+    DWORD read = 0;
+    bool ok = GetFileSizeEx(hFile, &size) && size.QuadPart <= kMaxTextFileBytes;
+    if (ok && size.QuadPart > 0)
+    {
+        buf.resize((size_t)size.QuadPart);
+        ok = ReadFile(hFile, &buf[0], (DWORD)buf.size(), &read, nullptr) && read == (DWORD)buf.size();
+    }
     CloseHandle(hFile);
+    MarkUnreadable(path, !ok);
+    if (!ok || read == 0) return L"";
+
     int wlen = MultiByteToWideChar(CP_UTF8, 0, buf.c_str(), (int)read, nullptr, 0);
     std::wstring wbuf(wlen, L'\0');
     MultiByteToWideChar(CP_UTF8, 0, buf.c_str(), (int)read, &wbuf[0], wlen);
     return wbuf;
+}
+
+// 中身があるのに解析結果が空（＝壊れている可能性）なら .bak を残す。[] や {} だけなら何もしない
+inline void BackupIfUnparsed(const std::wstring& path, const std::wstring& text, bool parsedEmpty)
+{
+    if (!parsedEmpty || text.find_first_not_of(L" \t\r\n[]{}") == std::wstring::npos) return;
+    CopyFileW(path.c_str(), (path + L".bak").c_str(), FALSE);
 }
 
 // === JSON 文字列配列の保存/読み込み ===
@@ -140,6 +224,7 @@ inline std::vector<std::wstring> LoadStringArray(const std::wstring& path)
         result.push_back(UnescapeJsonPath(json.substr(pos, end - pos)));
         pos = end + 1;
     }
+    BackupIfUnparsed(path, json, result.empty());
     return result;
 }
 

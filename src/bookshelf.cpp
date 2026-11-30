@@ -136,6 +136,7 @@ void BookshelfLoad()
             g_categories.push_back(std::move(cat));
         cur = catEnd + 1;
     }
+    BackupIfUnparsed(GetBookshelfPath(), json, g_categories.empty());
 }
 
 // === CRUD操作 ===

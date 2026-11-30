@@ -174,4 +174,5 @@ void HistoryLoad()
 
         pos = end + 1;
     }
+    BackupIfUnparsed(GetHistoryPath(), json, g_history.empty());
 }
