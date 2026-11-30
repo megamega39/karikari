@@ -1,4 +1,5 @@
 #include "viewer_toolbar.h"
+#include "icon_font.h"
 #include "viewer.h"
 #include "navbar.h"
 #include <algorithm>
@@ -60,7 +61,7 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
 {
     // キャッシュから読み込み試行（アイコン数が一致する場合のみ使用）
     constexpr int kExpectedCount = _countof(kViewerImages);
-    HIMAGELIST cached = LoadImageListCache(L"viewer_icons.cache");
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(L"viewer_icons").c_str());
     if (cached && ImageList_GetImageCount(cached) == kExpectedCount) return cached;
     if (cached) ImageList_Destroy(cached);
 
@@ -71,13 +72,7 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
         20, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
         ANTIALIASED_QUALITY, DEFAULT_PITCH,
-        L"Segoe Fluent Icons");
-    if (!hIconFont)
-        hIconFont = CreateFontW(
-            20, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH,
-            L"Segoe MDL2 Assets");
+        IconFontName());
 
     HFONT hTextFont = CreateFontW(
         18, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
@@ -116,7 +111,7 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
     DeleteObject(hIconFont);
     DeleteObject(hTextFont);
 
-    SaveImageListCache(hil, L"viewer_icons.cache");
+    SaveImageListCache(hil, IconCacheName(L"viewer_icons").c_str());
     return hil;
 }
 

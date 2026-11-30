@@ -33,6 +33,7 @@ add_executable(karikari WIN32
     src/command.cpp
     src/menubar.cpp
     src/help.cpp
+    src/icon_font.cpp
     src/hover_preview.cpp
     src/context_menu.cpp
     src/viewer_toolbar.cpp

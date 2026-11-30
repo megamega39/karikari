@@ -1,4 +1,5 @@
 #include "navbar.h"
+#include "icon_font.h"
 #include "i18n.h"
 #include "utils.h"
 
@@ -113,7 +114,7 @@ void SaveImageListCache(HIMAGELIST hil, const wchar_t* cacheName)
 static HIMAGELIST CreateIconImageList(int cx, int cy)
 {
     // キャッシュから読み込み試行
-    HIMAGELIST cached = LoadImageListCache(L"navbar_icons.cache");
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(L"navbar_icons").c_str());
     if (cached && ImageList_GetImageCount(cached) > 0) return cached;
     if (cached) ImageList_Destroy(cached);
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 16, 4);
@@ -122,13 +123,7 @@ static HIMAGELIST CreateIconImageList(int cx, int cy)
         27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
         ANTIALIASED_QUALITY, DEFAULT_PITCH,
-        L"Segoe Fluent Icons");
-    if (!hFont)
-        hFont = CreateFontW(
-            27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH,
-            L"Segoe MDL2 Assets");
+        IconFontName());
 
     HDC hdcScreen = GetDC(nullptr);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
@@ -161,7 +156,7 @@ static HIMAGELIST CreateIconImageList(int cx, int cy)
     DeleteObject(hFont);
 
     // キャッシュに保存（次回起動時はビットマップ生成をスキップ）
-    SaveImageListCache(hil, L"navbar_icons.cache");
+    SaveImageListCache(hil, IconCacheName(L"navbar_icons").c_str());
     return hil;
 }
 
@@ -191,10 +186,7 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
         HIMAGELIST hilDisabled = ImageList_Create(36, 36, ILC_COLOR32, 16, 4);
         HFONT hFont = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
-        if (!hFont) hFont = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe MDL2 Assets");
+            ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
         HDC hdcScreen = GetDC(nullptr);
         HDC hdcMem = CreateCompatibleDC(hdcScreen);
         for (auto& btn : kNavButtons)
@@ -252,18 +244,14 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
     int expectedCount = 0;
     for (auto& b : kNavButtonsRight) if (b.icon) expectedCount++;
 
-    HIMAGELIST cached = LoadImageListCache(L"navbar_right.cache");
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(L"navbar_right").c_str());
     if (cached && ImageList_GetImageCount(cached) == expectedCount) return cached;
     if (cached) ImageList_Destroy(cached);
 
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 4, 2);
     HFONT hFontIcon = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
-    if (!hFontIcon)
-        hFontIcon = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe MDL2 Assets");
+        ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
     // ASCII 文字（例: "S"）用の太めフォント：アイコングリフと視覚的ウェイトを合わせる
     HFONT hFontAscii = CreateFontW(37, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
@@ -295,7 +283,7 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
     ReleaseDC(nullptr, hdcScreen);
     DeleteObject(hFontIcon);
     DeleteObject(hFontAscii);
-    SaveImageListCache(hil, L"navbar_right.cache");
+    SaveImageListCache(hil, IconCacheName(L"navbar_right").c_str());
     return hil;
 }
 

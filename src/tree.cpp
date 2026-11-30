@@ -1,4 +1,5 @@
 #include "tree.h"
+#include "icon_font.h"
 #include "archive.h"
 #include "bookshelf.h"
 #include <unordered_map>
@@ -250,10 +251,7 @@ void InitFolderTree()
             HFONT hHeartFont = CreateFontW(
                 14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
-            if (!hHeartFont)
-                hHeartFont = CreateFontW(14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                    DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe MDL2 Assets");
+                ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
 
             HFONT hOldFont = (HFONT)SelectObject(hdcMem, hHeartFont);
             memset(pBits, 0, 16 * 16 * 4);

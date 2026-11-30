@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "utils.h"
+#include "icon_font.h"
 
 // === EnsureTrailingSlash ===
 
@@ -125,4 +126,19 @@ TEST(HasExtension, FullPathWithExtension) {
 TEST(HasExtension, DotOnly) {
     const wchar_t* exts[] = { L".jpg" };
     EXPECT_FALSE(HasExtension(L"file.", exts));
+}
+
+// === アイコンフォント ===
+
+TEST(IconFont, SelectsFirstAvailable) {
+    auto only = [](std::wstring have) { return SelectIconFont([have](const wchar_t* n) { return have == n; }); };
+    EXPECT_STREQ(SelectIconFont([](const wchar_t*) { return true; }), L"Segoe Fluent Icons");
+    EXPECT_STREQ(only(L"Segoe MDL2 Assets"), L"Segoe MDL2 Assets"); // Windows 10
+    EXPECT_STREQ(only(L"Segoe UI Symbol"), L"Segoe UI Symbol");
+    EXPECT_STREQ(only(L""), L"Segoe MDL2 Assets");
+}
+
+TEST(IconFont, CacheNameDependsOnFont) {
+    EXPECT_EQ(MakeIconCacheName(L"navbar_icons", L"Segoe MDL2 Assets"), L"navbar_icons_v2_SegoeMDL2Assets.cache");
+    EXPECT_NE(MakeIconCacheName(L"a", L"Segoe MDL2 Assets"), MakeIconCacheName(L"a", L"Segoe Fluent Icons"));
 }

@@ -1,4 +1,5 @@
 #include "media.h"
+#include "icon_font.h"
 #include "command.h"
 #include "utils.h"
 #include "statusbar.h"
@@ -270,7 +271,7 @@ static void PaintControlBar(HWND hwnd, HDC hdc) {
     RECT btn = {8,4,38,36};
     {
         static HFONT hBtnFont = CreateFontW(-18, 0, 0, 0, FW_NORMAL, 0, 0, 0,
-            DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe Fluent Icons");
+            DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, IconFontName());
         HFONT hPrev = hBtnFont ? (HFONT)SelectObject(hdc, hBtnFont) : nullptr;
         // E769=Pause, E768=Play (Segoe Fluent Icons、枠なし)
         DrawTextW(hdc, g_isPlaying ? L"\uE769" : L"\uE768", -1, &btn, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -314,7 +315,7 @@ static void PaintControlBar(HWND hwnd, HDC hdc) {
     }
     {
         static HFONT hLoopFont = CreateFontW(-16, 0, 0, 0, FW_NORMAL, 0, 0, 0,
-            DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe Fluent Icons");
+            DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, IconFontName());
         HFONT hPrev = hLoopFont ? (HFONT)SelectObject(hdc, hLoopFont) : nullptr;
         // U+E8EE = RepeatAll アイコン
         DrawTextW(hdc, L"\uE8EE", -1, &lr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -390,7 +391,7 @@ static void PaintControlBar(HWND hwnd, HDC hdc) {
     RECT vi; GetVolIconRect(hwnd, vi);
     {
         static HFONT hVolFont = CreateFontW(-16, 0, 0, 0, FW_NORMAL, 0, 0, 0,
-            DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe Fluent Icons");
+            DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, IconFontName());
         HFONT hPrev = hVolFont ? (HFONT)SelectObject(hdc, hVolFont) : nullptr;
         // U+E767 = Volume2 (中音量), U+E74F = Mute
         DrawTextW(hdc, g_muted ? L"\uE74F" : L"\uE767", -1, &vi, DT_CENTER | DT_VCENTER | DT_SINGLELINE);

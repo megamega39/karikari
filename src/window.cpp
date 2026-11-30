@@ -1,4 +1,5 @@
 #include "window.h"
+#include "icon_font.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
 #include "command.h"
@@ -1390,7 +1391,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
             HWND hIcon = CreateWindowExW(0, L"STATIC", L"\uE82D",
                 WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 3, 20, 22, g_app.wnd.hwndBookshelfToolbar, nullptr, hInst, nullptr);
-            static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe Fluent Icons");
+            static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, IconFontName());
             SendMessageW(hIcon, WM_SETFONT, (WPARAM)(hIconFont ? hIconFont : hShelfFont), TRUE);
 
             HWND hLabel = CreateWindowExW(0, L"STATIC", I18nGet(L"ui.bookshelf").c_str(),
@@ -1627,7 +1628,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
             HWND hIcon = CreateWindowExW(0, L"STATIC", L"\uE81C",
                 WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 3, 20, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
-            static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe Fluent Icons");
+            static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, IconFontName());
             SendMessageW(hIcon, WM_SETFONT, (WPARAM)(hIconFont ? hIconFont : hHistFont), TRUE);
 
             HWND hLabel = CreateWindowExW(0, L"STATIC", I18nGet(L"ui.history").c_str(),
@@ -2294,6 +2295,8 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
 
     // 旧版が残した仮表示用の画像（閲覧画像の複製）を削除
     DeleteFileW((GetDataDir() + L"\\last_view.cache").c_str());
+
+    DeleteLegacyIconCaches();
 
     // Step 3: 前回の書庫/フォルダを復元（消えていれば空のまま）
     if (hasSettings && !settings.lastPath.empty()
