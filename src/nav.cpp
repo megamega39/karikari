@@ -181,7 +181,7 @@ static void ShowArchiveImage(const std::wstring& archivePath, const std::wstring
     }
 }
 
-void NavigateTo(const std::wstring& path, NavigateOptions opts)
+void NavigateTo(std::wstring path, NavigateOptions opts)
 {
     if (path.empty()) return;
 
