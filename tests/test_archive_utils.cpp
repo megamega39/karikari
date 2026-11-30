@@ -113,3 +113,11 @@ TEST(NormalizeArchivePath, Idempotent) {
     std::wstring normalized = NormalizeArchivePath(path);
     EXPECT_EQ(NormalizeArchivePath(normalized), normalized);
 }
+
+TEST(LegacyEntryCache, MatchesOnlyExactForm) {
+    EXPECT_TRUE(IsLegacyEntryCacheName(L"arc_cache_10d65ca4307d3531.dat"));
+    EXPECT_TRUE(IsLegacyEntryCacheName(L"arc_cache_2a1.dat"));
+    for (auto n : { L"arc_cache_.dat", L"arc_cache_xyz.dat", L"arc_cache_12.dat.bak", L"my_arc_cache_12.dat",
+                    L"arc_cache_12.txt", L"arc_cache_1 2.dat", L"arc_cache_10d65ca4307d35311.dat", L"settings.json" })
+        EXPECT_FALSE(IsLegacyEntryCacheName(n));
+}

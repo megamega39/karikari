@@ -30,3 +30,15 @@ inline std::wstring NormalizeArchivePath(const std::wstring& p)
     NormalizeArchivePathInPlace(r);
     return r;
 }
+
+// 旧版の書庫一覧キャッシュのファイル名（arc_cache_<16進数>.dat）か
+inline bool IsLegacyEntryCacheName(const std::wstring& name)
+{
+    const std::wstring pre = L"arc_cache_", ext = L".dat";
+    if (name.size() <= pre.size() + ext.size() || name.size() > pre.size() + 16 + ext.size()) return false;
+    if (name.compare(0, pre.size(), pre) != 0) return false;
+    if (name.compare(name.size() - ext.size(), ext.size(), ext) != 0) return false;
+    for (size_t i = pre.size(); i < name.size() - ext.size(); i++)
+        if (!((name[i] >= L'0' && name[i] <= L'9') || (name[i] >= L'a' && name[i] <= L'f'))) return false;
+    return true;
+}

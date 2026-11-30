@@ -2299,6 +2299,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     DeleteFileW((GetDataDir() + L"\\last_view.cache").c_str());
 
     DeleteLegacyIconCaches();
+    DeleteLegacyEntryCaches();
 
     // Step 3: 前回の書庫/フォルダを復元（消えていれば空のまま）
     if (hasSettings && !settings.lastPath.empty()

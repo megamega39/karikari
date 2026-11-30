@@ -105,94 +105,8 @@ static constexpr int kMaxArchiveCache = 3;
 static std::wstring NormalizePath(const std::wstring& p); // 前方宣言
 // IsValidEntryPath は archive_utils.h で inline 定義済み
 
-// === エントリリストのディスクキャッシュ ===
-#include "utils.h"
 #include <sstream>
 
-static std::wstring GetEntryCachePath(const std::wstring& archivePath)
-{
-    size_t hash = std::hash<std::wstring>{}(archivePath);
-    wchar_t name[64];
-    swprintf_s(name, L"arc_cache_%zx.dat", hash);
-    return GetDataDir() + L"\\" + name;
-}
-
-// 書庫のエントリリストをディスクに保存
-static void SaveEntryCache(const std::wstring& archivePath, const std::vector<ArchiveEntry>& entries)
-{
-    // 書庫ファイルの更新日時を取得（キャッシュ有効性判定用）
-    WIN32_FILE_ATTRIBUTE_DATA fad;
-    if (!GetFileAttributesExW(archivePath.c_str(), GetFileExInfoStandard, &fad)) return;
-
-    std::wstring data;
-    // ヘッダ: 書庫パス\t更新日時High\t更新日時Low\n
-    data += EscapeJsonPath(archivePath) + L"\t" +
-            std::to_wstring(fad.ftLastWriteTime.dwHighDateTime) + L"\t" +
-            std::to_wstring(fad.ftLastWriteTime.dwLowDateTime) + L"\n";
-    // エントリ: index\tpath\tsize\n
-    for (auto& e : entries)
-        data += std::to_wstring(e.index) + L"\t" + e.path + L"\t" + std::to_wstring(e.size) + L"\n";
-
-    WriteWStringToFile(GetEntryCachePath(archivePath), data);
-}
-
-// ディスクキャッシュからエントリリストを復元（成功時 true）
-static bool LoadEntryCache(const std::wstring& archivePath,
-                           std::vector<ArchiveEntry>& entries,
-                           std::unordered_map<std::wstring, UInt32>& indexMap)
-{
-    std::wstring data = ReadFileToWString(GetEntryCachePath(archivePath));
-    if (data.empty()) return false;
-
-    // 最初の行: 書庫パス\t更新日時
-    size_t firstNL = data.find(L'\n');
-    if (firstNL == std::wstring::npos) return false;
-
-    std::wstring header = data.substr(0, firstNL);
-    size_t t1 = header.find(L'\t');
-    size_t t2 = header.find(L'\t', t1 + 1);
-    if (t1 == std::wstring::npos || t2 == std::wstring::npos) return false;
-
-    std::wstring cachedPath = UnescapeJsonPath(header.substr(0, t1));
-    if (_wcsicmp(cachedPath.c_str(), archivePath.c_str()) != 0) return false;
-
-    // 更新日時チェック
-    DWORD cachedHigh = (DWORD)_wtoi64(header.substr(t1 + 1, t2 - t1 - 1).c_str());
-    DWORD cachedLow = (DWORD)_wtoi64(header.substr(t2 + 1).c_str());
-
-    WIN32_FILE_ATTRIBUTE_DATA fad;
-    if (!GetFileAttributesExW(archivePath.c_str(), GetFileExInfoStandard, &fad)) return false;
-    if (fad.ftLastWriteTime.dwHighDateTime != cachedHigh ||
-        fad.ftLastWriteTime.dwLowDateTime != cachedLow) return false;
-
-    // エントリ行をパース
-    entries.clear();
-    indexMap.clear();
-    size_t pos = firstNL + 1;
-    while (pos < data.size())
-    {
-        size_t nl = data.find(L'\n', pos);
-        if (nl == std::wstring::npos) nl = data.size();
-        std::wstring line = data.substr(pos, nl - pos);
-        pos = nl + 1;
-        if (line.empty()) continue;
-
-        size_t tab1 = line.find(L'\t');
-        size_t tab2 = line.find(L'\t', tab1 + 1);
-        if (tab1 == std::wstring::npos || tab2 == std::wstring::npos) continue;
-
-        ArchiveEntry e;
-        e.index = (UInt32)_wtoi(line.substr(0, tab1).c_str());
-        e.path = line.substr(tab1 + 1, tab2 - tab1 - 1);
-        e.size = (ULONGLONG)_wtoi64(line.substr(tab2 + 1).c_str());
-
-        if (!IsValidEntryPath(e.path)) continue; // キャッシュ改ざん対策
-        indexMap[NormalizePath(e.path)] = e.index;
-        entries.push_back(std::move(e));
-    }
-
-    return !entries.empty();
-}
 static std::list<CachedArchiveHandle> g_archiveCache; // LRU: front=最新
 static std::timed_mutex g_archiveMutex;
 
@@ -544,14 +458,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
     handle.archive = archive;
     handle.path = archivePath;
 
-    // ディスクキャッシュからエントリリスト復元を試行（高速）
-    if (LoadEntryCache(archivePath, handle.entryList, handle.entryIndexMap))
-    {
-        g_currentHandle = &handle;
-        return archive;
-    }
-
-    // キャッシュミス → 7z.dll で全エントリ列挙（遅い）
+    // 全エントリを列挙
     handle.entryIndexMap.clear();
     handle.entryList.clear();
     UInt32 numItems = 0;
@@ -595,9 +502,6 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath)
     }
 
     g_currentHandle = &handle;
-
-    // ディスクキャッシュに保存（次回起動時に高速復元）
-    SaveEntryCache(archivePath, handle.entryList);
 
     return archive;
 }
@@ -657,6 +561,25 @@ void CloseArchive()
     }
     if (g_7zDll) { FreeLibrary(g_7zDll); g_7zDll = nullptr; }
     g_CreateObject = nullptr;
+}
+
+// 旧版が残した書庫一覧のキャッシュ（arc_cache_*.dat）を裏で削除する。
+// 効果がなく、増え続け、開いた書庫の名前も残るため廃止した
+void DeleteLegacyEntryCaches()
+{
+    TaskSubmit([](void*) {
+        const std::wstring dir = GetDataDir() + L"\\";
+        WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileExW((dir + L"arc_cache_*.dat").c_str(), FindExInfoBasic, &fd,
+                                    FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+        if (h == INVALID_HANDLE_VALUE) return;
+        do
+        {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && IsLegacyEntryCacheName(fd.cFileName))
+                DeleteFileW((dir + fd.cFileName).c_str());
+        } while (!TaskIsShuttingDown() && FindNextFileW(h, &fd)); // 終了時は中断し、残りは次回
+        FindClose(h);
+    }, nullptr);
 }
 
 bool IsArchiveFile(const std::wstring& path)

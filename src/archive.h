@@ -18,6 +18,7 @@ private:
     bool active_;
 };
 
+void DeleteLegacyEntryCaches(); // 旧版の書庫一覧キャッシュを裏で削除
 bool IsArchiveFile(const std::wstring& path);
 // 書庫エントリ参照（所有権を持つ std::wstring を使用してダングリングポインタを防止）
 struct ArchiveEntryRef { std::wstring path; ULONGLONG size; };
