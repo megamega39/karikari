@@ -1,6 +1,7 @@
 #include "filelist.h"
 #include "natural_sort.h"
 #include "task_pool.h"
+#include "window.h"
 #include "archive.h"
 #include "tree.h"
 #include "stream_cache.h"
@@ -763,17 +764,21 @@ static HWND RecreateListView(HWND parent, DWORD style)
     if (oldHwnd) GetWindowRect(oldHwnd, &rc);
     MapWindowPoints(nullptr, parent, (LPPOINT)&rc, 2);
 
+    const DWORD wasVisible = oldHwnd ? (DWORD)(GetWindowLongW(oldHwnd, GWL_STYLE) & WS_VISIBLE) : 0;
+
     // 旧 ListView 破棄
     if (oldHwnd) DestroyWindow(oldHwnd);
 
     // 新 ListView 作成
     HWND hwnd = CreateWindowExW(
         0, WC_LISTVIEWW, nullptr,
-        WS_CHILD | WS_VISIBLE | LVS_SHOWSELALWAYS | style,
+        // 表示状態は作り直す前のものを引き継ぐ（隠れている間に作り直しても出てこないように）
+        WS_CHILD | wasVisible | LVS_SHOWSELALWAYS | style,
         rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top,
         parent, (HMENU)(UINT_PTR)IDC_LISTVIEW, hInst, nullptr);
 
     g_app.wnd.hwndList = hwnd;
+    AttachRedrawGuard(hwnd);
 
     // テーマ + フォント
     SetWindowTheme(hwnd, L"Explorer", nullptr);

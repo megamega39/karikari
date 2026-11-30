@@ -4,6 +4,7 @@
 bool RegisterMainWindow(HINSTANCE hInst);
 HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow);
 void LayoutChildren(HWND hwndParent);
+void AttachRedrawGuard(HWND hwnd); // 隠れている間の WM_SETREDRAW で表示されるのを防ぐ
 void ToggleFullscreen(HWND hwnd);
 void SetMainTitle(const std::wstring& path);
 void ApplyFontSize(int fontSize);

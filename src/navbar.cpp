@@ -164,7 +164,7 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
 {
     HWND hwnd = CreateWindowExW(
         0, TOOLBARCLASSNAMEW, nullptr,
-        WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
+        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
         | CCS_NODIVIDER | CCS_NOPARENTALIGN | CCS_NORESIZE,
         0, 0, 0, 0,
         parent, (HMENU)(UINT_PTR)IDC_NAVBAR, hInst, nullptr);
@@ -291,7 +291,7 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
 {
     HWND hwnd = CreateWindowExW(
         0, TOOLBARCLASSNAMEW, nullptr,
-        WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
+        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
         | CCS_NODIVIDER | CCS_NOPARENTALIGN | CCS_NORESIZE,
         0, 0, 0, 0,
         parent, (HMENU)(UINT_PTR)(IDC_NAVBAR + 1), hInst, nullptr);

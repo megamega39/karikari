@@ -99,7 +99,7 @@ HWND CreateSplitter(HWND parent, HINSTANCE hInst, bool vertical, UINT id)
 {
     return CreateWindowExW(
         0, L"KarikariSplitter", nullptr,
-        WS_CHILD | WS_VISIBLE,
+        WS_CHILD,
         0, 0, kSplitterWidth, kSplitterWidth,
         parent, (HMENU)(UINT_PTR)id, hInst,
         vertical ? (LPVOID)1 : nullptr);  // lpParam: non-null = vertical

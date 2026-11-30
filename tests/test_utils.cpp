@@ -4,6 +4,7 @@
 #include "view_scale.h"
 #include "gif_blit.h"
 #include "natural_sort.h"
+#include "ui_visibility.h"
 #include <algorithm>
 #include <random>
 
@@ -310,4 +311,34 @@ TEST(NaturalSort, TotalOrder) {
         if ((NaturalPathCompare(a, b) == 0) != (a == b)) bad++;
     }
     EXPECT_EQ(bad, 0);
+}
+
+// === 部品の表示/非表示 ===
+
+TEST(UiVisibility, AllCombinations) {
+    for (int m = 0; m < 32; m++)
+        for (int tree = 0; tree < 3; tree++) {
+            UiState s;
+            s.fullscreen = m & 1; s.simple = m & 2; s.sidebar = m & 4; s.bars = m & 8; s.navBar = m & 16; s.treeMode = tree;
+            const UiVisibility v = ComputeUiVisibility(s);
+            const bool chrome = !s.fullscreen && !s.simple;
+            EXPECT_EQ(v.navBar, chrome && s.navBar);
+            EXPECT_EQ(v.addressBar, chrome && s.bars);
+            EXPECT_EQ(v.statusBar, chrome && s.bars);
+            EXPECT_EQ(v.viewerToolbar, chrome && s.bars);
+            EXPECT_EQ(v.sidebar, chrome && s.sidebar);
+            // ツリーか履歴のどちらか一方だけ
+            EXPECT_EQ(v.tree + v.history, (chrome && s.sidebar) ? 1 : 0);
+            EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, (chrome && s.sidebar) ? 1 : 0);
+            if (tree == 1) EXPECT_FALSE(v.folderHeader);
+        }
+}
+
+TEST(UiVisibility, ClampSplit) {
+    EXPECT_EQ(ClampSplit(300, 1000, 100, 4), 300);
+    EXPECT_EQ(ClampSplit(10, 1000, 100, 4), 100);
+    EXPECT_EQ(ClampSplit(5000, 1000, 100, 4), 896);
+    EXPECT_EQ(ClampSplit(300, 150, 100, 4), 100); // 狭すぎるときは最小幅
+    EXPECT_EQ(ClampSplit(-2147483647, 1000, 100, 4), 100);
+    EXPECT_EQ(ClampSplit(2147483647, 1000, 100, 4), 896);
 }

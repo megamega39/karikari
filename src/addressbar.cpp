@@ -208,6 +208,14 @@ static LRESULT CALLBACK BreadcrumbSubProc(HWND hwnd, UINT msg, WPARAM wParam, LP
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
+static bool IsShownStyle(HWND h) { return h && (GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) != 0; }
+
+// 編集を終えてブレッドクラムに戻す。アドレスバー自体が隠れていれば出さない
+static void ShowBreadcrumb()
+{
+    if (IsShownStyle(g_app.wnd.hwndAddressLabel)) ShowWindow(g_breadcrumb, SW_SHOW);
+}
+
 // Edit のサブクラスプロシージャ
 static LRESULT CALLBACK EditSubProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -218,7 +226,7 @@ static LRESULT CALLBACK EditSubProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             wchar_t buf[MAX_PATH];
             GetWindowTextW(hwnd, buf, MAX_PATH);
             ShowWindow(hwnd, SW_HIDE);
-            ShowWindow(g_breadcrumb, SW_SHOW);
+            ShowBreadcrumb();
             SetFocus(g_app.wnd.hwndMain);
             NavigateTo(buf);
             return 0;
@@ -226,7 +234,7 @@ static LRESULT CALLBACK EditSubProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         else if (wParam == VK_ESCAPE)
         {
             ShowWindow(hwnd, SW_HIDE);
-            ShowWindow(g_breadcrumb, SW_SHOW);
+            ShowBreadcrumb();
             SetFocus(g_app.wnd.hwndMain);
             return 0;
         }
@@ -234,7 +242,7 @@ static LRESULT CALLBACK EditSubProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     else if (msg == WM_KILLFOCUS)
     {
         ShowWindow(hwnd, SW_HIDE);
-        ShowWindow(g_breadcrumb, SW_SHOW);
+        ShowBreadcrumb();
     }
     return CallWindowProcW(g_origEditProc, hwnd, msg, wParam, lParam);
 }
@@ -295,13 +303,11 @@ void LayoutAddressBar(int x, int y, int w, int h)
 
 void SetAddressBarVisible(bool visible)
 {
-    int cmd = visible ? SW_SHOW : SW_HIDE;
-    if (g_app.wnd.hwndAddressLabel) ShowWindow(g_app.wnd.hwndAddressLabel, cmd);
-    if (g_breadcrumb)               ShowWindow(g_breadcrumb, cmd);
-    // hwndAddressEdit は通常非表示で、breadcrumb クリック時のみ表示される。
-    // トグル時は編集モードを必ず閉じて breadcrumb モードに戻す。
-    if (g_app.wnd.hwndAddressEdit)
-        ShowWindow(g_app.wnd.hwndAddressEdit, SW_HIDE);
+    auto set = [](HWND h, bool show) { if (h && IsShownStyle(h) != show) ShowWindow(h, show ? SW_SHOWNA : SW_HIDE); };
+    set(g_app.wnd.hwndAddressLabel, visible);
+    // 編集中はブレッドクラムの代わりに Edit が出ている
+    if (!visible) set(g_app.wnd.hwndAddressEdit, false);
+    set(g_breadcrumb, visible && !IsShownStyle(g_app.wnd.hwndAddressEdit));
 }
 
 void UpdateAddressBar(const std::wstring& path)

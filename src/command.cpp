@@ -113,34 +113,10 @@ static std::wstring ShowFileDialogOnSTA(HWND owner, bool folderMode)
 }
 
 // === UIモード切替ヘルパー ===
-static void ShowNormalUI()
+static void UpdateFolderLabel()
 {
-    ShowWindow(g_app.wnd.hwndFolderLabel, SW_SHOW);
-    if (g_app.wnd.hwndTreeSortBtn) ShowWindow(g_app.wnd.hwndTreeSortBtn, SW_SHOW);
-    ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
-    ShowWindow(g_app.wnd.hwndSidebarSplitter, SW_SHOW);
-    ShowWindow(g_app.wnd.hwndFilterBox, SW_SHOW);
-    ShowWindow(g_app.wnd.hwndList, SW_SHOW);
     if (g_app.wnd.hwndFolderLabel)
         SetWindowTextW(g_app.wnd.hwndFolderLabel, I18nGet(L"ui.folder").c_str());
-}
-
-static void HideHistoryUI()
-{
-    ShowWindow(g_app.wnd.hwndHistoryToolbar, SW_HIDE);
-    ShowWindow(g_app.wnd.hwndHistoryList, SW_HIDE);
-    if (g_app.wnd.hwndHistoryFilter) ShowWindow(g_app.wnd.hwndHistoryFilter, SW_HIDE);
-}
-
-static void HideBookshelfUI()
-{
-    if (g_app.wnd.hwndBookshelfToolbar) ShowWindow(g_app.wnd.hwndBookshelfToolbar, SW_HIDE);
-}
-
-static void HideNormalUI()
-{
-    ShowWindow(g_app.wnd.hwndFolderLabel, SW_HIDE);
-    if (g_app.wnd.hwndTreeSortBtn) ShowWindow(g_app.wnd.hwndTreeSortBtn, SW_HIDE);
 }
 
 static void RevealCurrentPath()
@@ -180,28 +156,15 @@ void HandleCommand(HWND hwnd, UINT cmd)
         {
             // 履歴モード解除 → 通常モードへ
             ShowNormalTree();
-            HideHistoryUI();
-            ShowNormalUI();
+            UpdateFolderLabel();
             LayoutChildren(hwnd);
             RevealCurrentPath();
             break;
         }
         // 他モード → 履歴モードへ
         if (GetTreeMode() == 0) SaveNormalTreeState();
-        HideBookshelfUI();
         // 履歴モード有効化
         ShowHistoryTree(); // treeMode=2に設定
-        HideNormalUI();
-        ShowWindow(g_app.wnd.hwndTree, SW_HIDE);
-        // 履歴UI表示
-        ShowWindow(g_app.wnd.hwndHistoryToolbar, SW_SHOW);
-        ShowWindow(g_app.wnd.hwndHistoryList, SW_SHOW);
-        if (g_app.wnd.hwndHistoryFilter)
-            ShowWindow(g_app.wnd.hwndHistoryFilter, SW_SHOW);
-        // ファイルリスト関連も明示的に表示
-        ShowWindow(g_app.wnd.hwndSidebarSplitter, SW_SHOW);
-        ShowWindow(g_app.wnd.hwndFilterBox, SW_SHOW);
-        ShowWindow(g_app.wnd.hwndList, SW_SHOW);
         // フィルターテキストを保持（モード切替で消さない）
         if (g_app.wnd.hwndHistoryFilter)
             SetWindowTextW(g_app.wnd.hwndHistoryFilter, g_historyFilterText.c_str());
@@ -218,8 +181,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
         {
             // 本棚モード解除 → 通常モードへ
             ShowNormalTree();
-            HideBookshelfUI();
-            ShowNormalUI();
+            UpdateFolderLabel();
             LayoutChildren(hwnd);
             RevealCurrentPath();
             break;
@@ -227,11 +189,6 @@ void HandleCommand(HWND hwnd, UINT cmd)
         // 通常モードの展開状態を保存
         if (GetTreeMode() == 0) SaveNormalTreeState();
         // 他モード → 本棚モードへ
-        if (GetTreeMode() == 2) HideHistoryUI();
-        ShowNormalUI(); // ツリーとリストを表示
-        HideNormalUI(); // フォルダラベル/ソートボタンを非表示
-        if (g_app.wnd.hwndBookshelfToolbar) ShowWindow(g_app.wnd.hwndBookshelfToolbar, SW_SHOW);
-        if (g_app.wnd.hwndBookshelfSortBtn) ShowWindow(g_app.wnd.hwndBookshelfSortBtn, SW_SHOW);
         UpdateSortButtonLabels();
         g_app.isRevealing = true; // ツリー再構築中のTVN_SELCHANGED抑制
         ShowBookshelfTree();
@@ -300,10 +257,6 @@ void HandleCommand(HWND hwnd, UINT cmd)
     case IDM_NAV_TOGGLE_NAVBAR:
     {
         g_app.showNavBar = !g_app.showNavBar;
-        if (g_app.wnd.hwndNavBar)
-            ShowWindow(g_app.wnd.hwndNavBar, g_app.showNavBar ? SW_SHOW : SW_HIDE);
-        if (g_app.wnd.hwndNavBarRight)
-            ShowWindow(g_app.wnd.hwndNavBarRight, g_app.showNavBar ? SW_SHOW : SW_HIDE);
         RECT rc; GetClientRect(g_app.wnd.hwndMain, &rc);
         SendMessageW(g_app.wnd.hwndMain, WM_SIZE, 0, MAKELPARAM(rc.right, rc.bottom));
         AppSettings ss = GetCachedSettings();
@@ -316,51 +269,6 @@ void HandleCommand(HWND hwnd, UINT cmd)
     case IDM_NAV_TOGGLE_SIDEBAR:
     {
         g_app.showSidebar = !g_app.showSidebar;
-        if (!g_app.showSidebar)
-        {
-            // すべてのサイドバー要素を非表示
-            if (g_app.wnd.hwndFolderLabel)       ShowWindow(g_app.wnd.hwndFolderLabel, SW_HIDE);
-            if (g_app.wnd.hwndTreeSortBtn)       ShowWindow(g_app.wnd.hwndTreeSortBtn, SW_HIDE);
-            if (g_app.wnd.hwndBookshelfToolbar)  ShowWindow(g_app.wnd.hwndBookshelfToolbar, SW_HIDE);
-            if (g_app.wnd.hwndBookshelfSortBtn)  ShowWindow(g_app.wnd.hwndBookshelfSortBtn, SW_HIDE);
-            if (g_app.wnd.hwndTree)              ShowWindow(g_app.wnd.hwndTree, SW_HIDE);
-            if (g_app.wnd.hwndSidebarSplitter)   ShowWindow(g_app.wnd.hwndSidebarSplitter, SW_HIDE);
-            if (g_app.wnd.hwndMainSplitter)      ShowWindow(g_app.wnd.hwndMainSplitter, SW_HIDE);
-            if (g_app.wnd.hwndFilterBox)         ShowWindow(g_app.wnd.hwndFilterBox, SW_HIDE);
-            if (g_app.wnd.hwndFilterPad)         ShowWindow(g_app.wnd.hwndFilterPad, SW_HIDE);
-            if (g_app.wnd.hwndList)              ShowWindow(g_app.wnd.hwndList, SW_HIDE);
-            if (g_app.wnd.hwndHistoryToolbar)    ShowWindow(g_app.wnd.hwndHistoryToolbar, SW_HIDE);
-            if (g_app.wnd.hwndHistoryFilter)     ShowWindow(g_app.wnd.hwndHistoryFilter, SW_HIDE);
-            if (g_app.wnd.hwndHistoryList)       ShowWindow(g_app.wnd.hwndHistoryList, SW_HIDE);
-        }
-        else
-        {
-            // 現在のモードに合わせて再表示
-            if (g_app.wnd.hwndMainSplitter)    ShowWindow(g_app.wnd.hwndMainSplitter, SW_SHOW);
-            if (g_app.wnd.hwndSidebarSplitter) ShowWindow(g_app.wnd.hwndSidebarSplitter, SW_SHOW);
-            if (g_app.wnd.hwndFilterBox)       ShowWindow(g_app.wnd.hwndFilterBox, SW_SHOW);
-            if (g_app.wnd.hwndFilterPad)       ShowWindow(g_app.wnd.hwndFilterPad, SW_SHOW);
-            if (g_app.wnd.hwndList)            ShowWindow(g_app.wnd.hwndList, SW_SHOW);
-            int mode = GetTreeMode();
-            if (mode == 0)
-            {
-                if (g_app.wnd.hwndFolderLabel) ShowWindow(g_app.wnd.hwndFolderLabel, SW_SHOW);
-                if (g_app.wnd.hwndTreeSortBtn) ShowWindow(g_app.wnd.hwndTreeSortBtn, SW_SHOW);
-                if (g_app.wnd.hwndTree)        ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
-            }
-            else if (mode == 1)
-            {
-                if (g_app.wnd.hwndBookshelfToolbar) ShowWindow(g_app.wnd.hwndBookshelfToolbar, SW_SHOW);
-                if (g_app.wnd.hwndBookshelfSortBtn) ShowWindow(g_app.wnd.hwndBookshelfSortBtn, SW_SHOW);
-                if (g_app.wnd.hwndTree)             ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
-            }
-            else if (mode == 2)
-            {
-                if (g_app.wnd.hwndHistoryToolbar) ShowWindow(g_app.wnd.hwndHistoryToolbar, SW_SHOW);
-                if (g_app.wnd.hwndHistoryFilter)  ShowWindow(g_app.wnd.hwndHistoryFilter, SW_SHOW);
-                if (g_app.wnd.hwndHistoryList)    ShowWindow(g_app.wnd.hwndHistoryList, SW_SHOW);
-            }
-        }
         RECT rc; GetClientRect(g_app.wnd.hwndMain, &rc);
         SendMessageW(g_app.wnd.hwndMain, WM_SIZE, 0, MAKELPARAM(rc.right, rc.bottom));
         AppSettings ss = GetCachedSettings();
@@ -407,65 +315,12 @@ void HandleCommand(HWND hwnd, UINT cmd)
             SetMenu(hwnd, nullptr);
             g_simpleMenuShown = false;
             SetTimer(hwnd, kSimpleMenuTimer, 150, nullptr);
-            for (HWND h : { g_app.wnd.hwndNavBar, g_app.wnd.hwndNavBarRight,
-                            g_app.wnd.hwndAddressLabel, g_app.wnd.hwndAddressEdit,
-                            g_app.wnd.hwndFolderLabel, g_app.wnd.hwndTreeSortBtn,
-                            g_app.wnd.hwndTree, g_app.wnd.hwndFilterBox, g_app.wnd.hwndFilterPad,
-                            g_app.wnd.hwndList, g_app.wnd.hwndMainSplitter,
-                            g_app.wnd.hwndSidebarSplitter, g_app.wnd.hwndViewerTbLeft,
-                            g_app.wnd.hwndViewerTbRight, g_app.wnd.hwndStatusBar,
-                            g_app.wnd.hwndBookshelfToolbar, g_app.wnd.hwndBookshelfSortBtn,
-                            g_app.wnd.hwndHistoryToolbar, g_app.wnd.hwndHistoryList,
-                            g_app.wnd.hwndHistoryFilter })
-                if (h) ShowWindow(h, SW_HIDE);
         }
         else
         {
             // メニューバーを復帰、タイマー停止
             KillTimer(hwnd, kSimpleMenuTimer);
             SetMenu(hwnd, GetMainMenu());
-            // ナビバーは showNavBar に従う
-            if (g_app.wnd.hwndNavBar)
-                ShowWindow(g_app.wnd.hwndNavBar, g_app.showNavBar ? SW_SHOW : SW_HIDE);
-            if (g_app.wnd.hwndNavBarRight)
-                ShowWindow(g_app.wnd.hwndNavBarRight, g_app.showNavBar ? SW_SHOW : SW_HIDE);
-            // showBars に基づく要素再表示
-            if (g_app.showBars)
-            {
-                if (g_app.wnd.hwndAddressLabel) ShowWindow(g_app.wnd.hwndAddressLabel, SW_SHOW);
-                if (g_app.wnd.hwndAddressEdit)  ShowWindow(g_app.wnd.hwndAddressEdit, SW_SHOW);
-                if (g_app.wnd.hwndStatusBar)    ShowWindow(g_app.wnd.hwndStatusBar, SW_SHOW);
-                if (g_app.wnd.hwndViewerTbLeft) ShowWindow(g_app.wnd.hwndViewerTbLeft, SW_SHOW);
-                if (g_app.wnd.hwndViewerTbRight) ShowWindow(g_app.wnd.hwndViewerTbRight, SW_SHOW);
-            }
-            // showSidebar に基づく要素再表示（モード別）
-            if (g_app.showSidebar)
-            {
-                if (g_app.wnd.hwndMainSplitter)    ShowWindow(g_app.wnd.hwndMainSplitter, SW_SHOW);
-                if (g_app.wnd.hwndSidebarSplitter) ShowWindow(g_app.wnd.hwndSidebarSplitter, SW_SHOW);
-                if (g_app.wnd.hwndFilterBox)       ShowWindow(g_app.wnd.hwndFilterBox, SW_SHOW);
-                if (g_app.wnd.hwndFilterPad)       ShowWindow(g_app.wnd.hwndFilterPad, SW_SHOW);
-                if (g_app.wnd.hwndList)            ShowWindow(g_app.wnd.hwndList, SW_SHOW);
-                int mode = GetTreeMode();
-                if (mode == 0)
-                {
-                    if (g_app.wnd.hwndFolderLabel) ShowWindow(g_app.wnd.hwndFolderLabel, SW_SHOW);
-                    if (g_app.wnd.hwndTreeSortBtn) ShowWindow(g_app.wnd.hwndTreeSortBtn, SW_SHOW);
-                    if (g_app.wnd.hwndTree)        ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
-                }
-                else if (mode == 1)
-                {
-                    if (g_app.wnd.hwndBookshelfToolbar) ShowWindow(g_app.wnd.hwndBookshelfToolbar, SW_SHOW);
-                    if (g_app.wnd.hwndBookshelfSortBtn) ShowWindow(g_app.wnd.hwndBookshelfSortBtn, SW_SHOW);
-                    if (g_app.wnd.hwndTree)             ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
-                }
-                else if (mode == 2)
-                {
-                    if (g_app.wnd.hwndHistoryToolbar) ShowWindow(g_app.wnd.hwndHistoryToolbar, SW_SHOW);
-                    if (g_app.wnd.hwndHistoryFilter)  ShowWindow(g_app.wnd.hwndHistoryFilter, SW_SHOW);
-                    if (g_app.wnd.hwndHistoryList)    ShowWindow(g_app.wnd.hwndHistoryList, SW_SHOW);
-                }
-            }
         }
         LayoutChildren(hwnd);
         break;

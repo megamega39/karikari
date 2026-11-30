@@ -125,7 +125,7 @@ static HWND CreateToolbarBase(HWND parent, HINSTANCE hInst, UINT id, HIMAGELIST 
 {
     HWND hwnd = CreateWindowExW(
         0, TOOLBARCLASSNAMEW, nullptr,
-        WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
+        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
         | CCS_NODIVIDER | CCS_NOPARENTALIGN | CCS_NORESIZE,
         0, 0, 0, 0,
         parent, (HMENU)(UINT_PTR)id, hInst, nullptr);

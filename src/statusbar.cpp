@@ -4,7 +4,7 @@ HWND CreateStatusBar(HWND parent, HINSTANCE hInst)
 {
     HWND hwnd = CreateWindowExW(
         0, STATUSCLASSNAMEW, nullptr,
-        WS_CHILD | WS_VISIBLE | SBARS_SIZEGRIP,
+        WS_CHILD | SBARS_SIZEGRIP,
         0, 0, 0, 0,
         parent, (HMENU)(UINT_PTR)IDC_STATUSBAR, hInst, nullptr);
 

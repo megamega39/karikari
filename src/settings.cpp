@@ -52,6 +52,8 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"maximized", s.maximized);
     JsonGetInt(json, L"mainSplitPos", s.mainSplitPos);
     JsonGetInt(json, L"sidebarSplitPos", s.sidebarSplitPos);
+    if (s.mainSplitPos <= 0) s.mainSplitPos = AppSettings().mainSplitPos;       // 壊れた値
+    if (s.sidebarSplitPos <= 0) s.sidebarSplitPos = AppSettings().sidebarSplitPos;
     JsonGetString(json, L"lastPath", s.lastPath);
     JsonGetInt(json, L"lastFileIndex", s.lastFileIndex);
     JsonGetString(json, L"lastImagePath", s.lastImagePath);
