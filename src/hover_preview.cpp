@@ -1,4 +1,5 @@
 #include "hover_preview.h"
+#include "natural_sort.h"
 #include "task_pool.h"
 #include "archive.h"
 #include "filelist.h"
@@ -180,7 +181,8 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
             { CoUninitialize(); delete params; return; }
             std::wstring firstImage;
             for (int i = 0; i < (int)entries.size(); i++)
-                if (IsImageFile(entries[i].path)) { firstImage = entries[i].path; break; }
+                if (IsImageFile(entries[i].path) && (firstImage.empty() || NaturalPathLess(entries[i].path, firstImage)))
+                    firstImage = entries[i].path; // 並び順の先頭（＝表紙）
             if (firstImage.empty() || !ExtractToMemory(path, firstImage, buffer))
             { CoUninitialize(); delete params; return; }
             hr = factory->CreateStream(wicStream.GetAddressOf());

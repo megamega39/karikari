@@ -1,4 +1,5 @@
 #include "bookshelf.h"
+#include "natural_sort.h"
 #include "utils.h"
 #include <shlwapi.h>
 #include <objbase.h>
@@ -229,13 +230,13 @@ void BookshelfSortAll()
     // カテゴリを名前順にソート
     std::sort(g_categories.begin(), g_categories.end(),
         [](const BookshelfCategory& a, const BookshelfCategory& b) {
-            return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0;
+            return NaturalPathCompare(a.name, b.name) < 0;
         });
     // 各カテゴリ内のアイテムも名前順にソート
     for (auto& cat : g_categories)
         std::sort(cat.items.begin(), cat.items.end(),
             [](const BookshelfItem& a, const BookshelfItem& b) {
-                return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0;
+                return NaturalPathCompare(a.name, b.name) < 0;
             });
     BookshelfSave();
 }

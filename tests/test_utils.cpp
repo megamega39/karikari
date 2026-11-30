@@ -3,6 +3,9 @@
 #include "icon_font.h"
 #include "view_scale.h"
 #include "gif_blit.h"
+#include "natural_sort.h"
+#include <algorithm>
+#include <random>
 
 // === EnsureTrailingSlash ===
 
@@ -268,4 +271,43 @@ TEST_F(SafeFileTest, CleansOnlyOwnStaleTempFiles) {
     CleanupStaleTempFiles(dir, 0);
     ASSERT_EQ(Files().size(), 1u);
     EXPECT_EQ(Files()[0], L"other.tmp");
+}
+
+// === 自然な並び順 ===
+
+static std::vector<std::wstring> Sorted(std::vector<std::wstring> v) { std::sort(v.begin(), v.end(), NaturalPathLess); return v; }
+using WS = std::vector<std::wstring>;
+
+TEST(NaturalSort, Numbers) {
+    EXPECT_EQ(Sorted({ L"20.png", L"3.png", L"10.png", L"1.png", L"11.png", L"2.png" }),
+              (WS{ L"1.png", L"2.png", L"3.png", L"10.png", L"11.png", L"20.png" }));
+    EXPECT_EQ(Sorted({ L"第10巻", L"第2巻", L"第1巻" }), (WS{ L"第1巻", L"第2巻", L"第10巻" }));
+}
+
+TEST(NaturalSort, ArchivePaths) {
+    EXPECT_EQ(Sorted({ L"10\\1.png", L"2\\10.png", L"2\\2.png", L"cover.png", L"2\\sub\\1.png" }),
+              (WS{ L"cover.png", L"2\\2.png", L"2\\10.png", L"2\\sub\\1.png", L"10\\1.png" }));
+    // 記号を含む名前でも同じフォルダは連続する（単純な文字列比較では a\\ と a-1\\ が混ざり得る）
+    EXPECT_EQ(Sorted({ L"a-1\\1.png", L"a\\2.png", L"a\\1.png", L"a-1\\2.png" }).size(), 4u);
+    auto v = Sorted({ L"a-1\\1.png", L"a\\2.png", L"a\\1.png", L"a-1\\2.png" });
+    EXPECT_EQ(v[0].substr(0, v[0].find(L'\\')), v[1].substr(0, v[1].find(L'\\')));
+    EXPECT_EQ(v[2].substr(0, v[2].find(L'\\')), v[3].substr(0, v[3].find(L'\\')));
+}
+
+TEST(NaturalSort, TotalOrder) {
+    EXPECT_NE(NaturalPathCompare(L"A.png", L"a.png"), 0); // 大文字小文字だけの違いも順序が決まる
+    EXPECT_NE(NaturalPathCompare(L"01.png", L"1.png"), 0);
+    EXPECT_EQ(NaturalPathCompare(L"x\\1.png", L"x\\1.png"), 0);
+    std::mt19937 r(1);
+    const wchar_t cs[] = L"0019aAbB -_.()[]!\\あア漢１２ｱー～";
+    auto rnd = [&] { std::wstring s; int n = 1 + r() % 7; for (int i = 0; i < n; i++) s += cs[r() % (_countof(cs) - 1)]; return s; };
+    auto sg = [](int x) { return (x > 0) - (x < 0); };
+    int bad = 0;
+    for (int i = 0; i < 300000; i++) {
+        std::wstring a = rnd(), b = rnd(), c = rnd();
+        if (sg(NaturalPathCompare(a, b)) != -sg(NaturalPathCompare(b, a))) bad++;
+        if (NaturalPathLess(a, b) && NaturalPathLess(b, c) && !NaturalPathLess(a, c)) bad++;
+        if ((NaturalPathCompare(a, b) == 0) != (a == b)) bad++;
+    }
+    EXPECT_EQ(bad, 0);
 }

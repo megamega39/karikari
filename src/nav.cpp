@@ -1,4 +1,5 @@
 ﻿#include "nav.h"
+#include "natural_sort.h"
 #include "task_pool.h"
 #include "navbar.h"
 #include "nav_utils.h"
@@ -88,7 +89,7 @@ void LoadArchiveToList(const std::wstring& archivePath)
     // ソート（名前順）
     std::sort(g_app.nav.fileItems.begin(), g_app.nav.fileItems.end(),
         [](const FileItem& a, const FileItem& b) {
-            return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0;
+            return NaturalPathCompare(a.name, b.name) < 0;
         });
 
     // 画像ファイルリスト構築（fileItemsと1:1対応）+ O(1)検索用インデックスマップ
@@ -343,7 +344,7 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
 
             std::sort(result->fileItems.begin(), result->fileItems.end(),
                 [](const FileItem& a, const FileItem& b) {
-                    return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0;
+                    return NaturalPathCompare(a.name, b.name) < 0;
                 });
 
             for (int i = 0; i < (int)result->fileItems.size(); i++) {
@@ -765,7 +766,7 @@ static void SortNavItems(std::vector<NavSortItem>& items)
         switch (mode)
         {
         case SortByName:
-            cmp = _wcsicmp(a.name.c_str(), b.name.c_str());
+            cmp = NaturalPathCompare(a.name, b.name);
             break;
         case SortByDate:
             cmp = CompareFileTime(&a.lastWrite, &b.lastWrite);
@@ -779,10 +780,11 @@ static void SortNavItems(std::vector<NavSortItem>& items)
             const wchar_t* extA = PathFindExtensionW(a.name.c_str());
             const wchar_t* extB = PathFindExtensionW(b.name.c_str());
             cmp = _wcsicmp(extA, extB);
-            if (cmp == 0) cmp = _wcsicmp(a.name.c_str(), b.name.c_str());
+            if (cmp == 0) cmp = NaturalPathCompare(a.name, b.name);
             break;
         }
         }
+        if (cmp == 0) cmp = NaturalPathCompare(a.name, b.name); // 同順位は名前順
         return desc ? cmp > 0 : cmp < 0;
     });
 }

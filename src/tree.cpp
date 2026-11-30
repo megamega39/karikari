@@ -1,4 +1,5 @@
 #include "tree.h"
+#include "natural_sort.h"
 #include "icon_font.h"
 #include "archive.h"
 #include "bookshelf.h"
@@ -445,7 +446,7 @@ static int CompareTreeItems(const TreeSortItem& a, const TreeSortItem& b)
     switch (g_treeSortMode)
     {
     case SortByName:
-        cmp = _wcsicmp(a.name.c_str(), b.name.c_str());
+        cmp = NaturalPathCompare(a.name, b.name);
         break;
     case SortByDate:
         cmp = CompareFileTime(&a.lastWrite, &b.lastWrite);
@@ -459,10 +460,11 @@ static int CompareTreeItems(const TreeSortItem& a, const TreeSortItem& b)
         const wchar_t* extA = PathFindExtensionW(a.name.c_str());
         const wchar_t* extB = PathFindExtensionW(b.name.c_str());
         cmp = _wcsicmp(extA, extB);
-        if (cmp == 0) cmp = _wcsicmp(a.name.c_str(), b.name.c_str());
+        if (cmp == 0) cmp = NaturalPathCompare(a.name, b.name);
         break;
     }
     }
+    if (cmp == 0) cmp = NaturalPathCompare(a.name, b.name); // 同順位は名前順
     return g_treeSortDescending ? -cmp : cmp;
 }
 
@@ -811,7 +813,7 @@ void ShowBookshelfTree()
     std::vector<size_t> catOrder(cats.size());
     for (size_t i = 0; i < cats.size(); i++) catOrder[i] = i;
     std::sort(catOrder.begin(), catOrder.end(), [&](size_t a, size_t b) {
-        int cmp = _wcsicmp(cats[a].name.c_str(), cats[b].name.c_str());
+        int cmp = NaturalPathCompare(cats[a].name, cats[b].name);
         return sortDesc ? cmp > 0 : cmp < 0;
     });
 
@@ -825,7 +827,7 @@ void ShowBookshelfTree()
         std::vector<size_t> itemOrder(cat.items.size());
         for (size_t i = 0; i < cat.items.size(); i++) itemOrder[i] = i;
         std::sort(itemOrder.begin(), itemOrder.end(), [&](size_t a, size_t b) {
-            int cmp = _wcsicmp(cat.items[a].name.c_str(), cat.items[b].name.c_str());
+            int cmp = NaturalPathCompare(cat.items[a].name, cat.items[b].name);
             return sortDesc ? cmp > 0 : cmp < 0;
         });
 

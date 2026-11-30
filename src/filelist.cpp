@@ -1,4 +1,5 @@
 #include "filelist.h"
+#include "natural_sort.h"
 #include "task_pool.h"
 #include "archive.h"
 #include "tree.h"
@@ -91,7 +92,7 @@ void LoadFolder(const std::wstring& folderPath)
     std::sort(g_app.nav.fileItems.begin(), g_app.nav.fileItems.end(),
         [](const FileItem& a, const FileItem& b) {
             if (a.isDirectory != b.isDirectory) return a.isDirectory > b.isDirectory;
-            return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0;
+            return NaturalPathCompare(a.name, b.name) < 0;
         });
 
     // フィルター前の全アイテムを保存
@@ -303,7 +304,7 @@ static int CompareFileItems(const FileItem& a, const FileItem& b)
     switch (g_sortColumn)
     {
     case 0: // 名前
-        cmp = _wcsicmp(a.name.c_str(), b.name.c_str());
+        cmp = NaturalPathCompare(a.name, b.name);
         break;
     case 1: // サイズ
         if (a.fileSize < b.fileSize) cmp = -1;
@@ -321,6 +322,7 @@ static int CompareFileItems(const FileItem& a, const FileItem& b)
         break;
     }
 
+    if (cmp == 0) cmp = NaturalPathCompare(a.name, b.name); // 同順位は名前順
     return g_sortAscending ? cmp : -cmp;
 }
 
@@ -616,16 +618,16 @@ static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
         std::vector<ArchiveEntryRef> entries;
         if (OpenArchiveAndGetEntries(wi->path, entries))
         {
+            // 格納順ではなく並び順の先頭（＝表紙）を使う
+            const ArchiveEntryRef* first = nullptr;
             for (auto& e : entries)
+                if (IsImageFile(e.path) && (!first || NaturalPathLess(e.path, first->path))) first = &e;
+            if (first)
             {
-                if (IsImageFile(e.path))
-                {
-                    std::vector<BYTE> buffer;
-                    if (ExtractToMemory(wi->path, e.path, buffer) && !buffer.empty())
-                        hbmp = CreateThumbnailBitmap(wi->path, g_thumbSize, g_thumbSize,
-                                                     factory, buffer.data(), buffer.size());
-                    break;
-                }
+                std::vector<BYTE> buffer;
+                if (ExtractToMemory(wi->path, first->path, buffer) && !buffer.empty())
+                    hbmp = CreateThumbnailBitmap(wi->path, g_thumbSize, g_thumbSize,
+                                                 factory, buffer.data(), buffer.size());
             }
         }
     }
@@ -663,15 +665,15 @@ static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
                                                  FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
                 if (hFind != INVALID_HANDLE_VALUE)
                 {
+                    std::wstring first; // 並び順の先頭
                     do {
-                        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && IsImageFile(fd.cFileName))
-                        {
-                            std::wstring imgPath = wi->path + L"\\" + fd.cFileName;
-                            hbmp = CreateThumbnailBitmap(imgPath, g_thumbSize, g_thumbSize, factory);
-                            break;
-                        }
-                    } while (FindNextFileW(hFind, &fd));
+                        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && IsImageFile(fd.cFileName)
+                            && (first.empty() || NaturalPathLess(fd.cFileName, first)))
+                            first = fd.cFileName;
+                    } while (!g_thumbCancelFlag.load(std::memory_order_relaxed) && FindNextFileW(hFind, &fd));
                     FindClose(hFind);
+                    if (!first.empty())
+                        hbmp = CreateThumbnailBitmap(wi->path + L"\\" + first, g_thumbSize, g_thumbSize, factory);
                 }
             }
         }
