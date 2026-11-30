@@ -143,6 +143,7 @@ static void ShowArchiveImage(const std::wstring& archivePath, const std::wstring
 
     std::wstring cacheKey = archivePath + L"!" + entryPath;
 
+    ExitMediaMode();
     g_app.viewer.bitmap.Reset();
     g_app.viewer.bitmap2.Reset();
     g_app.viewer.isSpreadActive = false;
@@ -231,8 +232,7 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
         g_app.nav.currentArchive.clear();
 
         // ビューアー/メディアをクリア（前の書庫の残像を消す）
-        MediaStop();
-        g_app.nav.isMediaMode = false;
+        ExitMediaMode();
         ViewerStopAnimation();
         g_app.viewer.bitmap.Reset();
         g_app.viewer.bitmap2.Reset();
@@ -256,12 +256,7 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
     {
         // 書庫ファイル → 書庫内エントリを非同期で読み込み
         // メディアモードの解除（全画面時の表示崩れ防止）
-        if (g_app.nav.isMediaMode)
-        {
-            MediaStop();
-            g_app.nav.isMediaMode = false;
-            LayoutChildren(g_app.wnd.hwndMain);
-        }
+        ExitMediaMode();
 
         if (opts.updateHistory)
         {
@@ -407,6 +402,7 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
             }
         }
 
+        ExitMediaMode();
         ViewerLoadImage(path);
     }
 }
@@ -465,14 +461,31 @@ void NavigateUp()
     }
 }
 
-static void ExitMediaMode()
+bool IsShowingFile(const std::wstring& path)
 {
+    // 動画のとき currentPath は更新されないので、一覧の位置で判断する
     if (g_app.nav.isMediaMode)
     {
-        MediaStop();
-        g_app.nav.isMediaMode = false;
-        LayoutChildren(g_app.wnd.hwndMain);
+        const int i = g_app.nav.currentFileIndex;
+        return i >= 0 && i < (int)g_app.nav.viewableFiles.size()
+            && _wcsicmp(path.c_str(), g_app.nav.viewableFiles[i].c_str()) == 0;
     }
+    return _wcsicmp(path.c_str(), g_app.nav.currentPath.c_str()) == 0;
+}
+
+// 動画モードを終え、ビューアーを表示する。
+// フラグだけを下ろすと動画の画面が残るので、必ずここを通す。
+// フラグと実際の表示がずれていても回復できるよう、表示状態も確認する
+void ExitMediaMode()
+{
+    auto shown = [](HWND h) { return h && (GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) != 0; };
+    const bool playerShown = shown(g_app.wnd.hwndMediaPlayer);
+    const bool viewerShown = shown(g_app.wnd.hwndViewer);
+    if (!g_app.nav.isMediaMode && !playerShown && viewerShown) return;
+
+    MediaStop();
+    g_app.nav.isMediaMode = false;
+    LayoutChildren(g_app.wnd.hwndMain);
 }
 
 // インデックス解決の純粋ロジックは nav_utils.h に抽出済み
@@ -493,6 +506,7 @@ static int ResolveIndex(int index, int total)
 
 static void PlayMediaFile(int index, const std::wstring& path)
 {
+    InvalidateAsyncDecode(); // 前の画像の遅れた結果や失敗表示が混ざらないように
     MediaStop();
     g_app.nav.isMediaMode = true;
     g_app.viewer.isSpreadActive = false;

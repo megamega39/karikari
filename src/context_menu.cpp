@@ -1,4 +1,5 @@
 #include "context_menu.h"
+#include "nav.h"
 #include "bookshelf.h"
 #include "favorites.h"
 #include "tree.h"
@@ -469,12 +470,12 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
         {
             // 削除対象のファイルロックを解放
             // 現在表示中の画像/アニメーション
-            if (_wcsicmp(path.c_str(), g_app.nav.currentPath.c_str()) == 0)
+            if (IsShowingFile(path))
             {
                 ViewerStopAnimation();
                 g_app.viewer.bitmap.Reset();
                 g_app.viewer.bitmap2.Reset();
-                MediaStop();
+                ExitMediaMode();
             }
             // 書庫キャッシュ（削除対象が書庫ファイルの場合）
             ArchiveSuspend suspend(IsArchiveFile(path));

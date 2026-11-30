@@ -683,12 +683,12 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
                 std::wstring delPath = item.fullPath;
                 if (MessageBoxW(hwnd, msg.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
-                    if (_wcsicmp(delPath.c_str(), g_app.nav.currentPath.c_str()) == 0)
+                    if (IsShowingFile(delPath))
                     {
                         ViewerStopAnimation();
                         g_app.viewer.bitmap.Reset();
                         g_app.viewer.bitmap2.Reset();
-                        MediaStop();
+                        ExitMediaMode();
                     }
                     ArchiveSuspend suspend(IsArchiveFile(delPath));
                     std::wstring shPath = delPath;

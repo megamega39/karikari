@@ -6,6 +6,8 @@ void NavigateBack();
 void NavigateForward();
 void NavigateUp();
 void GoToFile(int index);
+bool IsShowingFile(const std::wstring& path); // 画像または動画として表示中のファイルか
+void ExitMediaMode(); // 動画モードを終え、ビューアーを表示する
 void GoToNextView(); // 次の画面へ（見開きなら2枚分）
 void GoToPrevView(); // 前の画面へ（戻り先の枚数で決める）
 void ClearViewHistory(); // 進んできた記録を消す

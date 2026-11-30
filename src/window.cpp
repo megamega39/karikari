@@ -814,8 +814,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     else if (path.size() > 4 && path.substr(0, 4) == L"CAT:")
                     {
                         // カテゴリ選択: ビューアーをクリアしてアイテムをListViewに表示
-                        MediaStop();
-                        g_app.nav.isMediaMode = false;
+                        ExitMediaMode();
                         ViewerStopAnimation();
                         g_app.viewer.bitmap.Reset();
                         g_app.viewer.bitmap2.Reset();
@@ -1037,12 +1036,12 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
 
                     // 書庫ファイルのロック解放
                     ArchiveSuspend suspend(IsArchiveFile(realPath));
-                    if (_wcsicmp(realPath.c_str(), g_app.nav.currentPath.c_str()) == 0)
+                    if (IsShowingFile(realPath))
                     {
                         ViewerStopAnimation();
                         g_app.viewer.bitmap.Reset();
                         g_app.viewer.bitmap2.Reset();
-                        MediaStop();
+                        ExitMediaMode();
                     }
 
                     const bool moved = MoveFileW(realPath.c_str(), newPath.c_str()) != FALSE;
@@ -1082,12 +1081,12 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     // 書庫ファイルのロック解放
                     ArchiveSuspend suspend(IsArchiveFile(tag));
                     // 表示中のファイルのロック解放
-                    if (_wcsicmp(tag.c_str(), g_app.nav.currentPath.c_str()) == 0)
+                    if (IsShowingFile(tag))
                     {
                         ViewerStopAnimation();
                         g_app.viewer.bitmap.Reset();
                         g_app.viewer.bitmap2.Reset();
-                        MediaStop();
+                        ExitMediaMode();
                     }
 
                     const bool moved = MoveFileW(tag.c_str(), newPath.c_str()) != FALSE;
