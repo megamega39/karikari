@@ -1476,7 +1476,11 @@ static bool IsPortrait(const std::wstring& path, bool cacheOnly = false, bool* s
 // 見開き判定結果キャッシュ
 static std::unordered_map<int, bool> g_spreadCache;
 static std::mutex g_spreadCacheMutex;
-void ClearSpreadCache() { std::lock_guard<std::mutex> lk(g_spreadCacheMutex); g_spreadCache.clear(); }
+void ClearSpreadCache()
+{
+    { std::lock_guard<std::mutex> lk(g_spreadCacheMutex); g_spreadCache.clear(); }
+    ClearViewHistory();
+}
 
 bool ShouldShowSpread(int index)
 {
@@ -1533,7 +1537,7 @@ bool ShouldShowSpread(int index)
 
 int GetPagesPerView()
 {
-    return g_app.viewer.isSpreadActive ? 2 : 1;
+    return g_app.viewer.pagesInView;
 }
 
 int ViewerGetEffectiveZoomPercent()
@@ -1614,6 +1618,7 @@ void ViewerSetBitmap(ComPtr<ID2D1Bitmap> bmp, const std::wstring& path)
     g_app.viewer.bitmap = bmp;
     g_app.viewer.bitmap2.Reset();
     g_app.viewer.isSpreadActive = false;
+    g_app.viewer.pagesInView = 1;
     g_app.nav.currentPath = path;
     g_app.viewer.zoom = 1.0f;
     g_app.viewer.scrollX = 0.0f;

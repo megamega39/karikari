@@ -496,6 +496,7 @@ static void PlayMediaFile(int index, const std::wstring& path)
     MediaStop();
     g_app.nav.isMediaMode = true;
     g_app.viewer.isSpreadActive = false;
+    g_app.viewer.pagesInView = 1;
     LayoutChildren(g_app.wnd.hwndMain);
     if (!g_app.nav.inArchiveMode) HistoryAdd(path);
 
@@ -552,14 +553,18 @@ static void DisplayImageFile(int index, const std::wstring& path)
 {
     ExitMediaMode();
 
+    // isSpreadActive は単独画像のデコード完了まで更新されないため、枚数は別に確定させる
+    g_app.viewer.pagesInView = 1;
     if (ShouldShowSpread(index))
     {
+        g_app.viewer.pagesInView = 2;
         // 見開き判定がtrueなら即座にisSpreadActiveをセット
         // （非同期デコード完了前でもGetPagesPerViewが2を返すようにする）
         g_app.viewer.isSpreadActive = true;
 
         if (index + 1 >= (int)g_app.nav.viewableFiles.size()) {
             g_app.viewer.isSpreadActive = false;
+            g_app.viewer.pagesInView = 1;
             ViewerLoadImageAsync(path);
             return;
         }
@@ -641,7 +646,7 @@ static void SyncListViewAndStatus(int index, const std::wstring& path)
         }
         // 見開き時のみ2アイテム選択（書庫モードで画像表示中のみ）
         int selectCount = 1;
-        if (g_app.viewer.isSpreadActive && g_app.nav.inArchiveMode)
+        if (g_app.viewer.pagesInView == 2 && g_app.nav.inArchiveMode)
             selectCount = 2;
         ListViewSelectItem(lvIndex, selectCount);
     }
@@ -708,10 +713,33 @@ void GoToFile(int index)
     }
 }
 
+// 進んできた記録: 画面の先頭番号 → その前の画面の先頭番号
+static std::unordered_map<int, int> g_viewHistory;
+
+void ClearViewHistory() { g_viewHistory.clear(); }
+
+void GoToNextView()
+{
+    const int from = g_app.nav.currentFileIndex;
+    const int to = from + GetPagesPerView();
+    GoToFile(to);
+    if (from >= 0 && g_app.nav.currentFileIndex == to)
+        g_viewHistory[to] = from;
+}
+
+void GoToPrevView()
+{
+    const int cur = g_app.nav.currentFileIndex;
+    auto it = g_viewHistory.find(cur);
+    const int recorded = (it != g_viewHistory.end()) ? it->second : -1;
+    GoToFile(ResolvePrevIndex(cur, recorded, [](int i) { return ShouldShowSpread(i) ? 2 : 1; }));
+}
+
 void NavResetSettings()
 {
     g_navSettingsChanged = true;
     InvalidateSettingsCache();
+    ClearSpreadCache(); // 閾値・表紙設定が変わると見開き判定も変わる
 }
 
 // ツリーソート設定に従ってファイルアイテムをソートするヘルパー

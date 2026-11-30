@@ -6,6 +6,9 @@ void NavigateBack();
 void NavigateForward();
 void NavigateUp();
 void GoToFile(int index);
+void GoToNextView(); // 次の画面へ（見開きなら2枚分）
+void GoToPrevView(); // 前の画面へ（戻り先の枚数で決める）
+void ClearViewHistory(); // 進んできた記録を消す
 void NavigateToSiblingArchive(int direction); // direction: -1=前, +1=次
 void NavigateToSiblingFolder(int direction);  // 非書庫モードで前後のフォルダに移動
 void LoadArchiveToList(const std::wstring& archivePath);

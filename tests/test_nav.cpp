@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "nav_utils.h"
+#include <vector>
 
 // === ResolveNavIndex: ラップ有効 ===
 
@@ -79,4 +80,55 @@ TEST(ResolveResumeIndex, Rules) {
     EXPECT_EQ(ResolveResumeIndex(m, 3, L"", -1), -1);
     EXPECT_EQ(ResolveResumeIndex(m, 2, L"c", 1), 1);   // 一覧より大きい番号は使わない
     EXPECT_EQ(ResolveResumeIndex({}, 0, L"a", 0), -1);
+}
+
+// === ResolvePrevIndex: 縦横の全組み合わせ ===
+
+// mask の bit が立っている番号を縦長とみなす
+static int PagesFor(unsigned mask, int total, bool coverSingle, int i) {
+    if (i + 1 >= total || (coverSingle && i == 0)) return 1;
+    return ((mask >> i) & 1) && ((mask >> (i + 1)) & 1) ? 2 : 1;
+}
+
+TEST(ResolvePrevIndex, ForwardThenBackIsExactReverse) {
+    const int total = 8;
+    for (int cover = 0; cover < 2; cover++)
+        for (unsigned mask = 0; mask < (1u << total); mask++)
+            for (int start = 0; start < total; start++) {
+                auto pages = [&](int i) { return PagesFor(mask, total, cover != 0, i); };
+                std::vector<int> views;
+                std::unordered_map<int, int> history;
+                for (int i = start; i < total; i += pages(i)) {
+                    if (!views.empty()) history[i] = views.back();
+                    views.push_back(i);
+                }
+                for (size_t k = views.size() - 1; k > 0; k--)
+                    ASSERT_EQ(ResolvePrevIndex(views[k], history[views[k]], pages), views[k - 1])
+                        << "mask=" << mask << " start=" << start;
+            }
+}
+
+TEST(ResolvePrevIndex, NeverSkipsWithoutHistory) {
+    const int total = 8;
+    for (int cover = 0; cover < 2; cover++)
+        for (unsigned mask = 0; mask < (1u << total); mask++)
+            for (int start = 0; start < total; start++) {
+                auto pages = [&](int i) { return PagesFor(mask, total, cover != 0, i); };
+                for (int cur = start; cur > 0;) {
+                    int prev = ResolvePrevIndex(cur, -1, pages);
+                    ASSERT_GE(prev, 0);
+                    ASSERT_LT(prev, cur);
+                    ASSERT_GE(prev + pages(prev), cur) << "skipped: mask=" << mask << " cur=" << cur;
+                    cur = prev;
+                }
+            }
+}
+
+TEST(ResolvePrevIndex, Edges) {
+    auto two = [](int) { return 2; };
+    auto one = [](int) { return 1; };
+    EXPECT_EQ(ResolvePrevIndex(0, -1, two), -1);
+    EXPECT_EQ(ResolvePrevIndex(1, -1, two), 0);  // 先頭を飛び越えない
+    EXPECT_EQ(ResolvePrevIndex(4, 2, one), 3);   // つながらない記録は使わない
+    EXPECT_EQ(ResolvePrevIndex(4, 6, one), 3);   // 後ろを指す記録は使わない
 }

@@ -561,9 +561,9 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
 {
     // ナビゲーション
     if (action == L"prev_page")
-        GoToFile(g_app.nav.currentFileIndex - GetPagesPerView());
+        GoToPrevView();
     else if (action == L"next_page")
-        GoToFile(g_app.nav.currentFileIndex + GetPagesPerView());
+        GoToNextView();
     else if (action == L"first_page")
         GoToFile(0);
     else if (action == L"last_page")

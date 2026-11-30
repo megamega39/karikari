@@ -198,6 +198,7 @@ struct ViewerState {
     int rotation = 0;       // 0, 90, 180, 270
     bool isRTL = false;
     bool isSpreadActive = false;
+    int pagesInView = 1;         // 表示することにした枚数（デコード完了を待たずに確定。ページ送りに使う）
 };
 
 struct NavState {
