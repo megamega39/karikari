@@ -2,6 +2,7 @@
 #include "viewer.h"
 #include "viewer_toolbar.h"
 #include "command.h"
+#include "menubar.h"
 #include "context_menu.h"
 #include "hover_preview.h"
 #include "bookshelf.h"
@@ -45,6 +46,11 @@ static constexpr UINT_PTR kTreeNavTimer = 98;
 static std::wstring g_pendingTreePath;
 HTREEITEM g_treeRClickItem = nullptr; // 右クリックしたツリーアイテム
 bool g_treeEditAllowed = false; // プログラムからのラベル編集のみ許可
+
+// シンプルモードのメニューバー自動表示
+extern const UINT_PTR kSimpleMenuTimer = 42;
+bool g_simpleMenuShown = false;
+static bool g_menuPopupActive = false;
 
 static constexpr int kNavBarH_96 = 52;
 static constexpr int kAddrBarH_96 = 28;
@@ -103,6 +109,10 @@ void RebuildUI()
 {
     // ナビバーツールチップを更新
     UpdateNavbarTooltips();
+
+    // メニューバーを現在の言語で再構築
+    if (g_app.wnd.hwndMain)
+        RebuildMainMenu(g_app.wnd.hwndMain);
 
     // ラベルテキストを現在の言語に更新
     if (g_app.wnd.hwndFolderLabel)
@@ -215,8 +225,8 @@ void LayoutChildren(HWND hwndParent)
         kMinPanelSize = DpiScale(kMinPanelSize_96, dpi);
     }
 
-    // 全画面時はビューアーまたはメディアプレーヤーを全面配置
-    if (g_app.isFullscreen)
+    // 全画面時またはシンプルモード: ビューアー/メディアプレーヤーを全面配置
+    if (g_app.isFullscreen || g_app.simpleMode)
     {
         if (g_app.nav.isMediaMode)
         {
@@ -241,8 +251,8 @@ void LayoutChildren(HWND hwndParent)
 
     int y = 0;
 
-    // ナビバー
-    if (g_app.wnd.hwndNavBar)
+    // ナビバー（showNavBar=false なら非表示、高さ加算もしない）
+    if (g_app.wnd.hwndNavBar && g_app.showNavBar)
     {
         int rightW = 0;
         if (g_app.wnd.hwndNavBarRight)
@@ -303,17 +313,31 @@ void LayoutChildren(HWND hwndParent)
     g_app.mainSplitPos = std::max(kMinPanelSize,
                          std::min(g_app.mainSplitPos, clientW - kMinPanelSize - kSplitterW));
 
-    int leftW = g_app.mainSplitPos;
-    int rightX = leftW + kSplitterW;
-    int rightW = clientW - rightX;
+    int leftW, rightX, rightW;
+    if (g_app.showSidebar)
+    {
+        leftW = g_app.mainSplitPos;
+        rightX = leftW + kSplitterW;
+        rightW = clientW - rightX;
+    }
+    else
+    {
+        // サイドバー非表示: ビューアーを全幅化
+        leftW = 0;
+        rightX = 0;
+        rightW = clientW;
+    }
 
     // メインスプリッター（垂直バー）
-    if (g_app.wnd.hwndMainSplitter)
+    if (g_app.wnd.hwndMainSplitter && g_app.showSidebar)
         MoveWindow(g_app.wnd.hwndMainSplitter, leftW, mainY, kSplitterW, mainH, TRUE);
 
     // --- 左サイドバー ---
     constexpr int headerH = 24; // 全モード統一（通常/本棚/履歴）
     bool shelfMode = g_app.wnd.hwndBookshelfToolbar && IsWindowVisible(g_app.wnd.hwndBookshelfToolbar);
+
+    if (g_app.showSidebar)
+    {
 
     g_app.sidebarSplitPos = std::max(kMinPanelSize,
                             std::min(g_app.sidebarSplitPos, mainH - kMinPanelSize - kSplitterW));
@@ -391,6 +415,8 @@ void LayoutChildren(HWND hwndParent)
             SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETCOLUMNW, 1, (LPARAM)&lvc);
         }
     }
+
+    } // if (g_app.showSidebar)
 
     // --- 右: ツールバー（左右2分割）は常に表示 ---
     auto GetToolbarWidth = [](HWND tb) -> int {
@@ -645,6 +671,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_NAV_SETTINGS:  s = TipWithKey(I18nGet(L"ui.settings"), L"settings"); break;
         case IDM_NAV_HELP:      s = TipWithKey(I18nGet(L"ui.help"), L"help"); break;
         case IDM_NAV_TOGGLE_BARS: s = TipWithKey(I18nGet(L"nav.toggle_bars"), L"toggle_bars"); break;
+        case IDM_NAV_TOGGLE_SIDEBAR: s = TipWithKey(I18nGet(L"nav.toggle_sidebar"), L"toggle_sidebar"); break;
+        case IDM_NAV_SIMPLE_MODE: s = TipWithKey(I18nGet(L"menu.simple_mode"), L"simple_mode"); break;
         }
         if (!s.empty() && tip->pszText && tip->cchTextMax > 0)
             wcsncpy_s(tip->pszText, tip->cchTextMax, s.c_str(), _TRUNCATE);
@@ -1199,6 +1227,16 @@ void SetMainTitle(const std::wstring& path)
 
 void ToggleFullscreen(HWND hwnd)
 {
+    // 全画面に入る前にシンプルモード状態を記憶（ちらつき回避のためフラグのみ操作）
+    static bool s_wasSimpleMode = false;
+    if (!g_app.isFullscreen && g_app.simpleMode)
+    {
+        s_wasSimpleMode = true;
+        g_app.simpleMode = false; // UI は既に全部隠れているのでフラグだけで OK
+        KillTimer(hwnd, kSimpleMenuTimer); // 全画面中はメニュー自動表示タイマー停止
+        g_simpleMenuShown = false;
+    }
+
     if (!g_app.isFullscreen)
     {
         // 全画面へ
@@ -1212,6 +1250,7 @@ void ToggleFullscreen(HWND hwnd)
         GetMonitorInfoW(hMon, &mi);
 
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle & ~(WS_CAPTION | WS_THICKFRAME));
+        SetMenu(hwnd, nullptr); // メニューバーも非表示
         SetWindowPos(hwnd, HWND_TOP,
                      mi.rcMonitor.left, mi.rcMonitor.top,
                      mi.rcMonitor.right - mi.rcMonitor.left,
@@ -1238,41 +1277,59 @@ void ToggleFullscreen(HWND hwnd)
         // 全画面解除
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle);
         SetWindowLongW(hwnd, GWL_EXSTYLE, g_app.savedExStyle);
+        // シンプルモードに戻る場合はメニューバーを残さない（タイマーで復帰）
+        if (!s_wasSimpleMode) SetMenu(hwnd, GetMainMenu());
         SetWindowPos(hwnd, nullptr,
                      g_app.savedRect.left, g_app.savedRect.top,
                      g_app.savedRect.right - g_app.savedRect.left,
                      g_app.savedRect.bottom - g_app.savedRect.top,
                      SWP_FRAMECHANGED | SWP_NOZORDER);
 
-        // 共通UI再表示
-        for (HWND h : { g_app.wnd.hwndNavBar, g_app.wnd.hwndNavBarRight,
-                        g_app.wnd.hwndAddressLabel, g_app.wnd.hwndAddressEdit,
-                        g_app.wnd.hwndSidebarSplitter, g_app.wnd.hwndFilterBox, g_app.wnd.hwndFilterPad,
-                        g_app.wnd.hwndList, g_app.wnd.hwndMainSplitter,
-                        g_app.wnd.hwndViewerTbLeft, g_app.wnd.hwndViewerTbRight,
-                        g_app.wnd.hwndStatusBar })
-            if (h) ShowWindow(h, SW_SHOW);
-        // モード別UI再表示
-        if (GetTreeMode() == 0)
+        if (s_wasSimpleMode)
         {
-            // 通常モード
-            if (g_app.wnd.hwndFolderLabel) ShowWindow(g_app.wnd.hwndFolderLabel, SW_SHOW);
-            if (g_app.wnd.hwndTreeSortBtn) ShowWindow(g_app.wnd.hwndTreeSortBtn, SW_SHOW);
-            if (g_app.wnd.hwndTree) ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
+            // 全画面前がシンプルモードだったら、UI は隠したままフラグだけ復帰
+            g_app.simpleMode = true;
+            s_wasSimpleMode = false;
+            // メニュー自動表示タイマー再開
+            g_simpleMenuShown = false;
+            SetTimer(hwnd, kSimpleMenuTimer, 150, nullptr);
         }
-        else if (GetTreeMode() == 1)
+        else
         {
-            // 本棚モード
-            if (g_app.wnd.hwndBookshelfToolbar) ShowWindow(g_app.wnd.hwndBookshelfToolbar, SW_SHOW);
-            if (g_app.wnd.hwndBookshelfSortBtn) ShowWindow(g_app.wnd.hwndBookshelfSortBtn, SW_SHOW);
-            if (g_app.wnd.hwndTree) ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
-        }
-        else if (GetTreeMode() == 2)
-        {
-            // 履歴モード
-            if (g_app.wnd.hwndHistoryToolbar) ShowWindow(g_app.wnd.hwndHistoryToolbar, SW_SHOW);
-            if (g_app.wnd.hwndHistoryList) ShowWindow(g_app.wnd.hwndHistoryList, SW_SHOW);
-            if (g_app.wnd.hwndHistoryFilter) ShowWindow(g_app.wnd.hwndHistoryFilter, SW_SHOW);
+            // 共通UI再表示
+            for (HWND h : { g_app.wnd.hwndAddressLabel, g_app.wnd.hwndAddressEdit,
+                            g_app.wnd.hwndSidebarSplitter, g_app.wnd.hwndFilterBox, g_app.wnd.hwndFilterPad,
+                            g_app.wnd.hwndList, g_app.wnd.hwndMainSplitter,
+                            g_app.wnd.hwndViewerTbLeft, g_app.wnd.hwndViewerTbRight,
+                            g_app.wnd.hwndStatusBar })
+                if (h) ShowWindow(h, SW_SHOW);
+            // ナビバーは showNavBar に従う
+            if (g_app.wnd.hwndNavBar)
+                ShowWindow(g_app.wnd.hwndNavBar, g_app.showNavBar ? SW_SHOW : SW_HIDE);
+            if (g_app.wnd.hwndNavBarRight)
+                ShowWindow(g_app.wnd.hwndNavBarRight, g_app.showNavBar ? SW_SHOW : SW_HIDE);
+            // モード別UI再表示
+            if (GetTreeMode() == 0)
+            {
+                // 通常モード
+                if (g_app.wnd.hwndFolderLabel) ShowWindow(g_app.wnd.hwndFolderLabel, SW_SHOW);
+                if (g_app.wnd.hwndTreeSortBtn) ShowWindow(g_app.wnd.hwndTreeSortBtn, SW_SHOW);
+                if (g_app.wnd.hwndTree) ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
+            }
+            else if (GetTreeMode() == 1)
+            {
+                // 本棚モード
+                if (g_app.wnd.hwndBookshelfToolbar) ShowWindow(g_app.wnd.hwndBookshelfToolbar, SW_SHOW);
+                if (g_app.wnd.hwndBookshelfSortBtn) ShowWindow(g_app.wnd.hwndBookshelfSortBtn, SW_SHOW);
+                if (g_app.wnd.hwndTree) ShowWindow(g_app.wnd.hwndTree, SW_SHOW);
+            }
+            else if (GetTreeMode() == 2)
+            {
+                // 履歴モード
+                if (g_app.wnd.hwndHistoryToolbar) ShowWindow(g_app.wnd.hwndHistoryToolbar, SW_SHOW);
+                if (g_app.wnd.hwndHistoryList) ShowWindow(g_app.wnd.hwndHistoryList, SW_SHOW);
+                if (g_app.wnd.hwndHistoryFilter) ShowWindow(g_app.wnd.hwndHistoryFilter, SW_SHOW);
+            }
         }
 
         g_app.isFullscreen = false;
@@ -1764,6 +1821,17 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
     }
 
+    case WM_INITMENUPOPUP:
+        UpdateMenuCheckStates((HMENU)wParam);
+        g_menuPopupActive = true;
+        return 0;
+
+    case WM_MENUSELECT:
+        // メニューが閉じられた (flag=0xFFFF, menu=0)
+        if (HIWORD(wParam) == 0xFFFF && lParam == 0)
+            g_menuPopupActive = false;
+        break;
+
     case WM_COMMAND:
         // フィルターボックスのテキスト変更
         if (HIWORD(wParam) == EN_CHANGE && (HWND)lParam == g_app.wnd.hwndFilterBox)
@@ -2032,6 +2100,27 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_TIMER:
     {
+        if (wParam == kSimpleMenuTimer)
+        {
+            if (!g_app.simpleMode || g_app.isFullscreen) return 0;
+            POINT pt; GetCursorPos(&pt);
+            RECT rc; GetWindowRect(hwnd, &rc);
+            int zoneH = GetSystemMetrics(SM_CYCAPTION) + GetSystemMetrics(SM_CYMENU) + 10;
+            bool hover = pt.y >= rc.top - 2 && pt.y < rc.top + zoneH
+                      && pt.x >= rc.left && pt.x < rc.right;
+            bool shouldShow = hover || g_menuPopupActive;
+            if (shouldShow && !g_simpleMenuShown)
+            {
+                SetMenu(hwnd, GetMainMenu());
+                g_simpleMenuShown = true;
+            }
+            else if (!shouldShow && g_simpleMenuShown)
+            {
+                SetMenu(hwnd, nullptr);
+                g_simpleMenuShown = false;
+            }
+            return 0;
+        }
         if (wParam == kHoverTimerId)
         {
             KillTimer(hwnd, kHoverTimerId);
@@ -2190,6 +2279,9 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     if (!hwnd) return nullptr;
 
     g_app.wnd.hwndMain = hwnd;
+
+    // メニューバー（ファイル/表示/ヘルプ）
+    SetMenu(hwnd, BuildMainMenu());
 
     // Step 1: ウィンドウ表示
     if (hasSettings && settings.maximized)

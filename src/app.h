@@ -52,6 +52,13 @@ enum NavCommand : UINT {
     IDM_NAV_SETTINGS,
     IDM_NAV_HELP,
     IDM_NAV_TOGGLE_BARS,
+    IDM_NAV_TOGGLE_SIDEBAR,
+    IDM_NAV_TOGGLE_NAVBAR,
+    IDM_NAV_SIMPLE_MODE,
+    IDM_FILE_OPEN,
+    IDM_FILE_OPEN_FOLDER,
+    IDM_FILE_EXIT,
+    IDM_HELP_ABOUT,
     IDM_TREE_SORT = 250,
     IDM_BOOKSHELF_CLEAR = 251,
     IDM_BOOKSHELF_SORT = 252,
@@ -75,6 +82,7 @@ enum ViewerCommand : UINT {
     IDM_VIEW_BINDING,
     IDM_VIEW_ZOOM_RESET,
     IDM_VIEW_ROTATE_CW,
+    IDM_VIEW_FULLSCREEN,
 };
 
 // 履歴ドロップダウンメニューID
@@ -234,6 +242,9 @@ struct AppState {
     bool hoverPreviewEnabled = false; // ホバープレビュー有効
     HWND hwndHoverPreview = nullptr;  // ホバープレビューウィンドウ
     bool showBars = true;             // アドレス/ツール/ステータス 3 バー一括表示
+    bool showSidebar = true;          // 左サイドバー（ツリー + ファイルリスト）表示
+    bool showNavBar = true;           // ナビゲーションバー（戻る/進む等）表示
+    bool simpleMode = false;          // シンプルモード（全UI非表示、ビューアーのみ）
     bool isFullscreen = false;
     LONG savedStyle = 0;
     LONG savedExStyle = 0;

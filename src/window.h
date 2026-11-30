@@ -15,3 +15,7 @@ extern HFONT g_uiFont;
 extern HFONT g_uiFontBold;
 extern HTREEITEM g_treeRClickItem;
 extern bool g_treeEditAllowed;
+
+// シンプルモードのメニューバー自動表示タイマーID + 現在の表示状態
+extern const UINT_PTR kSimpleMenuTimer;
+extern bool g_simpleMenuShown;

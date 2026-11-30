@@ -263,7 +263,7 @@ static INT_PTR CALLBACK HelpDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
     return FALSE;
 }
 
-void ShowHelpDialog(HWND hwndParent)
+void ShowHelpDialog(HWND hwndParent, int initialTab)
 {
     // DPI
     int dpi = 96;
@@ -388,7 +388,11 @@ void ShowHelpDialog(HWND hwndParent)
     int btnW = S(80), btnH = S(26);
     MkButton(hDlg, (DW - btnW) / 2, DH - S(34), btnW, btnH, IDC_HELP_CLOSE, I18nGet(L"help.close").c_str());
 
-    ShowHelpTabPage(0);
+    // 初期タブ設定
+    int tabToShow = (initialTab >= 0 && initialTab < TAB_COUNT) ? initialTab : 0;
+    if (tabToShow != 0)
+        SendMessageW(g_helpTabCtrl, TCM_SETCURSEL, tabToShow, 0);
+    ShowHelpTabPage(tabToShow);
 
     // モーダル
     ShowWindow(hDlg, SW_SHOW);

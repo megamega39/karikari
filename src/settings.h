@@ -31,6 +31,8 @@ struct AppSettings {
     std::vector<int> columnOrder;         // ファイルリスト列順序（空=デフォルト）
     std::vector<int> columnWidths;        // ファイルリスト列幅（空=デフォルト）
     bool showBars = true;                 // 3 バー一括表示（アドレス/ツール/ステータス）
+    bool showSidebar = true;              // 左サイドバー（ツリー + ファイルリスト）表示
+    bool showNavBar = true;               // ナビゲーションバー表示
 };
 
 // 単一キーコンビネーション

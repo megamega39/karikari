@@ -1,5 +1,149 @@
 # 開発進捗メモ
 
+## 2026-04-20: ファイル > 開くメニュー項目を非表示 (問題保留)
+- ファイルダイアログが STA ワーカースレッド上でも `CoCreateInstance(CLSID_FileOpenDialog)` で応答しない問題を保留
+- 現状: メニュー「ファイル」は「終了」のみ表示
+- 開くダイアログのコード (`ShowFileDialogOnSTA`) は残置、キーバインド `Ctrl+O` `Ctrl+Shift+O` も残置（今後の調査用）
+- 診断 MessageBox は削除（誤ってショートカット押した時のスパム防止）
+- 真の原因候補（次回調査用）: 環境依存のシェル COM サーバー登録、アンチウイルス干渉、OneDrive 等のシェル拡張、MTA 初期化 DLL の特定
+
+## 2026-04-20: ファイルダイアログ最終解決 - STAワーカー + 協調メッセージポンプ
+- 診断で判明: アプリ起動時の最初の `CoInitializeEx(APARTMENTTHREADED)` が `RPC_E_CHANGED_MODE (0x80010106)` を返す → main() に入る前から MTA 確定
+- 原因候補: リンクDLL（`windowscodecs.dll` / `d2d1.dll` / `libwebp` 等）の DllMain が COM を MTA 初期化している
+- `CoUninitialize()` で剥がせない（他のコンポーネントが MTA 参照を保持）
+- MTA メインスレッドから `IFileOpenDialog::Show()` 呼ぶと COM マーシャリング経由になり応答不能
+- **解決**: 専用 STA ワーカースレッドでダイアログ実行、メインスレッドは `MsgWaitForMultipleObjects(QS_ALLINPUT)` で協調的にメッセージポンプ回しつつ待機
+- `ShowFileDialogOnSTA()` ヘルパー関数を `command.cpp` に追加
+- ダイアログ中はメインウィンドウ `EnableWindow(FALSE)` で操作禁止（完了後 `TRUE`）
+- 「開く」「フォルダを開く」の両方に統一適用
+- 補足: `GetOpenFileNameW` も内部でシェル COM を使うため同じ問題。この STA ワーカー方式が根本解
+
+## 2026-04-20: ファイルダイアログのフリーズ - 真の原因特定と修正
+- 症状: `IFileOpenDialog::Show` / `GetOpenFileNameW` いずれもメインスレッドで呼ぶとフリーズ
+- **真の原因**: 診断で確認したところ、メインスレッドの COM アパートメントが **MTA (type=1)** になっていた
+- `SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` を先に呼ぶと、内部で COM が MTA で初期化されてしまう
+- その後の `CoInitializeEx(COINIT_APARTMENTTHREADED)` は `RPC_E_CHANGED_MODE` で失敗し、フォールバックで MTA 初期化
+- IFileOpenDialog は **STA 必須**で MTA スレッドから Show すると応答なしに固まる
+- **修正**: `main.cpp` で `CoInitializeEx(COINIT_APARTMENTTHREADED)` を `SetProcessDpiAwarenessContext` より先に呼ぶよう順序変更
+- これで MainThread が STA で動作、IFileOpenDialog が正常表示
+
+## 2026-04-20: 「開く」ダイアログのフリーズ根本修正
+- 既存の `ShowSettingsDialog` / `ShowHelpDialog` と同じパターンに統一
+- 別スレッド + `PostMessage` のアプローチを廃止（ダイアログが親ウィンドウの所有関係を失い非表示になっていた）
+- **新実装**: UI スレッド直呼び + `EnableWindow(hwnd, FALSE)` → `pDlg->Show(hwnd)` → `EnableWindow(hwnd, TRUE)` → `SetForegroundWindow(hwnd)`
+- `IFileOpenDialog` は内部でメッセージポンプを持つので UI スレッドブロックにはならない
+- `WM_FILE_DIALOG_RESULT` メッセージと `<thread>` include を削除
+
+## 2026-04-20: 「開く」「フォルダを開く」ダイアログのフリーズ修正
+- 原因: `IFileOpenDialog::Show` を UI スレッドで同期呼び出しするとアプリ全体がフリーズ
+- 修正: 別スレッド（STA 初期化済み）でダイアログを表示、結果を `PostMessage(WM_FILE_DIALOG_RESULT)` で UI スレッドに送信
+- UI スレッド側: `WM_FILE_DIALOG_RESULT` ハンドラで `NavigateTo(path)` 実行
+- 新定数 `WM_FILE_DIALOG_RESULT = WM_APP + 20` (`app.h`)
+- ファイル/フォルダ共通ケースに統合（`folderMode` フラグで切替）
+
+## 2026-04-20: ナビバー右側に「S」シンプルモードボタン追加
+- `kNavButtonsRight` に `{ IDM_NAV_SIMPLE_MODE, L"S", L"シンプルモード" }` を追加
+- ツールチップ処理 (`HandleNotify`) に `IDM_NAV_SIMPLE_MODE` ケース追加
+- ボタン数変化で `navbar_right.cache` は自動再生成（既存の仕組み）
+- 画像ツールバーの icon 文字列はフォント Segoe Fluent Icons で描画されるが、ASCII "S" はフォールバック描画でそれなりに見える
+
+## 2026-04-20: ナビゲーションバー非表示トグル追加
+- 表示メニューに「ナビゲーションバー非表示」項目追加、`N` キーで切替可能
+- `IDM_NAV_TOGGLE_NAVBAR` / `g_app.showNavBar` を追加
+- `LayoutChildren`: `showNavBar=false` のときナビバー領域をスキップ（`y` 加算なし）
+- 全画面/シンプルモードからの復帰時、`showNavBar` の状態を尊重
+- 設定 `showNavBar` を `settings.json` に永続化
+- 12言語対訳追加（Hide navigation bar 系）
+- メニューチェック ✓ は非表示時に表示（サイドバー/ツールバーと同流儀）
+
+## 2026-04-20: メニュー項目のラベル変更とチェック反転
+- 「サイドバー表示切替」→「サイドバー非表示」、非表示時 (showSidebar=false) に ✓
+- 「バーを隠して広く表示」→「ツールバー非表示」、非表示時 (showBars=false) に ✓
+- 12言語すべて「Hide X」系の訳に変更。`menubar.cpp` のチェック判定を `!showSidebar` / `!showBars` に反転
+
+## 2026-04-20: シンプルモードでメニューバーを自動ホバー表示に
+- シンプルモード中は初期非表示、カーソルをウィンドウ上端に近づけたときだけメニューバーを表示
+- 実装: 150ms タイマーでカーソル位置をポーリング、上端から `SM_CYCAPTION + SM_CYMENU + 10px` 以内 or ドロップダウン開中ならメニュー表示
+- `window.cpp`: `kSimpleMenuTimer`, `g_simpleMenuShown`, `g_menuPopupActive` を追加。`WM_INITMENUPOPUP` で popup active フラグ ON、`WM_MENUSELECT(0xFFFF,0)` で OFF
+- `command.cpp`: `IDM_NAV_SIMPLE_MODE` 入口で `SetMenu(null)` + `SetTimer`、出口で `KillTimer` + `SetMenu(GetMainMenu())`
+- `ToggleFullscreen`: 全画面中はタイマー停止、シンプルモード復帰時に再開
+
+## 2026-04-20: シンプルモード → 全画面 のちらつき修正
+- 原因: `ToggleFullscreen` がシンプルモード解除のため `SendMessage(WM_COMMAND, IDM_NAV_SIMPLE_MODE)` を送っており、UI要素が一瞬 `SW_SHOW` → 再び `SW_HIDE` されてちらついていた
+- 修正: シンプルモード解除処理を呼ばず、`g_app.simpleMode` フラグだけ直接フリップする
+- 理由: シンプルモードでは UI は既に全部 `SW_HIDE` 状態なので、全画面化でメニューバーを消すだけで視覚的に同等になる。SW_SHOW/HIDE の往復を省けばちらつかない
+- 全画面解除時も同様に、復帰先がシンプルモードなら UI の `SW_SHOW` 処理をスキップする分岐を追加
+
+## 2026-04-20: シンプルモード ⇄ 全画面 の往復対応
+- シンプルモード中に F11 で全画面化 → F11 で解除したときシンプルモードに戻るようにした
+- `ToggleFullscreen` に `static bool s_wasSimpleMode` を追加し、全画面に入る前の状態を記憶。解除時に復帰
+
+## 2026-04-20: 全画面モードでメニューバーも非表示に
+- `ToggleFullscreen` で `SetMenu(hwnd, nullptr)` を追加、解除時に `SetMenu(hwnd, GetMainMenu())` で復帰
+- 全画面モードは「画像のみ」、シンプルモードは「メニュー + 画像」の使い分けが明確化
+
+## 2026-04-20: シンプルモード/メニューチェック微調整
+- シンプルモード時にメニューバーを残すよう変更（`SetMenu(hwnd, nullptr)` 削除）。メニューから解除できるようになり UX 向上
+- 綴じ方向切替のメニューチェック（✓）を削除。綴じ方向は LTR/RTL の二値だがユーザー視点では「アクション」のため、チェック状態表示は不要
+  - `GetMainMenu()` は実質未使用になったが将来用途のため残置
+
+## 2026-04-20: メニューに選択中モードの ●/✓ マーカー追加
+- 「表示」メニューを開くと、現在選択中のモードに視覚マーカーが表示されるようにした（leeyes スタイル）
+- **排他グループには ●** (`CheckMenuRadioItem`)
+  - 表示モード: 単独/見開き/自動（`IDM_VIEW_SINGLE..IDM_VIEW_AUTO`、連番 310-312）
+  - スケール: ウィンドウ/幅/高さ/等倍（`IDM_VIEW_FIT_WINDOW..IDM_VIEW_ORIGINAL`、連番 304-307）
+- **トグル項目には ✓** (`CheckMenuItem` + `MF_CHECKED`)
+  - 全画面 / シンプルモード / サイドバー / バー一括 / 綴じ方向(RTL)
+- 新関数 `menubar.cpp::UpdateMenuCheckStates(HMENU)` を `WM_INITMENUPOPUP` ハンドラから呼ぶ
+  - メニュー展開直前に毎回チェック状態を同期 → 状態管理ロジックの重複無し
+
+## 2026-04-20: 「開く」メニュー修正
+- メニュー項目「画像を開く...」→「開く...」にリネーム（12言語全て）。画像/書庫/動画すべてを対象にする実態に合わせた
+- `GetOpenFileNameW` をやめて `IFileOpenDialog` に統一
+  - 理由: `GetOpenFileNameW` ダイアログが親ウィンドウ裏に隠れる/応答しない問題が発生
+  - `IFileOpenDialog` は Vista+ のモダンダイアログで Z オーダーが正しく、挙動が安定
+  - `COMDLG_FILTERSPEC` で画像/書庫/動画フィルタを指定
+- `commdlg32` リンクおよび `commdlg.h` インクルードを削除（不要になったため）
+
+## 2026-04-20: メニューバー + シンプルモード追加
+- **メニューバー**（ファイル / 表示 / ヘルプ）を追加
+  - 新規ファイル `src/menubar.cpp/h`: `BuildMainMenu()` で `HMENU` を構築、`CreateMainWindow` で `SetMenu` 適用
+  - ファイル: 画像を開く (Ctrl+O) / フォルダを開く (Ctrl+Shift+O) / 終了
+  - 表示: 単独・見開き・自動 / スケール4種 / 回転・綴じ / 全画面 (F11) / シンプルモード (X) / サイドバー (S) / バー一括 (T)
+  - ヘルプ: ヘルプ (F1) / バージョン情報 (既存 ShowHelpDialog の About タブを開く)
+  - 言語変更時は `RebuildUI` 内で `RebuildMainMenu(hwnd)` を呼んで再構築
+- **新コマンド ID**: `IDM_FILE_OPEN/OPEN_FOLDER/EXIT`, `IDM_HELP_ABOUT`, `IDM_NAV_SIMPLE_MODE`, `IDM_VIEW_FULLSCREEN`
+- **ファイルを開く**: `GetOpenFileNameW` (comdlg32) を使用。画像/書庫/動画のフィルタを指定
+- **フォルダを開く**: `IFileOpenDialog` with `FOS_PICKFOLDERS`（モダンな Windows 7+ ダイアログ）
+- **シンプルモード (`simpleMode`)**: 新規フラグ、永続化しない（誤って簡素化のまま終了→迷子を防ぐ）
+  - 有効時: メニューバー除去 (`SetMenu(hwnd, nullptr)`) + ナビバー含む全UI要素を `SW_HIDE`
+  - 解除時: `GetMainMenu()` で保持した `HMENU` を復帰 + `showBars`/`showSidebar` 状態に基づいてモード別に再表示（`GetTreeMode()` 参照）
+  - `LayoutChildren` の `isFullscreen` 分岐に `|| simpleMode` を追加して、ビューアーを全面配置
+  - **全画面との排他**: `ToggleFullscreen` 冒頭で `simpleMode` を解除。シンプルモード中に F11 を押すと自動解除後に全画面化
+- **キーバインド追加**: `simple_mode (X)`, `file_open (Ctrl+O)`, `file_open_folder (Ctrl+Shift+O)`
+- **i18n**: 12言語に `menu.file/view/help/open/open_folder/exit/about/simple_mode` を追加（合計 96 エントリ）
+  - pt-BR は es と別訳（Arquivo / Exibir / ...）、その他は個別に翻訳
+- **help.cpp**: `ShowHelpDialog(hwnd, initialTab)` に任意引数追加（バージョン情報メニューから About タブで開くため）
+- **CMakeLists.txt**: `src/menubar.cpp` を追加、`comdlg32` をリンクに追加
+- 設計判断: 既存の `ToggleFullscreen` パターンを参考にシンプルモードを設計。ウィンドウスタイルを変えない分、実装はシンプル
+- 気づき: メニュー ID に `WM_TOGGLE_FULLSCREEN` を流用しようとしたが、WM メッセージ定義 (0x8002) のため新規 `IDM_VIEW_FULLSCREEN` を追加した方が整合性が良い
+
+## 2026-04-20: サイドバー（ツリー+ファイルリスト）表示切替ボタン追加
+- ナビバー右側に `IDM_NAV_TOGGLE_SIDEBAR` を追加（`kNavButtonsRight` の先頭）
+  - アイコン: `\uE700` (GlobalNavButton / ハンバーガー)
+  - ショートカット: `S` キー（`toggle_sidebar` アクション）
+  - ツールチップキー: `nav.toggle_sidebar`（12言語対応）
+- 状態フラグ: `g_app.showSidebar` (bool) を追加、`settings.json` に `showSidebar` として永続化
+- `command.cpp::HandleCommand` で `IDM_NAV_TOGGLE_SIDEBAR` ケースを追加
+  - 非表示時: ツリー/フォルダラベル/ソートボタン/サイドバースプリッター/メインスプリッター/フィルタボックス/ファイルリスト/本棚ツールバー/履歴ツールバー/履歴リスト等を `SW_HIDE`
+  - 再表示時: `GetTreeMode()` で現在モード（通常/本棚/履歴）を判定し、モード別に該当要素を `SW_SHOW`
+- `window.cpp::LayoutChildren` で `!showSidebar` のとき `leftW = 0, rightX = 0, rightW = clientW` としてビューアー全幅化、サイドバー関連の `MoveWindow` をスキップ
+- 設計判断:
+  - 既存の `showBars`（アドレス/ツール/ステータスの3バー）と独立した別機能として追加
+  - サイドバー再表示時のモード復元は `GetTreeMode()` を参照することで `ShowBookshelfTree()` 等の既存モード切替ロジックと競合しない
+  - `mainSplitPos` は非表示時も保持 → 再表示時に元の幅に戻る
+- 気づき: `{L"nav.toggle_bars", L"Ocultar barras"}` が es と pt-BR で重複していたため `replace_all` を使う必要があった（両言語とも同じ訳語で問題なし）
+
 ## 2026-04-17: 3バー表示切替を1ボタンに統合
 - 直前に実装した 3 つの独立トグル（アドレスバー / ビューアーツールバー / ステータスバー）を 1 ボタンに統合
 - コマンド ID: `IDM_NAV_TOGGLE_ADDRESSBAR/VIEWERBAR/STATUSBAR` → `IDM_NAV_TOGGLE_BARS`

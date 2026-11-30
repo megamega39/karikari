@@ -24,6 +24,8 @@ static const NavButtonDef kNavButtons[] = {
 
 // 右端に配置するボタン
 static const NavButtonDef kNavButtonsRight[] = {
+    { IDM_NAV_TOGGLE_SIDEBAR, L"\uE700", L"サイドバー表示切替" },
+    { IDM_NAV_SIMPLE_MODE, L"S", L"シンプルモード" },
     { IDM_NAV_TOGGLE_BARS, L"\uE740", L"バーを隠して広く表示" },
     { IDM_NAV_SETTINGS,    L"\uE713", L"設定" },
     { IDM_NAV_HELP,        L"\uE897", L"ヘルプ" },
@@ -255,13 +257,17 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
     if (cached) ImageList_Destroy(cached);
 
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 4, 2);
-    HFONT hFont = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    HFONT hFontIcon = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
         ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
-    if (!hFont)
-        hFont = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    if (!hFontIcon)
+        hFontIcon = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
             ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe MDL2 Assets");
+    // ASCII 文字（例: "S"）用の太めフォント：アイコングリフと視覚的ウェイトを合わせる
+    HFONT hFontAscii = CreateFontW(37, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+        ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
 
     HDC hdcScreen = GetDC(nullptr);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
@@ -278,14 +284,17 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
         void* pBits = nullptr;
         HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
-        RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, cx, cy, pBits, 50, 50, 50);
+        // ASCII 文字は Segoe UI Semibold、PUA グリフ（U+E000〜）は Segoe Fluent Icons
+        HFONT useFont = (btn.icon[0] < 0xE000) ? hFontAscii : hFontIcon;
+        RenderTextToBitmap(hdcMem, useFont, btn.icon, 1, cx, cy, pBits, 50, 50, 50);
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
         DeleteObject(hbmp);
     }
     DeleteDC(hdcMem);
     ReleaseDC(nullptr, hdcScreen);
-    DeleteObject(hFont);
+    DeleteObject(hFontIcon);
+    DeleteObject(hFontAscii);
     SaveImageListCache(hil, L"navbar_right.cache");
     return hil;
 }

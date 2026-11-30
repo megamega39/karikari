@@ -74,6 +74,8 @@ bool LoadSettings(AppSettings& s)
     JsonGetIntArray(json, L"columnOrder", s.columnOrder);
     JsonGetIntArray(json, L"columnWidths", s.columnWidths);
     JsonGetBool(json, L"showBars", s.showBars);
+    JsonGetBool(json, L"showSidebar", s.showSidebar);
+    JsonGetBool(json, L"showNavBar", s.showNavBar);
 
     // 設定値の範囲クランプ
     s.prefetchCount = std::max(1, std::min(s.prefetchCount, 50));
@@ -143,7 +145,9 @@ bool SaveSettings(const AppSettings& s)
     }
     json += L"],\n";
 
-    json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L"\n";
+    json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L",\n";
+    json += L"  \"showSidebar\": " + std::wstring(s.showSidebar ? L"true" : L"false") + L",\n";
+    json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L"\n";
 
     json += L"}\n";
 
@@ -232,6 +236,11 @@ void InitDefaultKeyBindings()
     Add(L"bind_ltr",       L"左綴じ",            { K('L') });
     Add(L"bind_rtl",       L"右綴じ",            { K('R') });
     Add(L"toggle_bars",    L"バーを隠して広く表示", { K('T') });
+    Add(L"toggle_sidebar", L"サイドバー表示切替", { K('S') });
+    Add(L"toggle_navbar",  L"ナビバー非表示",     { K('N') });
+    Add(L"simple_mode",    L"シンプルモード",    { K('X') });
+    Add(L"file_open",      L"ファイルを開く",    { K('O', true) });
+    Add(L"file_open_folder", L"フォルダを開く",  { K('O', true, true) });
 }
 
 static std::wstring VkToString(UINT vk)
@@ -441,6 +450,11 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"toggle_binding")  return L"kb.binding";
     if (action == L"rotate_cw")       return L"kb.rotate";
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
+    if (action == L"toggle_sidebar")  return L"nav.toggle_sidebar";
+    if (action == L"toggle_navbar")   return L"nav.toggle_navbar";
+    if (action == L"simple_mode")     return L"menu.simple_mode";
+    if (action == L"file_open")       return L"menu.open";
+    if (action == L"file_open_folder") return L"menu.open_folder";
     return L"kb." + action;
 }
 

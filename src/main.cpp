@@ -24,10 +24,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     // Per-Monitor DPI Awareness v2（Windows 10 1703+）
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
+    // COM 初期化（リンクDLLが MTA 初期化済みの場合は RPC_E_CHANGED_MODE になるが
+    // ファイルダイアログは専用 STA スレッドで表示するため主スレッドは MTA でも OK）
     HRESULT hrCom = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (hrCom == RPC_E_CHANGED_MODE)
-        hrCom = CoInitializeEx(nullptr, COINIT_MULTITHREADED); // DPI APIがMTAで初期化済みの場合
-    if (FAILED(hrCom))
+    if (FAILED(hrCom) && hrCom != RPC_E_CHANGED_MODE && hrCom != S_FALSE)
     {
         MessageBoxW(nullptr, L"COM の初期化に失敗しました", L"エラー", MB_OK);
         return 1;
@@ -56,6 +56,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         CacheInit((size_t)startupSettings.cacheSizeMB * 1024 * 1024,
                   std::max(10, startupSettings.cacheSizeMB / 3));
         g_app.showBars = startupSettings.showBars;
+        g_app.showSidebar = startupSettings.showSidebar;
+        g_app.showNavBar = startupSettings.showNavBar;
     }
 
     LoadKeyBindings(); // ショートカットキー読み込み（デフォルト初期化含む）
