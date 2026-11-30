@@ -1798,6 +1798,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         HandleKeyDown(hwnd, wParam);
         return 0;
 
+    case WM_APPCOMMAND:
+        if (HandleAppCommand(hwnd, lParam)) return TRUE;
+        break; // 未割り当ては OS に渡す（音量など）
+
+    case WM_INPUT_DBLCLICK:
+        HandleDoubleClick();
+        return 0;
+
     case WM_CHAR:
         // メインウィンドウでの未処理WM_CHARのビープ音を抑制
         return 0;

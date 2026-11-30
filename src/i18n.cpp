@@ -183,7 +183,20 @@ static void LoadJa()
         {L"settings.cancel",        L"キャンセル"},
         {L"settings.resetconfirm",  L"すべての設定をデフォルトに戻しますか？"},
         {L"settings.keycapture",    L"キー入力"},
-        {L"settings.keyprompt",     L"新しいキーを押してください..."},
+        {L"settings.keyprompt",     L"キー・マウスボタン・ホイールを操作してください。\n\nダブルクリックと、Ctrl / Shift / Alt を押しながらの\n左/右クリックは、このウィンドウの上で行ってください。"},
+        {L"input.left", L"左クリック"},
+        {L"input.right", L"右クリック"},
+        {L"input.middle", L"中ボタン"},
+        {L"input.x1", L"サイドボタン(戻る)"},
+        {L"input.x2", L"サイドボタン(進む)"},
+        {L"input.wheel_up", L"ホイール上"},
+        {L"input.wheel_down", L"ホイール下"},
+        {L"input.tilt_left", L"チルト左"},
+        {L"input.tilt_right", L"チルト右"},
+        {L"input.dblclick", L"ダブルクリック"},
+        {L"kb.zoom_in_smooth", L"なめらかに拡大"},
+        {L"kb.zoom_out_smooth", L"なめらかに縮小"},
+        {L"settings.keyconflict", L"この入力は上の操作に割り当て済みです。付け替えますか？"},
         // ヘルプダイアログ
         {L"help.title",         L"ヘルプ - karikari の使い方"},
         {L"help.tab.basic",     L"基本操作"},
@@ -295,6 +308,7 @@ static void LoadJa()
             L"■ キーボードショートカットを変える\r\n"
             L"  ・設定画面の「ショートカット」タブですべての操作のキーを変更できます\r\n"
             L"  ・ひとつの操作に複数のキーを登録することもできます\r\n"
+            L"  ・マウスのボタンやホイール、F13～F24、メディアキーも登録できます\r\n"
             L"\r\n"
             L"■ 見た目を変える\r\n"
             L"  ・文字の大きさ、サムネイルの大きさ、ホバープレビューの大きさを\r\n"
@@ -474,7 +488,20 @@ static void LoadEn()
         {L"settings.cancel",        L"Cancel"},
         {L"settings.resetconfirm",  L"Reset all settings to default?"},
         {L"settings.keycapture",    L"Key Input"},
-        {L"settings.keyprompt",     L"Press a new key..."},
+        {L"settings.keyprompt",     L"Press a key or mouse button, or turn the wheel.\n\nDouble-click, or left/right click with\nCtrl / Shift / Alt, inside this window."},
+        {L"input.left", L"Left click"},
+        {L"input.right", L"Right click"},
+        {L"input.middle", L"Middle button"},
+        {L"input.x1", L"Back button"},
+        {L"input.x2", L"Forward button"},
+        {L"input.wheel_up", L"Wheel up"},
+        {L"input.wheel_down", L"Wheel down"},
+        {L"input.tilt_left", L"Tilt left"},
+        {L"input.tilt_right", L"Tilt right"},
+        {L"input.dblclick", L"Double-click"},
+        {L"kb.zoom_in_smooth", L"Smooth Zoom In"},
+        {L"kb.zoom_out_smooth", L"Smooth Zoom Out"},
+        {L"settings.keyconflict", L"This input is already assigned to the action above. Reassign it?"},
         // Help dialog
         {L"help.title",         L"Help - How to use karikari"},
         {L"help.tab.basic",     L"Basics"},
@@ -586,6 +613,7 @@ static void LoadEn()
             L"## Changing Keyboard Shortcuts\r\n"
             L"  - Customize all action keys in the \"Shortcuts\" tab of the settings screen\r\n"
             L"  - You can assign multiple keys to a single action\r\n"
+            L"  - Mouse buttons, wheel, F13-F24 and media keys can also be assigned\r\n"
             L"\r\n"
             L"## Changing Appearance\r\n"
             L"  - Adjust font size, thumbnail size, and hover preview size\r\n"
@@ -765,7 +793,20 @@ static void LoadZhCN()
         {L"settings.cancel",        L"取消"},
         {L"settings.resetconfirm",  L"恢复所有默认设置？"},
         {L"settings.keycapture",    L"按键输入"},
-        {L"settings.keyprompt",     L"请按下新的按键..."},
+        {L"settings.keyprompt",     L"请按键、鼠标按键或滚动滚轮。\n\n双击以及按住 Ctrl / Shift / Alt 的左/右键单击\n请在此窗口内进行。"},
+        {L"input.left", L"左键单击"},
+        {L"input.right", L"右键单击"},
+        {L"input.middle", L"中键"},
+        {L"input.x1", L"侧键(后退)"},
+        {L"input.x2", L"侧键(前进)"},
+        {L"input.wheel_up", L"滚轮向上"},
+        {L"input.wheel_down", L"滚轮向下"},
+        {L"input.tilt_left", L"滚轮左倾"},
+        {L"input.tilt_right", L"滚轮右倾"},
+        {L"input.dblclick", L"双击"},
+        {L"kb.zoom_in_smooth", L"平滑放大"},
+        {L"kb.zoom_out_smooth", L"平滑缩小"},
+        {L"settings.keyconflict", L"此输入已分配给上述操作。是否重新分配？"},
         // 帮助对话框
         {L"help.title",         L"帮助 - karikari 使用方法"},
         {L"help.tab.basic",     L"基本操作"},
@@ -877,6 +918,7 @@ static void LoadZhCN()
             L"## 更改键盘快捷键\r\n"
             L"  - 在设置画面的「快捷键」标签页中可自定义所有操作的按键\r\n"
             L"  - 可以为一个操作分配多个按键\r\n"
+            L"  - 也可分配鼠标按键、滚轮、F13-F24 和媒体键\r\n"
             L"\r\n"
             L"## 更改外观\r\n"
             L"  - 在设置画面中调整字体大小、缩略图大小和悬停预览大小\r\n"
@@ -1055,7 +1097,20 @@ static void LoadZhTW()
         {L"settings.cancel",        L"取消"},
         {L"settings.resetconfirm",  L"恢復所有預設設定？"},
         {L"settings.keycapture",    L"按鍵輸入"},
-        {L"settings.keyprompt",     L"請按下新的按鍵..."},
+        {L"settings.keyprompt",     L"請按鍵、滑鼠按鍵或捲動滾輪。\n\n雙擊以及按住 Ctrl / Shift / Alt 的左/右鍵點擊\n請在此視窗內進行。"},
+        {L"input.left", L"左鍵點擊"},
+        {L"input.right", L"右鍵點擊"},
+        {L"input.middle", L"中鍵"},
+        {L"input.x1", L"側鍵(返回)"},
+        {L"input.x2", L"側鍵(前進)"},
+        {L"input.wheel_up", L"滾輪向上"},
+        {L"input.wheel_down", L"滾輪向下"},
+        {L"input.tilt_left", L"滾輪左傾"},
+        {L"input.tilt_right", L"滾輪右傾"},
+        {L"input.dblclick", L"雙擊"},
+        {L"kb.zoom_in_smooth", L"平滑放大"},
+        {L"kb.zoom_out_smooth", L"平滑縮小"},
+        {L"settings.keyconflict", L"此輸入已指派給上述操作。要重新指派嗎？"},
         // 說明對話框
         {L"help.title",         L"說明 - karikari 使用方法"},
         {L"help.tab.basic",     L"基本操作"},
@@ -1167,6 +1222,7 @@ static void LoadZhTW()
             L"## 變更鍵盤快捷鍵\r\n"
             L"  - 在設定畫面的「快捷鍵」標籤頁中可自訂所有操作的按鍵\r\n"
             L"  - 可以為一個操作指定多個按鍵\r\n"
+            L"  - 也可指派滑鼠按鍵、滾輪、F13-F24 和媒體鍵\r\n"
             L"\r\n"
             L"## 變更外觀\r\n"
             L"  - 在設定畫面中調整字型大小、縮圖大小和懸停預覽大小\r\n"
@@ -1345,7 +1401,20 @@ static void LoadKo()
         {L"settings.cancel",        L"취소"},
         {L"settings.resetconfirm",  L"모든 설정을 초기화하시겠습니까?"},
         {L"settings.keycapture",    L"키 입력"},
-        {L"settings.keyprompt",     L"새 키를 누르세요..."},
+        {L"settings.keyprompt",     L"키나 마우스 버튼을 누르거나 휠을 돌리세요.\n\n더블 클릭과 Ctrl / Shift / Alt + 왼쪽/오른쪽 클릭은\n이 창 안에서 하세요."},
+        {L"input.left", L"왼쪽 클릭"},
+        {L"input.right", L"오른쪽 클릭"},
+        {L"input.middle", L"가운데 버튼"},
+        {L"input.x1", L"측면 버튼(뒤로)"},
+        {L"input.x2", L"측면 버튼(앞으로)"},
+        {L"input.wheel_up", L"휠 위로"},
+        {L"input.wheel_down", L"휠 아래로"},
+        {L"input.tilt_left", L"휠 왼쪽 기울임"},
+        {L"input.tilt_right", L"휠 오른쪽 기울임"},
+        {L"input.dblclick", L"더블 클릭"},
+        {L"kb.zoom_in_smooth", L"부드럽게 확대"},
+        {L"kb.zoom_out_smooth", L"부드럽게 축소"},
+        {L"settings.keyconflict", L"이 입력은 위 동작에 이미 할당되어 있습니다. 다시 할당할까요?"},
         // 도움말 대화상자
         {L"help.title",         L"도움말 - karikari 사용법"},
         {L"help.tab.basic",     L"기본 조작"},
@@ -1457,6 +1526,7 @@ static void LoadKo()
             L"## 키보드 단축키 변경\r\n"
             L"  - 설정 화면의 「단축키」 탭에서 모든 작업의 키를 변경할 수 있습니다\r\n"
             L"  - 하나의 작업에 여러 키를 등록할 수 있습니다\r\n"
+            L"  - 마우스 버튼, 휠, F13-F24, 미디어 키도 할당할 수 있습니다\r\n"
             L"\r\n"
             L"## 외관 변경\r\n"
             L"  - 설정 화면에서 글꼴 크기, 썸네일 크기, 호버 미리보기 크기를 조정합니다\r\n"
@@ -1635,7 +1705,20 @@ static void LoadEs()
         {L"settings.cancel",        L"Cancelar"},
         {L"settings.resetconfirm",  L"¿Restablecer todas las configuraciones?"},
         {L"settings.keycapture",    L"Entrada de tecla"},
-        {L"settings.keyprompt",     L"Presione una nueva tecla..."},
+        {L"settings.keyprompt",     L"Pulse una tecla o botón del ratón, o gire la rueda.\n\nEl doble clic y Ctrl / Shift / Alt + clic\nizquierdo/derecho deben hacerse en esta ventana."},
+        {L"input.left", L"Clic izquierdo"},
+        {L"input.right", L"Clic derecho"},
+        {L"input.middle", L"Botón central"},
+        {L"input.x1", L"Botón atrás"},
+        {L"input.x2", L"Botón adelante"},
+        {L"input.wheel_up", L"Rueda arriba"},
+        {L"input.wheel_down", L"Rueda abajo"},
+        {L"input.tilt_left", L"Inclinar izquierda"},
+        {L"input.tilt_right", L"Inclinar derecha"},
+        {L"input.dblclick", L"Doble clic"},
+        {L"kb.zoom_in_smooth", L"Ampliar suavemente"},
+        {L"kb.zoom_out_smooth", L"Reducir suavemente"},
+        {L"settings.keyconflict", L"Esta entrada ya está asignada a la acción anterior. ¿Reasignarla?"},
         // Diálogo de ayuda
         {L"help.title",         L"Ayuda - Cómo usar karikari"},
         {L"help.tab.basic",     L"Básico"},
@@ -1747,6 +1830,7 @@ static void LoadEs()
             L"## Cambiar atajos de teclado\r\n"
             L"  - Personalice todas las teclas en la pestaña \"Atajos\" de la configuración\r\n"
             L"  - Puede asignar varias teclas a una misma acción\r\n"
+            L"  - También puede asignar botones del ratón, rueda, F13-F24 y teclas multimedia\r\n"
             L"\r\n"
             L"## Cambiar apariencia\r\n"
             L"  - Ajuste el tamaño de fuente, miniaturas y vista previa en la configuración\r\n"
@@ -1925,7 +2009,20 @@ static void LoadPtBR()
         {L"settings.cancel",        L"Cancelar"},
         {L"settings.resetconfirm",  L"Restaurar todas as configurações?"},
         {L"settings.keycapture",    L"Entrada de tecla"},
-        {L"settings.keyprompt",     L"Pressione uma nova tecla..."},
+        {L"settings.keyprompt",     L"Pressione uma tecla ou botão do mouse, ou gire a roda.\n\nClique duplo e Ctrl / Shift / Alt + clique\nesquerdo/direito devem ser feitos nesta janela."},
+        {L"input.left", L"Clique esquerdo"},
+        {L"input.right", L"Clique direito"},
+        {L"input.middle", L"Botão do meio"},
+        {L"input.x1", L"Botão voltar"},
+        {L"input.x2", L"Botão avançar"},
+        {L"input.wheel_up", L"Roda para cima"},
+        {L"input.wheel_down", L"Roda para baixo"},
+        {L"input.tilt_left", L"Inclinar à esquerda"},
+        {L"input.tilt_right", L"Inclinar à direita"},
+        {L"input.dblclick", L"Clique duplo"},
+        {L"kb.zoom_in_smooth", L"Ampliar suavemente"},
+        {L"kb.zoom_out_smooth", L"Reduzir suavemente"},
+        {L"settings.keyconflict", L"Esta entrada já está atribuída à ação acima. Reatribuir?"},
         // Diálogo de ajuda
         {L"help.title",         L"Ajuda - Como usar o karikari"},
         {L"help.tab.basic",     L"Básico"},
@@ -2037,6 +2134,7 @@ static void LoadPtBR()
             L"## Alterar atalhos de teclado\r\n"
             L"  - Personalize todas as teclas na aba \"Atalhos\" das configurações\r\n"
             L"  - Você pode atribuir várias teclas a uma mesma ação\r\n"
+            L"  - Também é possível atribuir botões do mouse, roda, F13-F24 e teclas de mídia\r\n"
             L"\r\n"
             L"## Alterar aparência\r\n"
             L"  - Ajuste o tamanho da fonte, miniaturas e pré-visualização nas configurações\r\n"
@@ -2215,7 +2313,20 @@ static void LoadFr()
         {L"settings.cancel",        L"Annuler"},
         {L"settings.resetconfirm",  L"Réinitialiser tous les paramètres ?"},
         {L"settings.keycapture",    L"Saisie de touche"},
-        {L"settings.keyprompt",     L"Appuyez sur une nouvelle touche..."},
+        {L"settings.keyprompt",     L"Appuyez sur une touche ou un bouton, ou tournez la molette.\n\nDouble-clic et Ctrl / Shift / Alt + clic\ngauche/droit : dans cette fenêtre."},
+        {L"input.left", L"Clic gauche"},
+        {L"input.right", L"Clic droit"},
+        {L"input.middle", L"Bouton central"},
+        {L"input.x1", L"Bouton Précédent"},
+        {L"input.x2", L"Bouton Suivant"},
+        {L"input.wheel_up", L"Molette haut"},
+        {L"input.wheel_down", L"Molette bas"},
+        {L"input.tilt_left", L"Inclinaison gauche"},
+        {L"input.tilt_right", L"Inclinaison droite"},
+        {L"input.dblclick", L"Double-clic"},
+        {L"kb.zoom_in_smooth", L"Zoom avant fluide"},
+        {L"kb.zoom_out_smooth", L"Zoom arrière fluide"},
+        {L"settings.keyconflict", L"Cette entrée est déjà attribuée à l’action ci-dessus. La réattribuer ?"},
         // Boîte de dialogue d'aide
         {L"help.title",         L"Aide - Comment utiliser karikari"},
         {L"help.tab.basic",     L"Bases"},
@@ -2327,6 +2438,7 @@ static void LoadFr()
             L"## Modifier les raccourcis clavier\r\n"
             L"  - Personnalisez toutes les touches dans l'onglet « Raccourcis » des paramètres\r\n"
             L"  - Vous pouvez attribuer plusieurs touches à une même action\r\n"
+            L"  - Boutons de souris, molette, F13-F24 et touches multimédias sont aussi attribuables\r\n"
             L"\r\n"
             L"## Modifier l'apparence\r\n"
             L"  - Ajustez la taille de police, des miniatures et de l'aperçu dans les paramètres\r\n"
@@ -2505,7 +2617,20 @@ static void LoadDe()
         {L"settings.cancel",        L"Abbrechen"},
         {L"settings.resetconfirm",  L"Alle Einstellungen zurücksetzen?"},
         {L"settings.keycapture",    L"Tasteneingabe"},
-        {L"settings.keyprompt",     L"Neue Taste drücken..."},
+        {L"settings.keyprompt",     L"Taste oder Maustaste drücken oder Mausrad drehen.\n\nDoppelklick und Ctrl / Shift / Alt + Links-/Rechtsklick\nin diesem Fenster ausführen."},
+        {L"input.left", L"Linksklick"},
+        {L"input.right", L"Rechtsklick"},
+        {L"input.middle", L"Mittlere Taste"},
+        {L"input.x1", L"Zurück-Maustaste"},
+        {L"input.x2", L"Vorwärts-Maustaste"},
+        {L"input.wheel_up", L"Mausrad hoch"},
+        {L"input.wheel_down", L"Mausrad runter"},
+        {L"input.tilt_left", L"Rad nach links"},
+        {L"input.tilt_right", L"Rad nach rechts"},
+        {L"input.dblclick", L"Doppelklick"},
+        {L"kb.zoom_in_smooth", L"Sanft vergrößern"},
+        {L"kb.zoom_out_smooth", L"Sanft verkleinern"},
+        {L"settings.keyconflict", L"Diese Eingabe ist bereits der obigen Aktion zugewiesen. Neu zuweisen?"},
         // Hilfedialog
         {L"help.title",         L"Hilfe - Wie man karikari benutzt"},
         {L"help.tab.basic",     L"Grundlagen"},
@@ -2617,6 +2742,7 @@ static void LoadDe()
             L"## Tastenkombinationen ändern\r\n"
             L"  - Passen Sie alle Tasten im Tab \"Tastenkombinationen\" der Einstellungen an\r\n"
             L"  - Sie können einer Aktion mehrere Tasten zuweisen\r\n"
+            L"  - Auch Maustasten, Mausrad, F13-F24 und Medientasten können zugewiesen werden\r\n"
             L"\r\n"
             L"## Aussehen ändern\r\n"
             L"  - Passen Sie Schriftgröße, Miniaturbildgröße und Vorschaugröße in den Einstellungen an\r\n"
@@ -2795,7 +2921,20 @@ static void LoadRu()
         {L"settings.cancel",        L"Отмена"},
         {L"settings.resetconfirm",  L"Сбросить все настройки?"},
         {L"settings.keycapture",    L"Ввод клавиши"},
-        {L"settings.keyprompt",     L"Нажмите новую клавишу..."},
+        {L"settings.keyprompt",     L"Нажмите клавишу, кнопку мыши или прокрутите колесо.\n\nДвойной клик и Ctrl / Shift / Alt + левый/правый клик\nвыполняйте в этом окне."},
+        {L"input.left", L"Левый клик"},
+        {L"input.right", L"Правый клик"},
+        {L"input.middle", L"Средняя кнопка"},
+        {L"input.x1", L"Кнопка «Назад»"},
+        {L"input.x2", L"Кнопка «Вперёд»"},
+        {L"input.wheel_up", L"Колесо вверх"},
+        {L"input.wheel_down", L"Колесо вниз"},
+        {L"input.tilt_left", L"Наклон влево"},
+        {L"input.tilt_right", L"Наклон вправо"},
+        {L"input.dblclick", L"Двойной клик"},
+        {L"kb.zoom_in_smooth", L"Плавно увеличить"},
+        {L"kb.zoom_out_smooth", L"Плавно уменьшить"},
+        {L"settings.keyconflict", L"Этот ввод уже назначен указанному действию. Переназначить?"},
         // Диалог справки
         {L"help.title",         L"Справка - Как пользоваться karikari"},
         {L"help.tab.basic",     L"Основы"},
@@ -2907,6 +3046,7 @@ static void LoadRu()
             L"## Изменение сочетаний клавиш\r\n"
             L"  - Настройте все клавиши на вкладке «Сочетания клавиш» в настройках\r\n"
             L"  - Можно назначить несколько клавиш одному действию\r\n"
+            L"  - Можно назначить кнопки мыши, колесо, F13-F24 и мультимедийные клавиши\r\n"
             L"\r\n"
             L"## Изменение внешнего вида\r\n"
             L"  - Настройте размер шрифта, миниатюр и предпросмотра в настройках\r\n"
@@ -3085,7 +3225,20 @@ static void LoadVi()
         {L"settings.cancel",        L"Hủy"},
         {L"settings.resetconfirm",  L"Đặt lại tất cả?"},
         {L"settings.keycapture",    L"Nhập phím"},
-        {L"settings.keyprompt",     L"Nhấn phím mới..."},
+        {L"settings.keyprompt",     L"Nhấn phím, nút chuột hoặc lăn con lăn.\n\nNhấp đúp và Ctrl / Shift / Alt + nhấp trái/phải\nphải thực hiện trong cửa sổ này."},
+        {L"input.left", L"Nhấp trái"},
+        {L"input.right", L"Nhấp phải"},
+        {L"input.middle", L"Nút giữa"},
+        {L"input.x1", L"Nút lùi"},
+        {L"input.x2", L"Nút tiến"},
+        {L"input.wheel_up", L"Lăn lên"},
+        {L"input.wheel_down", L"Lăn xuống"},
+        {L"input.tilt_left", L"Nghiêng trái"},
+        {L"input.tilt_right", L"Nghiêng phải"},
+        {L"input.dblclick", L"Nhấp đúp"},
+        {L"kb.zoom_in_smooth", L"Phóng to mượt"},
+        {L"kb.zoom_out_smooth", L"Thu nhỏ mượt"},
+        {L"settings.keyconflict", L"Đầu vào này đã được gán cho thao tác trên. Gán lại?"},
         // Hộp thoại trợ giúp
         {L"help.title",         L"Trợ giúp - Cách sử dụng karikari"},
         {L"help.tab.basic",     L"Cơ bản"},
@@ -3197,6 +3350,7 @@ static void LoadVi()
             L"## Đổi phím tắt\r\n"
             L"  - Tùy chỉnh tất cả phím trong tab \"Phím tắt\" của cài đặt\r\n"
             L"  - Có thể gán nhiều phím cho một thao tác\r\n"
+            L"  - Có thể gán nút chuột, con lăn, F13-F24 và phím đa phương tiện\r\n"
             L"\r\n"
             L"## Đổi giao diện\r\n"
             L"  - Điều chỉnh cỡ chữ, kích thước hình thu nhỏ và xem trước trong cài đặt\r\n"
@@ -3375,7 +3529,20 @@ static void LoadTh()
         {L"settings.cancel",        L"ยกเลิก"},
         {L"settings.resetconfirm",  L"รีเซ็ตการตั้งค่าทั้งหมด?"},
         {L"settings.keycapture",    L"ป้อนปุ่ม"},
-        {L"settings.keyprompt",     L"กดปุ่มใหม่..."},
+        {L"settings.keyprompt",     L"กดปุ่มคีย์ ปุ่มเมาส์ หรือหมุนล้อเลื่อน\n\nดับเบิลคลิก และ Ctrl / Shift / Alt + คลิกซ้าย/ขวา\nให้ทำภายในหน้าต่างนี้"},
+        {L"input.left", L"คลิกซ้าย"},
+        {L"input.right", L"คลิกขวา"},
+        {L"input.middle", L"ปุ่มกลาง"},
+        {L"input.x1", L"ปุ่มย้อนกลับ"},
+        {L"input.x2", L"ปุ่มไปข้างหน้า"},
+        {L"input.wheel_up", L"ล้อเลื่อนขึ้น"},
+        {L"input.wheel_down", L"ล้อเลื่อนลง"},
+        {L"input.tilt_left", L"เอียงล้อซ้าย"},
+        {L"input.tilt_right", L"เอียงล้อขวา"},
+        {L"input.dblclick", L"ดับเบิลคลิก"},
+        {L"kb.zoom_in_smooth", L"ขยายแบบนุ่มนวล"},
+        {L"kb.zoom_out_smooth", L"ย่อแบบนุ่มนวล"},
+        {L"settings.keyconflict", L"อินพุตนี้ถูกกำหนดให้การทำงานด้านบนแล้ว ต้องการกำหนดใหม่หรือไม่?"},
         // กล่องโต้ตอบช่วยเหลือ
         {L"help.title",         L"ช่วยเหลือ - วิธีใช้ karikari"},
         {L"help.tab.basic",     L"พื้นฐาน"},
@@ -3487,6 +3654,7 @@ static void LoadTh()
             L"## เปลี่ยนปุ่มลัด\r\n"
             L"  - ปรับแต่งปุ่มทั้งหมดในแท็บ \"ปุ่มลัด\" ของการตั้งค่า\r\n"
             L"  - สามารถกำหนดหลายปุ่มให้กับการดำเนินการเดียวได้\r\n"
+            L"  - กำหนดปุ่มเมาส์ ล้อเลื่อน F13-F24 และปุ่มมีเดียได้ด้วย\r\n"
             L"\r\n"
             L"## เปลี่ยนรูปลักษณ์\r\n"
             L"  - ปรับขนาดตัวอักษร, ขนาดภาพย่อ และขนาดตัวอย่างในการตั้งค่า\r\n"

@@ -1,5 +1,6 @@
 #include "settings.h"
 #include "utils.h"
+#include "input_utils.h"
 #include "i18n.h"
 #include "cache.h"
 #include "prefetch.h"
@@ -167,121 +168,16 @@ static std::wstring GetKeyBindingsPath()
 
 std::vector<KeyBinding>& GetKeyBindings() { return g_keyBindings; }
 
+std::wstring FindAction(const KeyCombo& kc) { return FindActionIn(g_keyBindings, kc); }
+
 std::wstring FindAction(UINT vk, bool ctrl, bool shift, bool alt)
 {
-    for (auto& kb : GetKeyBindings()) {
-        for (auto& kc : kb.keys) {
-            if (kc.vk == vk && kc.ctrl == ctrl && kc.shift == shift && kc.alt == alt)
-                return kb.action;
-        }
-    }
-    return L"";
+    return FindAction(KeyCombo{ vk, ctrl, shift, alt });
 }
 
-void InitDefaultKeyBindings()
-{
-    g_keyBindings.clear();
-    auto Add = [](const wchar_t* action, const wchar_t* label,
-                  std::initializer_list<KeyCombo> keys) {
-        g_keyBindings.push_back({ action, label, keys });
-    };
-    auto K = [](UINT vk, bool ctrl = false, bool shift = false, bool alt = false) -> KeyCombo {
-        return { vk, ctrl, shift, alt };
-    };
-    // ナビゲーション
-    Add(L"prev_page",      L"前のページ",        { K(VK_LEFT) });
-    Add(L"next_page",      L"次のページ",        { K(VK_RIGHT) });
-    Add(L"first_page",     L"最初のページ",      { K(VK_HOME) });
-    Add(L"last_page",      L"最後のページ",      { K(VK_END) });
-    Add(L"prev_archive",   L"前の書庫",          { K(VK_UP) });
-    Add(L"next_archive",   L"次の書庫",          { K(VK_DOWN) });
-    Add(L"nav_back",       L"戻る",              { K(VK_LEFT, false, false, true) });
-    Add(L"nav_forward",    L"進む",              { K(VK_RIGHT, false, false, true) });
-    Add(L"nav_up",         L"親フォルダへ",      { K(VK_UP, false, false, true) });
-    Add(L"open_item",      L"開く/展開・折畳み", { K(VK_RETURN) });
-    // 表示
-    Add(L"fit_window",     L"ウィンドウに合わせる", { K('W') });
-    Add(L"fit_width",      L"幅に合わせる",      {});
-    Add(L"fit_height",     L"高さに合わせる",    {});
-    Add(L"original_size",  L"等倍表示",          {});
-    Add(L"view_single",    L"単ページ表示",      { K('1') });
-    Add(L"view_spread",    L"見開き表示",        { K('2') });
-    Add(L"view_auto",      L"自動判定",          { K('3') });
-    Add(L"toggle_binding", L"綴じ方向切替",      { K('B') });
-    Add(L"fullscreen",     L"全画面切替",        { K(VK_F11) });
-    // ズーム
-    Add(L"zoom_in",        L"拡大",              { K(VK_OEM_PLUS, true), K(VK_ADD, true) });
-    Add(L"zoom_out",       L"縮小",              { K(VK_OEM_MINUS, true), K(VK_SUBTRACT, true) });
-    Add(L"zoom_reset",     L"ズームリセット",    { K('0', true), K(VK_NUMPAD0, true) });
-    // 編集
-    Add(L"copy_image",     L"画像コピー",        { K('C', true) });
-    Add(L"rotate_cw",      L"時計回り回転",      { K('R', true) });
-    Add(L"rotate_ccw",     L"反時計回り回転",    { K('R', true, true) });
-    Add(L"rename",         L"名前変更",          { K(VK_F2) });
-    Add(L"delete_file",    L"ファイル削除",      { K(VK_DELETE) });
-    // メディア
-    Add(L"play_pause",     L"再生/一時停止",     { K(VK_SPACE) });
-    // その他
-    Add(L"refresh",        L"更新",              { K(VK_F5) });
-    Add(L"help",           L"ヘルプ",            { K(VK_F1) });
-    Add(L"escape",         L"全画面解除",        { K(VK_ESCAPE) });
-    // 新規アクション
-    Add(L"bookshelf",      L"本棚切替",          { K('C') });
-    Add(L"history",        L"履歴切替",          { K('H') });
-    Add(L"list_view",      L"リスト表示",        {});
-    Add(L"grid_view",      L"グリッド表示",      { K('G') });
-    Add(L"hover_preview",  L"ホバープレビュー",  { K('P') });
-    Add(L"settings",       L"設定",              {});
-    Add(L"view_cycle",     L"表示モード切替",    { K('V') });
-    Add(L"bind_ltr",       L"左綴じ",            { K('L') });
-    Add(L"bind_rtl",       L"右綴じ",            { K('R') });
-    Add(L"toggle_bars",    L"バーを隠して広く表示", { K('T') });
-    Add(L"toggle_sidebar", L"サイドバー表示切替", { K('S') });
-    Add(L"toggle_navbar",  L"ナビバー非表示",     { K('N') });
-    Add(L"simple_mode",    L"シンプルモード",    { K('X') });
-    Add(L"file_open",      L"ファイルを開く",    { K('O', true) });
-    Add(L"file_open_folder", L"フォルダを開く",  { K('O', true, true) });
-}
+void InitDefaultKeyBindings() { g_keyBindings = DefaultKeyBindings(); }
 
-static std::wstring VkToString(UINT vk)
-{
-    switch (vk)
-    {
-    case VK_LEFT:      return L"←";
-    case VK_RIGHT:     return L"→";
-    case VK_UP:        return L"↑";
-    case VK_DOWN:      return L"↓";
-    case VK_HOME:      return L"Home";
-    case VK_END:       return L"End";
-    case VK_RETURN:    return L"Enter";
-    case VK_SPACE:     return L"Space";
-    case VK_DELETE:    return L"Delete";
-    case VK_ESCAPE:    return L"Escape";
-    case VK_F1: case VK_F2: case VK_F3: case VK_F4: case VK_F5:
-    case VK_F6: case VK_F7: case VK_F8: case VK_F9: case VK_F10:
-    case VK_F11: case VK_F12:
-        return L"F" + std::to_wstring(vk - VK_F1 + 1);
-    case VK_OEM_PLUS:  return L"+";
-    case VK_OEM_MINUS: return L"-";
-    case VK_ADD:       return L"Num+";
-    case VK_SUBTRACT:  return L"Num-";
-    case VK_NUMPAD0:   return L"Num0";
-    default:
-        if (vk >= 'A' && vk <= 'Z') return std::wstring(1, (wchar_t)vk);
-        if (vk >= '0' && vk <= '9') return std::wstring(1, (wchar_t)vk);
-        return L"?";
-    }
-}
-
-std::wstring KeyComboToString(const KeyCombo& kc)
-{
-    std::wstring r;
-    if (kc.ctrl) r += L"Ctrl+";
-    if (kc.shift) r += L"Shift+";
-    if (kc.alt) r += L"Alt+";
-    r += VkToString(kc.vk);
-    return r;
-}
+std::wstring KeyComboToString(const KeyCombo& kc) { return ComboToString(kc, I18nGet); }
 
 std::wstring KeyBindingToString(const KeyBinding& kb)
 {
@@ -299,64 +195,13 @@ void LoadKeyBindings()
     InitDefaultKeyBindings();
 
     std::wstring json = ReadFileToWString(GetKeyBindingsPath());
-    if (json.empty()) return;
-
-    for (auto& kb : g_keyBindings)
-    {
-        std::wstring section = L"\"" + kb.action + L"\"";
-        auto pos = json.find(section);
-        if (pos == std::wstring::npos) continue;
-
-        // [ の後から ] まで読む（配列形式）
-        auto arrStart = json.find(L'[', pos);
-        auto arrEnd = json.find(L']', arrStart);
-        if (arrStart == std::wstring::npos || arrEnd == std::wstring::npos) continue;
-
-        kb.keys.clear();
-        // 各 { ... } ブロックを読む
-        size_t cur = arrStart;
-        while (cur < arrEnd)
-        {
-            auto braceStart = json.find(L'{', cur);
-            if (braceStart == std::wstring::npos || braceStart >= arrEnd) break;
-            auto braceEnd = json.find(L'}', braceStart);
-            if (braceEnd == std::wstring::npos || braceEnd > arrEnd) break;
-
-            std::wstring block = json.substr(braceStart, braceEnd - braceStart + 1);
-            KeyCombo kc;
-            int vk = 0;
-            if (JsonGetInt(block, L"vk", vk)) kc.vk = (UINT)vk;
-            JsonGetBool(block, L"ctrl", kc.ctrl);
-            JsonGetBool(block, L"shift", kc.shift);
-            JsonGetBool(block, L"alt", kc.alt);
-            kb.keys.push_back(kc);
-
-            cur = braceEnd + 1;
-        }
-    }
+    if (!json.empty())
+        g_keyBindings = ParseKeyBindings(json);
 }
 
 void SaveKeyBindings()
 {
-    std::wstring json = L"{\n";
-    for (size_t i = 0; i < g_keyBindings.size(); i++)
-    {
-        auto& kb = g_keyBindings[i];
-        json += L"  \"" + kb.action + L"\": [\n";
-        for (size_t j = 0; j < kb.keys.size(); j++)
-        {
-            auto& kc = kb.keys[j];
-            json += L"    { \"vk\": " + std::to_wstring(kc.vk);
-            json += L", \"ctrl\": " + std::wstring(kc.ctrl ? L"true" : L"false");
-            json += L", \"shift\": " + std::wstring(kc.shift ? L"true" : L"false");
-            json += L", \"alt\": " + std::wstring(kc.alt ? L"true" : L"false") + L" }";
-            json += (j + 1 < kb.keys.size()) ? L",\n" : L"\n";
-        }
-        json += L"  ]";
-        json += (i + 1 < g_keyBindings.size()) ? L",\n" : L"\n";
-    }
-    json += L"}\n";
-    WriteWStringToFile(GetKeyBindingsPath(), json);
+    WriteWStringToFile(GetKeyBindingsPath(), SerializeKeyBindings(g_keyBindings));
 }
 
 // === 設定ダイアログ ===
@@ -494,33 +339,103 @@ static void PopulateKeyList()
         ListView_EnsureVisible(g_hKeyList, prevSel, FALSE);
 }
 
-// キー入力待ちダイアログ — キャプチャした KeyCombo を GWLP_USERDATA に格納
+// 入力待ちダイアログ — キャプチャした KeyCombo を GWLP_USERDATA に格納
 static LRESULT CALLBACK KeyCaptureProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
-    {
-        if (wParam == VK_SHIFT || wParam == VK_CONTROL || wParam == VK_MENU)
-            return 0;
+    auto accept = [hwnd](KeyCombo in) -> bool {
+        in.ctrl = GetKeyState(VK_CONTROL) < 0;
+        in.shift = GetKeyState(VK_SHIFT) < 0;
+        in.alt = GetKeyState(VK_MENU) < 0;
+        if (!IsAssignable(in)) return false;
+        if (auto* kc = (KeyCombo*)GetWindowLongPtrW(hwnd, GWLP_USERDATA)) *kc = in;
+        // 破棄前に親を有効化しないと、別アプリへフォーカスが移ることがある
+        EnableWindow(GetWindow(hwnd, GW_OWNER), TRUE);
+        DestroyWindow(hwnd);
+        return true;
+    };
+    auto mouse = [&accept](MouseCode code) { return accept(MakeMouseCombo(code)); };
 
-        KeyCombo* kc = (KeyCombo*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
-        if (kc)
-        {
-            kc->vk = (UINT)wParam;
-            kc->ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-            kc->shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-            kc->alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
-        }
-        DestroyWindow(hwnd);
-        return 0;
-    }
-    if (msg == WM_CLOSE)
+    switch (msg)
     {
-        DestroyWindow(hwnd);
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN:
+    {
+        UINT vk = (UINT)wParam;
+        if (vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU ||
+            vk == VK_LWIN || vk == VK_RWIN || vk == VK_PROCESSKEY || vk == VK_PACKET)
+            return 0;
+        if (msg == WM_SYSKEYDOWN && vk == VK_F4) break; // Alt+F4 は閉じる
+        KeyCombo kc;
+        kc.vk = vk;
+        accept(kc);
         return 0;
     }
-    if (msg == WM_CHAR)
+    case WM_SYSKEYUP:
+        return 0; // Alt 単独でシステムメニューに入らない
+    case WM_LBUTTONDOWN: mouse(MouseCode::Left); return 0;
+    case WM_LBUTTONDBLCLK:
+        // 修飾付きの2打目は通常の修飾クリックとして扱う
+        if (!mouse(MouseCode::DoubleClick)) mouse(MouseCode::Left);
+        return 0;
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONDBLCLK: mouse(MouseCode::Right); return 0;
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONDBLCLK: mouse(MouseCode::Middle); return 0;
+    case WM_XBUTTONDOWN:
+    case WM_XBUTTONDBLCLK:
+        mouse(GET_XBUTTON_WPARAM(wParam) == XBUTTON1 ? MouseCode::X1 : MouseCode::X2);
+        return TRUE;
+    case WM_MOUSEWHEEL:
+        mouse(GET_WHEEL_DELTA_WPARAM(wParam) > 0 ? MouseCode::WheelUp : MouseCode::WheelDown);
+        return 0;
+    case WM_MOUSEHWHEEL:
+        mouse(GET_WHEEL_DELTA_WPARAM(wParam) > 0 ? MouseCode::TiltRight : MouseCode::TiltLeft);
+        return 0;
+    case WM_APPCOMMAND:
+        if (GET_DEVICE_LPARAM(lParam) != FAPPCOMMAND_MOUSE)
+        {
+            KeyCombo kc;
+            kc.vk = AppCommandToVk(GET_APPCOMMAND_LPARAM(lParam));
+            if (accept(kc)) return TRUE;
+        }
+        break;
+    case WM_CTLCOLORSTATIC:
+        return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+    case WM_CLOSE:
+        EnableWindow(GetWindow(hwnd, GW_OWNER), TRUE);
+        DestroyWindow(hwnd);
+        return 0;
+    case WM_CHAR:
+    case WM_SYSCHAR:
         return 0; // ビープ音抑制
+    }
     return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+// 受付中だけ有効なマウスフック。カーソルが受付ウィンドウの外（無効化中の設定画面の上など）に
+// あっても入力を拾う。左/右クリックは閉じるボタン等の操作のため対象外。
+static HWND g_captureWnd = nullptr;
+
+static LRESULT CALLBACK CaptureMouseHook(int code, WPARAM wParam, LPARAM lParam)
+{
+    if (code == HC_ACTION && g_captureWnd && GetForegroundWindow() == g_captureWnd)
+    {
+        auto* m = reinterpret_cast<const MSLLHOOKSTRUCT*>(lParam);
+        switch (wParam)
+        {
+        case WM_MBUTTONDOWN:
+        case WM_XBUTTONDOWN:
+        case WM_MOUSEWHEEL:
+        case WM_MOUSEHWHEEL:
+            // mouseData の上位ワードは各メッセージの wParam と同じ形式（ボタン番号/デルタ）
+            PostMessageW(g_captureWnd, (UINT)wParam, m->mouseData & 0xFFFF0000u, MAKELPARAM(m->pt.x, m->pt.y));
+            return 1;
+        case WM_MBUTTONUP:
+        case WM_XBUTTONUP:
+            return 1;
+        }
+    }
+    return CallNextHookEx(nullptr, code, wParam, lParam);
 }
 
 // キーキャプチャ。成功時 true を返し kc に結果を格納。
@@ -531,6 +446,8 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
     if (!registered)
     {
         WNDCLASSEXW wc = {}; wc.cbSize = sizeof(wc);
+        wc.style = CS_DBLCLKS;
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
         wc.lpfnWndProc = KeyCaptureProc;
         wc.hInstance = g_app.hInstance;
         wc.lpszClassName = L"KarikariKeyCapture";
@@ -543,7 +460,11 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
 
     // 親ウィンドウの中央に配置
     RECT parentRc; GetWindowRect(hParent, &parentRc);
-    int w = 280, h = 100;
+    UINT dpi = GetDpiForWindow(hParent);
+    auto S = [dpi](int v) { return MulDiv(v, (int)dpi, 96); };
+    RECT wr = { 0, 0, S(400), S(160) };
+    AdjustWindowRectExForDpi(&wr, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_DLGMODALFRAME, dpi);
+    int w = wr.right - wr.left, h = wr.bottom - wr.top;
     int x = parentRc.left + (parentRc.right - parentRc.left - w) / 2;
     int y = parentRc.top + (parentRc.bottom - parentRc.top - h) / 2;
 
@@ -556,7 +477,7 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
 
     HWND hLabel = CreateWindowExW(0, L"STATIC", I18nGet(L"settings.keyprompt").c_str(),
         WS_CHILD | WS_VISIBLE | SS_CENTER,
-        10, 15, 250, 30, hDlg, nullptr, g_app.hInstance, nullptr);
+        S(12), S(16), S(376), S(130), hDlg, nullptr, g_app.hInstance, nullptr);
     if (g_dlgFont) SendMessageW(hLabel, WM_SETFONT, (WPARAM)g_dlgFont, TRUE);
 
     ShowWindow(hDlg, SW_SHOW);
@@ -564,12 +485,21 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
     SetFocus(hDlg);
 
     MSG msg;
-    while (IsWindow(hDlg) && GetMessageW(&msg, nullptr, 0, 0))
+    g_captureWnd = hDlg;
+    HHOOK hook = SetWindowsHookExW(WH_MOUSE_LL, CaptureMouseHook, g_app.hInstance, 0);
+    while (IsWindow(hDlg))
     {
+        if (GetMessageW(&msg, nullptr, 0, 0) <= 0)
+        {
+            PostQuitMessage((int)msg.wParam);
+            break;
+        }
         // IsDialogMessageWを使わない（キー入力を食わないように）
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    if (hook) UnhookWindowsHookEx(hook);
+    g_captureWnd = nullptr;
 
     if (IsWindow(hParent))
     {
@@ -578,7 +508,79 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
         InvalidateRect(hParent, NULL, TRUE);
         UpdateWindow(hParent);
     }
-    return kc.vk != 0;
+    return IsAssignable(kc);
+}
+
+static std::wstring ActionLabel(const KeyBinding& kb)
+{
+    const std::wstring& s = I18nGet(I18nKeyForAction(kb.action));
+    return s.empty() ? kb.label : s;
+}
+
+// 選択アクションに入力を追加（重複時は確認して付け替え）
+static void AddKeyToSelection(HWND hDlg)
+{
+    auto& bindings = GetKeyBindings();
+    int sel = (int)SendMessageW(g_hKeyList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
+    if (sel < 0 || sel >= (int)bindings.size()) return;
+
+    KeyCombo kc;
+    if (!ShowKeyCaptureDialog(hDlg, kc)) return;
+
+    auto same = [&kc](const KeyCombo& k) { return SameCombo(k, kc); };
+    for (int i = 0; i < (int)bindings.size(); i++)
+    {
+        auto& keys = bindings[i].keys;
+        if (std::none_of(keys.begin(), keys.end(), same)) continue;
+        if (i == sel) return; // 登録済み
+
+        std::wstring text = KeyComboToString(kc) + L": " + ActionLabel(bindings[i])
+            + L"\n\n" + I18nGet(L"settings.keyconflict");
+        if (MessageBoxW(hDlg, text.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES)
+            return;
+        break;
+    }
+    for (auto& kb : bindings)
+        kb.keys.erase(std::remove_if(kb.keys.begin(), kb.keys.end(), same), kb.keys.end());
+    bindings[sel].keys.push_back(kc);
+    PopulateKeyList();
+}
+
+// 選択アクションから入力を削除（複数あればメニューで選択）
+static void RemoveKeyFromSelection(HWND hDlg)
+{
+    auto& bindings = GetKeyBindings();
+    int sel = (int)SendMessageW(g_hKeyList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
+    if (sel < 0 || sel >= (int)bindings.size()) return;
+    auto& keys = bindings[sel].keys;
+    if (keys.empty()) return;
+
+    int idx = 0;
+    if (keys.size() > 1)
+    {
+        HMENU hMenu = CreatePopupMenu();
+        for (size_t j = 0; j < keys.size(); j++)
+            AppendMenuW(hMenu, MF_STRING, j + 1, KeyComboToString(keys[j]).c_str());
+        RECT rc;
+        GetWindowRect(GetDlgItem(hDlg, IDC_KEY_REMOVE), &rc);
+        idx = (int)TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_NONOTIFY, rc.left, rc.bottom, 0, hDlg, nullptr) - 1;
+        DestroyMenu(hMenu);
+        if (idx < 0) return;
+    }
+    keys.erase(keys.begin() + idx);
+    PopulateKeyList();
+}
+
+static std::vector<KeyBinding> g_keyBindingsBackup;
+
+// CreateDialog で作ったモードレスなので EndDialog では破棄されない。
+// 破棄しないと ShowSettingsDialog のループが終わらず、メインループに戻れない。
+static void CloseSettingsDialog(HWND hDlg)
+{
+    EnableWindow(GetWindow(hDlg, GW_OWNER), TRUE);
+    DestroyWindow(hDlg);
+    g_hKeyList = nullptr;
+    g_hTab = nullptr;
 }
 
 static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -651,45 +653,18 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         }
         else if (pnm->idFrom == IDC_KEY_LIST && pnm->code == NM_DBLCLK)
         {
-            // ダブルクリックでキー追加
-            int sel = (int)SendMessageW(g_hKeyList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
-            if (sel >= 0 && sel < (int)GetKeyBindings().size())
-            {
-                KeyCombo kc;
-                if (ShowKeyCaptureDialog(hDlg, kc))
-                {
-                    GetKeyBindings()[sel].keys.push_back(kc);
-                    PopulateKeyList();
-                }
-            }
+            AddKeyToSelection(hDlg);
         }
         break;
     }
     case WM_COMMAND:
         if (LOWORD(wParam) == IDC_KEY_ADD)
         {
-            // 選択アクションにキーを追加
-            int sel = (int)SendMessageW(g_hKeyList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
-            if (sel >= 0 && sel < (int)GetKeyBindings().size())
-            {
-                KeyCombo kc;
-                if (ShowKeyCaptureDialog(hDlg, kc))
-                {
-                    GetKeyBindings()[sel].keys.push_back(kc);
-                    PopulateKeyList();
-                }
-            }
+            AddKeyToSelection(hDlg);
         }
         else if (LOWORD(wParam) == IDC_KEY_REMOVE)
         {
-            // 選択アクションの最後のキーを削除
-            int sel = (int)SendMessageW(g_hKeyList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
-            if (sel >= 0 && sel < (int)GetKeyBindings().size())
-            {
-                auto& keys = GetKeyBindings()[sel].keys;
-                if (!keys.empty()) keys.pop_back();
-                PopulateKeyList();
-            }
+            RemoveKeyFromSelection(hDlg);
         }
         else if (LOWORD(wParam) == IDC_KEY_RESET)
         {
@@ -772,13 +747,14 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             else
                 InvalidateRect(g_app.wnd.hwndMain, nullptr, TRUE); // 再描画のみ
 
-            EndDialog(hDlg, IDOK);
+            CloseSettingsDialog(hDlg);
 
             return TRUE;
         }
         else if (LOWORD(wParam) == IDCANCEL)
         {
-            EndDialog(hDlg, IDCANCEL);
+            GetKeyBindings() = g_keyBindingsBackup; // 編集前に戻す
+            CloseSettingsDialog(hDlg);
             return TRUE;
         }
         break;
@@ -824,6 +800,7 @@ void ShowSettingsDialog(HWND hwndParent)
     g_dlgFont = CreateFontW(-S(13), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     g_dlgFontBold = CreateFontW(-S(13), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
 
+    g_keyBindingsBackup = GetKeyBindings();
     g_generalControls.clear();
     g_shortcutControls.clear();
 
@@ -928,8 +905,13 @@ void ShowSettingsDialog(HWND hwndParent)
     EnableWindow(hwndParent, FALSE);
 
     MSG msg;
-    while (IsWindow(hDlg) && GetMessageW(&msg, nullptr, 0, 0))
+    while (IsWindow(hDlg))
     {
+        if (GetMessageW(&msg, nullptr, 0, 0) <= 0)
+        {
+            PostQuitMessage((int)msg.wParam); // WM_QUIT をメインループへ渡す
+            break;
+        }
         if (IsDialogMessageW(hDlg, &msg)) continue;
         TranslateMessage(&msg);
         DispatchMessageW(&msg);

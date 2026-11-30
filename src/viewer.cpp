@@ -1,4 +1,5 @@
 #include "viewer.h"
+#include "command.h"
 #include "decoder.h"
 #include "nav.h"
 #include "cache.h"
@@ -372,23 +373,6 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         return 0;
     }
 
-    case WM_MOUSEWHEEL:
-    {
-        int delta = GET_WHEEL_DELTA_WPARAM(wParam);
-        bool ctrl = (GET_KEYSTATE_WPARAM(wParam) & MK_CONTROL) != 0;
-
-        if (ctrl)
-        {
-            ViewerZoomSmooth(delta > 0);
-        }
-        else
-        {
-            int step = delta > 0 ? -GetPagesPerView() : GetPagesPerView();
-            GoToFile(g_app.nav.currentFileIndex + step);
-        }
-        return 0;
-    }
-
     case WM_TIMER:
     {
         if (wParam != kAnimTimerId || !g_app.viewer.isAnimating) return 0;
@@ -527,7 +511,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
     }
 
     case WM_LBUTTONDBLCLK:
-        PostMessageW(g_app.wnd.hwndMain, WM_TOGGLE_FULLSCREEN, 0, 0);
+        PostDoubleClick();
         return 0;
 
     case WM_RBUTTONUP:

@@ -3,6 +3,7 @@
 // settings.cpp の非static関数をテストするために必要なヘッダ
 #include "app.h"
 #include "settings.h"
+#include "input_utils.h"
 
 // settings.cpp が参照するグローバル（test_main.cpp で定義済み）
 extern AppState g_app;
@@ -166,4 +167,89 @@ TEST(FindAction, DefaultBindings_F5IsRefresh) {
 TEST(FindAction, DefaultBindings_F1IsHelp) {
     InitDefaultKeyBindings();
     EXPECT_EQ(FindAction(VK_F1, false, false, false), L"help");
+}
+
+// === マウス・特殊キー割り当て ===
+
+static const KeyBinding& BindingOf(const std::vector<KeyBinding>& v, const wchar_t* action) {
+    for (auto& kb : v) if (kb.action == action) return kb;
+    static KeyBinding empty;
+    return empty;
+}
+
+TEST(InputNames, SpecialKeysAndMouse) {
+    EXPECT_EQ(VkToString(VK_F13), L"F13");
+    EXPECT_EQ(VkToString(VK_F24), L"F24");
+    EXPECT_EQ(VkToString(VK_NUMPAD5), L"Num5");
+    EXPECT_EQ(VkToString(VK_MEDIA_PLAY_PAUSE), L"Media Play/Pause");
+    EXPECT_NE(VkToString(0xFE), L"?");
+    EXPECT_EQ(ComboToString(MakeMouseCombo(MouseCode::X1, true)), L"Ctrl+Back button");
+}
+
+TEST(InputMatch, MouseDefaults) {
+    InitDefaultKeyBindings();
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::WheelUp)), L"prev_page");
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::WheelDown, true)), L"zoom_out_smooth");
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::X1)), L"nav_back");
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::DoubleClick)), L"fullscreen");
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::Middle)), L"");
+}
+
+TEST(InputMatch, DefaultsHaveNoDuplicates) {
+    std::vector<KeyCombo> all;
+    for (auto& kb : DefaultKeyBindings())
+        for (auto& kc : kb.keys) {
+            for (auto& other : all) EXPECT_FALSE(SameCombo(kc, other));
+            all.push_back(kc);
+        }
+}
+
+TEST(InputMatch, Assignable) {
+    EXPECT_FALSE(IsAssignable(MakeMouseCombo(MouseCode::Left)));
+    EXPECT_FALSE(IsAssignable(MakeMouseCombo(MouseCode::Right)));
+    EXPECT_TRUE(IsAssignable(MakeMouseCombo(MouseCode::Left, true)));
+    EXPECT_TRUE(IsAssignable(MakeMouseCombo(MouseCode::DoubleClick)));
+    EXPECT_FALSE(IsAssignable(MakeMouseCombo(MouseCode::DoubleClick, true)));
+    EXPECT_FALSE(IsAssignable(KeyCombo{}));
+}
+
+TEST(InputJson, RoundTripAllMouseCodes) {
+    auto v = DefaultKeyBindings();
+    v[0].keys.clear();
+    for (auto& n : kMouseCodeNames)
+        v[0].keys.push_back(MakeMouseCombo(n.code, n.code != MouseCode::DoubleClick));
+    auto r = ParseKeyBindings(SerializeKeyBindings(v));
+    ASSERT_EQ(r.size(), v.size());
+    for (size_t i = 0; i < v.size(); i++) {
+        ASSERT_EQ(r[i].keys.size(), v[i].keys.size());
+        for (size_t j = 0; j < v[i].keys.size(); j++)
+            EXPECT_TRUE(SameCombo(r[i].keys[j], v[i].keys[j]));
+    }
+}
+
+TEST(InputJson, V1KeepsKeysAndAddsMouse) {
+    auto r = ParseKeyBindings(LR"({ "prev_page": [ { "vk": 65, "ctrl": true, "shift": false, "alt": false } ], "nav_back": [ ] })");
+    auto& prev = BindingOf(r, L"prev_page").keys;
+    ASSERT_EQ(prev.size(), 2u);
+    EXPECT_EQ(prev[0].vk, 65u);
+    EXPECT_TRUE(prev[0].ctrl);
+    EXPECT_TRUE(prev[1].mouse == MouseCode::WheelUp);
+    auto& back = BindingOf(r, L"nav_back").keys;
+    ASSERT_EQ(back.size(), 1u);
+    EXPECT_TRUE(back[0].mouse == MouseCode::X1);
+}
+
+TEST(InputJson, V2KeepsEmptyAndDropsInvalid) {
+    auto r = ParseKeyBindings(LR"({ "_version": 2, "prev_page": [ ], "next_page": [ { "vk": 0, "mouse": "left" }, { "vk": 0, "mouse": "unknown" } ] })");
+    EXPECT_TRUE(BindingOf(r, L"prev_page").keys.empty());
+    EXPECT_TRUE(BindingOf(r, L"next_page").keys.empty());
+}
+
+TEST(InputWheel, AccumulatesHighResolution) {
+    int acc = 0;
+    EXPECT_EQ(TakeWheelSteps(acc, 60), 0);
+    EXPECT_EQ(TakeWheelSteps(acc, 60), 1);
+    EXPECT_EQ(TakeWheelSteps(acc, 250), 2);
+    EXPECT_EQ(TakeWheelSteps(acc, -120), -1); // 反転時は端数を捨てる
+    EXPECT_EQ(acc, 0);
 }

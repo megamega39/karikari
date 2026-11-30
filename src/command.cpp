@@ -9,6 +9,7 @@
 #include "filelist.h"
 #include "nav.h"
 #include "settings.h"
+#include "input_utils.h"
 #include "history.h"
 #include "archive.h"
 #include "media.h"
@@ -19,6 +20,7 @@
 #include <shellapi.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
+#include <windowsx.h>
 
 // 履歴関連（window.cpp内のstatic関数を呼び出す必要があるため、extern宣言）
 extern void BuildHistoryList();
@@ -643,6 +645,8 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"zoom_in")    ViewerZoomIn();
     else if (action == L"zoom_out")   ViewerZoomOut();
     else if (action == L"zoom_reset") { g_app.viewer.zoom = 1.0f; InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE); UpdateZoomLabel(); }
+    else if (action == L"zoom_in_smooth")  ViewerZoomSmooth(true);
+    else if (action == L"zoom_out_smooth") ViewerZoomSmooth(false);
     // 編集
     else if (action == L"copy_image")  CopyImageToClipboard(hwnd);
     else if (action == L"rotate_cw")   ViewerRotateCW();
@@ -744,4 +748,246 @@ void HandleKeyDown(HWND hwnd, WPARAM vk)
     std::wstring action = FindAction((UINT)vk, ctrl, shift, alt);
     if (!action.empty())
         ExecuteAction(hwnd, action, focused);
+}
+
+// === キー・マウス割り当ての振り分け ===
+
+static bool g_swallowUp[(int)MouseCode::DoubleClick + 1] = {}; // 対応する UP を消費するボタン
+static bool g_suppressAltUp = false; // Alt 併用の実行後、Alt 解放でメニューを開かない
+
+static bool IsWindowClass(HWND hwnd, const wchar_t* name)
+{
+    wchar_t cls[64] = {};
+    return hwnd && GetClassNameW(hwnd, cls, 64) && _wcsicmp(cls, name) == 0;
+}
+
+// ビューアーまたは動画描画面か（再生コントロールバーは除く）
+static bool IsViewerSurface(HWND hwnd)
+{
+    auto within = [hwnd](HWND parent) { return parent && (hwnd == parent || IsChild(parent, hwnd)); };
+    if (!hwnd || IsWindowClass(hwnd, L"KarikariMediaControl")) return false;
+    return within(g_app.wnd.hwndViewer) || within(g_app.wnd.hwndMediaPlayer);
+}
+
+static KeyCombo WithModifiers(KeyCombo kc)
+{
+    kc.ctrl = GetKeyState(VK_CONTROL) < 0;
+    kc.shift = GetKeyState(VK_SHIFT) < 0;
+    kc.alt = GetKeyState(VK_MENU) < 0;
+    return kc;
+}
+
+static bool RunCombo(const KeyCombo& kc, int count = 1)
+{
+    std::wstring action = FindAction(kc);
+    if (action.empty()) return false;
+    if (kc.alt) g_suppressAltUp = true;
+    HWND main = g_app.wnd.hwndMain;
+    for (int i = 0; i < count && IsWindow(main) && IsWindowEnabled(main); i++)
+        ExecuteAction(main, action, GetFocus());
+    return true;
+}
+
+static bool HandleBoundKey(UINT vk)
+{
+    if (vk == VK_PROCESSKEY || vk == VK_PACKET) return false;
+    HWND focused = GetFocus();
+    if (IsWindowClass(focused, L"Edit")) return false; // 文字入力・名前変更中
+    if ((vk == VK_SPACE || vk == VK_RETURN) && IsWindowClass(focused, L"Button")) return false;
+
+    KeyCombo kc;
+    kc.vk = vk;
+    kc = WithModifiers(kc);
+    // 修飾なし ↑/↓ はツリー・リストの既存処理に任せる
+    if ((vk == VK_UP || vk == VK_DOWN) && !kc.ctrl && !kc.shift && !kc.alt) return false;
+    return RunCombo(kc);
+}
+
+// --- マウスボタン長押しの連続実行 ---
+// キーは OS が WM_KEYDOWN を繰り返すが、マウスの DOWN は1回なのでタイマーで補う。
+static UINT_PTR g_holdTimer = 0;
+static KeyCombo g_holdCombo;
+static std::wstring g_holdAction;
+
+// 連続実行してよいアクションか（全画面・削除などは誤連打を防ぐため1回のみ）
+static bool IsRepeatableAction(const std::wstring& a)
+{
+    return a == L"prev_page" || a == L"next_page"
+        || a == L"zoom_in" || a == L"zoom_out"
+        || a == L"zoom_in_smooth" || a == L"zoom_out_smooth";
+}
+
+// Windows のキーリピート設定に合わせる
+static UINT HoldDelayMs()
+{
+    int v = 1; // 0-3 → 250-1000ms
+    SystemParametersInfoW(SPI_GETKEYBOARDDELAY, 0, &v, 0);
+    return 250u * (UINT)(std::clamp(v, 0, 3) + 1);
+}
+
+static UINT HoldIntervalMs()
+{
+    DWORD v = 31; // 0-31 → 約2.5-30回/秒
+    SystemParametersInfoW(SPI_GETKEYBOARDSPEED, 0, &v, 0);
+    return (UINT)(1000.0 / (2.5 + 27.5 * (std::min)(v, (DWORD)31) / 31.0));
+}
+
+// 物理ボタンが押されているか（ウィンドウ外で離されて UP が届かない場合にも検出できる）
+static bool IsButtonHeld(MouseCode code)
+{
+    int vk = 0;
+    bool swapped = GetSystemMetrics(SM_SWAPBUTTON) != 0; // GetAsyncKeyState は物理ボタン基準
+    switch (code)
+    {
+    case MouseCode::Left:   vk = swapped ? VK_RBUTTON : VK_LBUTTON; break;
+    case MouseCode::Right:  vk = swapped ? VK_LBUTTON : VK_RBUTTON; break;
+    case MouseCode::Middle: vk = VK_MBUTTON; break;
+    case MouseCode::X1:     vk = VK_XBUTTON1; break;
+    case MouseCode::X2:     vk = VK_XBUTTON2; break;
+    default: return false;
+    }
+    return GetAsyncKeyState(vk) < 0;
+}
+
+static void StopHold()
+{
+    if (g_holdTimer) KillTimer(nullptr, g_holdTimer);
+    g_holdTimer = 0;
+}
+
+static void CALLBACK HoldTimerProc(HWND, UINT, UINT_PTR id, DWORD)
+{
+    if (id != g_holdTimer) return; // 停止後に届いた古いタイマー
+    HWND main = g_app.wnd.hwndMain;
+    if (!IsWindow(main) || !IsWindowEnabled(main) || GetForegroundWindow() != main
+        || !IsButtonHeld(g_holdCombo.mouse)
+        || !SameCombo(g_holdCombo, WithModifiers(g_holdCombo))
+        || FindAction(g_holdCombo) != g_holdAction)
+    {
+        StopHold();
+        return;
+    }
+    SetTimer(nullptr, g_holdTimer, HoldIntervalMs(), HoldTimerProc);
+    RunCombo(g_holdCombo);
+}
+
+static void StartHold(const KeyCombo& kc)
+{
+    StopHold();
+    std::wstring action = FindAction(kc);
+    if (!IsRepeatableAction(action)) return;
+    g_holdCombo = kc;
+    g_holdAction = action;
+    g_holdTimer = SetTimer(nullptr, 0, HoldDelayMs(), HoldTimerProc);
+}
+
+static bool HandleButtonDown(const MSG& msg, MouseCode code)
+{
+    StopHold(); // 別のボタンを押したら止める
+    g_swallowUp[(int)code] = false;
+    KeyCombo kc = WithModifiers(MakeMouseCombo(code));
+    if (!IsAssignable(kc)) return false;
+    if ((code == MouseCode::Left || code == MouseCode::Right) && !IsViewerSurface(msg.hwnd)) return false;
+    if (FindAction(kc).empty()) return false;
+    // アクションがモーダル表示する場合に備え、実行前に立てる
+    g_swallowUp[(int)code] = true;
+    StartHold(kc);
+    return RunCombo(kc);
+}
+
+static bool HandleButtonUp(MouseCode code)
+{
+    if (g_holdCombo.mouse == code) StopHold();
+    bool swallow = g_swallowUp[(int)code];
+    g_swallowUp[(int)code] = false;
+    return swallow;
+}
+
+static bool HandleWheel(const MSG& msg)
+{
+    static int accum = 0;
+    static KeyCombo last;
+    static HWND lastTarget = nullptr;
+
+    POINT pt = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
+    HWND target = WindowFromPoint(pt);
+    if (!IsViewerSurface(target)) { accum = 0; return false; }
+
+    int delta = GET_WHEEL_DELTA_WPARAM(msg.wParam);
+    bool tilt = (msg.message == WM_MOUSEHWHEEL);
+    MouseCode code = tilt ? (delta > 0 ? MouseCode::TiltRight : MouseCode::TiltLeft)
+                          : (delta > 0 ? MouseCode::WheelUp : MouseCode::WheelDown);
+    KeyCombo kc = WithModifiers(MakeMouseCombo(code));
+    if (!SameCombo(kc, last) || target != lastTarget) accum = 0;
+    last = kc;
+    lastTarget = target;
+
+    if (FindAction(kc).empty()) return false;
+    int steps = TakeWheelSteps(accum, delta);
+    if (steps != 0) RunCombo(kc, steps < 0 ? -steps : steps);
+    return true;
+}
+
+bool PreDispatchInput(const MSG& msg)
+{
+    bool key = msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST;
+    bool mouse = msg.message >= WM_MOUSEFIRST && msg.message <= WM_MOUSELAST;
+    if (!key && !mouse) return false;
+
+    HWND main = g_app.wnd.hwndMain;
+    if (!main || GetAncestor(msg.hwnd, GA_ROOT) != main || !IsWindowEnabled(main)) return false;
+
+    auto xCode = [&msg] { return GET_XBUTTON_WPARAM(msg.wParam) == XBUTTON1 ? MouseCode::X1 : MouseCode::X2; };
+    switch (msg.message)
+    {
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN:
+        if (msg.wParam == VK_MENU)
+        {
+            if (!(msg.lParam & (1 << 30))) g_suppressAltUp = false; // 新しい押下
+            return false;
+        }
+        return HandleBoundKey((UINT)msg.wParam);
+    case WM_KEYUP:
+    case WM_SYSKEYUP:
+        if (msg.wParam == VK_MENU && g_suppressAltUp)
+        {
+            g_suppressAltUp = false;
+            return true;
+        }
+        return false;
+
+    case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: return HandleButtonDown(msg, MouseCode::Left);
+    case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: return HandleButtonDown(msg, MouseCode::Right);
+    case WM_MBUTTONDOWN: case WM_MBUTTONDBLCLK: return HandleButtonDown(msg, MouseCode::Middle);
+    case WM_XBUTTONDOWN: case WM_XBUTTONDBLCLK: return HandleButtonDown(msg, xCode());
+    case WM_LBUTTONUP: return HandleButtonUp(MouseCode::Left);
+    case WM_RBUTTONUP: return HandleButtonUp(MouseCode::Right);
+    case WM_MBUTTONUP: return HandleButtonUp(MouseCode::Middle);
+    case WM_XBUTTONUP: return HandleButtonUp(xCode());
+
+    case WM_MOUSEWHEEL:
+    case WM_MOUSEHWHEEL:
+        return HandleWheel(msg);
+    }
+    return false;
+}
+
+bool HandleAppCommand(HWND hwnd, LPARAM lParam)
+{
+    // マウスのサイドボタンは WM_XBUTTON 側で処理する
+    if (!IsWindowEnabled(hwnd) || GET_DEVICE_LPARAM(lParam) == FAPPCOMMAND_MOUSE) return false;
+    UINT vk = AppCommandToVk(GET_APPCOMMAND_LPARAM(lParam));
+    return vk && HandleBoundKey(vk);
+}
+
+void PostDoubleClick()
+{
+    if (IsAssignable(WithModifiers(MakeMouseCombo(MouseCode::DoubleClick))))
+        PostMessageW(g_app.wnd.hwndMain, WM_INPUT_DBLCLICK, 0, 0);
+}
+
+void HandleDoubleClick()
+{
+    RunCombo(MakeMouseCombo(MouseCode::DoubleClick));
 }

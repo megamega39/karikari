@@ -15,6 +15,7 @@
 #include "i18n.h"
 #include "settings.h"
 #include "window.h"
+#include "command.h"
 #include <shellscalingapi.h>
 
 AppState g_app;
@@ -82,6 +83,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     MSG msg = {};
     while (GetMessageW(&msg, nullptr, 0, 0))
     {
+        if (PreDispatchInput(msg)) continue; // 割り当て済みのキー・マウス
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }

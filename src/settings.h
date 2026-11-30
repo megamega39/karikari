@@ -35,12 +35,21 @@ struct AppSettings {
     bool showNavBar = true;               // ナビゲーションバー表示
 };
 
-// 単一キーコンビネーション
+enum class InputType { Key, Mouse };
+
+enum class MouseCode {
+    None, Left, Right, Middle, X1, X2,
+    WheelUp, WheelDown, TiltLeft, TiltRight, DoubleClick
+};
+
+// 単一の入力（キーまたはマウス操作 + 修飾キー）
 struct KeyCombo {
     UINT vk = 0;
     bool ctrl = false;
     bool shift = false;
     bool alt = false;
+    InputType type = InputType::Key;
+    MouseCode mouse = MouseCode::None;  // type == Mouse のときのみ有効
 };
 
 // キーバインディング（1アクションに複数キー登録可能）
@@ -57,6 +66,7 @@ void SaveKeyBindings();
 std::wstring KeyComboToString(const KeyCombo& kc);
 std::wstring KeyBindingToString(const KeyBinding& kb);
 std::wstring FindAction(UINT vk, bool ctrl, bool shift, bool alt);
+std::wstring FindAction(const KeyCombo& kc);
 
 bool LoadSettings(AppSettings& s);
 bool SaveSettings(const AppSettings& s);

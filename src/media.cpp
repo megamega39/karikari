@@ -1,4 +1,5 @@
 #include "media.h"
+#include "command.h"
 #include "utils.h"
 #include "statusbar.h"
 #include "nav.h"
@@ -595,7 +596,7 @@ static LRESULT CALLBACK RenderWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         g_renderClickPending = false;
         g_dblClickConsumed = true;
         KillTimer(h, kClickTimer);
-        PostMessageW(g_app.wnd.hwndMain, WM_TOGGLE_FULLSCREEN, 0, 0);
+        PostDoubleClick();
         return 0;
     case WM_MOUSEMOVE:
         // mpvが描画中にWM_MOUSEMOVEを連発するため、ここでは何もしない
@@ -634,12 +635,6 @@ static LRESULT CALLBACK RenderWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         break;
     case WM_PAINT: { PAINTSTRUCT ps; BeginPaint(h,&ps); if(g_mfVideoDisplay) g_mfVideoDisplay->RepaintVideo(); else { RECT r; GetClientRect(h,&r); FillRect(ps.hdc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH)); } EndPaint(h,&ps); return 0; }
     case WM_SIZE: if(g_mfVideoDisplay){ RECT r; GetClientRect(h,&r); g_mfVideoDisplay->SetVideoPosition(nullptr,&r); } return 0;
-    case WM_MOUSEWHEEL: {
-        int delta = GET_WHEEL_DELTA_WPARAM(w);
-        int step = delta > 0 ? -1 : 1;
-        GoToFile(g_app.nav.currentFileIndex + step);
-        return 0;
-    }
     case WM_ERASEBKGND: return 1;
     }
     return DefWindowProcW(h,m,w,l);
