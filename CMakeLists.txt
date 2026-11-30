@@ -106,6 +106,8 @@ if(BUILD_TESTS)
         tests/test_settings.cpp
         tests/settings_testable.cpp
         tests/test_task_pool.cpp
+        tests/test_fswatcher.cpp
+        src/fswatcher.cpp
         src/task_pool.cpp
     )
     target_include_directories(karikari_tests PRIVATE src/)
