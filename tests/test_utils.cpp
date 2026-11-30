@@ -2,6 +2,7 @@
 #include "utils.h"
 #include "icon_font.h"
 #include "view_scale.h"
+#include "gif_blit.h"
 
 // === EnsureTrailingSlash ===
 
@@ -158,4 +159,29 @@ TEST(ViewScale, UseSharpPixels) {
     EXPECT_TRUE(UseSharpPixels(2.1f, 1.0f, false));
     EXPECT_FALSE(UseSharpPixels(5.0f, 1.0f, true)); // 自動拡大は滑らか
     EXPECT_TRUE(UseSharpPixels(5.0f, 1.25f, true)); // ズーム操作時は従来どおり
+}
+
+// === アニメーションの切り取り範囲 ===
+
+TEST(GifBlit, NeverExceedsCanvas) {
+    const uint32_t v[] = { 0, 1, 63, 64, 65, 1000, 60000, 65535, 0x7FFFFFFF, 0xFFFFFFFF };
+    for (uint32_t cw : v) for (uint32_t ch : v) for (uint32_t l : v) for (uint32_t t : v)
+        for (uint32_t w : v) for (uint32_t h : v) {
+            BlitSize b = ClipToCanvas(cw, ch, l, t, w, h);
+            if (b.w && b.h) {
+                ASSERT_LE((uint64_t)l + b.w, cw);
+                ASSERT_LE((uint64_t)t + b.h, ch);
+            }
+            ASSERT_LE(b.w, w);
+            ASSERT_LE(b.h, h);
+        }
+    EXPECT_EQ(ClipToCanvas(64, 64, 60000, 0, 64, 64).w, 0u); // 以前は桁あふれして範囲外へ書き込んだ
+    EXPECT_EQ(ClipToCanvas(64, 64, 10, 20, 100, 100).w, 54u);
+    EXPECT_EQ(ClipToCanvas(64, 64, 10, 20, 100, 100).h, 44u);
+}
+
+TEST(GifBlit, AnimSizeLimit) {
+    EXPECT_TRUE(IsAnimSizeAllowed(3840, 2160));
+    EXPECT_FALSE(IsAnimSizeAllowed(0, 10));
+    EXPECT_FALSE(IsAnimSizeAllowed(65535, 65535));
 }

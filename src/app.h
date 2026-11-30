@@ -18,6 +18,7 @@
 #include <wrl/client.h>
 #include <shellapi.h>
 #include <string>
+#include <memory>
 #include <vector>
 #include <algorithm>
 #include <unordered_map>
@@ -144,6 +145,7 @@ struct WindowHandles {
 struct AnimState {
     enum Type { None, Gif, WebP } type = None;
     // GIF
+    std::shared_ptr<const std::vector<BYTE>> gifData; // 書庫内GIFの元データ（デコーダが参照し続けるため保持）
     ComPtr<IWICBitmapDecoder> gifDecoder;
     ComPtr<IWICBitmap> gifCanvas;
     ComPtr<IWICBitmap> gifPrevCanvas;

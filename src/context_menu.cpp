@@ -146,13 +146,13 @@ void CopyImageToClipboard(HWND hwnd)
     if (!g_app.viewer.bitmap || g_app.nav.currentPath.empty()) return;
 
     // WIC でデコード（書庫内画像にも対応）
+    std::vector<BYTE> buf; // converter は CopyPixels まで元データを読むので、先に宣言して後に破棄する
     ComPtr<IWICFormatConverter> converter;
     std::wstring arcPath, entryPath;
 
     if (SplitArchivePath(g_app.nav.currentPath, arcPath, entryPath))
     {
         // 書庫内画像: メモリ展開 → WIC デコード
-        std::vector<BYTE> buf;
         if (!ExtractToMemory(arcPath, entryPath, buf)) return;
 
         ComPtr<IWICStream> stream;
@@ -190,8 +190,9 @@ void CopyImageToClipboard(HWND hwnd)
 
     if (!converter) return;
 
-    UINT imgW, imgH;
+    UINT imgW = 0, imgH = 0;
     converter->GetSize(&imgW, &imgH);
+    if (imgW == 0 || imgH == 0 || (ULONGLONG)imgW * imgH * 4 > 0x7FFFFFFFULL) return; // 計算の桁あふれ防止
 
     if (!OpenClipboard(hwnd)) return;
     EmptyClipboard();

@@ -4,6 +4,7 @@
 #include "decoder.h"
 #include "nav.h"
 #include "view_scale.h"
+#include "gif_blit.h"
 #include "cache.h"
 #include "stream_cache.h"
 #include "utils.h"
@@ -33,6 +34,7 @@ void AnimStateReset(AnimState& a) {
     a.gifDecoder.Reset();
     a.gifCanvas.Reset();
     a.gifPrevCanvas.Reset();
+    a.gifData.reset();
     a.gifCanvasW = a.gifCanvasH = 0;
     a.gifFrameCount = a.gifCurrentFrame = 0;
     a.type = AnimState::None;
@@ -644,8 +646,10 @@ static bool GifDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int
 
     UINT frameW = 0, frameH = 0;
     converter->GetSize(&frameW, &frameH);
+    if (!IsAnimSizeAllowed(frameW, frameH)) return false;
     UINT frameStride = frameW * 4;
-    std::vector<BYTE> framePixels(frameStride * frameH);
+    std::vector<BYTE> framePixels;
+    try { framePixels.resize((size_t)frameStride * frameH); } catch (const std::bad_alloc&) { return false; }
     if (FAILED(converter->CopyPixels(nullptr, frameStride, (UINT)framePixels.size(), framePixels.data()))) return false;
 
     // キャンバスにフレームを合成
@@ -658,11 +662,12 @@ static bool GifDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int
         lock->GetDataPointer(&bufSize, &pCanvas);
         if (!pCanvas) return false;
 
-        for (UINT y = 0; y < frameH && (frameTop + y) < anim.gifCanvasH; y++)
+        const BlitSize clip = ClipToCanvas(anim.gifCanvasW, anim.gifCanvasH, frameLeft, frameTop, frameW, frameH);
+        for (UINT y = 0; y < clip.h; y++)
         {
-            BYTE* dst = pCanvas + (frameTop + y) * canvasStride + frameLeft * 4;
-            BYTE* src = framePixels.data() + y * frameStride;
-            UINT copyW = (std::min)(frameW, anim.gifCanvasW - frameLeft);
+            BYTE* dst = pCanvas + (size_t)(frameTop + y) * canvasStride + (size_t)frameLeft * 4;
+            BYTE* src = framePixels.data() + (size_t)y * frameStride;
+            const UINT copyW = clip.w;
             for (UINT x = 0; x < copyW; x++)
             {
                 BYTE a = src[x * 4 + 3];
@@ -701,13 +706,14 @@ static bool GifDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int
     if (disposal == 2)
     {
         ComPtr<IWICBitmapLock> lock;
-        WICRect lockRc = { (int)frameLeft, (int)frameTop, (int)frameW, (int)frameH };
-        if (frameLeft + frameW <= anim.gifCanvasW && frameTop + frameH <= anim.gifCanvasH)
+        const BlitSize clip = ClipToCanvas(anim.gifCanvasW, anim.gifCanvasH, frameLeft, frameTop, frameW, frameH);
+        WICRect lockRc = { (int)frameLeft, (int)frameTop, (int)clip.w, (int)clip.h };
+        if (clip.w > 0 && clip.h > 0)
             if (SUCCEEDED(anim.gifCanvas->Lock(&lockRc, WICBitmapLockWrite, lock.GetAddressOf())))
             {
                 UINT stride = 0; UINT bufSz = 0; BYTE* pBuf = nullptr;
                 lock->GetStride(&stride); lock->GetDataPointer(&bufSz, &pBuf);
-                if (pBuf) for (UINT y = 0; y < frameH; y++) memset(pBuf + y * stride, 0, frameW * 4);
+                if (pBuf) for (UINT y = 0; y < clip.h; y++) memset(pBuf + (size_t)y * stride, 0, (size_t)clip.w * 4);
             }
     }
     else if (disposal == 3 && anim.gifPrevCanvas)
@@ -835,7 +841,7 @@ static bool TryLoadWebPAnimation(const std::wstring& path, AnimState& anim, ComP
     anim.webpCanvasH = WebPDemuxGetI(demux, WEBP_FF_CANVAS_HEIGHT);
     WebPDemuxDelete(demux);
 
-    if (frameCount <= 1) { anim.webpFileData.clear(); return false; }
+    if (frameCount <= 1 || !IsAnimSizeAllowed(anim.webpCanvasW, anim.webpCanvasH)) { anim.webpFileData.clear(); return false; }
 
     // WebPAnimDecoder作成
     WebPAnimDecoderOptions decOpts;
@@ -887,16 +893,17 @@ static bool TryLoadGifAnimation(const std::wstring& path, AnimState& anim, ComPt
     std::wstring arcPath, entryPath;
     if (SplitArchivePath(path, arcPath, entryPath))
     {
+        // デコーダは後のフレームでも元データを読むため、anim が生きている間は保持する
         auto cached = StreamCacheGet(path);
-        std::vector<BYTE> buf;
-        const BYTE* data = nullptr;
-        size_t size = 0;
-        if (cached) { data = cached->data(); size = cached->size(); }
-        else
+        if (!cached)
         {
+            std::vector<BYTE> buf;
             if (!ExtractToMemory(arcPath, entryPath, buf)) return false;
-            data = buf.data(); size = buf.size();
+            cached = std::make_shared<const std::vector<BYTE>>(std::move(buf));
         }
+        anim.gifData = cached;
+        const BYTE* data = cached->data();
+        const size_t size = cached->size();
         ComPtr<IWICStream> stream;
         if (FAILED(v.wicFactory->CreateStream(stream.GetAddressOf()))) return false;
         if (FAILED(stream->InitializeFromMemory(const_cast<BYTE*>(data), (DWORD)size))) return false;
@@ -928,7 +935,7 @@ static bool TryLoadGifAnimation(const std::wstring& path, AnimState& anim, ComPt
         if (SUCCEEDED(anim.gifDecoder->GetFrame(0, f0.GetAddressOf())))
             f0->GetSize(&anim.gifCanvasW, &anim.gifCanvasH);
     }
-    if (anim.gifCanvasW == 0 || anim.gifCanvasH == 0) { anim.gifDecoder.Reset(); return false; }
+    if (!IsAnimSizeAllowed(anim.gifCanvasW, anim.gifCanvasH)) { anim.gifDecoder.Reset(); return false; }
 
     // キャンバス作成
     v.wicFactory->CreateBitmap(anim.gifCanvasW, anim.gifCanvasH, GUID_WICPixelFormat32bppPBGRA,
