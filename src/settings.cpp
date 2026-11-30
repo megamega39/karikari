@@ -72,6 +72,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetInt(json, L"viewMode", s.viewMode);
     JsonGetBool(json, L"isRTL", s.isRTL);
     JsonGetInt(json, L"scaleMode", s.scaleMode);
+    JsonGetBool(json, L"enlargeSmallImages", s.enlargeSmallImages);
     JsonGetIntArray(json, L"columnOrder", s.columnOrder);
     JsonGetIntArray(json, L"columnWidths", s.columnWidths);
     JsonGetBool(json, L"showBars", s.showBars);
@@ -126,6 +127,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"treeSortDescending\": " + std::wstring(s.treeSortDescending ? L"true" : L"false") + L",\n";
     json += L"  \"viewMode\": " + std::to_wstring(s.viewMode) + L",\n";
     json += L"  \"isRTL\": " + std::wstring(s.isRTL ? L"true" : L"false") + L",\n";
+    json += L"  \"enlargeSmallImages\": " + std::wstring(s.enlargeSmallImages ? L"true" : L"false") + L",\n";
     json += L"  \"scaleMode\": " + std::to_wstring(s.scaleMode) + L",\n";
 
     // 列順序
@@ -220,6 +222,7 @@ enum {
     IDC_THUMB_EDIT = 208,
     IDC_PREVIEW_EDIT = 209,
     IDC_FONT_EDIT = 210,
+    IDC_ENLARGE = 211,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
     IDC_KEY_ADD = 221,
@@ -618,6 +621,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
 
         CheckDlgButton(hDlg, IDC_WRAP_NAV, s.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_SPREAD_FIRST, s.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_ENLARGE, s.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_RECURSIVE, s.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_AUTOPLAY, s.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
 
@@ -681,6 +685,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 SendMessageW(GetDlgItem(hDlg, IDC_LANG_COMBO), CB_SETCURSEL, 0, 0); // 日本語
                 CheckDlgButton(hDlg, IDC_WRAP_NAV, def.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_RECURSIVE, def.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_AUTOPLAY, def.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
                 SetDlgItemInt(hDlg, IDC_CACHE_EDIT, def.cacheSizeMB, FALSE);
@@ -710,6 +715,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.language = (langIdx >= 0 && langIdx < _countof(langCodes)) ? langCodes[langIdx] : L"ja";
             s.wrapNavigation = (IsDlgButtonChecked(hDlg, IDC_WRAP_NAV) == BST_CHECKED);
             s.spreadFirstSingle = (IsDlgButtonChecked(hDlg, IDC_SPREAD_FIRST) == BST_CHECKED);
+            s.enlargeSmallImages = (IsDlgButtonChecked(hDlg, IDC_ENLARGE) == BST_CHECKED);
             s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
 
@@ -746,6 +752,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 RebuildUI(); // 言語変更時のみツリー・リスト再構築
             else
                 InvalidateRect(g_app.wnd.hwndMain, nullptr, TRUE); // 再描画のみ
+            InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE); // 拡大設定の反映（親の再描画には含まれない）
 
             CloseSettingsDialog(hDlg);
 
@@ -858,6 +865,8 @@ void ShowSettingsDialog(HWND hwndParent)
 
     GL(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.display").c_str(), true));
     ty += S(22);
+    GL(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_ENLARGE, I18nGet(L"settings.enlarge").c_str()));
+    ty += S(24);
     GL(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.threshold").c_str()));
     GL(MkEdit(hDlg, editX, ty, editW, eh, IDC_THRESH_EDIT, 0));
     ty += S(26);

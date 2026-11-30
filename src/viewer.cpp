@@ -2,6 +2,7 @@
 #include "command.h"
 #include "decoder.h"
 #include "nav.h"
+#include "view_scale.h"
 #include "cache.h"
 #include "stream_cache.h"
 #include "utils.h"
@@ -108,6 +109,12 @@ static HRESULT CreateViewerRenderTarget(HWND hwnd)
     return S_OK;
 }
 
+// 「ウィンドウに合わせる」で小さい画像を拡大するか
+static bool IsAutoEnlarge()
+{
+    return g_app.viewer.scaleMode == FitWindow && GetCachedSettings().enlargeSmallImages;
+}
+
 static float CalcBaseScale(D2D1_SIZE_F rtSize, D2D1_SIZE_F bmpSize)
 {
     switch (g_app.viewer.scaleMode)
@@ -115,7 +122,7 @@ static float CalcBaseScale(D2D1_SIZE_F rtSize, D2D1_SIZE_F bmpSize)
     case FitWindow:
     {
         float s = std::min(rtSize.width / bmpSize.width, rtSize.height / bmpSize.height);
-        return std::min(s, 1.0f);
+        return LimitFitScale(s, IsAutoEnlarge());
     }
     case FitWidth:
         return rtSize.width / bmpSize.width;
@@ -151,7 +158,7 @@ static void PaintSingle(ID2D1DeviceContext* rt)
     float cx = rtSize.width / 2.0f + g_app.viewer.scrollX;
     float cy = rtSize.height / 2.0f + g_app.viewer.scrollY;
 
-    auto interpMode = (scale > 2.0f)
+    auto interpMode = UseSharpPixels(scale, g_app.viewer.zoom, IsAutoEnlarge())
         ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR
         : D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC;
 
@@ -213,8 +220,8 @@ static void PaintSpread(ID2D1DeviceContext* rt)
         totalW = rtSize.width;
     }
 
-    // FitWindowで等倍超え防止
-    if (g_app.viewer.scaleMode == FitWindow)
+    // FitWindowで等倍超え防止（拡大設定がオフのとき）
+    if (g_app.viewer.scaleMode == FitWindow && !IsAutoEnlarge())
     {
         float maxScale = std::max(drawLW / leftSize.width, drawRW / rightSize.width);
         if (maxScale > 1.0f)
@@ -237,7 +244,7 @@ static void PaintSpread(ID2D1DeviceContext* rt)
 
     // 補間モード（スケールベースで切替、PaintSingleと統一）
     float maxScale = std::max(drawLW / leftSize.width, drawRW / rightSize.width);
-    auto interpMode = (maxScale > 2.0f)
+    auto interpMode = UseSharpPixels(maxScale, g_app.viewer.zoom, IsAutoEnlarge())
         ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR
         : D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC;
 

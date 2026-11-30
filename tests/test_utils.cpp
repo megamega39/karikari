@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "utils.h"
 #include "icon_font.h"
+#include "view_scale.h"
 
 // === EnsureTrailingSlash ===
 
@@ -141,4 +142,20 @@ TEST(IconFont, SelectsFirstAvailable) {
 TEST(IconFont, CacheNameDependsOnFont) {
     EXPECT_EQ(MakeIconCacheName(L"navbar_icons", L"Segoe MDL2 Assets"), L"navbar_icons_v2_SegoeMDL2Assets.cache");
     EXPECT_NE(MakeIconCacheName(L"a", L"Segoe MDL2 Assets"), MakeIconCacheName(L"a", L"Segoe Fluent Icons"));
+}
+
+// === 表示倍率 ===
+
+TEST(ViewScale, LimitFitScale) {
+    EXPECT_FLOAT_EQ(LimitFitScale(0.5f, false), 0.5f);
+    EXPECT_FLOAT_EQ(LimitFitScale(0.5f, true), 0.5f);  // 縮小は設定に関係しない
+    EXPECT_FLOAT_EQ(LimitFitScale(3.0f, false), 1.0f);
+    EXPECT_FLOAT_EQ(LimitFitScale(3.0f, true), 3.0f);
+}
+
+TEST(ViewScale, UseSharpPixels) {
+    EXPECT_FALSE(UseSharpPixels(2.0f, 1.0f, false));
+    EXPECT_TRUE(UseSharpPixels(2.1f, 1.0f, false));
+    EXPECT_FALSE(UseSharpPixels(5.0f, 1.0f, true)); // 自動拡大は滑らか
+    EXPECT_TRUE(UseSharpPixels(5.0f, 1.25f, true)); // ズーム操作時は従来どおり
 }
