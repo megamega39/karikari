@@ -224,6 +224,9 @@ struct NavigateOptions {
     bool updateHistory = true;
     bool syncTreeSelection = true;
     bool rebuildTree = true;
+    // 起動時の再開位置。画像パスを優先し、なければ番号を使う
+    std::wstring resumePath;
+    int resumeIndex = -1;
 };
 
 struct AppState {

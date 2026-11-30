@@ -68,3 +68,15 @@ TEST(ResolveNavIndex, NegativeTotal) {
     EXPECT_EQ(ResolveNavIndex(0, -1, true), -1);
     EXPECT_EQ(ResolveNavIndex(0, -1, false), -1);
 }
+
+// === ResolveResumeIndex ===
+
+TEST(ResolveResumeIndex, Rules) {
+    std::unordered_map<std::wstring, int> m = { { L"a", 0 }, { L"b", 1 }, { L"c", 2 } };
+    EXPECT_EQ(ResolveResumeIndex(m, 3, L"c", 0), 2);   // パス優先
+    EXPECT_EQ(ResolveResumeIndex(m, 3, L"gone", 1), 1); // なければ番号
+    EXPECT_EQ(ResolveResumeIndex(m, 3, L"gone", 3), -1); // 範囲外
+    EXPECT_EQ(ResolveResumeIndex(m, 3, L"", -1), -1);
+    EXPECT_EQ(ResolveResumeIndex(m, 2, L"c", 1), 1);   // 一覧より大きい番号は使わない
+    EXPECT_EQ(ResolveResumeIndex({}, 0, L"a", 0), -1);
+}

@@ -21,6 +21,7 @@ struct ArchiveLoadResult {
     std::unordered_map<std::wstring, int> viewableFileIndex;
     std::unordered_map<std::wstring, int> fileItemIndex;
     NavigateOptions opts;
+    int startIndex = 0; // 最初に表示するページ
 };
 
 int GetArchiveLoadGeneration();

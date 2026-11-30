@@ -13,6 +13,7 @@
 #include "tree.h"
 #include "filelist.h"
 #include "nav.h"
+#include "nav_utils.h"
 #include "settings.h"
 #include "history.h"
 #include "archive.h"
@@ -2176,9 +2177,20 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         settings.maximized = (wp.showCmd == SW_SHOWMAXIMIZED);
         settings.mainSplitPos = g_app.mainSplitPos;
         settings.sidebarSplitPos = g_app.sidebarSplitPos;
-        settings.lastPath = g_app.nav.inArchiveMode ? g_app.nav.currentArchive : g_app.nav.currentFolder;
-        settings.lastFileIndex = g_app.nav.currentFileIndex;
-        settings.lastImagePath = g_app.nav.currentPath;
+        {
+            const std::wstring path = g_app.nav.inArchiveMode ? g_app.nav.currentArchive : g_app.nav.currentFolder;
+            const auto& files = g_app.nav.viewableFiles;
+            const int idx = g_app.nav.currentFileIndex;
+            // 書庫の読み込み完了前に終了した場合は、前回の再開位置を保持する
+            const bool stillLoading = g_app.nav.inArchiveMode && files.empty()
+                && _wcsicmp(path.c_str(), settings.lastPath.c_str()) == 0;
+            if (!stillLoading)
+            {
+                settings.lastFileIndex = idx;
+                settings.lastImagePath = (idx >= 0 && idx < (int)files.size()) ? files[idx] : g_app.nav.currentPath;
+            }
+            settings.lastPath = path;
+        }
         settings.viewMode = g_app.viewer.viewMode;
         settings.isRTL = g_app.viewer.isRTL;
         settings.scaleMode = (int)g_app.viewer.scaleMode;
@@ -2198,34 +2210,6 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
 
         SaveSettings(settings);
-
-        // 表示中の画像をキャッシュに保存（次回起動時に即表示）
-        if (!g_app.nav.currentPath.empty())
-        {
-            std::wstring cachePathStr = GetDataDir() + L"\\last_view.cache";
-            const wchar_t* cachePath = cachePathStr.c_str();
-
-            std::wstring arcPath, entryPath;
-            if (SplitArchivePath(g_app.nav.currentPath, arcPath, entryPath))
-            {
-                // 書庫内画像: 展開してバイト列を保存
-                std::vector<BYTE> buf;
-                if (ExtractToMemory(arcPath, entryPath, buf) && !buf.empty())
-                {
-                    HANDLE hf = CreateFileW(cachePath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
-                    if (hf != INVALID_HANDLE_VALUE)
-                    {
-                        DWORD w; WriteFile(hf, buf.data(), (DWORD)buf.size(), &w, nullptr);
-                        CloseHandle(hf);
-                    }
-                }
-            }
-            else
-            {
-                // 通常ファイル: そのままコピー
-                CopyFileW(g_app.nav.currentPath.c_str(), cachePath, FALSE);
-            }
-        }
 
         g_app.viewer.bitmap.Reset();
         g_app.viewer.bitmap2.Reset();
@@ -2305,28 +2289,28 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
         LayoutChildren(hwnd);
     }
 
-    // Step 2: キャッシュ画像を即座に表示（書庫Open不要、~50ms）
-    {
-        std::wstring cachePathStr = GetDataDir() + L"\\last_view.cache";
-        const wchar_t* cachePath = cachePathStr.c_str();
+    // Step 2: 空のUIを先に描画
+    UpdateWindow(hwnd);
 
-        if (GetFileAttributesW(cachePath) != INVALID_FILE_ATTRIBUTES && g_app.viewer.deviceContext)
-        {
-            ViewerLoadImage(std::wstring(cachePath));
-            UpdateWindow(hwnd); // キャッシュ画像を即座に描画
-        }
-        else
-        {
-            UpdateWindow(hwnd); // キャッシュなし → 空のUIを描画
-        }
-    }
+    // 旧版が残した仮表示用の画像（閲覧画像の複製）を削除
+    DeleteFileW((GetDataDir() + L"\\last_view.cache").c_str());
 
-    // Step 3: 書庫/フォルダの完全復元（重い処理、UIは既に表示済み）
-    if (hasSettings && !settings.lastPath.empty())
+    // Step 3: 前回の書庫/フォルダを復元（消えていれば空のまま）
+    if (hasSettings && !settings.lastPath.empty()
+        && GetFileAttributesW(settings.lastPath.c_str()) != INVALID_FILE_ATTRIBUTES)
     {
-        NavigateTo(settings.lastPath);
-        if (settings.lastFileIndex >= 0)
-            GoToFile(settings.lastFileIndex);
+        NavigateOptions opts;
+        opts.resumePath = settings.lastImagePath;
+        opts.resumeIndex = settings.lastFileIndex;
+        NavigateTo(settings.lastPath, opts);
+
+        // 書庫は非同期で開くため、読み込み完了時に再開位置へ移動する。フォルダはここで移動
+        if (!g_app.nav.inArchiveMode)
+        {
+            int idx = ResolveResumeIndex(g_app.nav.viewableFileIndex, (int)g_app.nav.viewableFiles.size(),
+                                         ToLowerW(settings.lastImagePath), settings.lastFileIndex);
+            if (idx >= 0) GoToFile(idx);
+        }
     }
 
     return hwnd;

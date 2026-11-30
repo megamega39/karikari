@@ -1,5 +1,6 @@
 ﻿#include "nav.h"
 #include "navbar.h"
+#include "nav_utils.h"
 #include "filelist.h"
 #include "utils.h"
 #include "settings.h"
@@ -353,15 +354,18 @@ void NavigateTo(const std::wstring& path, NavigateOptions opts)
                 result->fileItemIndex[key] = i;
             }
 
-            // 見開き判定用に最初の2枚の画像サイズをワーカースレッドで先行取得
+            // 最初に表示するページ（再開位置、なければ表紙）
+            const int total = (int)result->viewableFiles.size();
+            result->startIndex = (std::max)(0, ResolveResumeIndex(result->viewableFileIndex, total,
+                ToLowerW(result->opts.resumePath), result->opts.resumeIndex));
+
+            // 見開き判定用に、表示するページから2枚の画像サイズをワーカースレッドで先行取得
             // （UIスレッドをブロックしない）
-            if (result->viewableFiles.size() >= 1 &&
-                result->generation == g_archiveLoadGeneration.load())
+            if (total >= 1 && result->generation == g_archiveLoadGeneration.load())
             {
                 std::vector<std::wstring> first2;
-                first2.push_back(result->viewableFiles[0]);
-                if (result->viewableFiles.size() > 1)
-                    first2.push_back(result->viewableFiles[1]);
+                for (int i = result->startIndex; i < total && i < result->startIndex + 2; i++)
+                    first2.push_back(result->viewableFiles[i]);
                 PreloadImageSizes(first2);
             }
 
@@ -471,8 +475,7 @@ static void ExitMediaMode()
     }
 }
 
-// インデックス解決の純粋ロジック（nav_utils.h に抽出済み）
-#include "nav_utils.h"
+// インデックス解決の純粋ロジックは nav_utils.h に抽出済み
 
 static int ResolveIndex(int index, int total)
 {
@@ -858,6 +861,13 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
     {
         UpdateStatusBar(result->archivePath, 0, 0, L"書庫を開けません（7z.dll が見つからないか非対応形式）");
         g_app.nav.inArchiveMode = false;
+        // 前の画像を残さない
+        ViewerStopAnimation();
+        g_app.viewer.bitmap.Reset();
+        g_app.viewer.bitmap2.Reset();
+        g_app.viewer.isSpreadActive = false;
+        g_app.nav.currentPath.clear();
+        InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
         return;
     }
 
@@ -868,7 +878,7 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
     if (!g_app.nav.viewableFiles.empty())
     {
         PrefetchSetFirstLoad(); // 初回プリフェッチは少量（表紙表示優先）
-        GoToFile(0);
+        GoToFile(result->startIndex);
     }
 }
 
