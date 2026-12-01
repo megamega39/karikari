@@ -14,6 +14,7 @@
 #include "fswatcher.h"
 #include "i18n.h"
 #include "settings.h"
+#include "theme.h"
 #include "window.h"
 #include "filelist.h"
 #include "task_pool.h"
@@ -84,6 +85,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         I18nInit(startupSettings.language.empty() ? L"ja" : startupSettings.language);
         CacheInit((size_t)startupSettings.cacheSizeMB * 1024 * 1024,
                   std::max(10, startupSettings.cacheSizeMB / 3));
+        ThemeSetMode(startupSettings.theme); // ウィンドウを作る前に決める（白く光らせない）
         g_app.showBars = startupSettings.showBars;
         g_app.showSidebar = startupSettings.showSidebar;
         g_app.showNavBar = startupSettings.showNavBar;

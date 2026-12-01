@@ -37,6 +37,7 @@ add_executable(karikari WIN32
     src/shell_open.cpp
     src/update_check.cpp
     src/icon_font.cpp
+    src/theme.cpp
     src/task_pool.cpp
     src/hover_preview.cpp
     src/context_menu.cpp
@@ -60,6 +61,7 @@ target_link_libraries(karikari PRIVATE
     comctl32
     shlwapi
     uxtheme
+    dwmapi
     shcore
     delayimp
 )
@@ -117,6 +119,7 @@ if(BUILD_TESTS)
         tests/test_update_check.cpp
         tests/test_image_size.cpp
         tests/test_initial_language.cpp
+        tests/test_theme.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

@@ -15,6 +15,7 @@
 #include "utils.h"
 #include "orientation.h"
 #include "file_utils.h"
+#include "theme.h"
 #include <algorithm>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -79,6 +80,7 @@ bool ShowInputDialog(HWND hwndParent, const wchar_t* title, const wchar_t* promp
     SendMessageW(hOk, WM_SETFONT, (WPARAM)hFont, TRUE);
     SendMessageW(hCancel, WM_SETFONT, (WPARAM)hFont, TRUE);
 
+    ThemeApplyDialog(hDlg);
     ShowWindow(hDlg, SW_SHOW);
     SetFocus(hEdit);
     EnableWindow(hwndParent, FALSE);

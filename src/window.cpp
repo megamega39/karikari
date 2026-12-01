@@ -1,5 +1,6 @@
 #include "window.h"
 #include "icon_font.h"
+#include "theme.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
 #include "command.h"
@@ -85,6 +86,34 @@ void ApplyFontSize(int fontSize)
     set(g_app.wnd.hwndBookshelfToolbar, g_uiFont);
     set(g_app.wnd.hwndTreeSortBtn, g_uiFont);
     set(g_app.wnd.hwndBookshelfSortBtn, g_uiFont);
+}
+
+static void ApplyThemeToChildren()
+{
+    auto& w = g_app.wnd;
+    ApplyNavBarTheme();
+    ApplyViewerToolbarTheme();
+    ApplyAddressBarTheme();
+    ThemeApplyStatusBar(w.hwndStatusBar);
+    ApplyFileListTheme();
+    ThemeApplyTree(w.hwndTree);
+    ThemeApplyList(w.hwndHistoryList, nullptr, RGB(235, 244, 255));
+    ThemeApplyEdit(w.hwndFilterBox);
+    ThemeApplyEdit(w.hwndHistoryFilter);
+    ThemeApplyControl(w.hwndTreeSortBtn);
+    ThemeApplyControl(w.hwndBookshelfSortBtn);
+    ThemeApplyControl(FindWindowExW(w.hwndBookshelfToolbar, nullptr, L"BUTTON", nullptr)); // 全削除
+    ThemeApplyControl(FindWindowExW(w.hwndHistoryToolbar, nullptr, L"BUTTON", nullptr));
+}
+
+void ApplyThemeToMainWindow()
+{
+    HWND hwnd = g_app.wnd.hwndMain;
+    if (!hwnd) return;
+    ThemeApplyTitleBar(hwnd);
+    ApplyThemeToChildren();
+    RebuildGridForTheme(); // サムネイルの余白の色を作り直す
+    RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 
 void UpdateSortButtonLabels()
@@ -1414,6 +1443,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 UINT_PTR, DWORD_PTR) -> LRESULT {
                 if (msg == WM_COMMAND)
                     return SendMessageW(GetParent(h), WM_COMMAND, wp, lp);
+                if (ThemeIsDark() && (msg == WM_CTLCOLORSTATIC || msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORBTN))
+                    return ThemeCtlColor(msg, (HDC)wp);
                 return DefSubclassProc(h, msg, wp, lp);
             }, 0, 0);
         }
@@ -1509,8 +1540,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                      LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_HEADERDRAGDROP);
 
         // 背景色を薄い水色に設定（leeyez_kai準拠 #EBF4FF）
-        SendMessageW(g_app.wnd.hwndList, LVM_SETBKCOLOR, 0, (LPARAM)RGB(235, 244, 255));
-        SendMessageW(g_app.wnd.hwndList, LVM_SETTEXTBKCOLOR, 0, (LPARAM)RGB(235, 244, 255));
+        SendMessageW(g_app.wnd.hwndList, LVM_SETBKCOLOR, 0, (LPARAM)ThemeListBackground());
+        SendMessageW(g_app.wnd.hwndList, LVM_SETTEXTBKCOLOR, 0, (LPARAM)ThemeListBackground());
 
         // ListViewサブクラス: 上下キーを無効化（ページ送りは左右キーのみ）
         SetWindowSubclass(g_app.wnd.hwndList, [](HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
@@ -1650,6 +1681,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 UINT_PTR, DWORD_PTR) -> LRESULT {
                 if (msg == WM_COMMAND)
                     return SendMessageW(GetParent(h), WM_COMMAND, wp, lp);
+                if (ThemeIsDark() && (msg == WM_CTLCOLORSTATIC || msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORBTN))
+                    return ThemeCtlColor(msg, (HDC)wp);
                 return DefSubclassProc(h, msg, wp, lp);
             }, 0, 0);
         }
@@ -1662,8 +1695,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
                 LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
             // 背景色
-            SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETBKCOLOR, 0, (LPARAM)RGB(235, 244, 255));
-            SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETTEXTBKCOLOR, 0, (LPARAM)RGB(235, 244, 255));
+            SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETBKCOLOR, 0, (LPARAM)ThemeListBackground());
+            SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETTEXTBKCOLOR, 0, (LPARAM)ThemeListBackground());
             // 2列（ヘッダ非表示）: 名前（左寄せ） + 時刻（右寄せ）
             LVCOLUMNW lvc = {};
             lvc.mask = LVCF_WIDTH | LVCF_FMT;
@@ -1781,10 +1814,47 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         AttachRedrawGuard(g_app.wnd.hwndList);
         AttachRedrawGuard(g_app.wnd.hwndHistoryList);
         InitFolderTree();
+        if (ThemeIsDark()) // ライトは何もしない（標準のまま）
+        {
+            ThemeApplyTitleBar(hwnd);
+            ApplyThemeToChildren();
+        }
         LayoutChildren(hwnd);
 
         return 0;
     }
+
+    case WM_ERASEBKGND:
+        if (ThemeIsDark())
+        {
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            FillRect((HDC)wParam, &rc, ThemeBrush(ThemeRole::Bar));
+            return 1;
+        }
+        break;
+
+    case 0x0091: // WM_UAHDRAWMENU（メニューバーの描画）
+    case 0x0092: // WM_UAHDRAWMENUITEM
+        if (ThemeIsDark() && ThemeMenuBarMessage(hwnd, msg, lParam)) return 0;
+        break;
+
+    case WM_NCPAINT:
+    case WM_NCACTIVATE:
+    {
+        const LRESULT r = DefWindowProcW(hwnd, msg, wParam, lParam);
+        if (ThemeIsDark()) ThemeHideMenuLine(hwnd);
+        return r;
+    }
+
+    case WM_SETTINGCHANGE: // ハイコントラストの切り替え
+        if (ThemeRefresh()) ApplyThemeToMainWindow();
+        break;
+
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORBTN:
+        if (ThemeIsDark()) return ThemeCtlColor(msg, (HDC)wParam);
+        break;
 
     case WM_SIZE:
         LayoutChildren(hwnd);
@@ -1808,6 +1878,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_CTLCOLORSTATIC:
     {
+        if (ThemeIsDark()) return ThemeCtlColor(msg, (HDC)wParam);
         HWND hCtrl = (HWND)lParam;
         // フォルダラベル、本棚ツールバー内、フィルターパッドはデフォルト（灰色）
         if (hCtrl == g_app.wnd.hwndFolderLabel ||
@@ -1863,6 +1934,16 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     case WM_NOTIFY:
     {
         LPNMHDR pnm = (LPNMHDR)lParam;
+        if (ThemeIsDark() && pnm->code == NM_CUSTOMDRAW)
+        {
+            if (pnm->hwndFrom == g_app.wnd.hwndTree) return ThemeTreeDraw((NMTVCUSTOMDRAW*)pnm);
+            if (pnm->hwndFrom == g_app.wnd.hwndList || pnm->hwndFrom == g_app.wnd.hwndHistoryList)
+                return ThemeListDraw((NMLVCUSTOMDRAW*)pnm);
+        }
+        if (ThemeIsDark() && pnm->code == NM_CUSTOMDRAW &&
+            (pnm->hwndFrom == g_app.wnd.hwndNavBar || pnm->hwndFrom == g_app.wnd.hwndNavBarRight ||
+             pnm->hwndFrom == g_app.wnd.hwndViewerTbLeft || pnm->hwndFrom == g_app.wnd.hwndViewerTbRight))
+            return ThemeToolbarDraw((NMTBCUSTOMDRAW*)pnm);
         // TBN_DROPDOWNはTBDDRET_DEFAULTを返す必要がある
         if (pnm->hwndFrom == g_app.wnd.hwndNavBar && pnm->code == TBN_DROPDOWN)
         {

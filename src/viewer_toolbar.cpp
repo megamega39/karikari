@@ -1,4 +1,5 @@
 #include "viewer_toolbar.h"
+#include "theme.h"
 #include "icon_font.h"
 #include "viewer.h"
 #include "navbar.h"
@@ -61,10 +62,11 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
 {
     // キャッシュから読み込み試行（アイコン数が一致する場合のみ使用）
     constexpr int kExpectedCount = _countof(kViewerImages);
-    HIMAGELIST cached = LoadImageListCache(IconCacheName(L"viewer_icons").c_str());
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"viewer_icons_dark" : L"viewer_icons").c_str());
     if (cached && ImageList_GetImageCount(cached) == kExpectedCount) return cached;
     if (cached) ImageList_Destroy(cached);
 
+    const BYTE fg = ThemeIsDark() ? 0xD8 : 50;
     constexpr int kCount = _countof(kViewerImages);
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, kCount, 4);
 
@@ -99,7 +101,7 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
 
         HFONT hFont = kViewerImages[i].useIconFont ? hIconFont : hTextFont;
         RenderTextToBitmap32(hdcMem, hFont, kViewerImages[i].text, -1,
-                             cx, cy, pBits, 50, 50, 50);
+                             cx, cy, pBits, fg, fg, fg);
 
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
@@ -111,7 +113,7 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
     DeleteObject(hIconFont);
     DeleteObject(hTextFont);
 
-    SaveImageListCache(hil, IconCacheName(L"viewer_icons").c_str());
+    SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"viewer_icons_dark" : L"viewer_icons").c_str());
     return hil;
 }
 
@@ -234,6 +236,18 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
 
     // 初期状態を設定
     UpdateViewerToolbarState();
+}
+
+void ApplyViewerToolbarTheme()
+{
+    HWND left = g_app.wnd.hwndViewerTbLeft, right = g_app.wnd.hwndViewerTbRight;
+    if (!left || !right) return;
+    HIMAGELIST hil = CreateViewerIconImageList(24, 24); // 左右で共有
+    HIMAGELIST old = (HIMAGELIST)SendMessageW(left, TB_SETIMAGELIST, 0, (LPARAM)hil);
+    SendMessageW(right, TB_SETIMAGELIST, 0, (LPARAM)hil);
+    if (old) ImageList_Destroy(old);
+    ThemeApplyToolbar(left);
+    ThemeApplyToolbar(right);
 }
 
 void LayoutViewerToolbarLabels()

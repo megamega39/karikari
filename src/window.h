@@ -9,6 +9,7 @@ void ToggleFullscreen(HWND hwnd);
 void SetMainTitle(const std::wstring& path);
 void ApplyFontSize(int fontSize);
 void RebuildUI();
+void ApplyThemeToMainWindow(); // 明暗を各部品に反映する
 void UpdateSortButtonLabels();
 
 void PlaceChild(HWND h, int x, int y, int w, int height); // 部品を配置する（LayoutChildren の中で使う）

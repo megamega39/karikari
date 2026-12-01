@@ -1,4 +1,5 @@
 #include "addressbar.h"
+#include "theme.h"
 #include "file_utils.h"
 #include "window.h"
 #include "nav.h"
@@ -80,7 +81,9 @@ static void PaintBreadcrumb(HWND hwnd)
 
     RECT rc;
     GetClientRect(hwnd, &rc);
-    FillRect(hdc, &rc, (HBRUSH)(COLOR_WINDOW + 1));
+    const bool dark = ThemeIsDark();
+    const COLORREF link = dark ? ThemeColor(ThemeRole::Link) : RGB(0, 120, 212);
+    FillRect(hdc, &rc, dark ? ThemeBrush(ThemeRole::Panel) : (HBRUSH)(COLOR_WINDOW + 1));
 
     auto segs = SplitPath(g_currentAddrPath);
     if (segs.empty()) { EndPaint(hwnd, &ps); return; }
@@ -98,7 +101,7 @@ static void PaintBreadcrumb(HWND hwnd)
         if (i > 0)
         {
             int prevEnd = rects[i - 1].x + rects[i - 1].w;
-            SetTextColor(hdc, RGB(160, 160, 160)); // グレー
+            SetTextColor(hdc, dark ? ThemeColor(ThemeRole::DimText) : RGB(160, 160, 160)); // グレー
             RECT sepRc = { prevEnd, y, rects[i].x, y + h };
             DrawTextW(hdc, L" \u203A ", 3, &sepRc, DT_VCENTER | DT_SINGLELINE | DT_CENTER);
         }
@@ -110,7 +113,7 @@ static void PaintBreadcrumb(HWND hwnd)
         SelectObject(hdc, g_addrFont);
 
         // ホバー: 青色、通常: 黒
-        SetTextColor(hdc, isHover ? RGB(0, 120, 212) : GetSysColor(COLOR_WINDOWTEXT));
+        SetTextColor(hdc, isHover ? link : dark ? ThemeColor(ThemeRole::Text) : GetSysColor(COLOR_WINDOWTEXT));
 
         RECT segRc = { rects[i].x, y, rects[i].x + rects[i].w, y + h };
         DrawTextW(hdc, segs[i].c_str(), (int)segs[i].size(), &segRc, DT_VCENTER | DT_SINGLELINE);
@@ -118,7 +121,7 @@ static void PaintBreadcrumb(HWND hwnd)
         // ホバー下線
         if (isHover)
         {
-            HPEN hPen = CreatePen(PS_SOLID, 1, RGB(0, 120, 212));
+            HPEN hPen = CreatePen(PS_SOLID, 1, link);
             HPEN hOldPen = (HPEN)SelectObject(hdc, hPen);
             int baseline = y + h - 4;
             MoveToEx(hdc, rects[i].x, baseline, nullptr);
@@ -137,6 +140,11 @@ static LRESULT CALLBACK BreadcrumbSubProc(HWND hwnd, UINT msg, WPARAM wParam, LP
 {
     switch (msg)
     {
+    case WM_NCPAINT:
+        if (!ThemeIsDark()) break;
+        ThemeDrawBorder(hwnd);
+        return 0;
+
     case WM_PAINT:
         PaintBreadcrumb(hwnd);
         return 0;
@@ -309,6 +317,12 @@ void SetAddressBarVisible(bool visible)
     // 編集中はブレッドクラムの代わりに Edit が出ている
     if (!visible) set(g_app.wnd.hwndAddressEdit, false);
     set(g_breadcrumb, visible && !IsShownStyle(g_app.wnd.hwndAddressEdit));
+}
+
+void ApplyAddressBarTheme()
+{
+    ThemeApplyEdit(g_app.wnd.hwndAddressEdit);
+    if (g_breadcrumb) RedrawWindow(g_breadcrumb, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME);
 }
 
 void UpdateAddressBar(const std::wstring& path)

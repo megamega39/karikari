@@ -1,4 +1,5 @@
 #include "splitter.h"
+#include "theme.h"
 
 static constexpr int kSplitterWidth = 4;
 
@@ -70,7 +71,7 @@ static LRESULT CALLBACK SplitterWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
         HDC hdc = BeginPaint(hwnd, &ps);
         RECT rc;
         GetClientRect(hwnd, &rc);
-        FillRect(hdc, &rc, (HBRUSH)(COLOR_3DFACE + 1));
+        FillRect(hdc, &rc, ThemeIsDark() ? ThemeBrush(ThemeRole::Bar) : (HBRUSH)(COLOR_3DFACE + 1));
         EndPaint(hwnd, &ps);
         return 0;
     }

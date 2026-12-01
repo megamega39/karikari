@@ -60,6 +60,7 @@ static void RenderTextToBitmap(HDC hdcMem, HFONT hFont, const wchar_t* text, int
 
 // イメージリストをファイルキャッシュから読み込み/保存
 #include <shlobj.h>
+#include "theme.h"
 #include <shlwapi.h>
 static std::wstring GetCachePath(const wchar_t* name)
 {
@@ -114,9 +115,10 @@ void SaveImageListCache(HIMAGELIST hil, const wchar_t* cacheName)
 static HIMAGELIST CreateIconImageList(int cx, int cy)
 {
     // キャッシュから読み込み試行
-    HIMAGELIST cached = LoadImageListCache(IconCacheName(L"navbar_icons").c_str());
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"navbar_icons_dark" : L"navbar_icons").c_str());
     if (cached && ImageList_GetImageCount(cached) > 0) return cached;
     if (cached) ImageList_Destroy(cached);
+    const BYTE fg = ThemeIsDark() ? 0xD8 : 50;
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 16, 4);
 
     HFONT hFont = CreateFontW(
@@ -144,7 +146,7 @@ static HIMAGELIST CreateIconImageList(int cx, int cy)
         HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
 
-        RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, cx, cy, pBits, 50, 50, 50);
+        RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, cx, cy, pBits, fg, fg, fg);
 
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
@@ -156,8 +158,37 @@ static HIMAGELIST CreateIconImageList(int cx, int cy)
     DeleteObject(hFont);
 
     // キャッシュに保存（次回起動時はビットマップ生成をスキップ）
-    SaveImageListCache(hil, IconCacheName(L"navbar_icons").c_str());
+    SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"navbar_icons_dark" : L"navbar_icons").c_str());
     return hil;
+}
+
+// 無効時用イメージリスト（グレーアウト表示）
+static HIMAGELIST CreateDisabledImageList()
+{
+    const BYTE gray = ThemeIsDark() ? 0x58 : 180;
+    HIMAGELIST hilDisabled = ImageList_Create(36, 36, ILC_COLOR32, 16, 4);
+    HFONT hFont = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+        ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
+    HDC hdcScreen = GetDC(nullptr);
+    HDC hdcMem = CreateCompatibleDC(hdcScreen);
+    for (auto& btn : kNavButtons)
+    {
+        if (!btn.icon) continue;
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = 36; bmi.bmiHeader.biHeight = -36;
+        bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
+        void* pBits = nullptr;
+        HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
+        HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
+        RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, 36, 36, pBits, gray, gray, gray);
+        SelectObject(hdcMem, hOld);
+        ImageList_Add(hilDisabled, hbmp, nullptr);
+        DeleteObject(hbmp);
+    }
+    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen); DeleteObject(hFont);
+    return hilDisabled;
 }
 
 HWND CreateNavBar(HWND parent, HINSTANCE hInst)
@@ -181,32 +212,7 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
     HIMAGELIST hil = CreateIconImageList(36, 36);
     SendMessageW(hwnd, TB_SETIMAGELIST, 0, (LPARAM)hil);
 
-    // 無効時用イメージリスト（グレーアウト表示）
-    {
-        HIMAGELIST hilDisabled = ImageList_Create(36, 36, ILC_COLOR32, 16, 4);
-        HFONT hFont = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
-        HDC hdcScreen = GetDC(nullptr);
-        HDC hdcMem = CreateCompatibleDC(hdcScreen);
-        for (auto& btn : kNavButtons)
-        {
-            if (!btn.icon) continue;
-            BITMAPINFO bmi = {};
-            bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            bmi.bmiHeader.biWidth = 36; bmi.bmiHeader.biHeight = -36;
-            bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
-            void* pBits = nullptr;
-            HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
-            HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
-            RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, 36, 36, pBits, 180, 180, 180);
-            SelectObject(hdcMem, hOld);
-            ImageList_Add(hilDisabled, hbmp, nullptr);
-            DeleteObject(hbmp);
-        }
-        DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen); DeleteObject(hFont);
-        SendMessageW(hwnd, TB_SETDISABLEDIMAGELIST, 0, (LPARAM)hilDisabled);
-    }
+    SendMessageW(hwnd, TB_SETDISABLEDIMAGELIST, 0, (LPARAM)CreateDisabledImageList());
 
     // ボタン追加
     int imgIndex = 0;
@@ -244,10 +250,11 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
     int expectedCount = 0;
     for (auto& b : kNavButtonsRight) if (b.icon) expectedCount++;
 
-    HIMAGELIST cached = LoadImageListCache(IconCacheName(L"navbar_right").c_str());
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"navbar_right_dark" : L"navbar_right").c_str());
     if (cached && ImageList_GetImageCount(cached) == expectedCount) return cached;
     if (cached) ImageList_Destroy(cached);
 
+    const BYTE fg = ThemeIsDark() ? 0xD8 : 50;
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 4, 2);
     HFONT hFontIcon = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
@@ -274,7 +281,7 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
         // ASCII 文字は Segoe UI Semibold、PUA グリフ（U+E000〜）は Segoe Fluent Icons
         HFONT useFont = (btn.icon[0] < 0xE000) ? hFontAscii : hFontIcon;
-        RenderTextToBitmap(hdcMem, useFont, btn.icon, 1, cx, cy, pBits, 50, 50, 50);
+        RenderTextToBitmap(hdcMem, useFont, btn.icon, 1, cx, cy, pBits, fg, fg, fg);
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
         DeleteObject(hbmp);
@@ -283,7 +290,7 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
     ReleaseDC(nullptr, hdcScreen);
     DeleteObject(hFontIcon);
     DeleteObject(hFontAscii);
-    SaveImageListCache(hil, IconCacheName(L"navbar_right").c_str());
+    SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"navbar_right_dark" : L"navbar_right").c_str());
     return hil;
 }
 
@@ -327,6 +334,23 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
 
     g_app.wnd.hwndNavBarRight = hwnd;
     return hwnd;
+}
+
+void ApplyNavBarTheme()
+{
+    auto replace = [](HWND tb, UINT msg, HIMAGELIST hil) {
+        HIMAGELIST old = (HIMAGELIST)SendMessageW(tb, msg, 0, (LPARAM)hil);
+        if (old) ImageList_Destroy(old);
+    };
+    if (HWND tb = g_app.wnd.hwndNavBar)
+    {
+        replace(tb, TB_SETIMAGELIST, CreateIconImageList(36, 36));
+        replace(tb, TB_SETDISABLEDIMAGELIST, CreateDisabledImageList());
+    }
+    if (HWND tb = g_app.wnd.hwndNavBarRight)
+        replace(tb, TB_SETIMAGELIST, CreateRightIconImageList(36, 36));
+    ThemeApplyToolbar(g_app.wnd.hwndNavBar);
+    ThemeApplyToolbar(g_app.wnd.hwndNavBarRight);
 }
 
 void NavUpdateButtons()

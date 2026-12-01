@@ -22,6 +22,7 @@ struct AppSettings {
     float spreadThreshold = 1.0f;     // 見開き判定閾値
     int thumbnailSize = 192;          // サムネイルサイズ
     int previewSize = 320;            // プレビューサイズ
+    int theme = 0;                    // 0=ライト, 1=ダーク
     int fontSize = 9;                 // フォントサイズ
     std::wstring treeSortMode = L"Name";  // ツリーソート: Name/Date/Size/Type
     bool treeSortDescending = false;      // ツリーソート降順

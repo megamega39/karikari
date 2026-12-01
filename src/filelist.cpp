@@ -17,6 +17,7 @@
 #include <shlwapi.h>
 #include <shlobj.h>
 #include <uxtheme.h>
+#include "theme.h"
 #include <unordered_map>
 #include <thread>
 #include <atomic>
@@ -630,7 +631,13 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
     HBITMAP hbmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
     if (!hbmp) return nullptr;
 
-    memset(pBits, 0xFF, cx * cy * 4); // 白背景
+    if (ThemeIsDark()) // 余白を一覧の背景に合わせる
+    {
+        const COLORREF c = ThemeColor(ThemeRole::Panel);
+        std::fill_n((DWORD*)pBits, cx * cy, 0xFF000000u | (GetRValue(c) << 16) | (GetGValue(c) << 8) | GetBValue(c));
+    }
+    else
+        memset(pBits, 0xFF, cx * cy * 4); // 白背景
     int offX = (cx - (int)dstW) / 2;
     int offY = (cy - (int)dstH) / 2;
 
@@ -838,6 +845,12 @@ void OnThumbnailDone(WPARAM wParam, LPARAM lParam)
     }
 }
 
+void ApplyFileListTheme()
+{
+    // グリッド表示のライトは標準の背景色
+    ThemeApplyList(g_app.wnd.hwndList, L"Explorer", g_isGridMode ? GetSysColor(COLOR_WINDOW) : RGB(235, 244, 255));
+}
+
 // ListView を新しいスタイルで再作成するヘルパー
 static HWND RecreateListView(HWND parent, DWORD style)
 {
@@ -867,6 +880,7 @@ static HWND RecreateListView(HWND parent, DWORD style)
 
     // テーマ + フォント
     SetWindowTheme(hwnd, L"Explorer", nullptr);
+    if (ThemeIsDark()) ApplyFileListTheme();
     static HFONT hUIFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Yu Gothic UI");
     SendMessageW(hwnd, WM_SETFONT, (WPARAM)hUIFont, TRUE);
@@ -902,7 +916,7 @@ void SwitchToGridView()
         bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
         void* pBits = nullptr;
         HBITMAP hbmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
-        if (hbmp) { memset(pBits, 0xE0, g_thumbSize * g_thumbSize * 4); ImageList_Add(g_thumbImageList, hbmp, nullptr); DeleteObject(hbmp); }
+        if (hbmp) { memset(pBits, ThemeIsDark() ? 0x38 : 0xE0, g_thumbSize * g_thumbSize * 4); ImageList_Add(g_thumbImageList, hbmp, nullptr); DeleteObject(hbmp); }
     }
 
     SendMessageW(hwnd, LVM_SETIMAGELIST, LVSIL_NORMAL, (LPARAM)g_thumbImageList);
@@ -938,6 +952,11 @@ void SwitchToGridView()
         g_thumbThread = std::thread(ThumbGeneratorThread, std::move(thumbItems), g_app.wnd.hwndMain);
 }
 
+void RebuildGridForTheme()
+{
+    if (g_isGridMode) SwitchToGridView();
+}
+
 void SwitchToListView()
 {
     if (!g_app.wnd.hwndList) return;
@@ -957,8 +976,8 @@ void SwitchToListView()
     HWND hwnd = RecreateListView(g_app.wnd.hwndMain, LVS_REPORT | LVS_OWNERDATA);
     SendMessageW(hwnd, LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
                  LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_HEADERDRAGDROP);
-    SendMessageW(hwnd, LVM_SETBKCOLOR, 0, (LPARAM)RGB(235, 244, 255));
-    SendMessageW(hwnd, LVM_SETTEXTBKCOLOR, 0, (LPARAM)RGB(235, 244, 255));
+    SendMessageW(hwnd, LVM_SETBKCOLOR, 0, (LPARAM)ThemeListBackground());
+    SendMessageW(hwnd, LVM_SETTEXTBKCOLOR, 0, (LPARAM)ThemeListBackground());
 
     // システムイメージリスト
     SHFILEINFOW sfi = {};

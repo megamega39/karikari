@@ -10,6 +10,7 @@
 #include "window.h"
 #include "filelist.h"
 #include "hover_preview.h"
+#include "theme.h"
 #include "update_check.h"
 #include <shlwapi.h>
 #include <commctrl.h>
@@ -111,6 +112,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetInt(json, L"thumbnailSize", s.thumbnailSize);
     JsonGetInt(json, L"previewSize", s.previewSize);
     JsonGetInt(json, L"fontSize", s.fontSize);
+    JsonGetInt(json, L"theme", s.theme);
     JsonGetString(json, L"treeSortMode", s.treeSortMode);
     JsonGetBool(json, L"treeSortDescending", s.treeSortDescending);
     JsonGetInt(json, L"viewMode", s.viewMode);
@@ -132,6 +134,7 @@ bool LoadSettings(AppSettings& s)
     s.previewSize = std::max(100, std::min(s.previewSize, 1024));
     s.fontSize = std::max(6, std::min(s.fontSize, 24));
     s.cacheSizeMB = std::max(50, std::min(s.cacheSizeMB, 2000));
+    s.theme = SanitizeThemeMode(s.theme);
     s.viewMode = std::max(0, std::min(s.viewMode, 2));
     s.scaleMode = std::max(0, std::min(s.scaleMode, 3));
 
@@ -170,6 +173,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"thumbnailSize\": " + std::to_wstring(s.thumbnailSize) + L",\n";
     json += L"  \"previewSize\": " + std::to_wstring(s.previewSize) + L",\n";
     json += L"  \"fontSize\": " + std::to_wstring(s.fontSize) + L",\n";
+    json += L"  \"theme\": " + std::to_wstring(s.theme) + L",\n";
     json += L"  \"treeSortMode\": \"" + EscapeJsonPath(s.treeSortMode) + L"\",\n";
     json += L"  \"treeSortDescending\": " + std::wstring(s.treeSortDescending ? L"true" : L"false") + L",\n";
     json += L"  \"viewMode\": " + std::to_wstring(s.viewMode) + L",\n";
@@ -273,6 +277,7 @@ enum {
     IDC_PREVIEW_EDIT = 209,
     IDC_FONT_EDIT = 210,
     IDC_ENLARGE = 211,
+    IDC_THEME_COMBO = 212,
     IDC_CHECK_UPDATE_ON_START = 219,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
@@ -534,6 +539,7 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
         S(12), S(16), S(376), S(130), hDlg, nullptr, g_app.hInstance, nullptr);
     if (g_dlgFont) SendMessageW(hLabel, WM_SETFONT, (WPARAM)g_dlgFont, TRUE);
 
+    ThemeApplyDialog(hDlg);
     ShowWindow(hDlg, SW_SHOW);
     EnableWindow(hParent, FALSE);
     SetFocus(hDlg);
@@ -670,6 +676,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         }
         SendMessageW(hLang, CB_SETCURSEL, langSel, 0);
 
+        HWND hTheme = GetDlgItem(hDlg, IDC_THEME_COMBO);
+        SendMessageW(hTheme, CB_RESETCONTENT, 0, 0);
+        for (const wchar_t* key : { L"settings.theme.light", L"settings.theme.dark" })
+            SendMessageW(hTheme, CB_ADDSTRING, 0, (LPARAM)I18nGet(key).c_str());
+        SendMessageW(hTheme, CB_SETCURSEL, s.theme, 0);
+
         CheckDlgButton(hDlg, IDC_WRAP_NAV, s.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_SPREAD_FIRST, s.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_ENLARGE, s.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
@@ -735,6 +747,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 AppSettings def; // コンストラクタでデフォルト値
 
                 SendMessageW(GetDlgItem(hDlg, IDC_LANG_COMBO), CB_SETCURSEL, LanguageIndex(InitialLanguage()), 0);
+                SendDlgItemMessageW(hDlg, IDC_THEME_COMBO, CB_SETCURSEL, def.theme, 0);
                 CheckDlgButton(hDlg, IDC_WRAP_NAV, def.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
@@ -766,6 +779,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 L"pt-BR", L"fr", L"de", L"ru", L"vi", L"th"
             };
             s.language = (langIdx >= 0 && langIdx < _countof(langCodes)) ? langCodes[langIdx] : L"ja";
+            s.theme = SanitizeThemeMode((int)SendDlgItemMessageW(hDlg, IDC_THEME_COMBO, CB_GETCURSEL, 0, 0));
             s.wrapNavigation = (IsDlgButtonChecked(hDlg, IDC_WRAP_NAV) == BST_CHECKED);
             s.spreadFirstSingle = (IsDlgButtonChecked(hDlg, IDC_SPREAD_FIRST) == BST_CHECKED);
             s.enlargeSmallImages = (IsDlgButtonChecked(hDlg, IDC_ENLARGE) == BST_CHECKED);
@@ -796,6 +810,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             bool langChanged = (s.language != oldLang);
             if (langChanged) I18nSetLang(s.language);
             InvalidateSettingsCache();
+            if (ThemeSetMode(s.theme)) ApplyThemeToMainWindow();
             ApplyFontSize(s.fontSize);
             ApplyThumbnailSize(s.thumbnailSize);
             ApplyPreviewSize(s.previewSize);
@@ -894,6 +909,9 @@ void ShowSettingsDialog(HWND hwndParent)
     GL(MkLabel(hDlg, tx, ty + 2, S(120), lh, L"Language"));
     GL(MkCombo(hDlg, editX, ty, S(180), S(300), IDC_LANG_COMBO));
     ty += S(30);
+    GL(MkLabel(hDlg, tx, ty + 2, S(200), lh, I18nGet(L"settings.theme").c_str()));
+    GL(MkCombo(hDlg, editX, ty, S(180), S(200), IDC_THEME_COMBO));
+    ty += S(30);
 
     GL(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.nav").c_str(), true));
     ty += S(20);
@@ -967,6 +985,7 @@ void ShowSettingsDialog(HWND hwndParent)
     ShowTabPage(0);
     SendMessageW(hDlg, WM_INITDIALOG, 0, 0);
 
+    ThemeApplyDialog(hDlg);
     ShowWindow(hDlg, SW_SHOW);
     EnableWindow(hwndParent, FALSE);
 

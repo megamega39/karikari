@@ -33,3 +33,5 @@ void ApplyThumbnailSize(int size);
 int GetThumbnailIndex(int fileItemIndex);  // グリッド用サムネイルインデックス
 void OnThumbnailDone(WPARAM wParam, LPARAM lParam); // WM_THUMB_DONE ハンドラ
 bool ThumbShutdown(DWORD timeoutMs); // 終了時: サムネイル生成の完了を待つ
+void ApplyFileListTheme(); // 明暗を一覧に反映する
+void RebuildGridForTheme(); // グリッド表示なら作り直す

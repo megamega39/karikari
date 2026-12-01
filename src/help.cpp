@@ -1,4 +1,5 @@
 #include "help.h"
+#include "theme.h"
 #include "shell_open.h"
 #include "update_check.h"
 #include "app.h"
@@ -275,6 +276,7 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
     ShowHelpTabPage(tabToShow);
 
     // モーダル
+    ThemeApplyDialog(hDlg);
     ShowWindow(hDlg, SW_SHOW);
     EnableWindow(hwndParent, FALSE);
 
