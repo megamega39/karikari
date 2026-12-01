@@ -468,3 +468,11 @@ TEST(UiVisibility, HeaderHidesInOrder) {
     EXPECT_TRUE(!narrow.label && narrow.clear && narrow.clearX == kHeaderIconRight);
     EXPECT_FALSE(ComputeHeader(100, 40, 52, 80, true).clear);
 }
+
+TEST(UiVisibility, TreeSortNameWidth) {
+    EXPECT_EQ(TreeSortNameW(24, 280), 56);  // 名前
+    EXPECT_EQ(TreeSortNameW(48, 280), 62);  // 更新日時
+    EXPECT_EQ(TreeSortNameW(200, 280), 96); // 長い名前
+    EXPECT_EQ(TreeSortNameW(200, 100), 76); // 狭くても、昇順・降順の場所は残す
+    EXPECT_EQ(TreeSortNameW(24, 10), 0);
+}

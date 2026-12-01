@@ -2,6 +2,7 @@
 #include "icon_font.h"
 #include "theme.h"
 #include "path_info.h"
+#include "file_utils.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
 #include "command.h"
@@ -87,11 +88,14 @@ void ApplyFontSize(int fontSize)
     set(g_app.wnd.hwndBookshelfToolbar, g_uiFont);
     set(g_app.wnd.hwndTreeSortBtn, g_uiFont);
     set(g_app.wnd.hwndBookshelfSortBtn, g_uiFont);
+    set(g_app.wnd.hwndTreeSortDirBtn, g_uiFont);
+    set(g_app.wnd.hwndBookshelfSortDirBtn, g_uiFont);
     if (g_app.wnd.hwndMain && g_app.wnd.hwndTree) LayoutChildren(g_app.wnd.hwndMain); // 見出しの幅が変わる
 }
 
 // === ツリーの「一番上へ・一番下へ」 ===
 static HWND g_treeScrollTip = nullptr;
+static std::wstring g_sortLabel; // 並べる項目の名前（省かない全文）
 
 // 押した後、キー操作の対象を押す前の場所へ戻す（ページ送りのキーがそのまま使えるように）
 static LRESULT CALLBACK TreeScrollBtnProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
@@ -120,14 +124,30 @@ static void UpdateTreeScrollTips(UINT msg) // TTM_ADDTOOLW / TTM_UPDATETIPTEXTW
 {
     auto& w = g_app.wnd;
     static const wchar_t* const keys[] = { L"ui.treetop", L"ui.treereveal", L"ui.treebottom" };
-    for (int i = 0; i < 6; i++)
+    auto& s = g_sortLabel;
+    for (int i = 0; i < 10; i++)
     {
         TOOLINFOW ti = {};
         ti.cbSize = sizeof(ti);
         ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
         ti.hwnd = w.hwndMain;
-        ti.uId = (UINT_PTR)(i < 3 ? w.hwndTreeScrollBtn[i] : w.hwndBookshelfScrollBtn[i - 3]);
-        ti.lpszText = const_cast<wchar_t*>(I18nGet(keys[i % 3]).c_str());
+        const std::wstring* text = nullptr;
+        if (i < 6)
+        {
+            ti.uId = (UINT_PTR)(i < 3 ? w.hwndTreeScrollBtn[i] : w.hwndBookshelfScrollBtn[i - 3]);
+            text = &I18nGet(keys[i % 3]);
+        }
+        else if (i < 8)
+        {
+            ti.uId = (UINT_PTR)(i == 6 ? w.hwndTreeSortDirBtn : w.hwndBookshelfSortDirBtn);
+            text = &I18nGet(GetTreeSortDescending() ? L"sort.desc" : L"sort.asc");
+        }
+        else // 項目の名前（末尾を省いて表示していることがある）
+        {
+            ti.uId = (UINT_PTR)(i == 8 ? w.hwndTreeSortBtn : w.hwndBookshelfSortBtn);
+            text = &s;
+        }
+        ti.lpszText = const_cast<wchar_t*>(text->c_str());
         SendMessageW(g_treeScrollTip, msg, 0, (LPARAM)&ti);
     }
 }
@@ -150,6 +170,18 @@ static void CreateTreeScrollButtons(HWND main, HINSTANCE hInst)
         w.hwndTreeScrollBtn[i] = make(main, i, 0);
         w.hwndBookshelfScrollBtn[i] = make(w.hwndBookshelfToolbar, i, WS_VISIBLE);
     }
+    // 昇順・降順（記号だけ。書体は並べる項目のボタンと同じ）
+    auto makeDir = [&](HWND parent, DWORD visible) {
+        HWND h = CreateWindowExW(0, L"BUTTON", L"\u25B2", WS_CHILD | visible | BS_PUSHBUTTON | BS_FLAT,
+            0, 0, kTreeSortDirW, 22, parent, (HMENU)(UINT_PTR)IDM_TREE_SORT_DIR, hInst, nullptr);
+        SendMessageW(h, WM_SETFONT, SendMessageW(w.hwndTreeSortBtn, WM_GETFONT, 0, 0), TRUE);
+        SetWindowSubclass(h, TreeScrollBtnProc, 0x5453, 0);
+        return h;
+    };
+    w.hwndTreeSortDirBtn = makeDir(main, 0);
+    w.hwndTreeHeaderPad = CreateWindowExW(0, L"STATIC", L"", WS_CHILD, 0, 0, 17, 24, main, nullptr, hInst, nullptr);
+    w.hwndBookshelfSortDirBtn = makeDir(w.hwndBookshelfToolbar, WS_VISIBLE);
+
     g_treeScrollTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX,
         CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, main, nullptr, hInst, nullptr);
     if (g_treeScrollTip) UpdateTreeScrollTips(TTM_ADDTOOLW);
@@ -169,6 +201,8 @@ static void ApplyThemeToChildren()
     ThemeApplyEdit(w.hwndHistoryFilter);
     ThemeApplyControl(w.hwndTreeSortBtn);
     ThemeApplyControl(w.hwndBookshelfSortBtn);
+    ThemeApplyControl(w.hwndTreeSortDirBtn);
+    ThemeApplyControl(w.hwndBookshelfSortDirBtn);
     for (HWND h : w.hwndTreeScrollBtn) ThemeApplyControl(h);
     for (HWND h : w.hwndBookshelfScrollBtn) ThemeApplyControl(h);
     ThemeApplyTooltip(g_treeScrollTip);
@@ -190,20 +224,17 @@ void UpdateSortButtonLabels()
 {
     TreeSortMode mode = GetTreeSortMode();
     bool desc = GetTreeSortDescending();
-    const wchar_t* arrow = desc ? L" \u25BC" : L" \u25B2"; // ▼ ▲
-    std::wstring label;
     switch (mode) {
-    case SortByName: label = I18nGet(L"list.name"); break;
-    case SortByDate: label = I18nGet(L"list.date"); break;
-    case SortBySize: label = I18nGet(L"list.size"); break;
-    case SortByType: label = I18nGet(L"list.type"); break;
+    case SortByName: g_sortLabel = I18nGet(L"list.name"); break;
+    case SortByDate: g_sortLabel = I18nGet(L"list.date"); break;
+    case SortBySize: g_sortLabel = I18nGet(L"list.size"); break;
+    case SortByType: g_sortLabel = I18nGet(L"list.type"); break;
     }
-    label += arrow;
-
-    if (g_app.wnd.hwndTreeSortBtn)
-        SetWindowTextW(g_app.wnd.hwndTreeSortBtn, label.c_str());
-    if (g_app.wnd.hwndBookshelfSortBtn)
-        SetWindowTextW(g_app.wnd.hwndBookshelfSortBtn, label.c_str());
+    const wchar_t* arrow = desc ? L"\u25BC" : L"\u25B2"; // ▼ ▲
+    for (HWND h : { g_app.wnd.hwndTreeSortDirBtn, g_app.wnd.hwndBookshelfSortDirBtn })
+        if (h) SetWindowTextW(h, arrow);
+    if (g_treeScrollTip) UpdateTreeScrollTips(TTM_UPDATETIPTEXTW);
+    if (g_app.wnd.hwndMain && g_app.wnd.hwndTree) LayoutChildren(g_app.wnd.hwndMain); // 名前の長さで幅が変わる
 }
 
 void RebuildUI()
@@ -379,6 +410,36 @@ static int LabelTextWidth(HWND hwnd)
     return size.cx;
 }
 
+static int g_sortNameW = kTreeSortNameMin; // 並べる項目のボタンの幅（配置のときに決める）
+
+static int SortTextWidth(const std::wstring& text)
+{
+    HWND hwnd = g_app.wnd.hwndTreeSortBtn;
+    HDC hdc = GetDC(hwnd);
+    HFONT font = (HFONT)SendMessageW(hwnd, WM_GETFONT, 0, 0);
+    HGDIOBJ old = font ? SelectObject(hdc, font) : nullptr;
+    SIZE size = {};
+    GetTextExtentPoint32W(hdc, text.c_str(), (int)text.size(), &size);
+    if (old) SelectObject(hdc, old);
+    ReleaseDC(hwnd, hdc);
+    return size.cx;
+}
+
+// 収まらない名前は、末尾を「…」にして出す
+static void ShowSortLabel()
+{
+    std::wstring text = g_sortLabel;
+    const int room = g_sortNameW - 10;
+    if (SortTextWidth(text) > room)
+    {
+        while (!text.empty() && SortTextWidth(text + L"\u2026") > room) text.pop_back();
+        while (!text.empty() && text.back() == L' ') text.pop_back();
+        if (!text.empty()) text += L'\u2026';
+    }
+    for (HWND h : { g_app.wnd.hwndTreeSortBtn, g_app.wnd.hwndBookshelfSortBtn })
+        if (h && WindowText(h) != text) SetWindowTextW(h, text.c_str());
+}
+
 static void PlaceHeaderParts(const HeaderParts& p, const HeaderLayout& h, int y, int height)
 {
     if (h.label) PlaceChild(p.label, kHeaderIconRight, y, h.clearX - kHeaderGap - kHeaderIconRight, height);
@@ -407,6 +468,8 @@ static void ApplyUiVisibility(bool show)
     set(w.hwndTree, v.tree);
     set(w.hwndFolderLabel, v.folderHeader);
     set(w.hwndTreeSortBtn, v.folderHeader);
+    set(w.hwndTreeSortDirBtn, v.folderHeader);
+    set(w.hwndTreeHeaderPad, v.folderHeader);
     for (int i = 0; i < 3; i++)
     {
         set(w.hwndTreeScrollBtn[i], v.folderHeader && TreeButtonSlot(g_treeButtons[0], i) >= 0);
@@ -466,11 +529,13 @@ void LayoutChildren(HWND hwndParent)
 
     {
         const int w = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kSplitterW);
-        auto labelW = [](HWND h) { return std::max(40, LabelTextWidth(h) + 4); };
-        auto clearW = [](HWND h) { return std::max(52, LabelTextWidth(h) + 14); };
-        g_shelfHeader = ComputeHeader(w, labelW(g_shelfParts.label), clearW(g_shelfParts.clear), kTreeSortBtnW, true);
+        const int hw = w - GetSystemMetrics(SM_CXVSCROLL); // ボタンは、ツリーのスクロールバーの上に出さない
+        g_sortNameW = TreeSortNameW(SortTextWidth(g_sortLabel), hw);
+        auto labelW = [](HWND h) { return std::max(28, LabelTextWidth(h) + 4); };
+        auto clearW = [](HWND h) { return std::max(48, LabelTextWidth(h) + 10); };
+        g_shelfHeader = ComputeHeader(hw, labelW(g_shelfParts.label), clearW(g_shelfParts.clear), g_sortNameW + kTreeSortDirW, true);
         g_histHeader = ComputeHeader(w, labelW(g_histParts.label), clearW(g_histParts.clear), 60, false); // 60: フィルターに残す幅
-        g_treeButtons[0] = TreeButtonsFit(w - kTreeSortBtnW - std::max(60, LabelTextWidth(g_app.wnd.hwndFolderLabel) + 8));
+        g_treeButtons[0] = TreeButtonsFit(hw - g_sortNameW - kTreeSortDirW - std::max(60, LabelTextWidth(g_app.wnd.hwndFolderLabel) + 8));
         g_treeButtons[1] = g_shelfHeader.buttons;
     }
     ApplyUiVisibility(false);
@@ -577,23 +642,27 @@ void LayoutChildren(HWND hwndParent)
     int listH = mainH - listY;
 
     {
-        int sortBtnW = kTreeSortBtnW;
+        ShowSortLabel();
+        const int headerW = leftW - GetSystemMetrics(SM_CXVSCROLL);
+        int sortBtnW = g_sortNameW + kTreeSortDirW;
         int sortBtnH = 22;
         int sortBtnPad = (headerH - sortBtnH) / 2; // 垂直中央
         if (!shelfMode)
         {
             if (g_app.wnd.hwndFolderLabel)
                 PlaceChild(g_app.wnd.hwndFolderLabel, 0, mainY,
-                           leftW - sortBtnW - g_treeButtons[0] * kTreeScrollBtnW, headerH);
+                           headerW - sortBtnW - g_treeButtons[0] * kTreeScrollBtnW, headerH);
             for (int i = 0; i < 3; i++)
             {
                 const int slot = TreeButtonSlot(g_treeButtons[0], i);
                 if (slot >= 0)
-                    PlaceChild(g_app.wnd.hwndTreeScrollBtn[i], leftW - sortBtnW - kTreeScrollBtnW * (g_treeButtons[0] - slot),
+                    PlaceChild(g_app.wnd.hwndTreeScrollBtn[i], headerW - sortBtnW - kTreeScrollBtnW * (g_treeButtons[0] - slot),
                                mainY + sortBtnPad, kTreeScrollBtnW, sortBtnH);
             }
             if (g_app.wnd.hwndTreeSortBtn)
-                PlaceChild(g_app.wnd.hwndTreeSortBtn, leftW - sortBtnW, mainY + sortBtnPad, sortBtnW, sortBtnH);
+                PlaceChild(g_app.wnd.hwndTreeSortBtn, headerW - sortBtnW, mainY + sortBtnPad, g_sortNameW, sortBtnH);
+            PlaceChild(g_app.wnd.hwndTreeHeaderPad, headerW, mainY, leftW - headerW, headerH);
+            PlaceChild(g_app.wnd.hwndTreeSortDirBtn, headerW - kTreeSortDirW, mainY + sortBtnPad, kTreeSortDirW, sortBtnH);
         }
         else
         {
@@ -603,11 +672,12 @@ void LayoutChildren(HWND hwndParent)
             {
                 const int slot = TreeButtonSlot(g_treeButtons[1], i);
                 if (slot >= 0)
-                    PlaceChild(g_app.wnd.hwndBookshelfScrollBtn[i], leftW - sortBtnW - kTreeScrollBtnW * (g_treeButtons[1] - slot),
+                    PlaceChild(g_app.wnd.hwndBookshelfScrollBtn[i], headerW - sortBtnW - kTreeScrollBtnW * (g_treeButtons[1] - slot),
                                sortBtnPad, kTreeScrollBtnW, sortBtnH);
             }
             if (g_app.wnd.hwndBookshelfSortBtn)
-                PlaceChild(g_app.wnd.hwndBookshelfSortBtn, leftW - sortBtnW, sortBtnPad, sortBtnW, sortBtnH);
+                PlaceChild(g_app.wnd.hwndBookshelfSortBtn, headerW - sortBtnW, sortBtnPad, g_sortNameW, sortBtnH);
+            PlaceChild(g_app.wnd.hwndBookshelfSortDirBtn, headerW - kTreeSortDirW, sortBtnPad, kTreeSortDirW, sortBtnH);
         }
     }
 
@@ -1564,7 +1634,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 WS_CHILD | SS_NOTIFY, 0, 0, 100, 28, hwnd, nullptr, hInst, nullptr);
 
             HWND hIcon = CreateWindowExW(0, L"STATIC", L"\uE82D",
-                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 1, 20, 22, g_app.wnd.hwndBookshelfToolbar, nullptr, hInst, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 1, kHeaderIconRight - 4, 22, g_app.wnd.hwndBookshelfToolbar, nullptr, hInst, nullptr);
             static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, IconFontName());
             SendMessageW(hIcon, WM_SETFONT, (WPARAM)(hIconFont ? hIconFont : hShelfFont), TRUE);
 
@@ -1809,7 +1879,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 WS_CHILD | SS_NOTIFY, 0, 0, 100, 28, hwnd, nullptr, hInst, nullptr);
 
             HWND hIcon = CreateWindowExW(0, L"STATIC", L"\uE81C",
-                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 1, 20, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 1, kHeaderIconRight - 4, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
             static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, IconFontName());
             SendMessageW(hIcon, WM_SETFONT, (WPARAM)(hIconFont ? hIconFont : hHistFont), TRUE);
 
@@ -2035,6 +2105,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         HWND hCtrl = (HWND)lParam;
         // フォルダラベル、本棚ツールバー内、フィルターパッドはデフォルト（灰色）
         if (hCtrl == g_app.wnd.hwndFolderLabel ||
+            hCtrl == g_app.wnd.hwndTreeHeaderPad ||
             hCtrl == g_app.wnd.hwndFilterPad ||
             hCtrl == g_app.wnd.hwndBookshelfToolbar ||
             (g_app.wnd.hwndBookshelfToolbar && GetParent(hCtrl) == g_app.wnd.hwndBookshelfToolbar))

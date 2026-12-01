@@ -37,8 +37,20 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
 // 見出しの行の並び。左から 見出し・全削除、右端に並び順（と、その左に 一番上へ・一番下へ）。
 // 狭いときは、開いている場所 → 一番上へ・一番下へ → 見出しの文字 の順に隠す。1つ分しかなければ、開いている場所だけ出す
 constexpr int kTreeScrollBtnW = 24;
-constexpr int kTreeSortBtnW = 80;
-constexpr int kHeaderIconRight = 26; // 本棚・履歴のアイコンの右端
+constexpr int kTreeSortDirW = 24;     // 昇順・降順
+constexpr int kTreeSortNameMin = 56;  // 並べる項目の名前
+constexpr int kTreeSortNameMax = 96;
+
+// 並べる項目のボタンの幅。文字に合わせるが、昇順・降順の場所は必ず残す
+inline int TreeSortNameW(int textW, int sidebarW)
+{
+    int w = textW + 14;
+    if (w < kTreeSortNameMin) w = kTreeSortNameMin;
+    if (w > kTreeSortNameMax) w = kTreeSortNameMax;
+    if (w > sidebarW - kTreeSortDirW) w = sidebarW - kTreeSortDirW;
+    return w < 0 ? 0 : w;
+}
+constexpr int kHeaderIconRight = 22; // 本棚・履歴のアイコンの右端
 constexpr int kHeaderGap = 4;
 
 // 空いている幅に置けるボタンの数
@@ -67,7 +79,7 @@ inline HeaderLayout ComputeHeader(int sidebarW, int labelW, int clearW, int righ
 {
     HeaderLayout h = {};
     const int limit = sidebarW - right;
-    h.icon = limit >= kHeaderIconRight - 2;
+    h.icon = limit >= kHeaderIconRight;
     h.label = kHeaderIconRight + labelW + kHeaderGap + clearW + 2 <= limit;
     h.clearX = kHeaderIconRight + (h.label ? labelW + kHeaderGap : 0);
     h.clearW = clearW;

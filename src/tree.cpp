@@ -430,6 +430,7 @@ bool IsFavoritesChild(HTREEITEM hItem)
 
 // --- ツリーソート（前方定義：ExpandTreeNodeで使用） ---
 
+static int g_treeMode = 0; // 0=通常, 1=本棚, 2=履歴
 static TreeSortMode g_treeSortMode = SortByName;
 static bool g_treeSortDescending = false;
 
@@ -573,115 +574,118 @@ void SaveTreeCaches()
 TreeSortMode GetTreeSortMode() { return g_treeSortMode; }
 bool GetTreeSortDescending() { return g_treeSortDescending; }
 
+static TreeSortItem MakeSortItem(const std::wstring& name, const std::wstring& path)
+{
+    const PathInfo info = GetPathInfo(path); // 応答しないネットワークを待たない
+    return { name, path, info.exists ? info.isDir : !IsArchiveFile(path), info.lastWrite, info.size };
+}
+
+// 兄弟を order の順（項目のデータ → 順位）に並べ替える。作り直さないので、選択・開閉は変わらない
+using SortRanks = std::unordered_map<LPARAM, int>;
+static void SortChildrenByRank(HWND hwnd, HTREEITEM hParent, const SortRanks& ranks)
+{
+    TVSORTCB sort = {};
+    sort.hParent = hParent;
+    sort.lParam = (LPARAM)&ranks;
+    sort.lpfnCompare = [](LPARAM a, LPARAM b, LPARAM param) -> int {
+        auto& r = *(const SortRanks*)param;
+        auto ia = r.find(a), ib = r.find(b);
+        return (ia == r.end() ? -1 : ia->second) - (ib == r.end() ? -1 : ib->second);
+    };
+    SendMessageW(hwnd, TVM_SORTCHILDRENCB, 0, (LPARAM)&sort);
+}
+
+static LPARAM TreeItemData(HWND hwnd, HTREEITEM hItem)
+{
+    TVITEMW tvi = {};
+    tvi.mask = TVIF_PARAM;
+    tvi.hItem = hItem;
+    SendMessageW(hwnd, TVM_GETITEMW, 0, (LPARAM)&tvi);
+    return tvi.lParam;
+}
+
 // 展開済みノードを再帰的に再ソート
 static void ResortNodeRecursive(HWND hwnd, HTREEITEM hParent)
 {
-    // 子ノードを収集
-    std::vector<TreeSortItem> items;
-    std::vector<HTREEITEM> childHandles;
-    HTREEITEM hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hParent);
-    while (hChild)
+    auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
+    std::vector<std::pair<TreeSortItem, LPARAM>> items;
+    for (HTREEITEM h = next(TVGN_CHILD, hParent); h; h = next(TVGN_NEXT, h))
     {
-        std::wstring path = GetTreeItemPath(hChild);
-        // ダミーノード（lParam=0）はスキップ
-        TVITEMW tvi = {};
-        tvi.mask = TVIF_PARAM;
-        tvi.hItem = hChild;
-        SendMessageW(hwnd, TVM_GETITEMW, 0, (LPARAM)&tvi);
-        if (tvi.lParam == 0) { hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)hChild); continue; }
-
-        TreeSortItem si;
-        wchar_t text[MAX_PATH] = {};
-        TVITEMW ti = {};
-        ti.mask = TVIF_TEXT;
-        ti.hItem = hChild;
-        ti.pszText = text;
-        ti.cchTextMax = MAX_PATH;
-        SendMessageW(hwnd, TVM_GETITEMW, 0, (LPARAM)&ti);
-        si.name = text;
-        si.path = path;
-        si.isDir = !(IsArchiveFile(path));
-        // ファイル情報取得
-        WIN32_FILE_ATTRIBUTE_DATA fad = {};
-        if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fad))
-        {
-            si.isDir = (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            si.lastWrite = fad.ftLastWriteTime;
-            si.size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
-        }
-        else
-        {
-            si.lastWrite = {};
-            si.size = 0;
-        }
-        items.push_back(std::move(si));
-        childHandles.push_back(hChild);
-        hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)hChild);
+        const LPARAM data = TreeItemData(hwnd, h);
+        if (!data) continue; // ダミーノード
+        const std::wstring path = (const wchar_t*)data;
+        items.emplace_back(MakeSortItem(PathFindFileNameW(path.c_str()), path), data);
     }
-
-    if (items.size() < 2) return; // ソート不要
-
-    // ソート順序のインデックスを作成
-    std::vector<int> order(items.size());
-    for (int i = 0; i < (int)order.size(); i++) order[i] = i;
-    std::sort(order.begin(), order.end(), [&](int a, int b) {
-        return CompareTreeItems(items[a], items[b]) < 0;
-    });
-
-    // TVIS_SORTCHILDREN は使えないのでノードを再配置（TVM_SORTCHILDRENEXは複雑なので削除→再挿入）
-    // 現在の展開状態を記録
-    std::vector<bool> expanded(items.size());
-    for (int i = 0; i < (int)childHandles.size(); i++)
+    if (items.size() >= 2)
     {
-        UINT state = (UINT)SendMessageW(hwnd, TVM_GETITEMSTATE, (WPARAM)childHandles[i], TVIS_EXPANDED);
-        expanded[i] = (state & TVIS_EXPANDED) != 0;
+        std::stable_sort(items.begin(), items.end(), [](auto& a, auto& b) { return CompareTreeItems(a.first, b.first) < 0; });
+        SortRanks ranks;
+        for (int i = 0; i < (int)items.size(); i++) ranks[items[i].second] = i;
+        SortChildrenByRank(hwnd, hParent, ranks);
     }
+    for (HTREEITEM h = next(TVGN_CHILD, hParent); h; h = next(TVGN_NEXT, h))
+        if (SendMessageW(hwnd, TVM_GETITEMSTATE, (WPARAM)h, TVIS_EXPANDED) & TVIS_EXPANDED)
+            ResortNodeRecursive(hwnd, h);
+}
 
-    // SORTCHILDRENCB でカスタムソート
-    TVSORTCB sortCb = {};
-    sortCb.hParent = hParent;
-    sortCb.lpfnCompare = [](LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort) -> int {
-        // lParam はパス文字列ポインタ
-        wchar_t* p1 = (wchar_t*)lParam1;
-        wchar_t* p2 = (wchar_t*)lParam2;
-        if (!p1 || !p2) return 0;
+// 棚の中の並び（棚そのものは名前順）
+static bool ShelfItemLess(const TreeSortItem& a, const TreeSortItem& b)
+{
+    // 名前順は、フォルダと書庫を分けずに並べる
+    if (g_treeSortMode != SortByName) return CompareTreeItems(a, b) < 0;
+    const int cmp = NaturalPathCompare(a.name, b.name);
+    return g_treeSortDescending ? cmp > 0 : cmp < 0;
+}
 
-        TreeSortItem a, b;
-        a.path = p1;
-        a.name = PathFindFileNameW(p1);
-        b.path = p2;
-        b.name = PathFindFileNameW(p2);
-
-        WIN32_FILE_ATTRIBUTE_DATA fad = {};
-        if (GetFileAttributesExW(p1, GetFileExInfoStandard, &fad))
-        {
-            a.isDir = (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            a.lastWrite = fad.ftLastWriteTime;
-            a.size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
-        }
-        else { a.isDir = !IsArchiveFile(a.name); a.lastWrite = {}; a.size = 0; }
-
-        if (GetFileAttributesExW(p2, GetFileExInfoStandard, &fad))
-        {
-            b.isDir = (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            b.lastWrite = fad.ftLastWriteTime;
-            b.size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
-        }
-        else { b.isDir = !IsArchiveFile(b.name); b.lastWrite = {}; b.size = 0; }
-
-        return CompareTreeItems(a, b);
+static void ResortBookshelf(HWND hwnd)
+{
+    auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
+    HTREEITEM root = next(TVGN_ROOT, nullptr);
+    if (!root) return;
+    auto& cats = BookshelfGetCategories();
+    auto sortBy = [hwnd](HTREEITEM parent, std::vector<std::pair<TreeSortItem, LPARAM>>& items, auto less) {
+        std::stable_sort(items.begin(), items.end(), [&](auto& a, auto& b) { return less(a.first, b.first); });
+        SortRanks ranks;
+        for (int i = 0; i < (int)items.size(); i++) ranks[items[i].second] = i;
+        SortChildrenByRank(hwnd, parent, ranks);
     };
-    sortCb.lParam = 0;
-    SendMessageW(hwnd, TVM_SORTCHILDRENCB, 0, (LPARAM)&sortCb);
-
-    // 子ノードを再帰的に処理
-    hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hParent);
-    while (hChild)
+    std::vector<std::pair<TreeSortItem, LPARAM>> shelves;
+    for (HTREEITEM hCat = next(TVGN_CHILD, root); hCat; hCat = next(TVGN_NEXT, hCat))
     {
-        UINT state = (UINT)SendMessageW(hwnd, TVM_GETITEMSTATE, (WPARAM)hChild, TVIS_EXPANDED);
-        if (state & TVIS_EXPANDED)
-            ResortNodeRecursive(hwnd, hChild);
-        hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)hChild);
+        const LPARAM catData = TreeItemData(hwnd, hCat);
+        const std::wstring tag = catData ? (const wchar_t*)catData : L"";
+        auto cat = std::find_if(cats.begin(), cats.end(), [&](auto& c) { return tag == L"CAT:" + c.id; });
+        if (cat == cats.end()) continue;
+        shelves.emplace_back(TreeSortItem{ cat->name, L"", true, {}, 0 }, catData);
+
+        std::unordered_map<std::wstring, std::wstring> names; // パス → 表示名
+        for (auto& item : cat->items) names[ToLowerW(item.path)] = item.name;
+        std::vector<std::pair<TreeSortItem, LPARAM>> items;
+        for (HTREEITEM h = next(TVGN_CHILD, hCat); h; h = next(TVGN_NEXT, h))
+        {
+            const LPARAM data = TreeItemData(hwnd, h);
+            if (!data) continue;
+            std::wstring path = (const wchar_t*)data;
+            if (path.compare(0, 5, L"ITEM:") == 0) path = path.substr(5);
+            items.emplace_back(MakeSortItem(names[ToLowerW(path)], path), data);
+            if (SendMessageW(hwnd, TVM_GETITEMSTATE, (WPARAM)h, TVIS_EXPANDED) & TVIS_EXPANDED) ResortNodeRecursive(hwnd, h);
+        }
+        sortBy(hCat, items, ShelfItemLess);
+    }
+    sortBy(root, shelves, [](const TreeSortItem& a, const TreeSortItem& b) {
+        const int cmp = NaturalPathCompare(a.name, b.name);
+        return g_treeSortDescending ? cmp > 0 : cmp < 0;
+    });
+}
+
+// 開いてある項目を、上から順に集める（画面の行の順）
+static void CollectOpenItems(HWND hwnd, HTREEITEM h, std::vector<HTREEITEM>& out)
+{
+    for (; h; h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h))
+    {
+        out.push_back(h);
+        if (SendMessageW(hwnd, TVM_GETITEMSTATE, (WPARAM)h, TVIS_EXPANDED) & TVIS_EXPANDED)
+            CollectOpenItems(hwnd, (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)h), out);
     }
 }
 
@@ -692,39 +696,53 @@ void SetTreeSortMode(TreeSortMode mode, bool descending)
     g_treeSortDescending = descending;
 
     HWND hwnd = g_app.wnd.hwndTree;
-    if (!hwnd || GetTreeMode() != 0) return; // 通常モードのみ
+    if (!hwnd || g_treeMode == 2) return; // 履歴はツリーを使わない
 
-    // 選択ノードを記録
+    const bool wasRevealing = g_app.isRevealing;
+    g_app.isRevealing = true; // 並べ替えで画像が切り替わらないようにする
+
+    // 選択が見えていれば同じ高さに、見えていなければ同じスクロール位置に保つ
+    SCROLLINFO si = {};
+    si.cbSize = sizeof(si);
+    si.fMask = SIF_POS;
+    GetScrollInfo(hwnd, SB_VERT, &si);
     HTREEITEM hSel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
-    std::wstring selPath = hSel ? GetTreeItemPath(hSel) : L"";
+    RECT row = {}, rc = {};
+    GetClientRect(hwnd, &rc);
+    const int height = std::max(1, (int)SendMessageW(hwnd, TVM_GETITEMHEIGHT, 0, 0));
+    const bool selVisible = hSel && TreeView_GetItemRect(hwnd, hSel, &row, FALSE) && row.top >= 0 && row.bottom <= rc.bottom;
 
-    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
-
-    // ルートノードから再帰的に再ソート（お気に入り、特殊フォルダ、ドライブの下を対象）
-    HTREEITEM hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
-    while (hRoot)
+    // 並べ替えとスクロールの途中を見せず、終わってから1度だけ描く。
+    // WM_SETREDRAW で止めると、再開したときにツリーが位置を決め直して動くのが見えてしまう
+    LockWindowUpdate(hwnd);
+    if (g_treeMode == 1)
+        ResortBookshelf(hwnd);
+    else
     {
-        UINT state = (UINT)SendMessageW(hwnd, TVM_GETITEMSTATE, (WPARAM)hRoot, TVIS_EXPANDED);
-        if (state & TVIS_EXPANDED)
-            ResortNodeRecursive(hwnd, hRoot);
-        hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)hRoot);
+        // お気に入り、特殊フォルダ、ドライブの下を、開いてある所だけ並べ替える
+        for (HTREEITEM h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0); h;
+             h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h))
+            if (SendMessageW(hwnd, TVM_GETITEMSTATE, (WPARAM)h, TVIS_EXPANDED) & TVIS_EXPANDED)
+                ResortNodeRecursive(hwnd, h);
     }
-
-    SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
-    InvalidateRect(hwnd, nullptr, TRUE);
-
-    // 選択復元
-    if (!selPath.empty())
-    {
-        // FindNodeByPath は SelectTreePath の内部で使うが、ここでは簡易に
-        // 再選択は既に hSel が有効なはずなのでそのまま
-        if (hSel) SendMessageW(hwnd, TVM_SELECTITEM, TVGN_CARET, (LPARAM)hSel);
-    }
+    std::vector<HTREEITEM> rows;
+    CollectOpenItems(hwnd, (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0), rows);
+    int first = si.nPos;
+    if (selVisible)
+        first = (int)(std::find(rows.begin(), rows.end(), hSel) - rows.begin()) - row.top / height;
+    first = std::max(0, std::min(first, (int)rows.size() - 1));
+    if (!rows.empty()) SendMessageW(hwnd, TVM_SELECTITEM, TVGN_FIRSTVISIBLE, (LPARAM)rows[first]);
+    // 消してから上から順に描く様子も見せないよう、このときだけ裏で描いてから出す
+    const DWORD ex = (DWORD)SendMessageW(hwnd, TVM_GETEXTENDEDSTYLE, 0, 0);
+    TreeView_SetExtendedStyle(hwnd, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);
+    LockWindowUpdate(nullptr);
+    RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_UPDATENOW);
+    TreeView_SetExtendedStyle(hwnd, ex & TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);
+    g_app.isRevealing = wasRevealing;
 }
 
 // --- ツリー表示モード切替 ---
 
-static int g_treeMode = 0; // 0=通常, 1=本棚, 2=履歴
 
 // カテゴリ展開状態の記憶（セッション中のみ、再起動でリセット）
 static std::unordered_map<std::wstring, bool> g_catExpandState;
@@ -839,13 +857,7 @@ void ShowBookshelfTree()
             keys[i] = { cat.items[i].name, cat.items[i].path, infos[i].isDir, infos[i].lastWrite, infos[i].size };
         }
         std::stable_sort(itemOrder.begin(), itemOrder.end(), [&](size_t a, size_t b) {
-            // 名前順は、フォルダと書庫を分けずに並べる（これまでの並び）
-            if (GetTreeSortMode() == SortByName)
-            {
-                const int cmp = NaturalPathCompare(keys[a].name, keys[b].name);
-                return sortDesc ? cmp > 0 : cmp < 0;
-            }
-            return CompareTreeItems(keys[a], keys[b]) < 0;
+            return ShelfItemLess(keys[a], keys[b]);
         });
 
         for (size_t ii : itemOrder)

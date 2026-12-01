@@ -153,6 +153,20 @@ static void RevealInTree()
     SendMessageW(tree, WM_VSCROLL, SB_ENDSCROLL, 0);
 }
 
+// 並び順を変えて保存する
+static void ApplyTreeSort(TreeSortMode mode, bool descending)
+{
+    if (mode == GetTreeSortMode() && descending == GetTreeSortDescending()) return;
+    SetTreeSortMode(mode, descending);
+    AppSettings s;
+    LoadSettings(s);
+    const wchar_t* modeNames[] = { L"Name", L"Date", L"Size", L"Type" };
+    s.treeSortMode = modeNames[(int)mode];
+    s.treeSortDescending = descending;
+    SaveSettings(s);
+    UpdateSortButtonLabels();
+}
+
 void HandleCommand(HWND hwnd, UINT cmd)
 {
     switch (cmd)
@@ -372,21 +386,20 @@ void HandleCommand(HWND hwnd, UINT cmd)
         SendMessageW(g_app.wnd.hwndTree, WM_VSCROLL, SB_ENDSCROLL, 0);
         break;
 
+    case IDM_TREE_SORT_DIR:
+        ApplyTreeSort(GetTreeSortMode(), !GetTreeSortDescending());
+        break;
+
     case IDM_BOOKSHELF_SORT:
     case IDM_TREE_SORT:
     {
         // ソートドロップダウンメニュー表示
         HMENU hMenu = CreatePopupMenu();
         TreeSortMode curMode = GetTreeSortMode();
-        bool curDesc = GetTreeSortDescending();
-
         AppendMenuW(hMenu, MF_STRING | (curMode == SortByName ? MF_CHECKED : 0), 2510, I18nGet(L"list.name").c_str());
         AppendMenuW(hMenu, MF_STRING | (curMode == SortByDate ? MF_CHECKED : 0), 2511, I18nGet(L"list.date").c_str());
         AppendMenuW(hMenu, MF_STRING | (curMode == SortBySize ? MF_CHECKED : 0), 2512, I18nGet(L"list.size").c_str());
         AppendMenuW(hMenu, MF_STRING | (curMode == SortByType ? MF_CHECKED : 0), 2513, I18nGet(L"list.type").c_str());
-        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING | (!curDesc ? MF_CHECKED : 0), 2514, I18nGet(L"sort.asc").c_str());
-        AppendMenuW(hMenu, MF_STRING | (curDesc ? MF_CHECKED : 0), 2515, I18nGet(L"sort.desc").c_str());
 
         RECT rc;
         HWND sortBtn = (cmd == IDM_BOOKSHELF_SORT) ?
@@ -396,38 +409,9 @@ void HandleCommand(HWND hwnd, UINT cmd)
                                  rc.left, rc.bottom, 0, hwnd, nullptr);
         DestroyMenu(hMenu);
 
+        // 向きは変えない（昇順・降順のボタンで変える）
         if (sortCmd >= 2510 && sortCmd <= 2513)
-        {
-            TreeSortMode newMode = (TreeSortMode)(sortCmd - 2510);
-            bool newDesc = (curMode == newMode) ? !curDesc : curDesc; // 同じモード→方向反転、異なるモード→現在の方向を維持
-            SetTreeSortMode(newMode, newDesc);
-            // 設定保存
-            AppSettings s; LoadSettings(s);
-            const wchar_t* modeNames[] = { L"Name", L"Date", L"Size", L"Type" };
-            s.treeSortMode = modeNames[(int)newMode];
-            s.treeSortDescending = newDesc;
-            SaveSettings(s);
-        }
-        else if (sortCmd == 2514) // 昇順
-        {
-            SetTreeSortMode(curMode, false);
-            AppSettings s; LoadSettings(s);
-            s.treeSortDescending = false;
-            SaveSettings(s);
-        }
-        else if (sortCmd == 2515) // 降順
-        {
-            SetTreeSortMode(curMode, true);
-            AppSettings s; LoadSettings(s);
-            s.treeSortDescending = true;
-            SaveSettings(s);
-        }
-        // 本棚モード時はツリー再構築
-        if (sortCmd >= 2510 && GetTreeMode() == 1)
-            ShowBookshelfTree();
-        // ソートボタンラベル更新
-        if (sortCmd >= 2510)
-            UpdateSortButtonLabels();
+            ApplyTreeSort((TreeSortMode)(sortCmd - 2510), GetTreeSortDescending());
         break;
     }
     }
