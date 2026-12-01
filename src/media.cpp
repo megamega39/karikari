@@ -1,4 +1,5 @@
 #include "media.h"
+#include "file_utils.h"
 #include "icon_font.h"
 #include "command.h"
 #include "utils.h"
@@ -18,14 +19,6 @@
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfuuid.lib")
 #pragma comment(lib, "strmiids.lib")
-
-// === 対応拡張子 ===
-static const wchar_t* kVideoExts[] = {
-    L".mp4", L".mkv", L".avi", L".mov", L".wmv", L".webm", L".flv", L".m4v", L".ts", L".mpg"
-};
-static const wchar_t* kAudioExts[] = {
-    L".mp3", L".wav", L".ogg", L".flac", L".m4a", L".aac", L".wma", L".opus"
-};
 
 bool IsVideoFile(const std::wstring& path) { return HasExtension(path, kVideoExts); }
 bool IsAudioFile(const std::wstring& path) { return HasExtension(path, kAudioExts); }

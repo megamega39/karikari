@@ -13,6 +13,14 @@ inline const wchar_t* const kArchiveExts[] = {
     L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7",
 };
 
+// 動画・音声の拡張子リスト
+inline const wchar_t* const kVideoExts[] = {
+    L".mp4", L".mkv", L".avi", L".mov", L".wmv", L".webm", L".flv", L".m4v", L".ts", L".mpg"
+};
+inline const wchar_t* const kAudioExts[] = {
+    L".mp3", L".wav", L".ogg", L".flac", L".m4a", L".aac", L".wma", L".opus"
+};
+
 // 拡張子チェック汎用テンプレート（utils.h と同一）
 template<size_t N>
 bool HasExtensionCheck(const std::wstring& path, const wchar_t* const (&exts)[N]) {

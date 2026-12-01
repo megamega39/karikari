@@ -1,4 +1,5 @@
 #include "filelist.h"
+#include "file_utils.h"
 #include "orientation.h"
 #include "nav.h"
 #include "natural_sort.h"
@@ -28,11 +29,6 @@ constexpr UINT WM_THUMB_DONE = WM_APP + 8;
 // フィルター用グローバル
 static std::wstring g_filterText;
 static std::vector<FileItem> g_allFileItems;
-
-static const wchar_t* kImageExts[] = {
-    L".jpg", L".jpeg", L".png", L".bmp", L".gif",
-    L".webp", L".avif", L".tiff", L".tif", L".ico"
-};
 
 bool IsImageFile(const std::wstring& path)
 {

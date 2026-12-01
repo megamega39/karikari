@@ -1,4 +1,5 @@
 #include "archive.h"
+#include "file_utils.h"
 #include "archive_utils.h"
 #include "utils.h"
 #include "task_pool.h"
@@ -93,10 +94,6 @@ static const PROPID kpidEncrypted = 15;
 typedef HRESULT (WINAPI *Func_CreateObject)(const GUID* clsID, const GUID* iid, void** outObject);
 static HMODULE g_7zDll = nullptr;
 static Func_CreateObject g_CreateObject = nullptr;
-
-static const wchar_t* kArchiveExts[] = {
-    L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7",
-};
 
 // === 書庫ハンドルキャッシュ ===
 struct ArchiveEntry { UInt32 index; std::wstring path; ULONGLONG size; };
