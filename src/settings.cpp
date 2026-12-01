@@ -973,12 +973,30 @@ void ShowSettingsDialog(HWND hwndParent)
     SendMessageW(g_hKeyList, LVM_INSERTCOLUMNW, 1, (LPARAM)&lvc);
 
     int btnY = S(30) + listH + S(4);
-    SL(MkButton(hDlg, tx, btnY, S(90), S(26), IDC_KEY_ADD, I18nGet(L"settings.addkey").c_str()));
-    SL(MkButton(hDlg, tx + S(96), btnY, S(90), S(26), IDC_KEY_REMOVE, I18nGet(L"settings.removekey").c_str()));
-    SL(MkButton(hDlg, tx + S(192), btnY, S(120), S(26), IDC_KEY_RESET, I18nGet(L"settings.resetkeys").c_str()));
+    // 幅は文字に合わせる（言語で長さが違う）
+    auto btnW = [&](const std::wstring& text, int minW) {
+        HDC hdc = GetDC(hDlg);
+        HGDIOBJ old = SelectObject(hdc, g_dlgFont);
+        SIZE size = {};
+        GetTextExtentPoint32W(hdc, text.c_str(), (int)text.size(), &size);
+        SelectObject(hdc, old);
+        ReleaseDC(hDlg, hdc);
+        return std::max(S(minW), (int)size.cx + S(16));
+    };
+    int bx = tx;
+    const struct { UINT id; const wchar_t* key; int minW; } keyBtns[] = {
+        { IDC_KEY_ADD, L"settings.addkey", 90 }, { IDC_KEY_REMOVE, L"settings.removekey", 90 }, { IDC_KEY_RESET, L"settings.resetkeys", 120 },
+    };
+    for (auto& k : keyBtns)
+    {
+        const std::wstring& text = I18nGet(k.key);
+        const int w = btnW(text, k.minW);
+        SL(MkButton(hDlg, bx, btnY, w, S(26), k.id, text.c_str()));
+        bx += w + S(6);
+    }
 
     // === デフォルト/OK/キャンセル ===
-    MkButton(hDlg, S(10), DH - S(34), S(120), S(26), IDC_DEFAULTS, I18nGet(L"settings.resetall").c_str());
+    MkButton(hDlg, S(10), DH - S(34), btnW(I18nGet(L"settings.resetall"), 120), S(26), IDC_DEFAULTS, I18nGet(L"settings.resetall").c_str());
     MkButton(hDlg, DW - S(170), DH - S(34), S(75), S(26), IDOK, I18nGet(L"settings.ok").c_str());
     MkButton(hDlg, DW - S(88), DH - S(34), S(75), S(26), IDCANCEL, I18nGet(L"settings.cancel").c_str());
 

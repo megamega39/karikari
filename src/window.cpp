@@ -86,6 +86,7 @@ void ApplyFontSize(int fontSize)
     set(g_app.wnd.hwndBookshelfToolbar, g_uiFont);
     set(g_app.wnd.hwndTreeSortBtn, g_uiFont);
     set(g_app.wnd.hwndBookshelfSortBtn, g_uiFont);
+    if (g_app.wnd.hwndMain && g_app.wnd.hwndTree) LayoutChildren(g_app.wnd.hwndMain); // 見出しの幅が変わる
 }
 
 // === ツリーの「一番上へ・一番下へ」 ===
@@ -290,6 +291,7 @@ void RebuildUI()
     // ソートボタンラベル更新
     UpdateSortButtonLabels();
     if (g_treeScrollTip) UpdateTreeScrollTips(TTM_UPDATETIPTEXTW);
+    if (g_app.wnd.hwndMain) LayoutChildren(g_app.wnd.hwndMain); // 見出しの幅が変わる
 
     // ファイルリスト再描画（種類テキスト等の更新）
     UpdateList({});
@@ -353,6 +355,35 @@ static void SetShown(HWND h, bool show)
 }
 
 static bool g_treeScrollFits[2] = {}; // 通常・本棚（配置のときに決める）
+
+// 本棚・履歴の見出しの部品
+struct HeaderParts { HWND icon = nullptr, label = nullptr, clear = nullptr; };
+static HeaderParts g_shelfParts, g_histParts;
+static HeaderLayout g_shelfHeader = {}, g_histHeader = {};
+
+static int LabelTextWidth(HWND hwnd)
+{
+    if (!hwnd) return 0;
+    wchar_t text[128] = {};
+    GetWindowTextW(hwnd, text, _countof(text));
+    HDC hdc = GetDC(hwnd);
+    HFONT font = (HFONT)SendMessageW(hwnd, WM_GETFONT, 0, 0);
+    HGDIOBJ old = font ? SelectObject(hdc, font) : nullptr;
+    SIZE size = {};
+    GetTextExtentPoint32W(hdc, text, lstrlenW(text), &size);
+    if (old) SelectObject(hdc, old);
+    ReleaseDC(hwnd, hdc);
+    return size.cx;
+}
+
+static void PlaceHeaderParts(const HeaderParts& p, const HeaderLayout& h, int y, int height)
+{
+    if (h.label) PlaceChild(p.label, kHeaderIconRight, y, h.clearX - kHeaderGap - kHeaderIconRight, height);
+    if (h.clear) PlaceChild(p.clear, h.clearX, y, h.clearW, height);
+    SetShown(p.icon, h.icon);
+    SetShown(p.label, h.label);
+    SetShown(p.clear, h.clear);
+}
 
 // show=false: 隠すべきものだけ隠す（配置の前）/ true: 出すべきものを出す（配置の後）
 static void ApplyUiVisibility(bool show)
@@ -429,7 +460,12 @@ void LayoutChildren(HWND hwndParent)
 
     {
         const int w = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kSplitterW);
-        for (int i = 0; i < 2; i++) g_treeScrollFits[i] = TreeScrollButtonsFit(w, i == 1);
+        auto labelW = [](HWND h) { return std::max(40, LabelTextWidth(h) + 4); };
+        auto clearW = [](HWND h) { return std::max(52, LabelTextWidth(h) + 14); };
+        g_shelfHeader = ComputeHeader(w, labelW(g_shelfParts.label), clearW(g_shelfParts.clear), kTreeSortBtnW, true);
+        g_histHeader = ComputeHeader(w, labelW(g_histParts.label), clearW(g_histParts.clear), 60, false); // 60: フィルターに残す幅
+        g_treeScrollFits[0] = TreeScrollButtonsFit(w, std::max(60, LabelTextWidth(g_app.wnd.hwndFolderLabel) + 8));
+        g_treeScrollFits[1] = g_shelfHeader.scroll;
     }
     ApplyUiVisibility(false);
 
@@ -552,6 +588,7 @@ void LayoutChildren(HWND hwndParent)
         else
         {
             PlaceChild(g_app.wnd.hwndBookshelfToolbar, 0, mainY, leftW, headerH);
+            PlaceHeaderParts(g_shelfParts, g_shelfHeader, sortBtnPad, sortBtnH);
             for (int i = 0; i < 2; i++)
                 PlaceChild(g_app.wnd.hwndBookshelfScrollBtn[i], leftW - sortBtnW - kTreeScrollBtnW * (2 - i),
                            sortBtnPad, kTreeScrollBtnW, sortBtnH);
@@ -589,7 +626,10 @@ void LayoutChildren(HWND hwndParent)
         int histAreaH = headerH + treeH;
         PlaceChild(g_app.wnd.hwndHistoryToolbar, 0, mainY, leftW, htbH);
         if (g_app.wnd.hwndHistoryFilter)
-            PlaceChild(g_app.wnd.hwndHistoryFilter, 128, 3, leftW - 138, 22);
+        {
+            PlaceHeaderParts(g_histParts, g_histHeader, 1, 22);
+            PlaceChild(g_app.wnd.hwndHistoryFilter, g_histHeader.used + 2, 1, std::max(0, leftW - g_histHeader.used - 12), 22);
+        }
         if (g_app.wnd.hwndHistoryList)
         {
             int histListH = histAreaH - htbH;
@@ -1484,6 +1524,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             static HFONT hLabelFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                 DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
             SendMessageW(g_app.wnd.hwndFolderLabel, WM_SETFONT, (WPARAM)hLabelFont, TRUE);
+            ThemeAttachHeaderLabel(g_app.wnd.hwndFolderLabel);
         }
 
         // ツリーソートボタン（フォルダラベル右端に配置、ソート名表示）
@@ -1502,17 +1543,20 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 WS_CHILD | SS_NOTIFY, 0, 0, 100, 28, hwnd, nullptr, hInst, nullptr);
 
             HWND hIcon = CreateWindowExW(0, L"STATIC", L"\uE82D",
-                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 3, 20, 22, g_app.wnd.hwndBookshelfToolbar, nullptr, hInst, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 1, 20, 22, g_app.wnd.hwndBookshelfToolbar, nullptr, hInst, nullptr);
             static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, IconFontName());
             SendMessageW(hIcon, WM_SETFONT, (WPARAM)(hIconFont ? hIconFont : hShelfFont), TRUE);
 
             HWND hLabel = CreateWindowExW(0, L"STATIC", I18nGet(L"ui.bookshelf").c_str(),
-                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 26, 3, 40, 22, g_app.wnd.hwndBookshelfToolbar, nullptr, hInst, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 26, 1, 40, 22, g_app.wnd.hwndBookshelfToolbar, nullptr, hInst, nullptr);
+            g_shelfParts.icon = hIcon;
+            g_shelfParts.label = hLabel;
             SendMessageW(hLabel, WM_SETFONT, (WPARAM)hShelfFont, TRUE);
 
             HWND hClear = CreateWindowExW(0, L"BUTTON", I18nGet(L"ui.clearall").c_str(),
                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 70, 3, 52, 22, g_app.wnd.hwndBookshelfToolbar,
                 (HMENU)(UINT_PTR)IDM_BOOKSHELF_CLEAR, hInst, nullptr);
+            g_shelfParts.clear = hClear;
             SendMessageW(hClear, WM_SETFONT, (WPARAM)hShelfFont, TRUE);
 
             g_app.wnd.hwndBookshelfSortBtn = CreateWindowExW(0, L"BUTTON", L"",
@@ -1691,13 +1735,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         // フィルターボックス
         g_app.wnd.hwndFilterBox = CreateWindowExW(
             0, L"EDIT", L"",
-            WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
+            WS_CHILD | ES_AUTOHSCROLL, // 枠は ThemeAttachFilter が描く（WS_BORDER があると二重になる）
             0, 0, 100, 24,
             hwnd, nullptr, hInst, nullptr);
         {
             static HFONT hFilterFont = CreateFontW(-13, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                 DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
             SendMessageW(g_app.wnd.hwndFilterBox, WM_SETFONT, (WPARAM)hFilterFont, TRUE);
+            ThemeAttachFilter(g_app.wnd.hwndFilterBox);
             SendMessageW(g_app.wnd.hwndFilterBox, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
         }
         // フィルター右横パッド（スクロールバー幅分の灰色背景）
@@ -1743,16 +1788,19 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 WS_CHILD | SS_NOTIFY, 0, 0, 100, 28, hwnd, nullptr, hInst, nullptr);
 
             HWND hIcon = CreateWindowExW(0, L"STATIC", L"\uE81C",
-                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 3, 20, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 4, 1, 20, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
             static HFONT hIconFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, IconFontName());
             SendMessageW(hIcon, WM_SETFONT, (WPARAM)(hIconFont ? hIconFont : hHistFont), TRUE);
 
             HWND hLabel = CreateWindowExW(0, L"STATIC", I18nGet(L"ui.history").c_str(),
-                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 26, 3, 40, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE, 26, 1, 40, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
+            g_histParts.icon = hIcon;
+            g_histParts.label = hLabel;
             SendMessageW(hLabel, WM_SETFONT, (WPARAM)hHistFont, TRUE);
 
             HWND hClear = CreateWindowExW(0, L"BUTTON", I18nGet(L"ui.clearall").c_str(),
                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 70, 3, 52, 22, g_app.wnd.hwndHistoryToolbar, (HMENU)1500, hInst, nullptr);
+            g_histParts.clear = hClear;
             SendMessageW(hClear, WM_SETFONT, (WPARAM)hHistFont, TRUE);
 
             g_app.wnd.hwndHistoryFilter = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",

@@ -178,7 +178,10 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         0, L"STATIC", L"0 / 0",
         WS_CHILD | WS_VISIBLE | SS_CENTER | SS_CENTERIMAGE,
         0, 0, 90, 28, hLeft, nullptr, hInst, nullptr);
-    SendMessageW(g_app.wnd.hwndPageCounter, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
+    static HFONT labelFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0,
+        CLEARTYPE_QUALITY, 0, L"Segoe UI");
+    SendMessageW(g_app.wnd.hwndPageCounter, WM_SETFONT, (WPARAM)labelFont, TRUE);
+    ThemeAttachToolbar(hLeft);
 
     g_app.wnd.hwndViewerTbLeft = hLeft;
 
@@ -208,7 +211,8 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         0, L"STATIC", L"100%",
         WS_CHILD | WS_VISIBLE | SS_CENTER | SS_CENTERIMAGE | SS_NOTIFY,
         0, 0, 60, 28, hRight, (HMENU)(UINT_PTR)IDM_VIEW_ZOOM_RESET, hInst, nullptr);
-    SendMessageW(g_app.wnd.hwndZoomLabel, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
+    SendMessageW(g_app.wnd.hwndZoomLabel, WM_SETFONT, (WPARAM)labelFont, TRUE);
+    ThemeAttachToolbar(hRight);
     // クリックでズームリセット（STATICの親がツールバーなのでサブクラスで転送）
     SetWindowSubclass(g_app.wnd.hwndZoomLabel, [](HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
         UINT_PTR, DWORD_PTR) -> LRESULT {

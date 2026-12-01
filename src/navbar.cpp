@@ -162,6 +162,20 @@ static HIMAGELIST CreateIconImageList(int cx, int cy)
     return hil;
 }
 
+// 絵をボタンの中央に置く（文字は使わないので、文字の行を 0 にする）。高さはバーに合わせる
+static void SetNavButtonSize(HWND hwnd, int width)
+{
+    SendMessageW(hwnd, TB_SETMAXTEXTROWS, 0, 0);
+    SendMessageW(hwnd, TB_SETPADDING, 0, MAKELPARAM(0, 0));
+    SendMessageW(hwnd, TB_SETBUTTONSIZE, 0, MAKELONG(width, 52));
+    // ▼ のあるツールバーは、指定より大きくなる。はみ出した分を引いて指定し直す
+    const DWORD size = (DWORD)SendMessageW(hwnd, TB_GETBUTTONSIZE, 0, 0);
+    const int overW = LOWORD(size) - width, overH = HIWORD(size) - 52;
+    if (overW > 0 || overH > 0)
+        SendMessageW(hwnd, TB_SETBUTTONSIZE, 0, MAKELONG(width - std::max(0, overW), 52 - std::max(0, overH)));
+    SendMessageW(hwnd, TB_AUTOSIZE, 0, 0);
+}
+
 // 無効時用イメージリスト（グレーアウト表示）
 static HIMAGELIST CreateDisabledImageList()
 {
@@ -195,7 +209,7 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
 {
     HWND hwnd = CreateWindowExW(
         0, TOOLBARCLASSNAMEW, nullptr,
-        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
+        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS
         | CCS_NODIVIDER | CCS_NOPARENTALIGN | CCS_NORESIZE,
         0, 0, 0, 0,
         parent, (HMENU)(UINT_PTR)IDC_NAVBAR, hInst, nullptr);
@@ -238,8 +252,16 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
     }
 
     // ツールバーの高さを固定
-    SendMessageW(hwnd, TB_SETBUTTONSIZE, 0, MAKELONG(52, 52));
-    SendMessageW(hwnd, TB_AUTOSIZE, 0, 0);
+    SetNavButtonSize(hwnd, 58);
+    // 戻る・進むは、▼ が絵の近くに来るように詰める（cx は ▼ の分を含む）
+    for (UINT cmd : { IDM_NAV_BACK, IDM_NAV_FORWARD })
+    {
+        TBBUTTONINFOW info = {};
+        info.cbSize = sizeof(info);
+        info.dwMask = TBIF_SIZE;
+        info.cx = 58;
+        SendMessageW(hwnd, TB_SETBUTTONINFOW, cmd, (LPARAM)&info);
+    }
 
     g_app.wnd.hwndNavBar = hwnd;
     return hwnd;
@@ -355,7 +377,7 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
 {
     HWND hwnd = CreateWindowExW(
         0, TOOLBARCLASSNAMEW, nullptr,
-        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
+        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS
         | CCS_NODIVIDER | CCS_NOPARENTALIGN | CCS_NORESIZE,
         0, 0, 0, 0,
         parent, (HMENU)(UINT_PTR)(IDC_NAVBAR + 1), hInst, nullptr);
@@ -386,8 +408,7 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
         SendMessageW(hwnd, TB_ADDBUTTONS, 1, (LPARAM)&tb);
     }
 
-    SendMessageW(hwnd, TB_SETBUTTONSIZE, 0, MAKELONG(52, 52));
-    SendMessageW(hwnd, TB_AUTOSIZE, 0, 0);
+    SetNavButtonSize(hwnd, 52);
 
     g_app.wnd.hwndNavBarRight = hwnd;
     return hwnd;

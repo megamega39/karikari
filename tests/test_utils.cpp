@@ -433,9 +433,30 @@ TEST(DataDir, WritableStays) {
 }
 
 TEST(UiVisibility, TreeScrollButtonsFit) {
-    EXPECT_FALSE(TreeScrollButtonsFit(187, false));
-    EXPECT_TRUE(TreeScrollButtonsFit(188, false));
-    EXPECT_FALSE(TreeScrollButtonsFit(249, true));
-    EXPECT_TRUE(TreeScrollButtonsFit(250, true));
-    EXPECT_TRUE(TreeScrollButtonsFit(280, false) && TreeScrollButtonsFit(280, true)); // 初期の幅
+    EXPECT_FALSE(TreeScrollButtonsFit(187, 60));
+    EXPECT_TRUE(TreeScrollButtonsFit(188, 60));
+    EXPECT_FALSE(TreeScrollButtonsFit(188, 61));
+}
+
+TEST(UiVisibility, HeaderNeverOverlaps) {
+    for (int w = 0; w <= 600; w++)
+        for (int label : { 40, 71, 89 })
+            for (int clear : { 52, 96 })
+                for (int right : { 60, 80 }) {
+                    const HeaderLayout h = ComputeHeader(w, label, clear, right, true);
+                    if (h.clear) { EXPECT_LE(h.clearX + h.clearW, w - right); }
+                    if (h.label) { EXPECT_EQ(h.clearX, kHeaderIconRight + label + kHeaderGap); }
+                    if (h.label) { EXPECT_EQ(h.clearW, clear); } // 見出しを出すなら、全削除は縮めない
+                    if (h.scroll) { EXPECT_TRUE(h.label && h.used + kTreeScrollBtnW * 2 + right <= w); }
+                }
+}
+
+TEST(UiVisibility, HeaderHidesInOrder) {
+    // 日本語の幅。広い → 全部、狭める → 一番上へ・一番下へ、見出し の順に消える
+    EXPECT_TRUE(ComputeHeader(280, 40, 52, 80, true).scroll);
+    const HeaderLayout mid = ComputeHeader(210, 40, 52, 80, true);
+    EXPECT_TRUE(mid.label && !mid.scroll);
+    const HeaderLayout narrow = ComputeHeader(190, 40, 52, 80, true);
+    EXPECT_TRUE(!narrow.label && narrow.clear && narrow.clearX == kHeaderIconRight);
+    EXPECT_FALSE(ComputeHeader(100, 40, 52, 80, true).clear);
 }

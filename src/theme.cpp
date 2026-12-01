@@ -246,9 +246,124 @@ LRESULT ThemeGroupHeaderDraw(NMLVCUSTOMDRAW* cd)
 // ページ数とズーム率はツールバーの子なので、色の問い合わせはツールバーに届く
 static LRESULT CALLBACK ToolbarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
-    if (msg == WM_CTLCOLORSTATIC && g_dark) return ThemeCtlColor(msg, (HDC)wParam);
+    if (msg == WM_CTLCOLORSTATIC)
+    {
+        if (g_dark) return ThemeCtlColor(msg, (HDC)wParam);
+        SetBkColor((HDC)wParam, GetSysColor(COLOR_WINDOW));
+        SetTextColor((HDC)wParam, GetSysColor(COLOR_WINDOWTEXT));
+        return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+    }
     if (msg == WM_NCDESTROY) RemoveWindowSubclass(hwnd, ToolbarProc, id);
     return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+void ThemeAttachToolbar(HWND hwnd)
+{
+    if (hwnd) SetWindowSubclass(hwnd, ToolbarProc, 0x7448, 0);
+}
+
+// === 入力欄（1行の EDIT は文字を上下の中央に置けないので、上に余白を作る） ===
+static LRESULT CALLBACK FilterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_NCCALCSIZE:
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        RECT& rc = *(RECT*)lParam; // wParam が TRUE でも先頭は RECT
+        HDC hdc = GetDC(hwnd);
+        HFONT font = (HFONT)SendMessageW(hwnd, WM_GETFONT, 0, 0);
+        HGDIOBJ old = font ? SelectObject(hdc, font) : nullptr;
+        TEXTMETRICW tm = {};
+        GetTextMetricsW(hdc, &tm);
+        if (old) SelectObject(hdc, old);
+        ReleaseDC(hwnd, hdc);
+        InflateRect(&rc, -1, -1); // 枠
+        const int space = (rc.bottom - rc.top) - tm.tmHeight;
+        if (space > 1) rc.top += space / 2;
+        return r;
+    }
+    case WM_NCPAINT:
+    {
+        RECT rw, rc;
+        GetWindowRect(hwnd, &rw);
+        GetClientRect(hwnd, &rc);
+        MapWindowPoints(hwnd, nullptr, (POINT*)&rc, 2);
+        OffsetRect(&rc, -rw.left, -rw.top);
+        OffsetRect(&rw, -rw.left, -rw.top);
+        HDC hdc = GetWindowDC(hwnd);
+        ExcludeClipRect(hdc, rc.left, rc.top, rc.right, rc.bottom);
+        FillRect(hdc, &rw, g_dark ? ThemeBrush(ThemeRole::Panel) : GetSysColorBrush(COLOR_WINDOW));
+        FrameRect(hdc, &rw, g_dark ? ThemeBrush(ThemeRole::DimText) : GetSysColorBrush(COLOR_WINDOWFRAME));
+        ReleaseDC(hwnd, hdc);
+        return 0;
+    }
+    case WM_NCHITTEST: // 余白を押しても入力できるように
+        return HTCLIENT;
+    case WM_SETFONT:
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        SendMessageW(hwnd, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(3, 3)); // フォントを変えると戻る
+        return r;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(hwnd, FilterProc, id);
+        break;
+    }
+    return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+void ThemeAttachFilter(HWND hwnd)
+{
+    SetWindowSubclass(hwnd, FilterProc, 0x7449, 0);
+    SendMessageW(hwnd, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(3, 3));
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+// === 見出しの文字 ===
+static LRESULT CALLBACK HeaderLabelProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hwnd, &ps);
+        RECT rc;
+        GetClientRect(hwnd, &rc);
+        FillRect(hdc, &rc, g_dark ? ThemeBrush(ThemeRole::Bar) : GetSysColorBrush(COLOR_3DFACE));
+        wchar_t text[128] = {};
+        GetWindowTextW(hwnd, text, _countof(text));
+        HFONT font = (HFONT)SendMessageW(hwnd, WM_GETFONT, 0, 0);
+        HGDIOBJ old = font ? SelectObject(hdc, font) : nullptr;
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, g_dark ? ThemeColor(ThemeRole::Text) : GetSysColor(COLOR_WINDOWTEXT));
+        rc.left += 4;
+        DrawTextW(hdc, text, -1, &rc, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+        if (old) SelectObject(hdc, old);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    case WM_SETTEXT:
+    case WM_SETFONT:
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        InvalidateRect(hwnd, nullptr, FALSE); // 標準の描画（余白なし）を描き直す
+        return r;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(hwnd, HeaderLabelProc, id);
+        break;
+    }
+    return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+void ThemeAttachHeaderLabel(HWND hwnd)
+{
+    SetWindowSubclass(hwnd, HeaderLabelProc, 0x744A, 0);
 }
 
 void ThemeApplyToolbar(HWND hwnd)
@@ -296,7 +411,7 @@ LRESULT ThemeToolbarDraw(NMTBCUSTOMDRAW* cd)
     }
     case CDDS_ITEMPOSTPAINT: // 標準の矢印は黒く、背景に埋もれるので重ねて描く
     {
-        const int cx = nm.rc.right - 8, cy = (nm.rc.top + nm.rc.bottom) / 2;
+        const int cx = nm.rc.right - 6, cy = (nm.rc.top + nm.rc.bottom) / 2 - 1;
         const bool enabled = !(nm.uItemState & CDIS_DISABLED);
         const ThemeRole bk = (nm.uItemState & CDIS_SELECTED) ? ThemeRole::Select
             : ((nm.uItemState & CDIS_HOT) && enabled) ? ThemeRole::Hover : ThemeRole::Bar;
