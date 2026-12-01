@@ -972,6 +972,18 @@ void SaveNormalTreeState()
     if (hRoot) CollectExpandedPaths(hwnd, hRoot, g_normalExpandedPaths);
 }
 
+// path の項目を、開いてある範囲から探す
+static HTREEITEM FindOpenItem(HWND hwnd, HTREEITEM hItem, const std::wstring& path, bool inFavorites)
+{
+    for (; hItem; hItem = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)hItem))
+    {
+        if (_wcsicmp(GetTreeItemPath(hItem).c_str(), path.c_str()) == 0 && IsFavoritesChild(hItem) == inFavorites) return hItem;
+        HTREEITEM child = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hItem);
+        if (HTREEITEM found = child ? FindOpenItem(hwnd, child, path, inFavorites) : nullptr) return found;
+    }
+    return nullptr;
+}
+
 void RefreshTree()
 {
     HWND hwnd = g_app.wnd.hwndTree;
@@ -993,6 +1005,10 @@ void RefreshTree()
     GetScrollInfo(hwnd, SB_VERT, &si);
     int scrollPos = si.nPos;
 
+    HTREEITEM hSel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
+    const std::wstring selPath = hSel ? GetTreeItemPath(hSel) : std::wstring();
+    const bool selInFavorites = IsFavoritesChild(hSel);
+
     // 2. 展開パスを保存
     std::unordered_set<std::wstring> expandedPaths;
     HTREEITEM hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
@@ -1006,6 +1022,11 @@ void RefreshTree()
     hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
     if (hRoot && !expandedPaths.empty())
         RestoreExpandedPaths(hwnd, hRoot, expandedPaths);
+
+    // 選択を復元（isRevealing の間なので、画像は切り替わらない）
+    hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+    if (HTREEITEM h = selPath.empty() ? nullptr : FindOpenItem(hwnd, hRoot, selPath, selInFavorites))
+        SendMessageW(hwnd, TVM_SELECTITEM, TVGN_CARET, (LPARAM)h);
 
     // 5. スクロール位置を復元
     si.fMask = SIF_POS;

@@ -643,6 +643,99 @@ static void CloseSettingsDialog(HWND hDlg)
     g_hTab = nullptr;
 }
 
+static int g_themeOnOpen = ThemeLight; // キャンセルで戻す先
+
+// 選んだテーマを、その場で見せる（保存は OK のとき）
+static void PreviewTheme(HWND hDlg, int mode)
+{
+    if (!ThemeSetMode(mode)) return;
+    ApplyThemeToMainWindow();
+    ThemeApplyDialog(hDlg);
+}
+
+// === 言語をその場で切り替える ===
+// 画面を作り直すと編集中の値が消えるので、文字だけを入れ替える
+struct SettingsText { HWND hwnd; const wchar_t* key; };
+static std::vector<SettingsText> g_settingsTexts;
+static int g_settingsDpi = 96;
+static std::wstring g_langOnOpen; // キャンセルで戻す先
+
+static const struct { UINT id; const wchar_t* key; int minW; } kKeyButtons[] = {
+    { IDC_KEY_ADD, L"settings.addkey", 90 }, { IDC_KEY_REMOVE, L"settings.removekey", 90 }, { IDC_KEY_RESET, L"settings.resetkeys", 120 },
+};
+
+// ボタンの幅は文字に合わせる（言語で長さが違う）
+static int SettingsButtonWidth(HWND hDlg, const wchar_t* key, int minW)
+{
+    const std::wstring& text = I18nGet(key);
+    HDC hdc = GetDC(hDlg);
+    HGDIOBJ old = SelectObject(hdc, g_dlgFont);
+    SIZE size = {};
+    GetTextExtentPoint32W(hdc, text.c_str(), (int)text.size(), &size);
+    SelectObject(hdc, old);
+    ReleaseDC(hDlg, hdc);
+    return std::max(MulDiv(minW, g_settingsDpi, 96), (int)size.cx + MulDiv(16, g_settingsDpi, 96));
+}
+
+static void FillThemeCombo(HWND combo, int sel)
+{
+    SendMessageW(combo, CB_RESETCONTENT, 0, 0);
+    for (const wchar_t* key : { L"settings.theme.light", L"settings.theme.dark" })
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)I18nGet(key).c_str());
+    SendMessageW(combo, CB_SETCURSEL, sel, 0);
+}
+
+static void UpdateSettingsTexts(HWND hDlg)
+{
+    SetWindowTextW(hDlg, I18nGet(L"ui.settings").c_str());
+    for (auto& t : g_settingsTexts) SetWindowTextW(t.hwnd, I18nGet(t.key).c_str());
+
+    TCITEMW tci = {};
+    tci.mask = TCIF_TEXT;
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.general").c_str();
+    SendMessageW(g_hTab, TCM_SETITEMW, 0, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
+    SendMessageW(g_hTab, TCM_SETITEMW, 1, (LPARAM)&tci);
+
+    HWND theme = GetDlgItem(hDlg, IDC_THEME_COMBO);
+    FillThemeCombo(theme, (int)SendMessageW(theme, CB_GETCURSEL, 0, 0));
+
+    LVCOLUMNW lvc = {};
+    lvc.mask = LVCF_TEXT;
+    lvc.pszText = (LPWSTR)I18nGet(L"settings.action").c_str();
+    SendMessageW(g_hKeyList, LVM_SETCOLUMNW, 0, (LPARAM)&lvc);
+    lvc.pszText = (LPWSTR)I18nGet(L"settings.key").c_str();
+    SendMessageW(g_hKeyList, LVM_SETCOLUMNW, 1, (LPARAM)&lvc);
+    const bool listVisible = IsWindowVisible(g_hKeyList) != FALSE;
+    const int top = ListView_GetTopIndex(g_hKeyList);
+    PopulateKeyList();
+    ShowWindow(g_hKeyList, listVisible ? SW_SHOWNA : SW_HIDE); // WM_SETREDRAW が表示状態を変えるため
+    ListView_EnsureVisible(g_hKeyList, ListView_GetItemCount(g_hKeyList) - 1, FALSE); // 一覧の位置を元に戻す
+    ListView_EnsureVisible(g_hKeyList, top, FALSE);
+
+    auto resize = [hDlg](UINT id, int x, int w) { // x < 0 なら今の位置のまま
+        HWND h = GetDlgItem(hDlg, id);
+        RECT r;
+        GetWindowRect(h, &r);
+        MapWindowPoints(nullptr, hDlg, (LPPOINT)&r, 2);
+        if (x < 0) x = r.left;
+        SetWindowPos(h, nullptr, x, r.top, w, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+        return x + w + MulDiv(6, g_settingsDpi, 96);
+    };
+    int x = -1;
+    for (auto& k : kKeyButtons) x = resize(k.id, x, SettingsButtonWidth(hDlg, k.key, k.minW));
+    resize(IDC_DEFAULTS, -1, SettingsButtonWidth(hDlg, L"settings.resetall", 120));
+    RedrawWindow(hDlg, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
+static void PreviewLanguage(HWND hDlg, const std::wstring& lang)
+{
+    if (lang == I18nGetLang()) return;
+    I18nSetLang(lang);
+    RebuildUI();
+    UpdateSettingsTexts(hDlg);
+}
+
 static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg)
@@ -677,10 +770,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         SendMessageW(hLang, CB_SETCURSEL, langSel, 0);
 
         HWND hTheme = GetDlgItem(hDlg, IDC_THEME_COMBO);
-        SendMessageW(hTheme, CB_RESETCONTENT, 0, 0);
-        for (const wchar_t* key : { L"settings.theme.light", L"settings.theme.dark" })
-            SendMessageW(hTheme, CB_ADDSTRING, 0, (LPARAM)I18nGet(key).c_str());
-        SendMessageW(hTheme, CB_SETCURSEL, s.theme, 0);
+        FillThemeCombo(hTheme, s.theme);
 
         CheckDlgButton(hDlg, IDC_WRAP_NAV, s.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_SPREAD_FIRST, s.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
@@ -726,7 +816,18 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         break;
     }
     case WM_COMMAND:
-        if (LOWORD(wParam) == IDC_KEY_ADD)
+        if (LOWORD(wParam) == IDC_THEME_COMBO)
+        {
+            if (HIWORD(wParam) == CBN_SELCHANGE)
+                PreviewTheme(hDlg, (int)SendMessageW((HWND)lParam, CB_GETCURSEL, 0, 0));
+        }
+        else if (LOWORD(wParam) == IDC_LANG_COMBO)
+        {
+            const int i = (int)SendMessageW((HWND)lParam, CB_GETCURSEL, 0, 0);
+            if (HIWORD(wParam) == CBN_SELCHANGE && i >= 0 && i < (int)_countof(kLanguageCodes))
+                PreviewLanguage(hDlg, kLanguageCodes[i]);
+        }
+        else if (LOWORD(wParam) == IDC_KEY_ADD)
         {
             AddKeyToSelection(hDlg);
         }
@@ -748,6 +849,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
 
                 SendMessageW(GetDlgItem(hDlg, IDC_LANG_COMBO), CB_SETCURSEL, LanguageIndex(InitialLanguage()), 0);
                 SendDlgItemMessageW(hDlg, IDC_THEME_COMBO, CB_SETCURSEL, def.theme, 0);
+                PreviewTheme(hDlg, def.theme);
+                PreviewLanguage(hDlg, InitialLanguage());
                 CheckDlgButton(hDlg, IDC_WRAP_NAV, def.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
@@ -771,7 +874,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         {
             AppSettings s;
             LoadSettings(s);
-            std::wstring oldLang = s.language;
 
             int langIdx = (int)SendMessageW(GetDlgItem(hDlg, IDC_LANG_COMBO), CB_GETCURSEL, 0, 0);
             static const wchar_t* langCodes[] = {
@@ -807,7 +909,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             SaveKeyBindings();
 
             // 即時反映（再起動不要）
-            bool langChanged = (s.language != oldLang);
+            const bool langChanged = s.language != I18nGetLang(); // 選んだ時に切り替え済みなら、作り直さない
             if (langChanged) I18nSetLang(s.language);
             InvalidateSettingsCache();
             if (ThemeSetMode(s.theme)) ApplyThemeToMainWindow();
@@ -831,6 +933,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         else if (LOWORD(wParam) == IDCANCEL)
         {
             GetKeyBindings() = g_keyBindingsBackup; // 編集前に戻す
+            PreviewTheme(hDlg, g_themeOnOpen);
+            if (I18nGetLang() != g_langOnOpen)
+            {
+                I18nSetLang(g_langOnOpen);
+                RebuildUI();
+            }
             CloseSettingsDialog(hDlg);
             return TRUE;
         }
@@ -878,7 +986,11 @@ void ShowSettingsDialog(HWND hwndParent)
     g_dlgFontBold = CreateFontW(-S(13), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
 
     g_keyBindingsBackup = GetKeyBindings();
+    g_themeOnOpen = GetCachedSettings().theme;
     g_generalControls.clear();
+    g_settingsTexts.clear();
+    g_settingsDpi = dpi;
+    g_langOnOpen = I18nGetLang();
     g_shortcutControls.clear();
 
     int W = DW - S(10);
@@ -904,55 +1016,56 @@ void ShowSettingsDialog(HWND hwndParent)
 
     int tx = S(14), ty = S(32);
     auto GL = [&](HWND h) { g_generalControls.push_back(h); return h; };
+    auto TX = [](HWND h, const wchar_t* key) { g_settingsTexts.push_back({ h, key }); return h; };
 
     // === 一般タブ ===
     GL(MkLabel(hDlg, tx, ty + 2, S(120), lh, L"Language"));
     GL(MkCombo(hDlg, editX, ty, S(180), S(300), IDC_LANG_COMBO));
     ty += S(30);
-    GL(MkLabel(hDlg, tx, ty + 2, S(200), lh, I18nGet(L"settings.theme").c_str()));
+    GL(TX(MkLabel(hDlg, tx, ty + 2, S(200), lh, I18nGet(L"settings.theme").c_str()), L"settings.theme"));
     GL(MkCombo(hDlg, editX, ty, S(180), S(200), IDC_THEME_COMBO));
     ty += S(30);
 
-    GL(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.nav").c_str(), true));
+    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.nav").c_str(), true), L"settings.nav"));
     ty += S(20);
-    GL(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_WRAP_NAV, I18nGet(L"settings.wrap").c_str()));
+    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_WRAP_NAV, I18nGet(L"settings.wrap").c_str()), L"settings.wrap"));
     ty += S(20);
-    GL(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_SPREAD_FIRST, I18nGet(L"settings.spreadfirst").c_str()));
+    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_SPREAD_FIRST, I18nGet(L"settings.spreadfirst").c_str()), L"settings.spreadfirst"));
     ty += S(24);
 
-    GL(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.fileload").c_str(), true));
+    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.fileload").c_str(), true), L"settings.fileload"));
     ty += S(20);
-    GL(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_RECURSIVE, I18nGet(L"settings.recursive").c_str()));
+    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_RECURSIVE, I18nGet(L"settings.recursive").c_str()), L"settings.recursive"));
     ty += S(24);
 
-    GL(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.media").c_str(), true));
+    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.media").c_str(), true), L"settings.media"));
     ty += S(20);
-    GL(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_AUTOPLAY, I18nGet(L"settings.autoplay").c_str()));
+    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_AUTOPLAY, I18nGet(L"settings.autoplay").c_str()), L"settings.autoplay"));
     ty += S(24);
 
-    GL(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.perf").c_str(), true));
+    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.perf").c_str(), true), L"settings.perf"));
     ty += S(22);
-    GL(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.cache").c_str()));
+    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.cache").c_str()), L"settings.cache"));
     { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_CACHE_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 50, 2000, 256)); }
     ty += S(28);
 
-    GL(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.display").c_str(), true));
+    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.display").c_str(), true), L"settings.display"));
     ty += S(22);
-    GL(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_ENLARGE, I18nGet(L"settings.enlarge").c_str()));
+    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_ENLARGE, I18nGet(L"settings.enlarge").c_str()), L"settings.enlarge"));
     ty += S(24);
-    GL(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.threshold").c_str()));
+    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.threshold").c_str()), L"settings.threshold"));
     GL(MkEdit(hDlg, editX, ty, editW, eh, IDC_THRESH_EDIT, 0));
     ty += S(26);
-    GL(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.thumbsize").c_str()));
+    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.thumbsize").c_str()), L"settings.thumbsize"));
     { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_THUMB_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 64, 384, 192)); }
     ty += S(26);
-    GL(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.previewsize").c_str()));
+    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.previewsize").c_str()), L"settings.previewsize"));
     { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_PREVIEW_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 64, 1024, 320)); }
     ty += S(26);
-    GL(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.fontsize").c_str()));
+    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.fontsize").c_str()), L"settings.fontsize"));
     { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_FONT_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 6, 24, 9)); }
     ty += S(30);
-    GL(MkCheck(hDlg, tx, ty, W - S(30), ch, IDC_CHECK_UPDATE_ON_START, I18nGet(L"settings.checkupdate").c_str()));
+    GL(TX(MkCheck(hDlg, tx, ty, W - S(30), ch, IDC_CHECK_UPDATE_ON_START, I18nGet(L"settings.checkupdate").c_str()), L"settings.checkupdate"));
 
     // === ショートカットタブ ===
     auto SL = [&](HWND h) { g_shortcutControls.push_back(h); return h; };
@@ -973,32 +1086,19 @@ void ShowSettingsDialog(HWND hwndParent)
     SendMessageW(g_hKeyList, LVM_INSERTCOLUMNW, 1, (LPARAM)&lvc);
 
     int btnY = S(30) + listH + S(4);
-    // 幅は文字に合わせる（言語で長さが違う）
-    auto btnW = [&](const std::wstring& text, int minW) {
-        HDC hdc = GetDC(hDlg);
-        HGDIOBJ old = SelectObject(hdc, g_dlgFont);
-        SIZE size = {};
-        GetTextExtentPoint32W(hdc, text.c_str(), (int)text.size(), &size);
-        SelectObject(hdc, old);
-        ReleaseDC(hDlg, hdc);
-        return std::max(S(minW), (int)size.cx + S(16));
-    };
     int bx = tx;
-    const struct { UINT id; const wchar_t* key; int minW; } keyBtns[] = {
-        { IDC_KEY_ADD, L"settings.addkey", 90 }, { IDC_KEY_REMOVE, L"settings.removekey", 90 }, { IDC_KEY_RESET, L"settings.resetkeys", 120 },
-    };
-    for (auto& k : keyBtns)
+    for (auto& k : kKeyButtons)
     {
         const std::wstring& text = I18nGet(k.key);
-        const int w = btnW(text, k.minW);
-        SL(MkButton(hDlg, bx, btnY, w, S(26), k.id, text.c_str()));
+        const int w = SettingsButtonWidth(hDlg, k.key, k.minW);
+        SL(TX(MkButton(hDlg, bx, btnY, w, S(26), k.id, text.c_str()), k.key));
         bx += w + S(6);
     }
 
     // === デフォルト/OK/キャンセル ===
-    MkButton(hDlg, S(10), DH - S(34), btnW(I18nGet(L"settings.resetall"), 120), S(26), IDC_DEFAULTS, I18nGet(L"settings.resetall").c_str());
-    MkButton(hDlg, DW - S(170), DH - S(34), S(75), S(26), IDOK, I18nGet(L"settings.ok").c_str());
-    MkButton(hDlg, DW - S(88), DH - S(34), S(75), S(26), IDCANCEL, I18nGet(L"settings.cancel").c_str());
+    TX(MkButton(hDlg, S(10), DH - S(34), SettingsButtonWidth(hDlg, L"settings.resetall", 120), S(26), IDC_DEFAULTS, I18nGet(L"settings.resetall").c_str()), L"settings.resetall");
+    TX(MkButton(hDlg, DW - S(170), DH - S(34), S(75), S(26), IDOK, I18nGet(L"settings.ok").c_str()), L"settings.ok");
+    TX(MkButton(hDlg, DW - S(88), DH - S(34), S(75), S(26), IDCANCEL, I18nGet(L"settings.cancel").c_str()), L"settings.cancel");
 
     ShowTabPage(0);
     SendMessageW(hDlg, WM_INITDIALOG, 0, 0);

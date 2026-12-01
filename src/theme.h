@@ -26,7 +26,7 @@ void ThemeApplyToolbar(HWND hwnd);
 void ThemeAttachFilter(HWND hwnd); // 入力欄の文字を上下の中央に置く（枠も描く）
 void ThemeAttachHeaderLabel(HWND hwnd); // 見出しの文字の左に余白を付ける
 void ThemeApplyStatusBar(HWND hwnd);
-void ThemeApplyDialog(HWND hDlg); // 部品を作り終えてから、表示する前に呼ぶ（ライトでは何もしない）
+void ThemeApplyDialog(HWND hDlg); // 部品を作り終えてから、表示する前に呼ぶ。開いたまま明暗を変えたときも呼ぶ
 
 // 描画（ダークの時だけ使う）
 LRESULT ThemeToolbarDraw(NMTBCUSTOMDRAW* cd);

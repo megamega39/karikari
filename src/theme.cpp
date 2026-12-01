@@ -194,11 +194,14 @@ static bool IsClass(HWND hwnd, const wchar_t* name)
     return _wcsicmp(cls, name) == 0;
 }
 
-static void ThemeApplyCombo(HWND hwnd) // ドロップダウンの一覧も含む
+static void ThemeApplyCombo(HWND hwnd)
 {
     SetTheme(hwnd, L"DarkMode_CFD", nullptr);
+    // 開いた一覧は、ダークを許可すると選択行が白地に白文字になる。背景と文字の色は WM_CTLCOLORLISTBOX で付くので許可しない
     COMBOBOXINFO info = { sizeof(info) };
-    if (GetComboBoxInfo(hwnd, &info)) SetTheme(info.hwndList, L"DarkMode_Explorer", nullptr);
+    if (!GetComboBoxInfo(hwnd, &info)) return;
+    if (Ux().allowWindow) Ux().allowWindow(info.hwndList, FALSE);
+    SetWindowTheme(info.hwndList, nullptr, nullptr);
 }
 void ThemeApplyTooltip(HWND hwnd) { SetTheme(hwnd, L"DarkMode_Explorer", nullptr); }
 
@@ -704,6 +707,7 @@ static LRESULT DrawCheckBox(NMCUSTOMDRAW* cd)
 
 static LRESULT CALLBACK TabProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
+    if (!g_dark && msg != WM_NCDESTROY) return DefSubclassProc(hwnd, msg, wParam, lParam);
     switch (msg)
     {
     case WM_ERASEBKGND:
@@ -749,6 +753,7 @@ static LRESULT CALLBACK TabProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 
 static LRESULT CALLBACK DialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
+    if (!g_dark && msg != WM_NCDESTROY) return DefSubclassProc(hwnd, msg, wParam, lParam); // 開いたままライトに戻した
     switch (msg)
     {
     case WM_ERASEBKGND:
@@ -791,28 +796,33 @@ static LRESULT CALLBACK DialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
 
 void ThemeApplyDialog(HWND hDlg)
 {
-    if (!g_dark) return;
+    // ライトで開いたものには何もしない。一度でもダークにしたものは、ライトへも戻す
+    DWORD_PTR data = 0;
+    const bool touched = GetWindowSubclass(hDlg, DialogProc, 0x7448, &data) != FALSE;
+    if (!g_dark && !touched) return;
+    SetWindowSubclass(hDlg, DialogProc, 0x7448, 0); // 部品が背景を問い合わせる前に付ける
     ThemeApplyTitleBar(hDlg);
     for (HWND h = GetWindow(hDlg, GW_CHILD); h; h = GetWindow(h, GW_HWNDNEXT))
     {
         if (IsClass(h, WC_LISTVIEWW)) ThemeApplyList(h, nullptr, GetSysColor(COLOR_WINDOW));
         else if (IsClass(h, WC_TABCONTROLW)) SetWindowSubclass(h, TabProc, 0x7448, 0);
-        else if (IsClass(h, WC_COMBOBOXW))
-        {
-            ThemeApplyCombo(h);
-        }
+        else if (IsClass(h, WC_COMBOBOXW)) ThemeApplyCombo(h);
         else if (IsClass(h, WC_EDITW))
         {
             if (GetWindowLongW(h, GWL_STYLE) & WS_VSCROLL)
             {
                 ThemeApplyControl(h); // スクロールバーも暗くなる
-                // このテーマの枠は白く目立つので外す
-                SetWindowLongW(h, GWL_EXSTYLE, GetWindowLongW(h, GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
+                // ダークのテーマの枠は白く目立つので外す
+                const LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
+                SetWindowLongW(h, GWL_EXSTYLE, g_dark ? ex & ~WS_EX_CLIENTEDGE : ex | WS_EX_CLIENTEDGE);
                 SetWindowPos(h, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             }
             else ThemeApplyEdit(h);
         }
         else if (!IsClass(h, WC_LINK) && !IsClass(h, WC_STATICW)) ThemeApplyControl(h);
     }
-    SetWindowSubclass(hDlg, DialogProc, 0x7448, 0);
+    if (!IsWindowVisible(hDlg)) return;
+    // ダイアログは背景の色（設定画面ではタブの地の色）を覚えていて、知らせないとボタンの四隅に前の色が残る
+    SendMessageW(hDlg, WM_THEMECHANGED, 0, 0);
+    RedrawWindow(hDlg, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
