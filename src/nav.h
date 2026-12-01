@@ -8,6 +8,8 @@ void NavigateForward();
 void NavigateUp();
 void GoToFile(int index);
 bool IsShowingFile(const std::wstring& path); // 画像または動画として表示中のファイルか
+void ResyncCurrentFile(const std::vector<FileItem>& allItems, int prevIndex, bool select, bool redisplay); // 一覧が変わった後に、現在位置を合わせ直す
+void ClearShownFile(); // 現在位置をなしにする
 void ExitMediaMode(); // 動画モードを終え、ビューアーを表示する
 void GoToNextView(); // 次の画面へ（見開きなら2枚分）
 void GoToPrevView(); // 前の画面へ（戻り先の枚数で決める）

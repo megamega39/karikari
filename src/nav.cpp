@@ -43,11 +43,11 @@ static bool g_navSettingsChanged = false;
 // 書庫内ファイルリストをListViewに表示
 void LoadArchiveToList(const std::wstring& archivePath)
 {
-    g_app.nav.fileItems.clear();
-    g_app.nav.viewableFiles.clear();
-    g_app.nav.currentFileIndex = -1;
+    const bool newPlace = !g_app.nav.inArchiveMode || _wcsicmp(g_app.nav.currentArchive.c_str(), archivePath.c_str()) != 0;
     g_app.nav.inArchiveMode = true;
+    g_app.nav.listIsFolder = false;
     g_app.nav.currentArchive = archivePath;
+    if (newPlace) ClearShownFile();
 
     // 書庫エントリを所有権付き vector で取得
     std::vector<ArchiveEntryRef> entryRefs;
@@ -56,6 +56,8 @@ void LoadArchiveToList(const std::wstring& archivePath)
     {
         UpdateStatusBar(archivePath, 0, 0, I18nGet(L"status.cantopen").c_str());
         g_app.nav.inArchiveMode = false;
+        ClearShownFile();
+        SetListItems({}, true);
         PopulateListView();
         return;
     }
@@ -68,7 +70,8 @@ void LoadArchiveToList(const std::wstring& archivePath)
 
     // 画像・メディアファイルを追加（重複除去: unordered_set で O(1)）
     std::unordered_set<std::wstring> seenNames;
-    g_app.nav.fileItems.reserve((int)entryRefs.size());
+    std::vector<FileItem> items;
+    items.reserve((int)entryRefs.size());
     for (int i = 0; i < (int)entryRefs.size(); i++)
     {
         if (!IsImageFile(entryRefs[i].path) && !IsMediaFile(entryRefs[i].path)) continue;
@@ -83,29 +86,16 @@ void LoadArchiveToList(const std::wstring& archivePath)
         item.isDirectory = false;
         item.fileSize = entryRefs[i].size;
         item.lastWriteTime = archiveTime;
-        g_app.nav.fileItems.push_back(std::move(item));
+        items.push_back(std::move(item));
     }
 
     // ソート（名前順）
-    std::sort(g_app.nav.fileItems.begin(), g_app.nav.fileItems.end(),
+    std::sort(items.begin(), items.end(),
         [](const FileItem& a, const FileItem& b) {
             return NaturalPathCompare(a.name, b.name) < 0;
         });
 
-    // 画像ファイルリスト構築（fileItemsと1:1対応）+ O(1)検索用インデックスマップ
-    g_app.nav.viewableFileIndex.clear();
-    g_app.nav.fileItemIndex.clear();
-    for (int i = 0; i < (int)g_app.nav.fileItems.size(); i++)
-    {
-        auto& item = g_app.nav.fileItems[i];
-        int idx = (int)g_app.nav.viewableFiles.size();
-        g_app.nav.viewableFiles.push_back(item.fullPath);
-        std::wstring key = ToLowerW(item.fullPath);
-        g_app.nav.viewableFileIndex[key] = idx;
-        g_app.nav.fileItemIndex[key] = i;
-    }
-
-    PopulateListView();
+    UpdateList([&] { SetListItems(std::move(items), newPlace); });
 }
 
 // 書庫内画像を1枚デコードしてビットマップに格納
@@ -238,7 +228,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         g_app.viewer.bitmap2.Reset();
         g_app.viewer.isSpreadActive = false;
         g_app.nav.currentPath.clear();
-        g_app.nav.currentFileIndex = -1;
+        ClearShownFile();
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
 
         if (opts.rebuildTree && GetTreeMode() == 0)
@@ -274,11 +264,9 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         // UI即時更新（ローディング表示）
         g_app.nav.inArchiveMode = true;
         g_app.nav.currentArchive = path;
-        g_app.nav.fileItems.clear();
-        g_app.nav.viewableFiles.clear();
-        g_app.nav.viewableFileIndex.clear();
-        g_app.nav.fileItemIndex.clear();
-        g_app.nav.currentFileIndex = -1;
+        g_app.nav.listIsFolder = false;
+        ClearShownFile();
+        SetListItems({}, true);
         PopulateListView();
         UpdateAddressBar(path);
         SetMainTitle(path);
@@ -385,7 +373,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         std::wstring folderStr(folder);
 
         // 書庫モードから来た場合は強制的にフォルダを再読み込み（viewableFilesが書庫内エントリのため）
-        if (wasArchive || g_app.nav.currentFolder.empty() || _wcsicmp(g_app.nav.currentFolder.c_str(), folderStr.c_str()) != 0)
+        if (wasArchive || !g_app.nav.listIsFolder || g_app.nav.currentFolder.empty() || _wcsicmp(g_app.nav.currentFolder.c_str(), folderStr.c_str()) != 0)
         {
             LoadFolder(folderStr);
             PopulateListView();
@@ -463,13 +451,9 @@ void NavigateUp()
 
 bool IsShowingFile(const std::wstring& path)
 {
-    // 動画のとき currentPath は更新されないので、一覧の位置で判断する
+    // 動画のとき currentPath は更新されない
     if (g_app.nav.isMediaMode)
-    {
-        const int i = g_app.nav.currentFileIndex;
-        return i >= 0 && i < (int)g_app.nav.viewableFiles.size()
-            && _wcsicmp(path.c_str(), g_app.nav.viewableFiles[i].c_str()) == 0;
-    }
+        return _wcsicmp(path.c_str(), g_app.nav.shownFile.c_str()) == 0;
     return _wcsicmp(path.c_str(), g_app.nav.currentPath.c_str()) == 0;
 }
 
@@ -634,7 +618,7 @@ static void DisplayImageFile(int index, const std::wstring& path)
     }
 }
 
-static void SyncListViewAndStatus(int index, const std::wstring& path)
+static void SyncListViewAndStatus(int index, const std::wstring& path, bool select = true)
 {
     int total = (int)g_app.nav.viewableFiles.size();
 
@@ -662,7 +646,7 @@ static void SyncListViewAndStatus(int index, const std::wstring& path)
         int selectCount = 1;
         if (g_app.viewer.pagesInView == 2 && g_app.nav.inArchiveMode)
             selectCount = 2;
-        ListViewSelectItem(lvIndex, selectCount);
+        if (select) ListViewSelectItem(lvIndex, selectCount);
     }
 
     // ステータスバー更新
@@ -715,6 +699,10 @@ void GoToFile(int index)
     else
         DisplayImageFile(index, path);
 
+    g_app.nav.shownFile = path;
+    g_app.nav.shownFile2 = (g_app.viewer.pagesInView == 2 && index + 1 < (int)g_app.nav.viewableFiles.size())
+        ? g_app.nav.viewableFiles[index + 1] : std::wstring();
+
     SyncListViewAndStatus(index, path);
     PrefetchStart(index, g_app.nav.lastNavDirection);
 
@@ -727,6 +715,73 @@ void GoToFile(int index)
     }
 }
 
+void ClearShownFile()
+{
+    g_app.nav.currentFileIndex = -1;
+    g_app.nav.shownFile.clear();
+    g_app.nav.shownFile2.clear();
+}
+
+// 一覧の中身が変わった後に呼ぶ。表示中のファイルをパスで探し、番号と選択を合わせる（画像は読み直さない）
+void ResyncCurrentFile(const std::vector<FileItem>& allItems, int prevIndex, bool select, bool redisplay)
+{
+    auto& nav = g_app.nav;
+    const auto& files = nav.viewableFiles;
+    int found = -1;
+    bool inAll = false;
+    if (!nav.shownFile.empty())
+    {
+        auto it = nav.viewableFileIndex.find(ToLowerW(nav.shownFile));
+        if (it != nav.viewableFileIndex.end()) found = it->second;
+        else
+            for (const auto& i : allItems)
+                if (_wcsicmp(i.fullPath.c_str(), nav.shownFile.c_str()) == 0) { inAll = true; break; }
+    }
+
+    const ResyncResult r = ResolveResync(!nav.shownFile.empty(), found, inAll, prevIndex, (int)files.size());
+    switch (r.action)
+    {
+    case ResyncAction::None:
+        nav.currentFileIndex = -1;
+        break;
+    case ResyncAction::Hidden:
+        nav.currentFileIndex = -1;
+        break;
+    case ResyncAction::Keep:
+    {
+        nav.currentFileIndex = r.index;
+        // 2枚表示の相手が変わったら組み直す（そのままだと、次へ進むときにページが飛ぶ）
+        const bool pairBroken = g_app.viewer.pagesInView == 2
+            && (r.index + 1 >= (int)files.size() || _wcsicmp(files[r.index + 1].c_str(), nav.shownFile2.c_str()) != 0);
+        if (redisplay || pairBroken) GoToFile(r.index);
+        else
+        {
+            SyncListViewAndStatus(r.index, nav.shownFile, select);
+            PrefetchStart(r.index, nav.lastNavDirection);
+        }
+        break;
+    }
+    case ResyncAction::ShowOther:
+        GoToFile(r.index);
+        break;
+    case ResyncAction::Clear:
+        ExitMediaMode();
+        InvalidateAsyncDecode();
+        ViewerStopAnimation();
+        g_app.viewer.bitmap.Reset();
+        g_app.viewer.bitmap2.Reset();
+        g_app.viewer.isSpreadActive = false;
+        g_app.viewer.pagesInView = 1;
+        nav.currentPath.clear();
+        ClearShownFile();
+        UpdatePageCounter(0, 0);
+        UpdateStatusBar(L"", 0, 0, L"");
+        SetMainTitle(nav.inArchiveMode ? nav.currentArchive : nav.currentFolder);
+        InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+        break;
+    }
+}
+
 // 進んできた記録: 画面の先頭番号 → その前の画面の先頭番号
 static std::unordered_map<int, int> g_viewHistory;
 
@@ -735,7 +790,7 @@ void ClearViewHistory() { g_viewHistory.clear(); }
 void GoToNextView()
 {
     const int from = g_app.nav.currentFileIndex;
-    const int to = from + GetPagesPerView();
+    const int to = from < 0 ? 0 : from + GetPagesPerView(); // 位置がない（絞り込みで隠れた等）なら先頭へ
     GoToFile(to);
     if (from >= 0 && g_app.nav.currentFileIndex == to)
         g_viewHistory[to] = from;
@@ -893,14 +948,13 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
         return;
 
     ClearSpreadCache(); // 書庫切替時に見開き判定キャッシュをクリア
-    g_app.nav.fileItems = std::move(result->fileItems);
-    g_app.nav.viewableFiles = std::move(result->viewableFiles);
-    g_app.nav.viewableFileIndex = std::move(result->viewableFileIndex);
-    g_app.nav.fileItemIndex = std::move(result->fileItemIndex);
-
+    const bool failed = result->fileItems.empty();
+    const std::wstring startFile = result->startIndex < (int)result->viewableFiles.size()
+        ? result->viewableFiles[result->startIndex] : std::wstring();
+    SetListItems(std::move(result->fileItems), false); // 読み込み中に入力された絞り込みは保つ
     PopulateListView();
 
-    if (g_app.nav.fileItems.empty())
+    if (failed)
     {
         UpdateStatusBar(result->archivePath, 0, 0, I18nGet(L"status.cantopen").c_str());
         g_app.nav.inArchiveMode = false;
@@ -921,7 +975,8 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
     if (!g_app.nav.viewableFiles.empty())
     {
         PrefetchSetFirstLoad(); // 初回プリフェッチは少量（表紙表示優先）
-        GoToFile(result->startIndex);
+        auto it = g_app.nav.viewableFileIndex.find(ToLowerW(startFile));
+        GoToFile(it != g_app.nav.viewableFileIndex.end() ? it->second : 0);
     }
 }
 

@@ -142,8 +142,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
         }
         else if (!g_app.nav.currentFolder.empty())
         {
-            LoadFolder(g_app.nav.currentFolder);
-            PopulateListView();
+            ReloadFolder();
         }
         RefreshTree();
         RevealCurrentPath();

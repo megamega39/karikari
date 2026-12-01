@@ -31,6 +31,27 @@ inline int ResolveResumeIndex(const std::unordered_map<std::wstring, int>& index
     return (resumeIndex >= 0 && resumeIndex < total) ? resumeIndex : -1;
 }
 
+// 一覧の中身が変わったとき、表示中のファイルをどう扱うか
+enum class ResyncAction {
+    None,      // 何も表示していない
+    Keep,      // 表示はそのまま。番号だけ合わせる
+    Hidden,    // 絞り込みで隠れた。表示はそのまま
+    ShowOther, // ファイルがなくなった。index のファイルを表示する
+    Clear,     // 表示できるものがない
+};
+struct ResyncResult { ResyncAction action; int index; };
+
+// found: 新しい一覧での番号（なければ -1）。inAll: 絞り込み前の一覧にあるか。prev: 変わる前の番号
+inline ResyncResult ResolveResync(bool showing, int found, bool inAll, int prev, int total)
+{
+    if (!showing) return { ResyncAction::None, -1 };
+    if (found >= 0) return { ResyncAction::Keep, found };
+    if (inAll) return { ResyncAction::Hidden, -1 };
+    if (total <= 0) return { ResyncAction::Clear, -1 };
+    const int i = prev < 0 ? 0 : (prev < total ? prev : total - 1);
+    return { ResyncAction::ShowOther, i };
+}
+
 // 前の画面の先頭番号を決める。pagesAt(i) は i から始まる画面の枚数（1 or 2）。
 // recorded は進んできた記録（なければ -1）。先頭では -1 を返す（ループは呼び出し側で解決）
 template <typename PagesAt>

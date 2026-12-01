@@ -132,3 +132,18 @@ TEST(ResolvePrevIndex, Edges) {
     EXPECT_EQ(ResolvePrevIndex(4, 2, one), 3);   // つながらない記録は使わない
     EXPECT_EQ(ResolvePrevIndex(4, 6, one), 3);   // 後ろを指す記録は使わない
 }
+
+// === 一覧の中身が変わったときの現在位置 ===
+
+TEST(ResolveResync, Rules) {
+    auto eq = [](ResyncResult r, ResyncAction a, int i) { return r.action == a && r.index == i; };
+    EXPECT_TRUE(eq(ResolveResync(false, -1, false, 3, 10), ResyncAction::None, -1));
+    EXPECT_TRUE(eq(ResolveResync(true, 5, true, 3, 10), ResyncAction::Keep, 5));   // 前に増えた
+    EXPECT_TRUE(eq(ResolveResync(true, 0, true, -1, 1), ResyncAction::Keep, 0));   // 隠れていたものが戻った
+    EXPECT_TRUE(eq(ResolveResync(true, -1, true, 3, 0), ResyncAction::Hidden, -1));
+    EXPECT_TRUE(eq(ResolveResync(true, -1, true, 3, 5), ResyncAction::Hidden, -1));
+    EXPECT_TRUE(eq(ResolveResync(true, -1, false, 3, 10), ResyncAction::ShowOther, 3));
+    EXPECT_TRUE(eq(ResolveResync(true, -1, false, 9, 9), ResyncAction::ShowOther, 8)); // 最後が消えた
+    EXPECT_TRUE(eq(ResolveResync(true, -1, false, -1, 4), ResyncAction::ShowOther, 0));
+    EXPECT_TRUE(eq(ResolveResync(true, -1, false, 0, 0), ResyncAction::Clear, -1));
+}

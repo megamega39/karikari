@@ -215,6 +215,9 @@ struct NavState {
     std::unordered_map<std::wstring, int> viewableFileIndex; // lowercase path → index (O(1)検索)
     std::unordered_map<std::wstring, int> fileItemIndex;   // lowercase path → fileItems index (O(1)検索)
     int currentFileIndex = -1;
+    std::wstring shownFile;    // 表示中のファイル（動画も含む）。番号は一覧の変化でずれるので、パスで覚える
+    std::wstring shownFile2;   // 2枚表示の2枚目
+    bool listIsFolder = false; // 一覧が currentFolder の中身か（書庫・本棚カテゴリなら false）
 
     std::vector<std::wstring> historyBack;
     std::vector<std::wstring> historyForward;
@@ -246,6 +249,7 @@ struct AppState {
     // UI状態
     bool isRevealing = false;
     bool suppressListNotify = false; // LVN_ITEMCHANGED 再入防止
+    bool suppressListScroll = false; // 選択した行へスクロールしない（再読み込みで、利用者のスクロール位置を保つ）
     bool hoverPreviewEnabled = false; // ホバープレビュー有効
     HWND hwndHoverPreview = nullptr;  // ホバープレビューウィンドウ
     bool showBars = true;             // アドレス/ツール/ステータス 3 バー一括表示

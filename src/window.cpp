@@ -199,7 +199,7 @@ void RebuildUI()
     UpdateSortButtonLabels();
 
     // ファイルリスト再描画（種類テキスト等の更新）
-    PopulateListView();
+    UpdateList({});
 
     // レイアウト更新
     LayoutChildren(g_app.wnd.hwndMain);
@@ -866,15 +866,15 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         g_app.viewer.bitmap2.Reset();
                         g_app.viewer.isSpreadActive = false;
                         g_app.nav.currentPath.clear();
-                        g_app.nav.currentFileIndex = -1;
+                        ClearShownFile();
+                        g_app.nav.listIsFolder = false;
                         g_app.nav.inArchiveMode = false;
                         g_app.nav.currentArchive.clear();
                         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
                         LayoutChildren(hwnd);
 
                         std::wstring catId = path.substr(4);
-                        g_app.nav.fileItems.clear();
-                        g_app.nav.viewableFiles.clear();
+                        std::vector<FileItem> items;
                         auto& cats = BookshelfGetCategories();
                         for (auto& cat : cats)
                         {
@@ -889,12 +889,13 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                                     fi.isDirectory = (attr != INVALID_FILE_ATTRIBUTES) && (attr & FILE_ATTRIBUTE_DIRECTORY);
                                     fi.fileSize = 0;
                                     fi.lastWriteTime = {};
-                                    g_app.nav.fileItems.push_back(std::move(fi));
+                                    items.push_back(std::move(fi));
                                 }
                                 UpdateAddressBar(cat.name);
                                 break;
                             }
                         }
+                        SetListItems(std::move(items), true);
                         PopulateListView();
                     }
                     else if (path.size() > 5 && path.substr(0, 5) == L"ITEM:")
@@ -1108,8 +1109,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         // 本棚データも更新
                         BookshelfUpdateItemPath(realPath, newPath);
                         SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, TRUE);
-                        LoadFolder(g_app.nav.currentFolder);
-                        PopulateListView();
+                        ReloadFolder(realPath, newPath);
                         if (GetTreeMode() == 1) ShowBookshelfTree();
                     }
                     else
@@ -1152,8 +1152,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
 
                         SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, TRUE);
                         // ファイルリスト・ツリー更新
-                        LoadFolder(g_app.nav.currentFolder);
-                        PopulateListView();
+                        ReloadFolder(tag, newPath);
                         RefreshTree();
                     }
                     else
@@ -2057,15 +2056,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     case WM_FOLDER_CHANGED:
     {
         // フォルダ内容が変更された → 再読み込み
-        if (!g_app.nav.currentFolder.empty() && !g_app.nav.inArchiveMode)
-        {
-            int prevIndex = g_app.nav.currentFileIndex;
-            LoadFolder(g_app.nav.currentFolder);
-            PopulateListView();
-            // 表示中のファイルインデックスを復元
-            if (prevIndex >= 0 && prevIndex < (int)g_app.nav.viewableFiles.size())
-                ListViewSelectItem(prevIndex);
-        }
+        if (g_app.nav.listIsFolder) ReloadFolder();
         return 0;
     }
 
@@ -2195,12 +2186,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             const auto& files = g_app.nav.viewableFiles;
             const int idx = g_app.nav.currentFileIndex;
             // 書庫の読み込み完了前に終了した場合は、前回の再開位置を保持する
-            const bool stillLoading = g_app.nav.inArchiveMode && files.empty()
+            const bool stillLoading = g_app.nav.inArchiveMode && files.empty() && g_app.nav.shownFile.empty()
                 && _wcsicmp(path.c_str(), settings.lastPath.c_str()) == 0;
             if (!stillLoading)
             {
                 settings.lastFileIndex = idx;
-                settings.lastImagePath = (idx >= 0 && idx < (int)files.size()) ? files[idx] : g_app.nav.currentPath;
+                settings.lastImagePath = !g_app.nav.shownFile.empty() ? g_app.nav.shownFile : g_app.nav.currentPath;
             }
             settings.lastPath = path;
         }

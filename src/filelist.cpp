@@ -1,4 +1,5 @@
 #include "filelist.h"
+#include "nav.h"
 #include "natural_sort.h"
 #include "task_pool.h"
 #include "window.h"
@@ -49,19 +50,15 @@ static bool IsSupportedFile(const std::wstring& name, bool isDir)
     return IsViewableFile(name);
 }
 
-void LoadFolder(const std::wstring& folderPath)
+// フォルダの中身を名前順で列挙する。戻り値はエラーコード（0 = 成功）
+static DWORD EnumFolder(const std::wstring& folderPath, std::vector<FileItem>& out)
 {
-    ClearSpreadCache(); // フォルダ切替時に見開き判定キャッシュをクリア
-    g_app.nav.fileItems.clear();
-    g_app.nav.viewableFiles.clear();
-    g_app.nav.currentFolder = folderPath;
-
     std::wstring searchPath = EnsureTrailingSlash(folderPath) + L'*';
 
     WIN32_FIND_DATAW fd;
     HANDLE hFind = FindFirstFileExW(searchPath.c_str(), FindExInfoBasic, &fd,
                                      FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
-    if (hFind == INVALID_HANDLE_VALUE) return;
+    if (hFind == INVALID_HANDLE_VALUE) return GetLastError();
 
     do
     {
@@ -84,90 +81,184 @@ void LoadFolder(const std::wstring& folderPath)
         item.fileSize = ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
         item.lastWriteTime = fd.ftLastWriteTime;
 
-        g_app.nav.fileItems.push_back(std::move(item));
+        out.push_back(std::move(item));
     } while (FindNextFileW(hFind, &fd));
 
     FindClose(hFind);
 
     // ソート: フォルダ優先、名前順
-    std::sort(g_app.nav.fileItems.begin(), g_app.nav.fileItems.end(),
+    std::sort(out.begin(), out.end(),
         [](const FileItem& a, const FileItem& b) {
             if (a.isDirectory != b.isDirectory) return a.isDirectory > b.isDirectory;
             return NaturalPathCompare(a.name, b.name) < 0;
         });
+    return ERROR_SUCCESS;
+}
 
-    // フィルター前の全アイテムを保存
-    g_allFileItems = g_app.nav.fileItems;
-    g_filterText.clear();
+static int CompareFileItems(const FileItem& a, const FileItem& b);
+static bool g_listSorted = false; // この場所で、利用者が並べ替えたか
 
-    // fileItems逆引きマップ構築（GoToFile内のListView同期用）
-    g_app.nav.fileItemIndex.clear();
-    for (int i = 0; i < (int)g_app.nav.fileItems.size(); i++)
+static void SortItems(std::vector<FileItem>& items)
+{
+    std::sort(items.begin(), items.end(),
+        [](const FileItem& a, const FileItem& b) { return CompareFileItems(a, b) < 0; });
+}
+
+// 全項目を絞り込んで、一覧と索引を作り直す
+static void ApplyListFilter()
+{
+    if (g_filterText.empty())
     {
-        std::wstring key = ToLowerW(g_app.nav.fileItems[i].fullPath);
-        g_app.nav.fileItemIndex[key] = i;
+        g_app.nav.fileItems = g_allFileItems;
+    }
+    else
+    {
+        // 大文字小文字無視でフィルタリング
+        const std::wstring lowerFilter = ToLowerW(g_filterText);
+        g_app.nav.fileItems.clear();
+        for (auto& item : g_allFileItems)
+            if (ToLowerW(item.name).find(lowerFilter) != std::wstring::npos)
+                g_app.nav.fileItems.push_back(item);
+    }
+    RebuildViewableFiles();
+}
+
+// 一覧の全項目を設定する唯一の入口。newPlace: 別の場所に移った（絞り込みと並べ替えを解除する）
+void SetListItems(std::vector<FileItem> items, bool newPlace)
+{
+    g_allFileItems = std::move(items);
+    if (newPlace)
+    {
+        g_listSorted = false;
+        g_filterText.clear();
+        // 入力欄も空にする（変更通知は、絞り込みの文字と同じなので何もしない）
+        if (g_app.wnd.hwndFilterBox && GetWindowTextLengthW(g_app.wnd.hwndFilterBox) > 0)
+            SetWindowTextW(g_app.wnd.hwndFilterBox, L"");
+    }
+    else if (g_listSorted) SortItems(g_allFileItems);
+    ApplyListFilter();
+}
+
+void LoadFolder(const std::wstring& folderPath)
+{
+    std::vector<FileItem> items;
+    EnumFolder(folderPath, items);
+    g_app.nav.currentFolder = folderPath;
+    g_app.nav.listIsFolder = true;
+    SetListItems(std::move(items), true);
+}
+
+static int SelectedRow()
+{
+    HWND h = g_app.wnd.hwndList;
+    return h ? (int)SendMessageW(h, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED) : -1;
+}
+
+static bool IsRowVisible(int i)
+{
+    HWND h = g_app.wnd.hwndList;
+    RECT rc, r = { LVIR_BOUNDS };
+    if (i < 0 || !SendMessageW(h, LVM_GETITEMRECT, i, (LPARAM)&r)) return false;
+    GetClientRect(h, &rc);
+    return r.bottom > rc.top && r.top < rc.bottom;
+}
+
+void UpdateList(const std::function<void()>& change, bool keepScroll, bool redisplay)
+{
+    auto& nav = g_app.nav;
+    const int row = SelectedRow();
+    const std::wstring selected = (row >= 0 && row < (int)nav.fileItems.size()) ? nav.fileItems[row].fullPath : L"";
+    // 表示中のファイルとは別の行（フォルダなど）を選んでいたら、その選択を保つ
+    const bool otherRow = !selected.empty() && selected != nav.shownFile && selected != nav.shownFile2;
+    const bool ensure = !keepScroll || IsRowVisible(row); // 利用者がスクロールして離れていたら戻さない
+    const int prevIndex = nav.currentFileIndex;
+
+    // 選択の変化を「利用者が行を選んだ」と取り違えて、別の画像を開かないようにする
+    const bool oldSuppress = g_app.suppressListNotify;
+    g_app.suppressListNotify = true;
+
+    if (change) change();
+    PopulateListView();
+
+    int keepRow = -1;
+    if (otherRow)
+    {
+        auto it = nav.fileItemIndex.find(ToLowerW(selected));
+        if (it != nav.fileItemIndex.end()) keepRow = it->second;
+    }
+    g_app.suppressListScroll = !ensure;
+    ResyncCurrentFile(g_allFileItems, prevIndex, keepRow < 0, redisplay);
+    g_app.suppressListScroll = false;
+    if (keepRow >= 0) ListViewSelectItem(keepRow, 1, ensure);
+
+    g_app.suppressListNotify = oldSuppress;
+}
+
+static bool SameItems(const std::vector<FileItem>& a, const std::vector<FileItem>& b)
+{
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const FileItem& x, const FileItem& y) {
+        return x.fullPath == y.fullPath && x.isDirectory == y.isDirectory && x.fileSize == y.fileSize
+            && CompareFileTime(&x.lastWriteTime, &y.lastWriteTime) == 0;
+    });
+}
+
+void ReloadFolder(const std::wstring& renamedFrom, const std::wstring& renamedTo)
+{
+    auto& nav = g_app.nav;
+    const bool renamed = !renamedFrom.empty();
+    bool shownRenamed = false;
+    if (renamed)
+    {
+        auto follow = [&](std::wstring& s) {
+            if (s.empty() || _wcsicmp(s.c_str(), renamedFrom.c_str()) != 0) return false;
+            s = renamedTo;
+            return true;
+        };
+        shownRenamed = follow(nav.shownFile);
+        follow(nav.shownFile2);
+        follow(nav.currentPath);
     }
 
-    // 画像ファイルリスト構築 + O(1)検索用インデックスマップ
-    g_app.nav.viewableFileIndex.clear();
-    for (auto& item : g_app.nav.fileItems)
+    if (!nav.listIsFolder)
     {
-        if (!item.isDirectory && (IsImageFile(item.fullPath) || IsMediaFile(item.fullPath)))
-        {
-            int idx = (int)g_app.nav.viewableFiles.size();
-            g_app.nav.viewableFiles.push_back(item.fullPath);
-            std::wstring key = ToLowerW(item.fullPath);
-            g_app.nav.viewableFileIndex[key] = idx;
-        }
+        // 書庫・本棚カテゴリの一覧。フォルダの中身で置き換えず、改名だけを反映する
+        if (!renamed || nav.inArchiveMode) return;
+        UpdateList([&] {
+            std::vector<FileItem> items = g_allFileItems;
+            for (auto& i : items)
+                if (_wcsicmp(i.fullPath.c_str(), renamedFrom.c_str()) == 0) { i.fullPath = renamedTo; i.name = PathBaseName(renamedTo); }
+            SetListItems(std::move(items), false);
+        });
+        return;
     }
+    if (nav.currentFolder.empty()) return;
+
+    std::vector<FileItem> items;
+    const DWORD e = EnumFolder(nav.currentFolder, items);
+    // フォルダがなくなったのなら空にする。一時的に読めないだけなら今の一覧を残す
+    if (e != ERROR_SUCCESS && e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND) return;
+    if (g_listSorted) SortItems(items);
+    if (!renamed && SameItems(items, g_allFileItems)) return; // 対象外のファイルの変化など
+
+    // 改名の前に表示を解放している場合は、表示し直す
+    const bool redisplay = shownRenamed && !nav.isMediaMode && !g_app.viewer.bitmap;
+    UpdateList([&] { SetListItems(std::move(items), false); }, !renamed, redisplay);
 }
 
 void RemoveFileItemByPath(const std::wstring& path)
 {
-    // g_allFileItems から削除
-    for (auto it = g_allFileItems.begin(); it != g_allFileItems.end(); ++it)
-    {
-        if (_wcsicmp(it->fullPath.c_str(), path.c_str()) == 0)
+    UpdateList([&] {
+        std::vector<FileItem> items = g_allFileItems;
+        for (auto it = items.begin(); it != items.end(); ++it)
         {
-            g_allFileItems.erase(it);
-            break;
+            if (_wcsicmp(it->fullPath.c_str(), path.c_str()) == 0)
+            {
+                items.erase(it);
+                break;
+            }
         }
-    }
-
-    // g_app.nav.fileItems から削除
-    for (auto it = g_app.nav.fileItems.begin(); it != g_app.nav.fileItems.end(); ++it)
-    {
-        if (_wcsicmp(it->fullPath.c_str(), path.c_str()) == 0)
-        {
-            g_app.nav.fileItems.erase(it);
-            break;
-        }
-    }
-
-    // 逆引きマップ再構築
-    g_app.nav.fileItemIndex.clear();
-    for (int i = 0; i < (int)g_app.nav.fileItems.size(); i++)
-    {
-        std::wstring key = ToLowerW(g_app.nav.fileItems[i].fullPath);
-        g_app.nav.fileItemIndex[key] = i;
-    }
-
-    // viewableFiles 再構築
-    g_app.nav.viewableFiles.clear();
-    g_app.nav.viewableFileIndex.clear();
-    for (auto& item : g_app.nav.fileItems)
-    {
-        if (!item.isDirectory && (IsImageFile(item.fullPath) || IsMediaFile(item.fullPath)))
-        {
-            int idx = (int)g_app.nav.viewableFiles.size();
-            g_app.nav.viewableFiles.push_back(item.fullPath);
-            std::wstring key = ToLowerW(item.fullPath);
-            g_app.nav.viewableFileIndex[key] = idx;
-        }
-    }
-
-    // ListView を更新（PopulateListView がグリッド/リスト両対応）
-    PopulateListView();
+        SetListItems(std::move(items), false);
+    });
 }
 
 std::wstring FormatFileSize(ULONGLONG size)
@@ -287,7 +378,7 @@ void PopulateListView()
     SendMessageW(hwnd, LVM_SETITEMSTATE, (WPARAM)-1, (LPARAM)&clearState);
 
     // LVS_OWNERDATA: アイテム数を設定するだけ（データは LVN_GETDISPINFOW で返す）
-    SendMessageW(hwnd, LVM_SETITEMCOUNT, (WPARAM)g_app.nav.fileItems.size(), LVSICF_NOINVALIDATEALL);
+    SendMessageW(hwnd, LVM_SETITEMCOUNT, (WPARAM)g_app.nav.fileItems.size(), LVSICF_NOINVALIDATEALL | LVSICF_NOSCROLL);
     InvalidateRect(hwnd, nullptr, TRUE);
 }
 
@@ -336,16 +427,12 @@ void SortFileList(int column)
         g_sortColumn = column;
     }
 
-    std::sort(g_app.nav.fileItems.begin(), g_app.nav.fileItems.end(),
-        [](const FileItem& a, const FileItem& b) {
-            return CompareFileItems(a, b) < 0;
-        });
-
-    // フィルター用バックアップも同期ソート
-    g_allFileItems = g_app.nav.fileItems;
-
-    RebuildViewableFiles();
-    PopulateListView();
+    // 絞り込みで隠れている項目も含めて並べ替える
+    UpdateList([] {
+        g_listSorted = true;
+        SortItems(g_allFileItems);
+        ApplyListFilter();
+    });
 }
 
 void RebuildViewableFiles()
@@ -360,6 +447,7 @@ void RebuildViewableFiles()
         std::wstring key = ToLowerW(g_app.nav.fileItems[i].fullPath);
         g_app.nav.fileItemIndex[key] = i;
     }
+    if (!g_app.nav.inArchiveMode && !g_app.nav.listIsFolder) return; // 本棚カテゴリの項目は順送りの対象にしない
     for (auto& item : g_app.nav.fileItems)
     {
         const auto& name = g_app.nav.inArchiveMode ? item.name : item.fullPath;
@@ -373,7 +461,7 @@ void RebuildViewableFiles()
     }
 }
 
-void ListViewSelectItem(int index, int selectCount)
+void ListViewSelectItem(int index, int selectCount, bool ensureVisible)
 {
     HWND hwnd = g_app.wnd.hwndList;
     if (!hwnd) return;
@@ -401,7 +489,8 @@ void ListViewSelectItem(int index, int selectCount)
         }
     }
     // 選択した行をすべて見せる。後ろの行から行うのは、全部は入らないときに先頭の行を優先するため
-    for (int i = selectCount - 1; i >= 0; i--)
+    if (g_app.suppressListScroll) ensureVisible = false;
+    for (int i = selectCount - 1; ensureVisible && i >= 0; i--)
     {
         const int sel = index + i;
         if (sel >= 0 && sel < total)
@@ -411,29 +500,11 @@ void ListViewSelectItem(int index, int selectCount)
 
 void SetFileListFilter(const std::wstring& filter)
 {
-    g_filterText = filter;
-
-    // フィルターが空なら全アイテム表示
-    if (filter.empty())
-    {
-        g_app.nav.fileItems = g_allFileItems;
-    }
-    else
-    {
-        // 大文字小文字無視でフィルタリング
-        std::wstring lowerFilter = ToLowerW(filter);
-
-        g_app.nav.fileItems.clear();
-        for (auto& item : g_allFileItems)
-        {
-            std::wstring lowerName = ToLowerW(item.name);
-            if (lowerName.find(lowerFilter) != std::wstring::npos)
-                g_app.nav.fileItems.push_back(item);
-        }
-    }
-
-    RebuildViewableFiles();
-    PopulateListView();
+    if (filter == g_filterText) return;
+    UpdateList([&] {
+        g_filterText = filter;
+        ApplyListFilter();
+    });
 }
 
 // === サムネイルグリッド表示 ===
@@ -922,7 +993,7 @@ void ApplyThumbnailSize(int size)
 
 // === インラインリネーム ===
 static HWND g_renameEdit = nullptr;
-static int g_renameIndex = -1;
+static std::wstring g_renamePath; // 番号は入力中の一覧の変化でずれ、別のファイルを改名してしまう
 static WNDPROC g_origRenameProc = nullptr;
 
 static LRESULT CALLBACK RenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -936,27 +1007,20 @@ static LRESULT CALLBACK RenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
             GetWindowTextW(hwnd, buf, MAX_PATH);
             std::wstring newName(buf);
 
-            if (g_renameIndex >= 0 && g_renameIndex < (int)g_app.nav.fileItems.size() && !newName.empty())
+            const std::wstring oldPath = g_renamePath; // 以降の処理で一覧が作り直される
+            const std::wstring oldName = PathBaseName(oldPath);
+            if (!oldPath.empty() && !newName.empty() && newName != oldName)
             {
-                auto& item = g_app.nav.fileItems[g_renameIndex];
-                if (newName != item.name)
-                {
-                    std::wstring parentDir = item.fullPath;
-                    auto lastSlash = parentDir.find_last_of(L'\\');
-                    if (lastSlash != std::wstring::npos)
-                        parentDir = parentDir.substr(0, lastSlash + 1);
-                    std::wstring newPath = parentDir + newName;
-                    // 書庫/表示中ファイルのロック解放
-                    ArchiveSuspend suspend(IsArchiveFile(item.fullPath));
+                const std::wstring newPath = oldPath.substr(0, oldPath.size() - oldName.size()) + newName;
+                // 書庫/表示中ファイルのロック解放
+                ArchiveSuspend suspend(IsArchiveFile(oldPath));
 
-                    const bool moved = MoveFileW(item.fullPath.c_str(), newPath.c_str()) != FALSE;
-                    suspend.Release();
-                    if (moved)
-                    {
-                        LoadFolder(g_app.nav.currentFolder);
-                        PopulateListView();
-                        if (GetTreeMode() == 0) RefreshTree();
-                    }
+                const bool moved = MoveFileW(oldPath.c_str(), newPath.c_str()) != FALSE;
+                suspend.Release();
+                if (moved)
+                {
+                    ReloadFolder(oldPath, newPath);
+                    if (GetTreeMode() == 0) RefreshTree();
                 }
             }
             CancelInlineRename();
@@ -1000,7 +1064,7 @@ void StartInlineRename(int index)
         hwndList, nullptr, g_app.hInstance, nullptr);
     if (!g_renameEdit) return;
 
-    g_renameIndex = index;
+    g_renamePath = item.fullPath;
 
     // フォント設定
     extern HFONT g_uiFont;
@@ -1026,7 +1090,7 @@ void CancelInlineRename()
         DestroyWindow(g_renameEdit);
         g_renameEdit = nullptr;
     }
-    g_renameIndex = -1;
+    g_renamePath.clear();
     g_origRenameProc = nullptr;
     if (g_app.wnd.hwndList) SetFocus(g_app.wnd.hwndList);
 }
