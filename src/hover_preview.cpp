@@ -4,6 +4,7 @@
 #include "archive.h"
 #include "filelist.h"
 #include "stream_cache.h"
+#include "orientation.h"
 #include <wincodec.h>
 #include <wrl/client.h>
 #include <list>
@@ -203,6 +204,7 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         frame->GetSize(&imgW, &imgH);
         if (imgW == 0 || imgH == 0) { CoUninitialize(); delete params; return; }
 
+        const UINT orientation = ReadOrientation(frame.Get());
         float scale = std::min((float)g_previewSize / imgW, (float)g_previewSize / imgH);
         if (scale > 1.0f) scale = 1.0f;
         UINT dstW = std::max(1U, (UINT)(imgW * scale));
@@ -215,6 +217,11 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         if (FAILED(factory->CreateFormatConverter(converter.GetAddressOf())) || !converter) return;
         if (FAILED(converter->Initialize(scaler.Get(), GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom))) return;
 
+        ComPtr<IWICBitmapSource> oriented;
+        if (FAILED(ApplyOrientation(converter.Get(), orientation, factory.Get(), oriented)))
+        { CoUninitialize(); delete params; return; }
+        if (OrientationSwapsAxes(orientation)) std::swap(dstW, dstH);
+
         BITMAPINFO bmi = {};
         bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         bmi.bmiHeader.biWidth = dstW; bmi.bmiHeader.biHeight = -(int)dstH;
@@ -224,7 +231,7 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         HBITMAP hBmp = CreateDIBSection(hdcScreen, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
         ReleaseDC(nullptr, hdcScreen);
         if (!hBmp) { CoUninitialize(); delete params; return; }
-        converter->CopyPixels(nullptr, dstW * 4, dstW * dstH * 4, (BYTE*)pBits);
+        oriented->CopyPixels(nullptr, dstW * 4, dstW * dstH * 4, (BYTE*)pBits);
 
         // UIスレッドに通知
         auto* result = new HoverResult();

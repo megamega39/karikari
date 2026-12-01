@@ -1,6 +1,7 @@
 #include "prefetch.h"
 #include "task_pool.h"
 #include "decoder.h"
+#include "orientation.h"
 #include "settings.h"
 #include <shlwapi.h>
 #include "cache.h"
@@ -93,7 +94,7 @@ static void PrefetchWorker(int index, const std::wstring& path, int generation)
 
     // 画像サイズを常にキャッシュ（世代に関係なく）
     UINT w = 0, h = 0;
-    if (SUCCEEDED(wicBmp->GetSize(&w, &h)) && w > 0 && h > 0)
+    if (GetOriginalSize(wicBmp.Get(), w, h))
         CacheImageSize(path, w, h);
 
     // UIスレッドへの通知は最新世代のみ（古い世代のインデックスはviewableFilesと不整合の可能性）
@@ -143,7 +144,7 @@ static void GetSizeFromWicStream(const BYTE* data, size_t size, const std::wstri
     ComPtr<IWICBitmapFrameDecode> frame;
     if (FAILED(decoder->GetFrame(0, frame.GetAddressOf()))) return;
     UINT w = 0, h = 0;
-    if (SUCCEEDED(frame->GetSize(&w, &h)) && w > 0 && h > 0)
+    if (SUCCEEDED(GetOrientedSize(frame.Get(), &w, &h)) && w > 0 && h > 0)
         CacheImageSize(path, w, h);
 }
 
@@ -190,7 +191,7 @@ static void PrefetchSizesForSpread(int currentIndex, int direction, int gen,
                     if (SUCCEEDED(decoder->GetFrame(0, frame.GetAddressOf())))
                     {
                         UINT w = 0, h = 0;
-                        if (SUCCEEDED(frame->GetSize(&w, &h)) && w > 0 && h > 0)
+                        if (SUCCEEDED(GetOrientedSize(frame.Get(), &w, &h)) && w > 0 && h > 0)
                             CacheImageSize(path, w, h);
                     }
                 }

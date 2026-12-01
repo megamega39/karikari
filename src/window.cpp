@@ -1949,11 +1949,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 // アニメーション開始（非同期デコード完了後、StreamCacheにデータあり）
                 ViewerStartAnimationIfNeeded(msg->path);
 
-                auto size = d2dBmp->GetPixelSize();
+                auto size = d2dBmp->GetSize();
                 int total = (int)g_app.nav.viewableFiles.size();
                 wchar_t pageInfo[64];
                 swprintf_s(pageInfo, _countof(pageInfo), L"%d / %d", g_app.nav.currentFileIndex + 1, total);
-                UpdateStatusBar(msg->path, (int)size.width, (int)size.height, pageInfo, 0);
+                UpdateStatusBar(msg->path, (int)std::lround(size.width), (int)std::lround(size.height), pageInfo, 0);
             }
         }
         else if (!msg->wicBmp) ViewerShowLoadError(msg->path, msg->error);
@@ -1994,11 +1994,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 ViewerStartAnimationIfNeeded(msg->path1, msg->path2);
 
                 // ステータスバー更新
-                auto size = bmp1->GetPixelSize();
+                auto size = bmp1->GetSize();
                 int total = (int)g_app.nav.viewableFiles.size();
                 wchar_t pageInfo[64];
                 swprintf_s(pageInfo, _countof(pageInfo), L"%d / %d", g_app.nav.currentFileIndex + 1, total);
-                UpdateStatusBar(msg->path1, (int)size.width, (int)size.height, pageInfo, 0);
+                UpdateStatusBar(msg->path1, (int)std::lround(size.width), (int)std::lround(size.height), pageInfo, 0);
             } else if (ok1) {
                 ViewerSetBitmap(bmp1, msg->path1);
             } else {

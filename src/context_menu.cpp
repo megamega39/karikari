@@ -13,6 +13,7 @@
 #include "viewer.h"
 #include "window.h"
 #include "utils.h"
+#include "orientation.h"
 #include <algorithm>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -196,6 +197,7 @@ void CopyImageToClipboard(HWND hwnd)
     // WIC でデコード（書庫内画像にも対応）
     std::vector<BYTE> buf; // converter は CopyPixels まで元データを読むので、先に宣言して後に破棄する
     ComPtr<IWICFormatConverter> converter;
+    UINT orientation = 1;
     std::wstring arcPath, entryPath;
 
     if (SplitArchivePath(g_app.nav.currentPath, arcPath, entryPath))
@@ -213,6 +215,7 @@ void CopyImageToClipboard(HWND hwnd)
 
         ComPtr<IWICBitmapFrameDecode> frame;
         if (FAILED(decoder->GetFrame(0, frame.GetAddressOf()))) return;
+        orientation = ReadOrientation(frame.Get());
 
         if (FAILED(g_app.viewer.wicFactory->CreateFormatConverter(converter.GetAddressOf()))) return;
         converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppBGRA,
@@ -230,6 +233,7 @@ void CopyImageToClipboard(HWND hwnd)
         ComPtr<IWICBitmapFrameDecode> frame;
         decoder->GetFrame(0, frame.GetAddressOf());
         if (!frame) return;
+        orientation = ReadOrientation(frame.Get());
 
         g_app.viewer.wicFactory->CreateFormatConverter(converter.GetAddressOf());
         converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppBGRA,
@@ -237,9 +241,11 @@ void CopyImageToClipboard(HWND hwnd)
     }
 
     if (!converter) return;
+    ComPtr<IWICBitmapSource> oriented;
+    if (FAILED(ApplyOrientation(converter.Get(), orientation, g_app.viewer.wicFactory.Get(), oriented))) return;
 
     UINT imgW = 0, imgH = 0;
-    converter->GetSize(&imgW, &imgH);
+    oriented->GetSize(&imgW, &imgH);
     if (imgW == 0 || imgH == 0 || (ULONGLONG)imgW * imgH * 4 > 0x7FFFFFFFULL) return; // 計算の桁あふれ防止
 
     if (!OpenClipboard(hwnd)) return;
@@ -256,7 +262,7 @@ void CopyImageToClipboard(HWND hwnd)
     HBITMAP hBmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &dibBits, nullptr, 0);
     if (hBmp && dibBits)
     {
-        converter->CopyPixels(nullptr, imgW * 4, imgW * imgH * 4, (BYTE*)dibBits);
+        oriented->CopyPixels(nullptr, imgW * 4, imgW * imgH * 4, (BYTE*)dibBits);
         if (!SetClipboardData(CF_BITMAP, hBmp))
             DeleteObject(hBmp); // 失敗時は自分で解放
     }

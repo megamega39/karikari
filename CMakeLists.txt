@@ -12,6 +12,7 @@ add_executable(karikari WIN32
     src/window.cpp
     src/viewer.cpp
     src/decoder.cpp
+    src/orientation.cpp
     src/navbar.cpp
     src/addressbar.cpp
     src/statusbar.cpp

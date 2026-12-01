@@ -5,6 +5,7 @@
 #include "i18n.h"
 #include "statusbar.h"
 #include "decoder.h"
+#include "orientation.h"
 #include "nav.h"
 #include "view_scale.h"
 #include "gif_blit.h"
@@ -146,9 +147,7 @@ static void PaintSingle(ID2D1DeviceContext* rt)
     if (!g_app.viewer.bitmap) return;
 
     auto rtSize = rt->GetSize();
-    // DPI非依存のピクセルサイズを使用
-    auto px = g_app.viewer.bitmap->GetPixelSize();
-    D2D1_SIZE_F bmpSize = { (float)px.width, (float)px.height };
+    const D2D1_SIZE_F bmpSize = g_app.viewer.bitmap->GetSize(); // デコード時に縮小していても、元の大きさ
 
     // 回転90/270度時は幅高さを入れ替えてスケール計算
     bool rotated = (g_app.viewer.rotation == 90 || g_app.viewer.rotation == 270);
@@ -198,11 +197,8 @@ static void PaintSpread(ID2D1DeviceContext* rt)
     // 左右どちらのページか（RTL対応）
     ID2D1Bitmap* leftBmp = g_app.viewer.isRTL ? g_app.viewer.bitmap2.Get() : g_app.viewer.bitmap.Get();
     ID2D1Bitmap* rightBmp = g_app.viewer.isRTL ? g_app.viewer.bitmap.Get() : g_app.viewer.bitmap2.Get();
-    // DPI非依存のピクセルサイズを使用（アニメGIF/WebPと静止画でDPIが異なるため）
-    auto lp = leftBmp->GetPixelSize();
-    auto rp = rightBmp->GetPixelSize();
-    D2D1_SIZE_F leftSize = { (float)lp.width, (float)lp.height };
-    D2D1_SIZE_F rightSize = { (float)rp.width, (float)rp.height };
+    const D2D1_SIZE_F leftSize = leftBmp->GetSize(); // デコード時に縮小していても、元の大きさ
+    const D2D1_SIZE_F rightSize = rightBmp->GetSize();
 
     // 高さ基準でス���ール合わせ
     float scaleL = rtSize.height / leftSize.height;
@@ -310,8 +306,7 @@ static bool IsImageOverflowing()
     if (!g_app.viewer.bitmap || !g_app.viewer.deviceContext) return false;
 
     auto rtSize = g_app.viewer.deviceContext->GetSize();
-    auto px = g_app.viewer.bitmap->GetPixelSize();
-    D2D1_SIZE_F bmpSize = { (float)px.width, (float)px.height };
+    const D2D1_SIZE_F bmpSize = g_app.viewer.bitmap->GetSize();
     float baseScale = CalcBaseScale(rtSize, bmpSize);
     float scale = baseScale * g_app.viewer.zoom;
 
@@ -1333,9 +1328,9 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
 
         // 画像サイズキャッシュ
         UINT w, h;
-        if (wic1 && SUCCEEDED(wic1->GetSize(&w, &h)) && w > 0 && h > 0)
+        if (GetOriginalSize(wic1.Get(), w, h))
             CacheImageSize(ctx->path1, w, h);
-        if (wic2 && SUCCEEDED(wic2->GetSize(&w, &h)) && w > 0 && h > 0)
+        if (GetOriginalSize(wic2.Get(), w, h))
             CacheImageSize(ctx->path2, w, h);
 
         auto* msg = new AsyncSpreadDoneMsg{
@@ -1462,7 +1457,7 @@ static bool GetImageSize(const std::wstring& path, UINT& w, UINT& h, bool cacheO
     hr = decoder->GetFrame(0, frame.GetAddressOf());
     if (FAILED(hr)) return false;
 
-    if (FAILED(frame->GetSize(&w, &h))) return false;
+    if (FAILED(GetOrientedSize(frame.Get(), &w, &h))) return false;
 
     UINT frameCount = 0;
     decoder->GetFrameCount(&frameCount);

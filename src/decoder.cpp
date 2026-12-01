@@ -1,9 +1,13 @@
 #include "decoder.h"
 #include "viewer.h"
+#include "decode_size.h"
+#include "orientation.h"
 #include <d2d1_1.h>
 #include <d2d1_3.h>
 #include <d3d11.h>
 #include <dxgi1_2.h>
+
+static std::atomic<UINT> g_maxTexture{ 8192 }; // 先読みのスレッドからも読む
 
 HRESULT InitD2D()
 {
@@ -42,102 +46,74 @@ HRESULT InitD2D()
                                         g_app.viewer.deviceContext.GetAddressOf());
     if (FAILED(hr)) return hr;
 
+    g_maxTexture = g_app.viewer.deviceContext->GetMaximumBitmapSize();
+
     // WIC Factory
     hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
                           IID_PPV_ARGS(g_app.viewer.wicFactory.GetAddressOf()));
     return hr;
 }
 
-// IWICBitmapSourceTransformでネイティブダウンスケール（JPEG: 1/2, 1/4, 1/8）
-// 非対応フォーマットはWICBitmapScalerにフォールバック
-static HRESULT DownscaleSource(IWICBitmapSource* frame, IWICImagingFactory* factory,
-                                UINT dstW, UINT dstH, ComPtr<IWICBitmapSource>& outSource)
+// 縮小・向き・画素形式をまとめて適用する。origW/H には、向きを反映した元の大きさが入る
+static HRESULT PrepareFrame(IWICBitmapFrameDecode* frame, IWICImagingFactory* factory, UINT viewW, UINT viewH,
+                            ComPtr<IWICBitmapSource>& out, UINT& origW, UINT& origH)
 {
-    // IWICBitmapSourceTransformを試行（JPEGデコーダはこれをサポート）
-    // 最寄りサイズを取得し、IWICBitmapScalerでそのサイズにリサイズ
-    // （中間IWICBitmapへのCopyPixelsを回避してRAMコピー削減）
-    ComPtr<IWICBitmapSourceTransform> transform;
-    if (SUCCEEDED(frame->QueryInterface(IID_PPV_ARGS(transform.GetAddressOf()))))
-    {
-        UINT closestW = dstW, closestH = dstH;
-        if (SUCCEEDED(transform->GetClosestSize(&closestW, &closestH)))
-        {
-            // JPEGの最寄りサイズ（1/2, 1/4, 1/8等）でScalerを使用
-            ComPtr<IWICBitmapScaler> scaler;
-            HRESULT hr = factory->CreateBitmapScaler(scaler.GetAddressOf());
-            if (SUCCEEDED(hr))
-            {
-                hr = scaler->Initialize(frame, closestW, closestH,
-                    WICBitmapInterpolationModeLinear);
-                if (SUCCEEDED(hr))
-                {
-                    outSource = scaler;
-                    return S_OK;
-                }
-            }
-        }
-    }
-
-    // フォールバック: WICBitmapScaler（PNG, WebP等）
     UINT imgW = 0, imgH = 0;
-    HRESULT hrSize = frame->GetSize(&imgW, &imgH);
-    if (FAILED(hrSize) || imgW == 0 || imgH == 0) return E_FAIL;
-    float scale = std::min((float)dstW / imgW, (float)dstH / imgH);
-
-    WICBitmapInterpolationMode mode;
-    if (scale > 0.75f)
-        mode = WICBitmapInterpolationModeHighQualityCubic;
-    else if (scale > 0.3f)
-        mode = WICBitmapInterpolationModeLinear;
-    else
-        mode = WICBitmapInterpolationModeFant;
-
-    ComPtr<IWICBitmapScaler> scaler;
-    HRESULT hr = factory->CreateBitmapScaler(scaler.GetAddressOf());
+    HRESULT hr = frame->GetSize(&imgW, &imgH);
     if (FAILED(hr)) return hr;
-    hr = scaler->Initialize(frame, dstW, dstH, mode);
-    if (FAILED(hr)) return hr;
-    outSource = scaler;
-    return S_OK;
-}
+    if (imgW == 0 || imgH == 0) return E_FAIL;
 
-// フレームに対してフォーマット変換 + 条件付きリサイズを適用
-static HRESULT ConvertAndOptionalResize(IWICBitmapSource* frame, ID2D1RenderTarget* rt,
-                                         IWICImagingFactory* factory, ID2D1Bitmap** ppBitmap)
-{
-    UINT imgW, imgH;
-    frame->GetSize(&imgW, &imgH);
+    const UINT orientation = ReadOrientation(frame);
+    const bool swapped = OrientationSwapsAxes(orientation);
+    origW = swapped ? imgH : imgW;
+    origH = swapped ? imgW : imgH;
 
-    // 表示領域サイズを取得（DIP単位 — viewerのCalcBaseScaleと同じ座標系）
-    auto rtSize = rt->GetSize();
-    UINT viewW = (UINT)rtSize.width;
-    UINT viewH = (UINT)rtSize.height;
-
-    // デコード時リサイズ: 元画像が表示領域の4倍以上大きい場合のみ（メモリ軽減目的）
     ComPtr<IWICBitmapSource> source = frame;
-    if (viewW > 0 && viewH > 0 && (imgW > viewW * 4 || imgH > viewH * 4))
+    const DecodeDims dst = DecodeSize(imgW, imgH, swapped ? viewH : viewW, swapped ? viewW : viewH, g_maxTexture.load());
+    if (dst.w != imgW || dst.h != imgH)
     {
-        // ダウンスケール先はview×2（ズーム時の品質確保）
-        float scale = std::min((float)(viewW * 2) / imgW, (float)(viewH * 2) / imgH);
-        UINT dstW = std::max(1U, (UINT)(imgW * scale));
-        UINT dstH = std::max(1U, (UINT)(imgH * scale));
-
-        ComPtr<IWICBitmapSource> scaled;
-        if (SUCCEEDED(DownscaleSource(frame, factory, dstW, dstH, scaled)))
-            source = scaled;
+        const double scale = (double)dst.w / imgW;
+        const WICBitmapInterpolationMode mode = scale > 0.75 ? WICBitmapInterpolationModeHighQualityCubic
+                                              : scale > 0.3  ? WICBitmapInterpolationModeLinear
+                                                             : WICBitmapInterpolationModeFant;
+        ComPtr<IWICBitmapScaler> scaler; // JPEG は、デコーダの縮小機能（1/2, 1/4, 1/8）が内部で使われる
+        hr = factory->CreateBitmapScaler(scaler.GetAddressOf());
+        if (FAILED(hr)) return hr;
+        hr = scaler->Initialize(frame, dst.w, dst.h, mode);
+        if (FAILED(hr)) return hr;
+        source = scaler;
     }
 
-    // フォーマット変換
     ComPtr<IWICFormatConverter> converter;
-    HRESULT hr = factory->CreateFormatConverter(converter.GetAddressOf());
+    hr = factory->CreateFormatConverter(converter.GetAddressOf());
     if (FAILED(hr)) return hr;
-
     hr = converter->Initialize(source.Get(), GUID_WICPixelFormat32bppPBGRA,
                                WICBitmapDitherTypeNone, nullptr, 0.0,
                                WICBitmapPaletteTypeCustom);
     if (FAILED(hr)) return hr;
+    return ApplyOrientation(converter.Get(), orientation, factory, out);
+}
 
-    return rt->CreateBitmapFromWicBitmap(converter.Get(), nullptr, ppBitmap);
+// 元の大きさは DPI に持たせる（GetSize() が元の大きさを返す）。キャッシュや先読みに別の値を渡さずに済む
+static HRESULT CreateD2DBitmap(IWICBitmapSource* source, ID2D1RenderTarget* rt, double dpiX, double dpiY,
+                               ID2D1Bitmap** ppBitmap)
+{
+    const D2D1_BITMAP_PROPERTIES props = D2D1::BitmapProperties(
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), (float)dpiX, (float)dpiY);
+    return rt->CreateBitmapFromWicBitmap(source, &props, ppBitmap);
+}
+
+static HRESULT DecodeFrameToD2D(IWICBitmapFrameDecode* frame, ID2D1RenderTarget* rt,
+                                IWICImagingFactory* factory, ID2D1Bitmap** ppBitmap)
+{
+    const auto rtSize = rt->GetSize(); // DIP単位 — viewerのCalcBaseScaleと同じ座標系
+    ComPtr<IWICBitmapSource> source;
+    UINT origW = 0, origH = 0, w = 0, h = 0;
+    HRESULT hr = PrepareFrame(frame, factory, (UINT)rtSize.width, (UINT)rtSize.height, source, origW, origH);
+    if (FAILED(hr)) return hr;
+    hr = source->GetSize(&w, &h);
+    if (FAILED(hr)) return hr;
+    return CreateD2DBitmap(source.Get(), rt, 96.0 * w / origW, 96.0 * h / origH, ppBitmap);
 }
 
 // 共通: デコーダからフレーム0を取得
@@ -160,8 +136,7 @@ HRESULT DecodeImage(const std::wstring& path, ID2D1RenderTarget* rt, ID2D1Bitmap
     HRESULT hr = LoadFirstFrame(path, g_app.viewer.wicFactory.Get(), frame.GetAddressOf());
     if (FAILED(hr)) return hr;
 
-    // YCbCr最適化 + デコード時リサイズ
-    return ConvertAndOptionalResize(frame.Get(), rt, g_app.viewer.wicFactory.Get(), ppBitmap);
+    return DecodeFrameToD2D(frame.Get(), rt, g_app.viewer.wicFactory.Get(), ppBitmap);
 }
 
 HRESULT DecodeImageFromMemory(const BYTE* data, size_t size, ID2D1RenderTarget* rt, ID2D1Bitmap** ppBitmap)
@@ -198,48 +173,41 @@ HRESULT DecodeImageFromMemory(const BYTE* data, size_t size, ID2D1RenderTarget* 
     hr = decoder->GetFrame(0, frame.GetAddressOf());
     if (FAILED(hr)) return hr;
 
-    hr = ConvertAndOptionalResize(frame.Get(), rt, g_app.viewer.wicFactory.Get(), ppBitmap);
+    hr = DecodeFrameToD2D(frame.Get(), rt, g_app.viewer.wicFactory.Get(), ppBitmap);
     return hr;
 }
 
 // === プリフェッチ用: WICBitmapまでデコード（スレッドセーフ） ===
 
-static HRESULT DecodeFrameToWicBitmap(IWICBitmapSource* frame, IWICImagingFactory* factory, IWICBitmap** ppWicBmp)
+static HRESULT DecodeFrameToWicBitmap(IWICBitmapFrameDecode* frame, IWICImagingFactory* factory, IWICBitmap** ppWicBmp)
 {
-    // ビューアサイズに基づくダウンスケール（プリフェッチでも表示サイズベースでデコード）
-    ComPtr<IWICBitmapSource> source = frame;
-    UINT imgW = 0, imgH = 0;
-    frame->GetSize(&imgW, &imgH);
+    // cachedViewW/Hはピクセル単位（window.cppで設定）、そのまま使用
+    ComPtr<IWICBitmapSource> source;
+    UINT origW = 0, origH = 0, w = 0, h = 0;
+    HRESULT hr = PrepareFrame(frame, factory, g_app.viewer.cachedViewW.load(std::memory_order_relaxed),
+                              g_app.viewer.cachedViewH.load(std::memory_order_relaxed), source, origW, origH);
+    if (FAILED(hr)) return hr;
+    ComPtr<IWICBitmap> bitmap;
+    hr = factory->CreateBitmapFromSource(source.Get(), WICBitmapCacheOnLoad, bitmap.GetAddressOf());
+    if (FAILED(hr)) return hr;
+    hr = bitmap->GetSize(&w, &h);
+    if (FAILED(hr)) return hr;
+    hr = bitmap->SetResolution(96.0 * w / origW, 96.0 * h / origH);
+    if (FAILED(hr)) return hr;
+    *ppWicBmp = bitmap.Detach();
+    return S_OK;
+}
 
-    if (imgW > 0 && imgH > 0)
+bool GetOriginalSize(IWICBitmapSource* bmp, UINT& w, UINT& h)
+{
+    double dpiX = 0, dpiY = 0;
+    if (!bmp || FAILED(bmp->GetSize(&w, &h)) || FAILED(bmp->GetResolution(&dpiX, &dpiY)) || w == 0 || h == 0) return false;
+    if (dpiX > 0 && dpiY > 0)
     {
-        // cachedViewW/Hはピクセル単位（window.cppで設定）、そのまま使用
-        UINT viewW = g_app.viewer.cachedViewW.load(std::memory_order_relaxed);
-        UINT viewH = g_app.viewer.cachedViewH.load(std::memory_order_relaxed);
-        if (viewW > 0 && viewH > 0 && (imgW > viewW * 4 || imgH > viewH * 4))
-        {
-            // ダウンスケール先はview×2（ズーム時の品質確保）
-            float scale = std::min((float)(viewW * 2) / imgW, (float)(viewH * 2) / imgH);
-            UINT dstW = std::max(1U, (UINT)(imgW * scale));
-            UINT dstH = std::max(1U, (UINT)(imgH * scale));
-
-            ComPtr<IWICBitmapSource> scaled;
-            if (SUCCEEDED(DownscaleSource(frame, factory, dstW, dstH, scaled)))
-                source = scaled;
-        }
+        w = (UINT)std::lround(w * 96.0 / dpiX);
+        h = (UINT)std::lround(h * 96.0 / dpiY);
     }
-
-    ComPtr<IWICFormatConverter> converter;
-    HRESULT hr = factory->CreateFormatConverter(converter.GetAddressOf());
-    if (FAILED(hr)) return hr;
-
-    hr = converter->Initialize(source.Get(), GUID_WICPixelFormat32bppPBGRA,
-                               WICBitmapDitherTypeNone, nullptr, 0.0,
-                               WICBitmapPaletteTypeCustom);
-    if (FAILED(hr)) return hr;
-
-    hr = factory->CreateBitmapFromSource(converter.Get(), WICBitmapCacheOnLoad, ppWicBmp);
-    return hr;
+    return true;
 }
 
 HRESULT DecodeToWicBitmap(const std::wstring& path, IWICImagingFactory* factory, IWICBitmap** ppWicBmp)
@@ -293,7 +261,7 @@ HRESULT DecodeMemoryToWicBitmap(const BYTE* data, size_t size, IWICImagingFactor
 HRESULT WicBitmapToD2D(IWICBitmapSource* wicBmp, ID2D1RenderTarget* rt, ID2D1Bitmap** ppBitmap)
 {
     if (!wicBmp || !rt) return E_FAIL;
-    // D2D 1.1 DeviceContext経由のCreateBitmapFromWicBitmapは
-    // 内部的にGPU最適化パスを使用（YCbCr対応GPUでは自動的に最適化）
-    return rt->CreateBitmapFromWicBitmap(wicBmp, nullptr, ppBitmap);
+    double dpiX = 96.0, dpiY = 96.0;
+    wicBmp->GetResolution(&dpiX, &dpiY);
+    return CreateD2DBitmap(wicBmp, rt, dpiX, dpiY, ppBitmap);
 }

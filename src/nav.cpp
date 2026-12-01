@@ -656,7 +656,7 @@ static void SyncListViewAndStatus(int index, const std::wstring& path, bool sele
     if (g_app.viewer.bitmap)
     {
         auto size = g_app.viewer.bitmap->GetSize();
-        UpdateStatusBar(path, (int)size.width, (int)size.height, pageInfo, fileSize);
+        UpdateStatusBar(path, (int)std::lround(size.width), (int)std::lround(size.height), pageInfo, fileSize);
     }
     else
     {

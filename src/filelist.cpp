@@ -1,4 +1,5 @@
 #include "filelist.h"
+#include "orientation.h"
 #include "nav.h"
 #include "natural_sort.h"
 #include "task_pool.h"
@@ -548,7 +549,9 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
 
     UINT imgW, imgH;
     frame->GetSize(&imgW, &imgH);
-    float scale = std::min((float)cx / imgW, (float)cy / imgH);
+    const UINT orientation = ReadOrientation(frame.Get());
+    const bool swapped = OrientationSwapsAxes(orientation);
+    float scale = std::min((float)(swapped ? cy : cx) / imgW, (float)(swapped ? cx : cy) / imgH);
     if (scale > 1.0f) scale = 1.0f;
     UINT dstW = std::max(1U, (UINT)(imgW * scale));
     UINT dstH = std::max(1U, (UINT)(imgH * scale));
@@ -610,6 +613,10 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
     converter->Initialize(scaledSource.Get(), GUID_WICPixelFormat32bppBGRA,
         WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
 
+    ComPtr<IWICBitmapSource> oriented;
+    if (FAILED(ApplyOrientation(converter.Get(), orientation, wic, oriented))) return nullptr;
+    if (swapped) std::swap(dstW, dstH);
+
     BITMAPINFO bmi = {};
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = cx;
@@ -626,7 +633,7 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
     int offY = (cy - (int)dstH) / 2;
 
     std::vector<BYTE> pixels(dstW * dstH * 4);
-    converter->CopyPixels(nullptr, dstW * 4, (UINT)pixels.size(), pixels.data());
+    oriented->CopyPixels(nullptr, dstW * 4, (UINT)pixels.size(), pixels.data());
 
     BYTE* dst = (BYTE*)pBits;
     for (UINT row = 0; row < dstH; row++)
