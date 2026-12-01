@@ -250,7 +250,7 @@ struct AppState {
     bool showBars = true;             // アドレス/ツール/ステータス 3 バー一括表示
     bool showSidebar = true;          // 左サイドバー（ツリー + ファイルリスト）表示
     bool showNavBar = true;           // ナビゲーションバー（戻る/進む等）表示
-    bool simpleMode = false;          // シンプルモード（全UI非表示、ビューアーのみ）
+    bool simpleMode = false;          // シンプルモード（バーを隠す。サイドバーは残す）
     bool isFullscreen = false;
     LONG savedStyle = 0;
     LONG savedExStyle = 0;

@@ -326,12 +326,30 @@ TEST(UiVisibility, AllCombinations) {
             EXPECT_EQ(v.addressBar, chrome && s.bars);
             EXPECT_EQ(v.statusBar, chrome && s.bars);
             EXPECT_EQ(v.viewerToolbar, chrome && s.bars);
-            EXPECT_EQ(v.sidebar, chrome && s.sidebar);
+            const bool side = !s.fullscreen && s.sidebar; // シンプルモードでも残る
+            EXPECT_EQ(v.sidebar, side);
             // ツリーか履歴のどちらか一方だけ
-            EXPECT_EQ(v.tree + v.history, (chrome && s.sidebar) ? 1 : 0);
-            EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, (chrome && s.sidebar) ? 1 : 0);
+            EXPECT_EQ(v.tree + v.history, side ? 1 : 0);
+            EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, side ? 1 : 0);
             if (tree == 1) EXPECT_FALSE(v.folderHeader);
         }
+}
+
+TEST(UiVisibility, MenuZone) {
+    // ウィンドウ (100,50)-(1100,)、タイトルバーの下端 80、広い範囲は 53px
+    auto in = [](int x, int y, int clientTop, int sidebarRight) { return InMenuZone(x, y, 100, 50, 1100, clientTop, 53, sidebarRight); };
+    EXPECT_TRUE(in(200, 79, 80, 400));   // サイドバーの上: タイトルバーまで
+    EXPECT_FALSE(in(200, 80, 80, 400));
+    EXPECT_TRUE(in(200, 99, 100, 400));  // メニューが出ている間はその下端まで
+    EXPECT_FALSE(in(200, 100, 100, 400));
+    EXPECT_FALSE(in(399, 90, 80, 400));  // 境目
+    EXPECT_TRUE(in(400, 102, 80, 400));  // ビューアーの上
+    EXPECT_FALSE(in(400, 103, 80, 400));
+    EXPECT_TRUE(in(100, 102, 80, 100));  // サイドバーなし
+    EXPECT_TRUE(in(200, 48, 80, 400));
+    EXPECT_FALSE(in(200, 47, 80, 400));
+    EXPECT_FALSE(in(99, 60, 80, 400));
+    EXPECT_FALSE(in(1100, 60, 80, 400));
 }
 
 TEST(UiVisibility, ClampSplit) {

@@ -303,7 +303,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
         ToggleFullscreen(hwnd);
         break;
 
-    // シンプルモード（全UI非表示）
+    // シンプルモード（バーを隠す。サイドバーは残す）
     case IDM_NAV_SIMPLE_MODE:
     {
         g_app.simpleMode = !g_app.simpleMode;

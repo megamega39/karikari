@@ -275,7 +275,7 @@ void AttachRedrawGuard(HWND hwnd)
 
 // 直近の配置で実際に使った仕切り位置。保存値（g_app.*SplitPos）は、狭いウィンドウに
 // 合わせて縮めない（広げたときに元へ戻せるように）
-static int g_layoutMainSplit = 0, g_layoutSidebarSplit = 0, g_layoutMainY = 0;
+static int g_layoutMainSplit = 0, g_layoutSidebarSplit = 0, g_layoutMainY = 0, g_layoutRightX = 0;
 
 void LayoutChildren(HWND hwndParent)
 {
@@ -301,8 +301,8 @@ void LayoutChildren(HWND hwndParent)
 
     ApplyUiVisibility(false);
 
-    // 全画面時またはシンプルモード: ビューアー/メディアプレーヤーを全面配置
-    if (g_app.isFullscreen || g_app.simpleMode)
+    // 全画面時: ビューアー/メディアプレーヤーを全面配置
+    if (g_app.isFullscreen)
     {
         if (g_app.nav.isMediaMode)
         {
@@ -325,10 +325,11 @@ void LayoutChildren(HWND hwndParent)
         return;
     }
 
+    const UiVisibility vis = CurrentUiVisibility();
     int y = 0;
 
-    // ナビバー（showNavBar=false なら非表示、高さ加算もしない）
-    if (g_app.wnd.hwndNavBar && g_app.showNavBar)
+    // ナビバー（非表示なら高さ加算もしない）
+    if (g_app.wnd.hwndNavBar && vis.navBar)
     {
         int rightW = 0;
         if (g_app.wnd.hwndNavBarRight)
@@ -350,7 +351,7 @@ void LayoutChildren(HWND hwndParent)
     // アドレスバー
     if (g_app.wnd.hwndAddressLabel)
     {
-        if (g_app.showBars)
+        if (vis.addressBar)
         {
             LayoutAddressBar(0, y, clientW, kAddrBarH);
             y += kAddrBarH;
@@ -361,7 +362,7 @@ void LayoutChildren(HWND hwndParent)
     int statusBarH = 0;
     if (g_app.wnd.hwndStatusBar)
     {
-        if (g_app.showBars)
+        if (vis.statusBar)
         {
             SendMessageW(g_app.wnd.hwndStatusBar, WM_SIZE, 0, 0);
             RECT sbrc;
@@ -383,8 +384,9 @@ void LayoutChildren(HWND hwndParent)
     g_layoutMainY = mainY;
 
     const int leftW = mainSplit;
-    const int rightX = g_app.showSidebar ? leftW + kSplitterW : 0; // 非表示ならビューアーを全幅に
+    const int rightX = vis.sidebar ? leftW + kSplitterW : 0; // 非表示ならビューアーを全幅に
     const int rightW = clientW - rightX;
+    g_layoutRightX = rightX;
 
     // メインスプリッター（垂直バー）
     if (g_app.wnd.hwndMainSplitter)
@@ -468,7 +470,7 @@ void LayoutChildren(HWND hwndParent)
         }
     }
 
-    // --- 右: ツールバー（左右2分割）は常に表示 ---
+    // --- 右: ツールバー（左右2分割） ---
     auto GetToolbarWidth = [](HWND tb) -> int {
         int count = (int)SendMessageW(tb, TB_BUTTONCOUNT, 0, 0);
         if (count <= 0) return 200;
@@ -478,7 +480,7 @@ void LayoutChildren(HWND hwndParent)
         return rc.right + 4;
     };
 
-    if (g_app.showBars)
+    if (vis.viewerToolbar)
     {
         if (g_app.wnd.hwndViewerTbLeft)
         {
@@ -492,7 +494,7 @@ void LayoutChildren(HWND hwndParent)
         }
     }
 
-    int viewerToolbarOffset = g_app.showBars ? kViewerToolbarH : 0;
+    int viewerToolbarOffset = vis.viewerToolbar ? kViewerToolbarH : 0;
     int contentY = mainY + viewerToolbarOffset;
     int contentH = mainH - viewerToolbarOffset;
 
@@ -1272,12 +1274,12 @@ void SetMainTitle(const std::wstring& path)
 
 void ToggleFullscreen(HWND hwnd)
 {
-    // 全画面に入る前にシンプルモード状態を記憶（ちらつき回避のためフラグのみ操作）
+    // 全画面に入る前にシンプルモード状態を記憶（表示の切り替えは下の LayoutChildren が行う）
     static bool s_wasSimpleMode = false;
     if (!g_app.isFullscreen && g_app.simpleMode)
     {
         s_wasSimpleMode = true;
-        g_app.simpleMode = false; // UI は既に全部隠れているのでフラグだけで OK
+        g_app.simpleMode = false;
         KillTimer(hwnd, kSimpleMenuTimer); // 全画面中はメニュー自動表示タイマー停止
         g_simpleMenuShown = false;
     }
@@ -1323,7 +1325,6 @@ void ToggleFullscreen(HWND hwnd)
 
         if (s_wasSimpleMode)
         {
-            // 全画面前がシンプルモードだったら、UI は隠したままフラグだけ復帰
             s_wasSimpleMode = false;
             // メニュー自動表示タイマー再開
             g_simpleMenuShown = false;
@@ -2116,8 +2117,9 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             POINT pt; GetCursorPos(&pt);
             RECT rc; GetWindowRect(hwnd, &rc);
             int zoneH = GetSystemMetrics(SM_CYCAPTION) + GetSystemMetrics(SM_CYMENU) + 10;
-            bool hover = pt.y >= rc.top - 2 && pt.y < rc.top + zoneH
-                      && pt.x >= rc.left && pt.x < rc.right;
+            POINT org = {}; ClientToScreen(hwnd, &org);
+            const int sidebarRight = g_layoutRightX > 0 ? org.x + g_layoutRightX : rc.left;
+            bool hover = InMenuZone(pt.x, pt.y, rc.left, rc.top, rc.right, org.y, zoneH, sidebarRight);
             bool shouldShow = hover || g_menuPopupActive;
             if (shouldShow && !g_simpleMenuShown)
             {

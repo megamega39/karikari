@@ -3,7 +3,7 @@
 // UI の状態から、各部品を表示するかどうかを決める（唯一の規則）
 struct UiState {
     bool fullscreen = false;
-    bool simple = false;   // シンプルモード
+    bool simple = false;   // シンプルモード（バーだけを隠し、サイドバーは残す）
     bool sidebar = true;   // サイドバー（ツリー + ファイルリスト）
     bool bars = true;      // アドレス/ツール/ステータスバー
     bool navBar = true;
@@ -21,8 +21,8 @@ struct UiVisibility {
 
 inline UiVisibility ComputeUiVisibility(const UiState& s)
 {
-    const bool chrome = !s.fullscreen && !s.simple; // ビューアー以外を出せる状態か
-    const bool side = chrome && s.sidebar;
+    const bool chrome = !s.fullscreen && !s.simple; // バーを出せる状態か
+    const bool side = !s.fullscreen && s.sidebar;
     UiVisibility v = {};
     v.navBar = chrome && s.navBar;
     v.addressBar = v.statusBar = v.viewerToolbar = chrome && s.bars;
@@ -40,4 +40,14 @@ inline int ClampSplit(int pos, int total, int minPanel, int splitter)
     const int hi = total - minPanel - splitter;
     if (pos > hi) pos = hi;
     return pos < minPanel ? minPanel : pos;
+}
+
+// シンプルモードで、カーソルがメニューバーを出す範囲にあるか（座標はすべてスクリーン座標）。
+// サイドバーの上ではタイトルバーとメニューだけを範囲にする。広く取ると、ツリーの見出しの
+// ボタンを押そうとしたときにメニューが出て、ボタンが下へ逃げてしまう。
+// clientTop は、メニューが出ていればその下端。sidebarRight はサイドバーがなければ left
+inline bool InMenuZone(int x, int y, int left, int top, int right, int clientTop, int zoneH, int sidebarRight)
+{
+    if (x < left || x >= right || y < top - 2) return false;
+    return y < (x < sidebarRight ? clientTop : top + zoneH);
 }
