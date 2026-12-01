@@ -137,7 +137,7 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
     std::wstring pathCopy = path;
     POINT posCopy = screenPos;
 
-    struct HoverResult { int generation; HBITMAP hBmp; UINT w, h; POINT pos; wchar_t path[MAX_PATH]; };
+    struct HoverResult { int generation; HBITMAP hBmp; UINT w, h; POINT pos; std::wstring path; };
 
     const bool submitted = TaskSubmit([](void* ctx) {
         auto* params = (std::tuple<std::wstring, int, POINT>*)ctx;
@@ -236,7 +236,7 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         // UIスレッドに通知
         auto* result = new HoverResult();
         result->generation = gen; result->hBmp = hBmp; result->w = dstW; result->h = dstH; result->pos = pos;
-        wcsncpy_s(result->path, path.c_str(), MAX_PATH - 1);
+        result->path = path;
         if (!PostMessageW(g_app.wnd.hwndMain, WM_HOVER_PREVIEW_DONE, 0, (LPARAM)result))
         { DeleteObject(hBmp); delete result; }
 
@@ -259,7 +259,7 @@ void HideHoverPreview()
 void HandleHoverPreviewDone(HWND hwnd, WPARAM wParam, LPARAM lParam)
 {
     // バックグラウンドでデコード完了 → UIスレッドで表示
-    struct HoverResult { int generation; HBITMAP hBmp; UINT w, h; POINT pos; wchar_t path[MAX_PATH]; };
+    struct HoverResult { int generation; HBITMAP hBmp; UINT w, h; POINT pos; std::wstring path; };
     auto* r = (HoverResult*)lParam;
     if (r)
     {

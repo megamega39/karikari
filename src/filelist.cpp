@@ -1012,9 +1012,7 @@ static LRESULT CALLBACK RenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
         if (wParam == VK_RETURN)
         {
             // 確定
-            wchar_t buf[MAX_PATH] = {};
-            GetWindowTextW(hwnd, buf, MAX_PATH);
-            std::wstring newName(buf);
+            const std::wstring newName = WindowText(hwnd);
 
             const std::wstring oldPath = g_renamePath; // 以降の処理で一覧が作り直される
             const std::wstring oldName = PathBaseName(oldPath);

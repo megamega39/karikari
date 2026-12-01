@@ -21,6 +21,22 @@ inline const wchar_t* const kAudioExts[] = {
     L".mp3", L".wav", L".ogg", L".flac", L".m4a", L".aac", L".wma", L".opus"
 };
 
+// 親フォルダ（長さの制限なし）。ドライブ直下はそのまま返す
+inline std::wstring ParentPath(const std::wstring& path)
+{
+    const size_t pos = path.find_last_of(L'\\');
+    if (pos == std::wstring::npos) return (path.size() >= 2 && path[1] == L':') ? path : std::wstring();
+    if (pos == 2 && path[1] == L':') return path.substr(0, 3);
+    return path.substr(0, pos);
+}
+
+inline std::wstring WindowText(HWND hwnd)
+{
+    std::wstring text(GetWindowTextLengthW(hwnd), L'\0');
+    text.resize(GetWindowTextW(hwnd, text.data(), (int)text.size() + 1));
+    return text;
+}
+
 // 拡張子チェック汎用テンプレート（utils.h と同一）
 template<size_t N>
 bool HasExtensionCheck(const std::wstring& path, const wchar_t* const (&exts)[N]) {

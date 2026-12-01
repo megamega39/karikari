@@ -3,6 +3,7 @@
 #include "task_pool.h"
 #include "navbar.h"
 #include "nav_utils.h"
+#include "file_utils.h"
 #include "filelist.h"
 #include "utils.h"
 #include "settings.h"
@@ -367,10 +368,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         g_app.nav.inArchiveMode = false;
         g_app.nav.currentArchive.clear();
 
-        wchar_t folder[MAX_PATH];
-        wcscpy_s(folder, path.c_str());
-        PathRemoveFileSpecW(folder);
-        std::wstring folderStr(folder);
+        const std::wstring folderStr = ParentPath(path);
 
         // 書庫モードから来た場合は強制的にフォルダを再読み込み（viewableFilesが書庫内エントリのため）
         if (wasArchive || !g_app.nav.listIsFolder || g_app.nav.currentFolder.empty() || _wcsicmp(g_app.nav.currentFolder.c_str(), folderStr.c_str()) != 0)
@@ -393,6 +391,14 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         ExitMediaMode();
         ViewerLoadImage(path);
     }
+}
+
+void OpenDroppedFiles(HDROP drop)
+{
+    std::wstring path(DragQueryFileW(drop, 0, nullptr, 0), L'\0');
+    const bool ok = !path.empty() && DragQueryFileW(drop, 0, path.data(), (UINT)path.size() + 1);
+    DragFinish(drop);
+    if (ok) NavigateTo(path);
 }
 
 void NavigateBack()
@@ -430,23 +436,14 @@ void NavigateUp()
     if (g_app.nav.inArchiveMode)
     {
         // 書庫モードから親フォルダへ
-        wchar_t parent[MAX_PATH];
-        wcscpy_s(parent, g_app.nav.currentArchive.c_str());
-        PathRemoveFileSpecW(parent);
-        NavigateTo(parent);
+        NavigateTo(ParentPath(g_app.nav.currentArchive));
         return;
     }
 
     if (g_app.nav.currentFolder.empty()) return;
 
-    wchar_t parent[MAX_PATH];
-    wcscpy_s(parent, g_app.nav.currentFolder.c_str());
-    if (PathRemoveFileSpecW(parent))
-    {
-        std::wstring parentStr(parent);
-        if (!parentStr.empty() && parentStr != g_app.nav.currentFolder)
-            NavigateTo(parentStr);
-    }
+    const std::wstring parent = ParentPath(g_app.nav.currentFolder);
+    if (!parent.empty() && parent != g_app.nav.currentFolder) NavigateTo(parent);
 }
 
 bool IsShowingFile(const std::wstring& path)
@@ -859,9 +856,9 @@ static void SortNavItems(std::vector<NavSortItem>& items)
 }
 
 // 親フォルダ内のアイテムを列挙してNavSortItemベクターに格納
-static bool EnumParentItems(const wchar_t* parentDir, std::vector<NavSortItem>& items, bool archivesOnly)
+static bool EnumParentItems(const std::wstring& parentDir, std::vector<NavSortItem>& items, bool archivesOnly)
 {
-    std::wstring search = std::wstring(parentDir) + L"\\*";
+    std::wstring search = parentDir + L"\\*";
     WIN32_FIND_DATAW fd;
     HANDLE hFind = FindFirstFileExW(search.c_str(), FindExInfoBasic, &fd,
                                      FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
@@ -878,7 +875,7 @@ static bool EnumParentItems(const wchar_t* parentDir, std::vector<NavSortItem>& 
         else { if (!isDir && !isArc) continue; }
 
         NavSortItem item;
-        item.fullPath = std::wstring(parentDir) + L"\\" + fd.cFileName;
+        item.fullPath = parentDir + L"\\" + fd.cFileName;
         item.name = fd.cFileName;
         item.isDir = isDir;
         item.lastWrite = fd.ftLastWriteTime;
@@ -900,9 +897,7 @@ void NavigateToSiblingArchive(int direction)
 {
     if (g_app.nav.currentArchive.empty()) return;
 
-    wchar_t parentDir[MAX_PATH];
-    wcscpy_s(parentDir, g_app.nav.currentArchive.c_str());
-    PathRemoveFileSpecW(parentDir);
+    const std::wstring parentDir = ParentPath(g_app.nav.currentArchive);
 
     std::vector<NavSortItem> items;
     if (!EnumParentItems(parentDir, items, true)) return;
@@ -921,10 +916,8 @@ void NavigateToSiblingFolder(int direction)
 {
     if (g_app.nav.currentFolder.empty()) return;
 
-    wchar_t parentDir[MAX_PATH];
-    wcscpy_s(parentDir, g_app.nav.currentFolder.c_str());
-    PathRemoveFileSpecW(parentDir);
-    if (wcslen(parentDir) == 0) return;
+    const std::wstring parentDir = ParentPath(g_app.nav.currentFolder);
+    if (parentDir.empty()) return;
 
     std::vector<NavSortItem> items;
     if (!EnumParentItems(parentDir, items, false)) return;

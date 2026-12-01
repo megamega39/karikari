@@ -1,4 +1,5 @@
 #include "addressbar.h"
+#include "file_utils.h"
 #include "window.h"
 #include "nav.h"
 #include "i18n.h"
@@ -224,12 +225,11 @@ static LRESULT CALLBACK EditSubProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     {
         if (wParam == VK_RETURN)
         {
-            wchar_t buf[MAX_PATH];
-            GetWindowTextW(hwnd, buf, MAX_PATH);
+            const std::wstring text = WindowText(hwnd);
             ShowWindow(hwnd, SW_HIDE);
             ShowBreadcrumb();
             SetFocus(g_app.wnd.hwndMain);
-            NavigateTo(buf);
+            NavigateTo(text);
             return 0;
         }
         else if (wParam == VK_ESCAPE)

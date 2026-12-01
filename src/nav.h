@@ -4,6 +4,7 @@
 // path は値で受け取る。一覧や履歴の要素を渡されても、処理中にそれらを作り直すため（参照だと解放済みになる）
 void NavigateTo(std::wstring path, NavigateOptions opts = {});
 void NavigateBack();
+void OpenDroppedFiles(HDROP drop);
 void NavigateForward();
 void NavigateUp();
 void GoToFile(int index);

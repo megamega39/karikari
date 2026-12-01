@@ -14,6 +14,7 @@
 #include "window.h"
 #include "utils.h"
 #include "orientation.h"
+#include "file_utils.h"
 #include <algorithm>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -555,10 +556,7 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
     case CTX_COPY_PATH:  CopyToClipboard(hwnd, g_app.nav.currentPath); break;
     case CTX_COPY_PARENT_PATH:
     {
-        wchar_t parent[MAX_PATH];
-        wcscpy_s(parent, g_app.nav.currentPath.c_str());
-        PathRemoveFileSpecW(parent);
-        CopyToClipboard(hwnd, parent);
+        CopyToClipboard(hwnd, ParentPath(g_app.nav.currentPath));
         break;
     }
     case CTX_OPEN_EXPLORER:

@@ -532,11 +532,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_DROPFILES:
     {
-        HDROP hDrop = (HDROP)wParam;
-        wchar_t path[MAX_PATH];
-        if (DragQueryFileW(hDrop, 0, path, MAX_PATH))
-            NavigateTo(path);
-        DragFinish(hDrop);
+        OpenDroppedFiles((HDROP)wParam);
         return 0;
     }
 

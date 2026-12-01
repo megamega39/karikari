@@ -2062,6 +2062,10 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         OnOpenPageFailed(hwnd);
         return 0;
 
+    case WM_DROPFILES: // ビューア以外へのドロップ
+        OpenDroppedFiles((HDROP)wParam);
+        return 0;
+
     case WM_UPDATE_CHECKED:
         OnStartupUpdateChecked(hwnd);
         return 0;
@@ -2259,6 +2263,8 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     if (!hwnd) return nullptr;
 
     g_app.wnd.hwndMain = hwnd;
+
+    DragAcceptFiles(hwnd, TRUE);
 
     // メニューバー（ファイル/表示/ヘルプ）
     SetMenu(hwnd, BuildMainMenu());
