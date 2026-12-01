@@ -69,6 +69,10 @@ winget install megamega39.karikari
 
 - Windows 10 以降
 
+## 更新の確認
+
+起動時に GitHub へ更新を確認します（1日1回程度。設定で止められます）。取得するのは最新版の情報だけです。
+
 ## ライセンス
 
 [GPL-3.0](LICENSE)
@@ -134,6 +138,10 @@ All keybindings can be customized in settings.
 ## System Requirements
 
 - Windows 10 or later
+
+## Update check
+
+karikari checks GitHub for updates at startup (about once a day; can be turned off in Settings). It only downloads information about the latest release.
 
 ## License
 
