@@ -598,6 +598,12 @@ static std::wstring FormatAccessTime(const FILETIME& ft)
 }
 
 std::wstring g_historyFilterText;
+static std::vector<std::wstring> g_historyRows; // 行（lParam）→ パス。名前は別の場所のファイルと重なる
+
+static std::wstring HistoryRowPath(LPARAM row)
+{
+    return (row >= 0 && row < (LPARAM)g_historyRows.size()) ? g_historyRows[row] : std::wstring();
+}
 
 void BuildHistoryList()
 {
@@ -606,6 +612,7 @@ void BuildHistoryList()
 
     SendMessageW(hList, WM_SETREDRAW, FALSE, 0);
     SendMessageW(hList, LVM_DELETEALLITEMS, 0, 0);
+    g_historyRows.clear();
     // グループ削除
     SendMessageW(hList, LVM_REMOVEALLGROUPS, 0, 0);
 
@@ -650,7 +657,8 @@ void BuildHistoryList()
         lvi.pszText = (LPWSTR)entry.name.c_str();
         lvi.iGroupId = groupId;
         lvi.iImage = icon;
-        lvi.lParam = (LPARAM)idx;
+        lvi.lParam = (LPARAM)g_historyRows.size();
+        g_historyRows.push_back(entry.path);
         int insertedIdx = (int)SendMessageW(hList, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
 
         // 列1: 時刻（挿入された実際のインデックスを使用）
@@ -689,30 +697,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         auto* pnmv = (LPNMLISTVIEW)pnm;
         if ((pnmv->uNewState & LVIS_SELECTED) && !(pnmv->uOldState & LVIS_SELECTED))
         {
-            // 選択されたアイテムのインデックスから履歴エントリを取得
-            // フィルター適用時はlParamからマッピング不要、表示名から検索
-            wchar_t buf[512] = {};
-            LVITEMW lvi = {};
-            lvi.mask = LVIF_TEXT;
-            lvi.iItem = pnmv->iItem;
-            lvi.pszText = buf;
-            lvi.cchTextMax = 512;
-            SendMessageW(g_app.wnd.hwndHistoryList, LVM_GETITEMTEXTW, pnmv->iItem, (LPARAM)&lvi);
-
-            // 表示名からタブ以前を取得して履歴から検索
-            std::wstring displayName = buf;
-            auto tabPos = displayName.find(L'\t');
-            if (tabPos != std::wstring::npos) displayName = displayName.substr(0, tabPos);
-
-            auto& hist = HistoryGetAll();
-            for (auto& entry : hist)
-            {
-                if (entry.name == displayName)
-                {
-                    NavigateTo(entry.path);
-                    break;
-                }
-            }
+            const std::wstring path = HistoryRowPath(pnmv->lParam); // 移動中に一覧が作り直されるため控える
+            if (!path.empty()) NavigateTo(path);
         }
         return;
     }
@@ -1730,24 +1716,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                         HideHoverPreview();
                         if (idx >= 0)
                         {
-                            // 表示名を取得して履歴からパスを検索
-                            wchar_t buf[512] = {};
                             LVITEMW lvi = {};
-                            lvi.iItem = idx; lvi.mask = LVIF_TEXT;
-                            lvi.pszText = buf; lvi.cchTextMax = 512;
-                            SendMessageW(hwnd, LVM_GETITEMW, 0, (LPARAM)&lvi);
-                            std::wstring name = buf;
-                            auto tabPos = name.find(L'\t');
-                            if (tabPos != std::wstring::npos) name = name.substr(0, tabPos);
-                            auto& hist = HistoryGetAll();
-                            for (auto& entry : hist)
+                            lvi.iItem = idx; lvi.mask = LVIF_PARAM;
+                            std::wstring path;
+                            if (SendMessageW(hwnd, LVM_GETITEMW, 0, (LPARAM)&lvi)) path = HistoryRowPath(lvi.lParam);
+                            if (!path.empty())
                             {
-                                if (entry.name == name)
-                                {
-                                    g_hoverPath = entry.path;
-                                    SetTimer(GetParent(hwnd), kHoverTimerId, kHoverDelayMs, nullptr);
-                                    break;
-                                }
+                                g_hoverPath = path;
+                                SetTimer(GetParent(hwnd), kHoverTimerId, kHoverDelayMs, nullptr);
                             }
                         }
                         TRACKMOUSEEVENT tme = {}; tme.cbSize = sizeof(tme);
