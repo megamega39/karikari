@@ -124,6 +124,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showBars", s.showBars);
     JsonGetBool(json, L"showSidebar", s.showSidebar);
     JsonGetBool(json, L"showNavBar", s.showNavBar);
+    JsonGetBool(json, L"simpleMode", s.simpleMode);
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
     JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
     JsonGetString(json, L"latestVersion", s.latestVersion);
@@ -202,6 +203,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L",\n";
     json += L"  \"showSidebar\": " + std::wstring(s.showSidebar ? L"true" : L"false") + L",\n";
     json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
+    json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
     json += L"  \"lastUpdateCheckDay\": " + std::to_wstring(s.lastUpdateCheckDay) + L",\n";
     json += L"  \"latestVersion\": \"" + EscapeJsonPath(s.latestVersion) + L"\"\n";

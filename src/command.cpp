@@ -314,6 +314,11 @@ void HandleCommand(HWND hwnd, UINT cmd)
         // 全画面モード中なら先に解除
         if (g_app.simpleMode && g_app.isFullscreen) ToggleFullscreen(hwnd);
         LayoutChildren(hwnd);
+        // 全画面への出入りでは一時的に外れるだけなので、ここでだけ保存する
+        AppSettings ss;
+        LoadSettings(ss);
+        ss.simpleMode = g_app.simpleMode;
+        SaveSettings(ss);
         break;
     }
 
