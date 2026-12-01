@@ -1,4 +1,5 @@
 #include "history.h"
+#include "history_format.h"
 #include "archive.h"
 #include "media.h"
 #include "utils.h"
@@ -82,97 +83,21 @@ void HistoryClear()
 
 void HistorySave()
 {
-    std::wstring json = L"[\n";
-    for (size_t i = 0; i < g_history.size(); i++)
-    {
-        auto& e = g_history[i];
-        ULARGE_INTEGER ul;
-        ul.LowPart = e.accessTime.dwLowDateTime;
-        ul.HighPart = e.accessTime.dwHighDateTime;
-
-        json += L"  { \"path\": \"" + EscapeJsonPath(e.path) + L"\", ";
-        json += L"\"name\": \"" + EscapeJsonPath(e.name) + L"\", ";
-        json += L"\"type\": \"" + e.entryType + L"\", ";
-        json += L"\"time\": " + std::to_wstring(ul.QuadPart) + L" }";
-        json += (i + 1 < g_history.size()) ? L",\n" : L"\n";
-    }
-    json += L"]\n";
-    WriteWStringToFile(GetHistoryPath(), json);
+    WriteWStringToFile(GetHistoryPath(), SerializeHistory(g_history));
 }
 
 void HistoryLoad()
 {
     g_history.clear();
-    std::wstring json = ReadFileToWString(GetHistoryPath());
+    const std::wstring json = ReadFileToWString(GetHistoryPath());
     if (json.empty()) return;
+    const bool complete = ParseHistory(json, g_history);
+    BackupIfUnparsed(GetHistoryPath(), json, !complete);
 
-    // 簡易パース: 各 { } ブロックを読む
-    size_t pos = 0;
-    while (pos < json.size())
-    {
-        auto start = json.find(L'{', pos);
-        if (start == std::wstring::npos) break;
-        auto end = json.find(L'}', start);
-        if (end == std::wstring::npos) break;
-
-        std::wstring block = json.substr(start, end - start + 1);
-        HistoryEntry entry;
-
-        // path
-        auto findStr = [&](const wchar_t* key) -> std::wstring {
-            std::wstring search = L"\""; search += key; search += L"\"";
-            auto p = block.find(search);
-            if (p == std::wstring::npos) return L"";
-            p = block.find(L'"', p + search.size() + 1);
-            if (p == std::wstring::npos) return L"";
-            p++;
-            auto e2 = p;
-            while (e2 < block.size() && block[e2] != L'"') { if (block[e2] == L'\\') e2++; e2++; }
-            return UnescapeJsonPath(block.substr(p, e2 - p));
-        };
-
-        entry.path = findStr(L"path");
-        entry.name = findStr(L"name");
-        entry.entryType = findStr(L"type");
-
-        // time（ULONGLONG）
-        auto timeKey = block.find(L"\"time\"");
-        if (timeKey != std::wstring::npos)
-        {
-            auto colon = block.find(L':', timeKey);
-            if (colon != std::wstring::npos)
-            {
-                colon++;
-                while (colon < block.size() && block[colon] == L' ') colon++;
-                ULARGE_INTEGER ul;
-                ul.QuadPart = _wcstoui64(&block[colon], nullptr, 10);
-                entry.accessTime.dwLowDateTime = ul.LowPart;
-                entry.accessTime.dwHighDateTime = ul.HighPart;
-            }
-        }
-
-        // name が空なら path から生成
-        if (entry.name.empty() && !entry.path.empty())
-        {
-            std::wstring n = entry.path;
-            auto bang = n.find(L'!');
-            if (bang != std::wstring::npos) n = n.substr(0, bang);
-            auto slash = n.find_last_of(L'\\');
-            if (slash != std::wstring::npos) n = n.substr(slash + 1);
-            entry.name = n;
-        }
-        if (entry.entryType.empty()) entry.entryType = L"archive";
-
-        if (!entry.path.empty())
-        {
-            // フォルダは履歴に含めない
-            DWORD attr = GetFileAttributesW(entry.path.c_str());
-            if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
-                { pos = end + 1; continue; }
-            g_history.push_back(std::move(entry));
-        }
-
-        pos = end + 1;
-    }
-    BackupIfUnparsed(GetHistoryPath(), json, g_history.empty());
+    // フォルダは履歴に含めない（書庫・動画の拡張子なら、確かめるまでもない）
+    g_history.erase(std::remove_if(g_history.begin(), g_history.end(), [](const HistoryEntry& e) {
+        if (IsArchiveFile(e.path) || IsMediaFile(e.path)) return false;
+        const DWORD attr = GetFileAttributesW(e.path.c_str());
+        return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    }), g_history.end());
 }

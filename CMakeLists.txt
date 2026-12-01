@@ -120,6 +120,7 @@ if(BUILD_TESTS)
         tests/test_image_size.cpp
         tests/test_initial_language.cpp
         tests/test_theme.cpp
+        tests/test_shelf.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

@@ -124,6 +124,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
 
     // 1. 利用者データを最初に保存（以降で何が起きても失わない）
     FavoritesSave();
+    BookshelfSave();
     HistorySave();
     NavHistorySave();
 

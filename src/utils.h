@@ -354,3 +354,25 @@ constexpr float kZoomMax = 16.0f;  // 1600%
 constexpr float kZoomStep = 1.1f;
 constexpr size_t kDefaultCacheBytes = 300ULL * 1024 * 1024;
 constexpr int kDefaultCacheEntries = 50;
+
+// 同じデータを使うほかの karikari と、読み直し〜保存が重ならないようにする（待っても取れなければ進む）
+class DataFileLock {
+    HANDLE h_ = nullptr;
+    bool owned_ = false;
+public:
+    explicit DataFileLock(const std::wstring& path)
+    {
+        size_t hash = std::hash<std::wstring>{}(ToLowerW(path));
+        h_ = CreateMutexW(nullptr, FALSE, (L"Local\\karikari-data-" + std::to_wstring(hash)).c_str());
+        if (!h_) return;
+        const DWORD r = WaitForSingleObject(h_, 2000);
+        owned_ = r == WAIT_OBJECT_0 || r == WAIT_ABANDONED;
+    }
+    ~DataFileLock()
+    {
+        if (owned_) ReleaseMutex(h_);
+        if (h_) CloseHandle(h_);
+    }
+    DataFileLock(const DataFileLock&) = delete;
+    DataFileLock& operator=(const DataFileLock&) = delete;
+};

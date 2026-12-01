@@ -2362,6 +2362,16 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         return 0;
     }
 
+    case WM_ENDSESSION: // シャットダウン・サインアウト。この後、通常の終了処理は行われないことがある
+        if (wParam)
+        {
+            FavoritesSave();
+            BookshelfSave();
+            HistorySave();
+            NavHistorySave();
+        }
+        return 0;
+
     case WM_DESTROY:
     {
         // ツリーキャッシュ保存（アイコン + サブフォルダ）

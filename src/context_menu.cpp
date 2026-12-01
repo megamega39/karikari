@@ -453,15 +453,14 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
         wchar_t buf[256] = {};
         if (ShowInputDialog(hwnd, I18nGet(L"ctx.shelfname").c_str(), I18nGet(L"ctx.shelfprompt").c_str(), buf, 256, L""))
         {
-            auto& cat = BookshelfAddCategory(buf);
-            BookshelfAddItem(cat.id, fileName, path);
+            BookshelfAddItem(BookshelfAddCategory(buf), fileName, path);
             if (GetTreeMode() == 1) ShowBookshelfTree();
         }
     }
     else if (cmd == CTX_SHELF_AS_CAT)
     {
         // フォルダを本棚として追加（フォルダ名で本棚作成→配下の書庫も追加）
-        auto& cat = BookshelfAddCategory(fileName);
+        const std::wstring catId = BookshelfAddCategory(fileName);
         std::wstring searchPath = path;
         if (!searchPath.empty() && searchPath.back() != L'\\') searchPath += L'\\';
         searchPath += L'*';
@@ -482,7 +481,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
                     std::wstring childPath = path;
                     if (childPath.back() != L'\\') childPath += L'\\';
                     childPath += fd.cFileName;
-                    BookshelfAddItem(cat.id, fd.cFileName, childPath);
+                    BookshelfAddItem(catId, fd.cFileName, childPath);
                 }
             } while (FindNextFileW(hFind, &fd));
             FindClose(hFind);
@@ -492,7 +491,8 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
     else if (cmd >= CTX_SHELF_BASE && cmd < CTX_SHELF_BASE + (int)cats.size())
     {
         int idx = cmd - CTX_SHELF_BASE;
-        BookshelfAddItem(cats[idx].id, fileName, path);
+        const std::wstring catId = cats[idx].id; // 追加の前に読み直すので控える
+        BookshelfAddItem(catId, fileName, path);
         if (GetTreeMode() == 1) ShowBookshelfTree();
     }
     else if (cmd == CTX_RENAME)
