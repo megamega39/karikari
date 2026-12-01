@@ -983,10 +983,10 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         std::wstring s;
         switch (tip->iItem)
         {
-        case IDM_VIEW_FIRST:      s = TipWithKey(L"最初のページ", L"first_page"); break;
-        case IDM_VIEW_PREV:       s = TipWithKey(L"前のページ", L"prev_page"); break;
-        case IDM_VIEW_NEXT:       s = TipWithKey(L"次のページ", L"next_page"); break;
-        case IDM_VIEW_LAST:       s = TipWithKey(L"最後のページ", L"last_page"); break;
+        case IDM_VIEW_FIRST:      s = TipWithKey(I18nGet(L"kb.first_page"), L"first_page"); break;
+        case IDM_VIEW_PREV:       s = TipWithKey(I18nGet(L"kb.prev_page"), L"prev_page"); break;
+        case IDM_VIEW_NEXT:       s = TipWithKey(I18nGet(L"kb.next_page"), L"next_page"); break;
+        case IDM_VIEW_LAST:       s = TipWithKey(I18nGet(L"kb.last_page"), L"last_page"); break;
         case IDM_VIEW_FIT_WINDOW: s = TipWithKey(I18nGet(L"kb.fit_window"), L"fit_window"); break;
         case IDM_VIEW_FIT_WIDTH:  s = TipWithKey(I18nGet(L"kb.fit_width"), L"fit_width"); break;
         case IDM_VIEW_FIT_HEIGHT: s = TipWithKey(I18nGet(L"kb.fit_height"), L"fit_height"); break;
@@ -2030,6 +2030,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
             g_app.viewer.viewMode = s.viewMode;
             g_app.viewer.isRTL = s.isRTL;
+            ApplyPageButtonOrder(s.reversePageButtons);
             if (s.scaleMode >= 0 && s.scaleMode <= 3)
                 g_app.viewer.scaleMode = (ScaleMode)s.scaleMode;
         }

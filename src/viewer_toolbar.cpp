@@ -254,6 +254,16 @@ void ApplyViewerToolbarTheme()
     ThemeApplyToolbar(right);
 }
 
+void ApplyPageButtonOrder(bool reverse)
+{
+    HWND tb = g_app.wnd.hwndViewerTbLeft;
+    if (!tb) return;
+    const UINT normal[] = { IDM_VIEW_FIRST, IDM_VIEW_PREV, IDM_VIEW_NEXT, IDM_VIEW_LAST };
+    const int index[] = { 0, 1, 3, 4 }; // 2 はページ数
+    for (int i = 0; i < 4; i++)
+        SendMessageW(tb, TB_SETCMDID, index[i], reverse ? normal[3 - i] : normal[i]);
+}
+
 void LayoutViewerToolbarLabels()
 {
     // ページカウンター（左TB内）

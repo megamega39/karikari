@@ -11,6 +11,7 @@
 #include "filelist.h"
 #include "hover_preview.h"
 #include "theme.h"
+#include "viewer_toolbar.h"
 #include "update_check.h"
 #include <shlwapi.h>
 #include <commctrl.h>
@@ -125,6 +126,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showSidebar", s.showSidebar);
     JsonGetBool(json, L"showNavBar", s.showNavBar);
     JsonGetBool(json, L"simpleMode", s.simpleMode);
+    JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
     JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
     JsonGetString(json, L"latestVersion", s.latestVersion);
@@ -203,6 +205,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L",\n";
     json += L"  \"showSidebar\": " + std::wstring(s.showSidebar ? L"true" : L"false") + L",\n";
     json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
+    json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
     json += L"  \"lastUpdateCheckDay\": " + std::to_wstring(s.lastUpdateCheckDay) + L",\n";
@@ -280,6 +283,7 @@ enum {
     IDC_FONT_EDIT = 210,
     IDC_ENLARGE = 211,
     IDC_THEME_COMBO = 212,
+    IDC_REVERSE_PAGE = 213,
     IDC_CHECK_UPDATE_ON_START = 219,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
@@ -776,6 +780,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
 
         CheckDlgButton(hDlg, IDC_WRAP_NAV, s.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_SPREAD_FIRST, s.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_REVERSE_PAGE, s.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_ENLARGE, s.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_RECURSIVE, s.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_AUTOPLAY, s.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
@@ -855,6 +860,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 PreviewLanguage(hDlg, InitialLanguage());
                 CheckDlgButton(hDlg, IDC_WRAP_NAV, def.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_REVERSE_PAGE, def.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_RECURSIVE, def.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_AUTOPLAY, def.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
@@ -886,6 +892,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.theme = SanitizeThemeMode((int)SendDlgItemMessageW(hDlg, IDC_THEME_COMBO, CB_GETCURSEL, 0, 0));
             s.wrapNavigation = (IsDlgButtonChecked(hDlg, IDC_WRAP_NAV) == BST_CHECKED);
             s.spreadFirstSingle = (IsDlgButtonChecked(hDlg, IDC_SPREAD_FIRST) == BST_CHECKED);
+            s.reversePageButtons = (IsDlgButtonChecked(hDlg, IDC_REVERSE_PAGE) == BST_CHECKED);
             s.enlargeSmallImages = (IsDlgButtonChecked(hDlg, IDC_ENLARGE) == BST_CHECKED);
             s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
@@ -915,6 +922,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             if (langChanged) I18nSetLang(s.language);
             InvalidateSettingsCache();
             if (ThemeSetMode(s.theme)) ApplyThemeToMainWindow();
+            ApplyPageButtonOrder(s.reversePageButtons);
             ApplyFontSize(s.fontSize);
             ApplyThumbnailSize(s.thumbnailSize);
             ApplyPreviewSize(s.previewSize);
@@ -1033,6 +1041,8 @@ void ShowSettingsDialog(HWND hwndParent)
     GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_WRAP_NAV, I18nGet(L"settings.wrap").c_str()), L"settings.wrap"));
     ty += S(20);
     GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_SPREAD_FIRST, I18nGet(L"settings.spreadfirst").c_str()), L"settings.spreadfirst"));
+    ty += S(20);
+    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_REVERSE_PAGE, I18nGet(L"settings.reversepage").c_str()), L"settings.reversepage"));
     ty += S(24);
 
     GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.fileload").c_str(), true), L"settings.fileload"));
