@@ -1,5 +1,7 @@
 #include "bookshelf.h"
 #include "bookshelf_format.h"
+#include "path_moved.h"
+#include <unordered_set>
 #include "natural_sort.h"
 #include "utils.h"
 #include <shlwapi.h>
@@ -105,43 +107,55 @@ void BookshelfRenameCategory(const std::wstring& id, const std::wstring& newName
     });
 }
 
-void BookshelfAddItem(const std::wstring& categoryId, const std::wstring& name, const std::wstring& path)
+void BookshelfAddItems(const std::wstring& categoryId, const std::vector<BookshelfItem>& items)
 {
+    if (items.empty()) return;
     ChangeShelves([&] {
         for (auto& cat : g_categories)
         {
             if (cat.id != categoryId) continue;
-            for (auto& item : cat.items)
-                if (_wcsicmp(item.path.c_str(), path.c_str()) == 0) return;
-            cat.items.push_back({ name, path });
+            std::unordered_set<std::wstring> have;
+            for (auto& item : cat.items) have.insert(ToLowerW(item.path));
+            for (auto& item : items)
+                if (have.insert(ToLowerW(item.path)).second) cat.items.push_back(item);
             return;
         }
     });
 }
 
-void BookshelfRemoveItem(const std::wstring& path)
+void BookshelfRemoveItem(const std::wstring& categoryId, const std::wstring& path)
 {
     ChangeShelves([&] {
         for (auto& cat : g_categories)
+        {
+            if (cat.id != categoryId) continue;
             cat.items.erase(
                 std::remove_if(cat.items.begin(), cat.items.end(),
                     [&](const BookshelfItem& i) { return _wcsicmp(i.path.c_str(), path.c_str()) == 0; }),
                 cat.items.end());
+        }
     });
 }
 
-void BookshelfUpdateItemPath(const std::wstring& oldPath, const std::wstring& newPath)
+bool BookshelfRenamePath(const std::wstring& oldPath, const std::wstring& newPath)
 {
-    const std::wstring newName = newPath.substr(newPath.find_last_of(L'\\') + 1);
-    ChangeShelves([&] {
-        for (auto& cat : g_categories)
+    auto baseName = [](const std::wstring& p) { return p.substr(p.find_last_of(L'\\') + 1); };
+    auto rename = [&](std::vector<BookshelfCategory>& cats) {
+        bool any = false;
+        for (auto& cat : cats)
             for (auto& item : cat.items)
-                if (_wcsicmp(item.path.c_str(), oldPath.c_str()) == 0)
-                {
-                    item.path = newPath;
-                    item.name = newName;
-                }
-    });
+            {
+                const bool sameName = item.name == baseName(item.path); // 表示名を変えている場合は、そのままにする
+                if (!ReplaceMovedPath(item.path, oldPath, newPath)) continue;
+                if (sameName) item.name = baseName(item.path);
+                any = true;
+            }
+        return any;
+    };
+    auto copy = g_categories;
+    if (!rename(copy)) return false;
+    ChangeShelves([&] { rename(g_categories); });
+    return true;
 }
 
 void BookshelfClear()
@@ -149,10 +163,11 @@ void BookshelfClear()
     ChangeShelves([] { g_categories.clear(); });
 }
 
-bool BookshelfContains(const std::wstring& path)
+std::vector<std::wstring> BookshelfFindShelves(const std::wstring& path)
 {
+    std::vector<std::wstring> ids;
     for (auto& cat : g_categories)
         for (auto& item : cat.items)
-            if (_wcsicmp(item.path.c_str(), path.c_str()) == 0) return true;
-    return false;
+            if (_wcsicmp(item.path.c_str(), path.c_str()) == 0) { ids.push_back(cat.id); break; }
+    return ids;
 }

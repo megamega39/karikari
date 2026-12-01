@@ -1,5 +1,6 @@
 #include "favorites.h"
 #include "utils.h"
+#include "path_moved.h"
 #include <shlwapi.h>
 
 static std::vector<std::wstring> g_favorites;
@@ -44,6 +45,15 @@ void FavoritesRemove(const std::wstring& path)
                 [&](const std::wstring& p) { return _wcsicmp(p.c_str(), path.c_str()) == 0; }),
             g_favorites.end());
     });
+}
+
+bool FavoritesRename(const std::wstring& oldPath, const std::wstring& newPath)
+{
+    const bool any = std::any_of(g_favorites.begin(), g_favorites.end(),
+        [&](std::wstring p) { return ReplaceMovedPath(p, oldPath, newPath); });
+    if (!any) return false;
+    ChangeFavorites([&] { for (auto& p : g_favorites) ReplaceMovedPath(p, oldPath, newPath); });
+    return true;
 }
 
 bool FavoritesContains(const std::wstring& path)

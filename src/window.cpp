@@ -1,6 +1,7 @@
 #include "window.h"
 #include "icon_font.h"
 #include "theme.h"
+#include "path_info.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
 #include "command.h"
@@ -1050,8 +1051,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                                     FileItem fi;
                                     fi.name = item.name;
                                     fi.fullPath = item.path;
-                                    DWORD attr = GetFileAttributesW(item.path.c_str());
-                                    fi.isDirectory = (attr != INVALID_FILE_ATTRIBUTES) && (attr & FILE_ATTRIBUTE_DIRECTORY);
+                                    fi.isDirectory = GetPathInfo(item.path).isDir;
                                     fi.fileSize = 0;
                                     fi.lastWriteTime = {};
                                     items.push_back(std::move(fi));
@@ -1111,7 +1111,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 if (GetTreeMode() == 1 && treePath.size() > 5 && treePath.substr(0, 5) == L"ITEM:")
                 {
                     treePath = treePath.substr(5);
-                    ShowFileContextMenu(hwnd, treePath, pt);
+                    ShowFileContextMenu(hwnd, treePath, pt, ShelfIdOfTreeItem(hItem));
                 }
                 else if (GetTreeMode() == 1 && treePath.size() > 4 && treePath.substr(0, 4) == L"CAT:")
                 {
@@ -1123,9 +1123,16 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     DestroyMenu(hMenu);
                     if (cmd == 1)
                     {
-                        std::wstring catId = treePath.substr(4);
-                        BookshelfRemoveCategory(catId);
-                        ShowBookshelfTree();
+                        const std::wstring catId = treePath.substr(4);
+                        std::wstring name;
+                        for (auto& cat : BookshelfGetCategories())
+                            if (cat.id == catId) name = cat.name;
+                        const std::wstring text = L"\"" + name + L"\"\n\n" + I18nGet(L"dlg.shelfdelete");
+                        if (MessageBoxW(hwnd, text.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES)
+                        {
+                            BookshelfRemoveCategory(catId);
+                            ShowBookshelfTree();
+                        }
                     }
                     else if (cmd == 2)
                     {
@@ -1140,7 +1147,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 }
                 else if (!treePath.empty())
                 {
-                    ShowFileContextMenu(hwnd, treePath, pt);
+                    ShowFileContextMenu(hwnd, treePath, pt, ShelfIdOfTreeItem(hItem));
                 }
             }
         }
@@ -1272,7 +1279,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         tvi.lParam = (LPARAM)newStr;
                         SendMessageW(g_app.wnd.hwndTree, TVM_SETITEMW, 0, (LPARAM)&tvi);
                         // 本棚データも更新
-                        BookshelfUpdateItemPath(realPath, newPath);
+                        OnPathRenamed(realPath, newPath);
                         SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, TRUE);
                         ReloadFolder(realPath, newPath);
                         if (GetTreeMode() == 1) ShowBookshelfTree();
@@ -1316,6 +1323,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         SendMessageW(g_app.wnd.hwndTree, TVM_SETITEMW, 0, (LPARAM)&tvi);
 
                         SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, TRUE);
+                        OnPathRenamed(tag, newPath);
                         // ファイルリスト・ツリー更新
                         ReloadFolder(tag, newPath);
                         RefreshTree();
@@ -2361,6 +2369,15 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         return 0;
     }
+
+    case WM_PATH_INFO:
+        UpdateTreePathInfo(TakePathInfoResults());
+        return 0;
+
+    case WM_LIBRARY_CHANGED:
+        if (GetTreeMode() == 0) RefreshTree();
+        else if (GetTreeMode() == 1) ReloadBookshelfTree();
+        return 0;
 
     case WM_ENDSESSION: // シャットダウン・サインアウト。この後、通常の終了処理は行われないことがある
         if (wParam)

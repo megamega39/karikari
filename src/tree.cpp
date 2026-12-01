@@ -1,4 +1,5 @@
 #include "tree.h"
+#include "path_info.h"
 #include "natural_sort.h"
 #include "icon_font.h"
 #include "archive.h"
@@ -105,6 +106,25 @@ static HTREEITEM InsertTreeItem(HWND hwndTree, HTREEITEM hParent, const std::wst
     tvis.item.iSelectedImage = iconOpen;
 
     return (HTREEITEM)SendMessageW(hwndTree, TVM_INSERTITEMW, 0, (LPARAM)&tvis);
+}
+
+// 見つからないものは、アイコンを薄くする
+static void SetTreeItemMissing(HWND hwnd, HTREEITEM hItem, bool missing)
+{
+    TVITEMW tvi = {};
+    tvi.mask = TVIF_STATE;
+    tvi.hItem = hItem;
+    tvi.stateMask = TVIS_CUT;
+    tvi.state = missing ? TVIS_CUT : 0;
+    SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+}
+
+static void InsertFavorite(HWND hwnd, const std::wstring& fav)
+{
+    const PathInfo info = GetPathInfo(fav);
+    const std::wstring name = fav.substr(fav.find_last_of(L'\\') + 1);
+    HTREEITEM h = InsertTreeItem(hwnd, g_hFavoritesRoot, name, fav, info.isDir, true);
+    if (!info.exists) SetTreeItemMissing(hwnd, h, true);
 }
 
 static std::unordered_map<std::wstring, bool> g_subfoldersCache;
@@ -298,14 +318,7 @@ void InitFolderTree()
 
         // お気に入り子ノード追加
         auto& favs = FavoritesGetAll();
-        for (auto& fav : favs)
-        {
-            auto pos = fav.find_last_of(L'\\');
-            std::wstring name = (pos != std::wstring::npos) ? fav.substr(pos + 1) : fav;
-            DWORD attr = GetFileAttributesW(fav.c_str());
-            bool isDir = (attr != INVALID_FILE_ATTRIBUTES) && (attr & FILE_ATTRIBUTE_DIRECTORY);
-            InsertTreeItem(hwnd, g_hFavoritesRoot, name, fav, isDir, true);
-        }
+        for (auto& fav : favs) InsertFavorite(hwnd, fav);
 
         // 展開状態にする
         SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)g_hFavoritesRoot);
@@ -385,14 +398,7 @@ void RefreshFavoritesInTree()
 
     // 再追加
     auto& favs = FavoritesGetAll();
-    for (auto& fav : favs)
-    {
-        auto pos = fav.find_last_of(L'\\');
-        std::wstring name = (pos != std::wstring::npos) ? fav.substr(pos + 1) : fav;
-        DWORD attr = GetFileAttributesW(fav.c_str());
-        bool isDir = (attr != INVALID_FILE_ATTRIBUTES) && (attr & FILE_ATTRIBUTE_DIRECTORY);
-        InsertTreeItem(hwnd, g_hFavoritesRoot, name, fav, isDir, true);
-    }
+    for (auto& fav : favs) InsertFavorite(hwnd, fav);
 
     // cChildrenを更新（空なら展開マーク非表示）
     TVITEMW tvi = {};
@@ -806,7 +812,6 @@ void ShowBookshelfTree()
 
     // カテゴリとアイテムを追加（現在のソート順に従う）
     auto& cats = BookshelfGetCategories();
-    TreeSortMode sortMode = GetTreeSortMode();
     bool sortDesc = GetTreeSortDescending();
 
     // カテゴリをソート順にコピー
@@ -825,21 +830,33 @@ void ShowBookshelfTree()
 
         // アイテムをソート順にコピー
         std::vector<size_t> itemOrder(cat.items.size());
-        for (size_t i = 0; i < cat.items.size(); i++) itemOrder[i] = i;
-        std::sort(itemOrder.begin(), itemOrder.end(), [&](size_t a, size_t b) {
-            int cmp = NaturalPathCompare(cat.items[a].name, cat.items[b].name);
-            return sortDesc ? cmp > 0 : cmp < 0;
+        std::vector<PathInfo> infos(cat.items.size());
+        std::vector<TreeSortItem> keys(cat.items.size());
+        for (size_t i = 0; i < cat.items.size(); i++)
+        {
+            itemOrder[i] = i;
+            infos[i] = GetPathInfo(cat.items[i].path);
+            keys[i] = { cat.items[i].name, cat.items[i].path, infos[i].isDir, infos[i].lastWrite, infos[i].size };
+        }
+        std::stable_sort(itemOrder.begin(), itemOrder.end(), [&](size_t a, size_t b) {
+            // 名前順は、フォルダと書庫を分けずに並べる（これまでの並び）
+            if (GetTreeSortMode() == SortByName)
+            {
+                const int cmp = NaturalPathCompare(keys[a].name, keys[b].name);
+                return sortDesc ? cmp > 0 : cmp < 0;
+            }
+            return CompareTreeItems(keys[a], keys[b]) < 0;
         });
 
         for (size_t ii : itemOrder)
         {
             auto& item = cat.items[ii];
             std::wstring itemTag = L"ITEM:" + item.path;
-            DWORD attr = GetFileAttributesW(item.path.c_str());
-            bool isDir = (attr != INVALID_FILE_ATTRIBUTES) && (attr & FILE_ATTRIBUTE_DIRECTORY);
+            const bool isDir = infos[ii].isDir;
             int itemIcon = isDir ? folderIcon : GetIconIndex(item.path, false, true);
             int itemIconOpen = isDir ? folderIconOpen : itemIcon;
-            InsertTreeItemWithIcon(hwnd, hCat, item.name, itemTag, isDir, itemIcon, itemIconOpen);
+            HTREEITEM hItem = InsertTreeItemWithIcon(hwnd, hCat, item.name, itemTag, isDir, itemIcon, itemIconOpen);
+            if (!infos[ii].exists) SetTreeItemMissing(hwnd, hItem, true);
         }
 
         // ユーザーが展開した状態を復元（記録がなければ未展開）
@@ -853,6 +870,66 @@ void ShowBookshelfTree()
 
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
+}
+
+// 裏で調べ終わったものを、ツリーに反映する
+void UpdateTreePathInfo(const std::vector<std::wstring>& paths)
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (!hwnd || paths.empty()) return;
+    std::unordered_set<std::wstring> changed;
+    for (auto& p : paths) changed.insert(ToLowerW(p));
+
+    auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
+    auto update = [&](HTREEITEM h) {
+        std::wstring path = GetTreeItemPath(h);
+        if (path.compare(0, 5, L"ITEM:") == 0) path = path.substr(5);
+        if (!changed.count(ToLowerW(path))) return false;
+        const PathInfo info = GetPathInfo(path);
+        SetTreeItemMissing(hwnd, h, !info.exists);
+        if (!info.exists || next(TVGN_CHILD, h)) return true; // 開いてあるものは、そのまま
+        TVITEMW tvi = {};
+        tvi.mask = TVIF_CHILDREN | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
+        tvi.hItem = h;
+        tvi.cChildren = info.isDir ? 1 : 0;
+        tvi.iImage = info.isDir && g_genericFolderIcon >= 0 ? g_genericFolderIcon : GetIconIndex(path, false, true);
+        tvi.iSelectedImage = info.isDir && g_genericFolderIconOpen >= 0 ? g_genericFolderIconOpen : tvi.iImage;
+        SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+        return true;
+    };
+
+    if (g_treeMode == 0 && g_hFavoritesRoot)
+    {
+        for (HTREEITEM h = next(TVGN_CHILD, g_hFavoritesRoot); h; h = next(TVGN_NEXT, h)) update(h);
+    }
+    else if (g_treeMode == 1)
+    {
+        bool any = false;
+        HTREEITEM root = next(TVGN_ROOT, nullptr);
+        for (HTREEITEM cat = root ? next(TVGN_CHILD, root) : nullptr; cat; cat = next(TVGN_NEXT, cat))
+            for (HTREEITEM h = next(TVGN_CHILD, cat); h; h = next(TVGN_NEXT, h)) any |= update(h);
+        // 日時とサイズは、調べ終わって初めて並びが決まる
+        if (any && (GetTreeSortMode() == SortByDate || GetTreeSortMode() == SortBySize)) ReloadBookshelfTree();
+    }
+}
+
+// 本棚を作り直す。選択の変化で画像が切り替わらないようにする
+void ReloadBookshelfTree()
+{
+    const bool was = g_app.isRevealing;
+    g_app.isRevealing = true;
+    ShowBookshelfTree();
+    g_app.isRevealing = was;
+}
+
+// 右クリックした項目が、棚に直接入っているものなら、その棚の id
+std::wstring ShelfIdOfTreeItem(HTREEITEM hItem)
+{
+    if (g_treeMode != 1 || !hItem) return L"";
+    HTREEITEM parent = (HTREEITEM)SendMessageW(g_app.wnd.hwndTree, TVM_GETNEXTITEM, TVGN_PARENT, (LPARAM)hItem);
+    if (!parent) return L"";
+    const std::wstring tag = GetTreeItemPath(parent);
+    return tag.compare(0, 4, L"CAT:") == 0 ? tag.substr(4) : L"";
 }
 
 void ShowHistoryTree()

@@ -7,10 +7,12 @@ enum ContextCmd {
     CTX_OPEN_EXPLORER = 1000, CTX_COPY_PATH, CTX_COPY_PARENT_PATH, CTX_COPY_IMAGE, CTX_FULLSCREEN,
     CTX_OPEN_ASSOC, CTX_PROPERTIES,
     CTX_ADD_FAV, CTX_REMOVE_FAV, CTX_REMOVE_SHELF, CTX_SHELF_AS_CAT, CTX_RENAME, CTX_DELETE,
-    CTX_SHELF_BASE = 1100, CTX_SHELF_NEW = 1199
+    CTX_SHELF_NEW = 1199,
+    CTX_SHELF_BASE = 20000,        // 追加する棚（20000 個まで）
+    CTX_SHELF_REMOVE_BASE = 40000  // 解除する棚
 };
 
-void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt);
+void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const std::wstring& shelfId = L""); // shelfId: 本棚の中で押したときの棚
 void ShowInExplorer(const std::wstring& path);
 void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer);
 void CopyToClipboard(HWND hwnd, const std::wstring& text);

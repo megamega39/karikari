@@ -18,6 +18,7 @@
 #include <shlobj.h>
 #include <uxtheme.h>
 #include "theme.h"
+#include "path_info.h"
 #include <unordered_map>
 #include <thread>
 #include <atomic>
@@ -1045,6 +1046,7 @@ static LRESULT CALLBACK RenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 suspend.Release();
                 if (moved)
                 {
+                    OnPathRenamed(oldPath, newPath);
                     ReloadFolder(oldPath, newPath);
                     if (GetTreeMode() == 0) RefreshTree();
                 }

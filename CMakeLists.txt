@@ -38,6 +38,7 @@ add_executable(karikari WIN32
     src/update_check.cpp
     src/icon_font.cpp
     src/theme.cpp
+    src/path_info.cpp
     src/task_pool.cpp
     src/hover_preview.cpp
     src/context_menu.cpp

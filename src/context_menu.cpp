@@ -273,7 +273,7 @@ void CopyImageToClipboard(HWND hwnd)
 }
 
 // ファイル/フォルダ用コンテキストメニュー共通ヘルパー
-void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
+void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const std::wstring& shelfId)
 {
     // 書庫内ファイルではメニューを出さない
     {
@@ -302,8 +302,9 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
 
     // 本棚に追加（サブメニュー）
     HMENU hShelfMenu = CreatePopupMenu();
-    auto& cats = BookshelfGetCategories();
-    for (int i = 0; i < (int)cats.size() && i < 99; i++)
+    const auto cats = BookshelfGetCategories(); // メニューを出している間に変わってもよいように写す
+    constexpr int kMaxShelves = CTX_SHELF_REMOVE_BASE - CTX_SHELF_BASE;
+    for (int i = 0; i < (int)cats.size() && i < kMaxShelves; i++)
         AppendMenuW(hShelfMenu, MF_STRING, CTX_SHELF_BASE + i, cats[i].name.c_str());
     if (!cats.empty())
         AppendMenuW(hShelfMenu, MF_SEPARATOR, 0, nullptr);
@@ -318,8 +319,19 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
     AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hShelfMenu, I18nGet(L"ctx.addshelf").c_str());
 
     // 本棚から解除（本棚に含まれている場合）
-    if (BookshelfContains(path))
-        AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_SHELF, I18nGet(L"ctx.removeshelf").c_str());
+    // 本棚の中で押したときは、その棚だけ。ほかの場所では、入っている棚から選ぶ
+    std::vector<std::wstring> inShelves = BookshelfFindShelves(path);
+    if (!shelfId.empty() && std::find(inShelves.begin(), inShelves.end(), shelfId) != inShelves.end()) inShelves = { shelfId };
+    if (inShelves.size() == 1)
+        AppendMenuW(hMenu, MF_STRING, CTX_SHELF_REMOVE_BASE, I18nGet(L"ctx.removeshelf").c_str());
+    else if (inShelves.size() > 1)
+    {
+        HMENU hRemove = CreatePopupMenu();
+        for (int i = 0; i < (int)inShelves.size() && i < kMaxShelves; i++)
+            for (auto& cat : cats)
+                if (cat.id == inShelves[i]) AppendMenuW(hRemove, MF_STRING, CTX_SHELF_REMOVE_BASE + i, cat.name.c_str());
+        AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hRemove, I18nGet(L"ctx.removeshelf").c_str());
+    }
 
     // 削除（通常モード・本棚モードのみ、特殊フォルダ・ドライブ・書庫内は非表示）
     {
@@ -446,14 +458,18 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
     else if (cmd == CTX_COPY_PATH && !path.empty()) CopyToClipboard(hwnd, path);
     else if (cmd == CTX_ADD_FAV) { FavoritesAdd(path); RefreshFavoritesInTree(); }
     else if (cmd == CTX_REMOVE_FAV) { FavoritesRemove(path); RefreshFavoritesInTree(); }
-    else if (cmd == CTX_REMOVE_SHELF) { BookshelfRemoveItem(path); if (GetTreeMode() == 1) ShowBookshelfTree(); }
+    else if (cmd >= CTX_SHELF_REMOVE_BASE && cmd < CTX_SHELF_REMOVE_BASE + inShelves.size())
+    {
+        BookshelfRemoveItem(inShelves[cmd - CTX_SHELF_REMOVE_BASE], path);
+        if (GetTreeMode() == 1) ShowBookshelfTree();
+    }
     else if (cmd == CTX_SHELF_NEW)
     {
         // 新しい本棚を作成して追加
         wchar_t buf[256] = {};
         if (ShowInputDialog(hwnd, I18nGet(L"ctx.shelfname").c_str(), I18nGet(L"ctx.shelfprompt").c_str(), buf, 256, L""))
         {
-            BookshelfAddItem(BookshelfAddCategory(buf), fileName, path);
+            BookshelfAddItems(BookshelfAddCategory(buf), { { fileName, path } });
             if (GetTreeMode() == 1) ShowBookshelfTree();
         }
     }
@@ -461,6 +477,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
     {
         // フォルダを本棚として追加（フォルダ名で本棚作成→配下の書庫も追加）
         const std::wstring catId = BookshelfAddCategory(fileName);
+        std::vector<BookshelfItem> newItems;
         std::wstring searchPath = path;
         if (!searchPath.empty() && searchPath.back() != L'\\') searchPath += L'\\';
         searchPath += L'*';
@@ -481,18 +498,19 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
                     std::wstring childPath = path;
                     if (childPath.back() != L'\\') childPath += L'\\';
                     childPath += fd.cFileName;
-                    BookshelfAddItem(catId, fd.cFileName, childPath);
+                    newItems.push_back({ fd.cFileName, childPath });
                 }
             } while (FindNextFileW(hFind, &fd));
             FindClose(hFind);
         }
+        BookshelfAddItems(catId, newItems);
         if (GetTreeMode() == 1) ShowBookshelfTree();
     }
     else if (cmd >= CTX_SHELF_BASE && cmd < CTX_SHELF_BASE + (int)cats.size())
     {
         int idx = cmd - CTX_SHELF_BASE;
         const std::wstring catId = cats[idx].id; // 追加の前に読み直すので控える
-        BookshelfAddItem(catId, fileName, path);
+        BookshelfAddItems(catId, { { fileName, path } });
         if (GetTreeMode() == 1) ShowBookshelfTree();
     }
     else if (cmd == CTX_RENAME)

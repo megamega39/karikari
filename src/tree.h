@@ -21,3 +21,6 @@ enum TreeSortMode { SortByName, SortByDate, SortBySize, SortByType };
 void SetTreeSortMode(TreeSortMode mode, bool descending);
 TreeSortMode GetTreeSortMode();
 bool GetTreeSortDescending();
+void UpdateTreePathInfo(const std::vector<std::wstring>& paths);
+void ReloadBookshelfTree();
+std::wstring ShelfIdOfTreeItem(HTREEITEM hItem);

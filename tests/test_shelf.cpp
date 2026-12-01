@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "bookshelf_format.h"
 #include "history_format.h"
+#include "path_moved.h"
 
 static const wchar_t* const kNames[] = {
     L"a.zip", L"{作者} b.zip", L"b} .zip", L"b{ .zip", L"[x] y.zip", L"] [.zip", L"a, b: c.zip", L"}{][", L"path", L"name",
@@ -97,4 +98,16 @@ TEST(History, MissingFieldsAndTruncated) {
     for (size_t n = 0; n <= json.rfind(L']'); n++) EXPECT_FALSE(ParseHistory(json.substr(0, n), h)) << n;
     EXPECT_EQ(h.size(), 2u);
     for (auto bad : { L"", L"null", L"{", L"]", L"[[[[", L"\"", L"[\"", L"[{\"path\"", L"[{\"path\":" }) EXPECT_FALSE(ParseHistory(bad, h));
+}
+
+TEST(PathMoved, ReplacesSelfAndChildrenOnly) {
+    auto moved = [](std::wstring p) { return ReplaceMovedPath(p, L"C:\\本\\a", L"C:\\本\\新") ? p : std::wstring(L"-"); };
+    EXPECT_EQ(moved(L"C:\\本\\a"), L"C:\\本\\新");
+    EXPECT_EQ(moved(L"c:\\本\\A"), L"C:\\本\\新");
+    EXPECT_EQ(moved(L"C:\\本\\a\\1.zip"), L"C:\\本\\新\\1.zip");
+    EXPECT_EQ(moved(L"C:\\本\\ab"), L"-");
+    EXPECT_EQ(moved(L"C:\\本\\a.zip"), L"-");
+    EXPECT_EQ(moved(L"C:\\本"), L"-");
+    std::wstring p = L"C:\\x";
+    EXPECT_FALSE(ReplaceMovedPath(p, L"", L"y"));
 }
