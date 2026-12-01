@@ -683,8 +683,11 @@ static LRESULT CALLBACK MediaPlayerWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
 
 bool MediaInit(HINSTANCE hInst) {
     g_mpvAvailable = LoadMpvDll();
-    HRESULT hr = MFStartup(MF_VERSION);
-    g_mfInitialized = SUCCEEDED(hr);
+    // MF は遅延読み込み。無い環境（N エディション）で呼ぶと落ちるので、先に読めるか確かめる。
+    // MF の関数は g_mfInitialized のときだけ呼ぶこと
+    if (LoadLibraryExW(L"mfplat.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32) &&
+        LoadLibraryExW(L"mf.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32))
+        g_mfInitialized = SUCCEEDED(MFStartup(MF_VERSION));
     g_isLoop = GetCachedSettings().loopMedia;
 
     // GDI ブラシ初期化

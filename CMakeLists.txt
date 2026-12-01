@@ -58,7 +58,11 @@ target_link_libraries(karikari PRIVATE
     shlwapi
     uxtheme
     shcore
+    delayimp
 )
+
+# Media Foundation は使うときに読み込む（N エディションには無く、起動できなくなるため）
+target_link_options(karikari PRIVATE /DELAYLOAD:MF.dll /DELAYLOAD:MFPlat.dll)
 
 # PCH
 target_precompile_headers(karikari PRIVATE src/app.h)
