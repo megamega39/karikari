@@ -306,21 +306,8 @@ void HandleCommand(HWND hwnd, UINT cmd)
     case IDM_NAV_SIMPLE_MODE:
     {
         g_app.simpleMode = !g_app.simpleMode;
-        if (g_app.simpleMode)
-        {
-            // 全画面モード中なら先に解除
-            if (g_app.isFullscreen) ToggleFullscreen(hwnd);
-            // メニューバーは初期非表示、上端ホバーで表示するタイマー起動
-            SetMenu(hwnd, nullptr);
-            g_simpleMenuShown = false;
-            SetTimer(hwnd, kSimpleMenuTimer, 150, nullptr);
-        }
-        else
-        {
-            // メニューバーを復帰、タイマー停止
-            KillTimer(hwnd, kSimpleMenuTimer);
-            SetMenu(hwnd, GetMainMenu());
-        }
+        // 全画面モード中なら先に解除
+        if (g_app.simpleMode && g_app.isFullscreen) ToggleFullscreen(hwnd);
         LayoutChildren(hwnd);
         break;
     }

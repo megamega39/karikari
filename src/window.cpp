@@ -52,11 +52,6 @@ static std::wstring g_pendingTreePath;
 HTREEITEM g_treeRClickItem = nullptr; // 右クリックしたツリーアイテム
 bool g_treeEditAllowed = false; // プログラムからのラベル編集のみ許可
 
-// シンプルモードのメニューバー自動表示
-extern const UINT_PTR kSimpleMenuTimer = 42;
-bool g_simpleMenuShown = false;
-static bool g_menuPopupActive = false;
-
 static constexpr int kNavBarH_96 = 52;
 static constexpr int kAddrBarH_96 = 28;
 static constexpr int kSplitterW_96 = 6;
@@ -306,7 +301,7 @@ void AttachRedrawGuard(HWND hwnd)
 
 // 直近の配置で実際に使った仕切り位置。保存値（g_app.*SplitPos）は、狭いウィンドウに
 // 合わせて縮めない（広げたときに元へ戻せるように）
-static int g_layoutMainSplit = 0, g_layoutSidebarSplit = 0, g_layoutMainY = 0, g_layoutRightX = 0;
+static int g_layoutMainSplit = 0, g_layoutSidebarSplit = 0, g_layoutMainY = 0;
 
 void LayoutChildren(HWND hwndParent)
 {
@@ -419,7 +414,6 @@ void LayoutChildren(HWND hwndParent)
     const int leftW = mainSplit;
     const int rightX = vis.sidebar ? leftW + kSplitterW : 0; // 非表示ならビューアーを全幅に
     const int rightW = clientW - rightX;
-    g_layoutRightX = rightX;
 
     // メインスプリッター（垂直バー）
     if (g_app.wnd.hwndMainSplitter)
@@ -1313,8 +1307,6 @@ void ToggleFullscreen(HWND hwnd)
     {
         s_wasSimpleMode = true;
         g_app.simpleMode = false;
-        KillTimer(hwnd, kSimpleMenuTimer); // 全画面中はメニュー自動表示タイマー停止
-        g_simpleMenuShown = false;
     }
 
     if (!g_app.isFullscreen)
@@ -1348,21 +1340,14 @@ void ToggleFullscreen(HWND hwnd)
         if (s_wasSimpleMode) g_app.simpleMode = true;
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle);
         SetWindowLongW(hwnd, GWL_EXSTYLE, g_app.savedExStyle);
-        // シンプルモードに戻る場合はメニューバーを残さない（タイマーで復帰）
-        if (!s_wasSimpleMode) SetMenu(hwnd, GetMainMenu());
+        SetMenu(hwnd, GetMainMenu());
         SetWindowPos(hwnd, nullptr,
                      g_app.savedRect.left, g_app.savedRect.top,
                      g_app.savedRect.right - g_app.savedRect.left,
                      g_app.savedRect.bottom - g_app.savedRect.top,
                      SWP_FRAMECHANGED | SWP_NOZORDER);
 
-        if (s_wasSimpleMode)
-        {
-            s_wasSimpleMode = false;
-            // メニュー自動表示タイマー再開
-            g_simpleMenuShown = false;
-            SetTimer(hwnd, kSimpleMenuTimer, 150, nullptr);
-        }
+        s_wasSimpleMode = false;
     }
     LayoutChildren(hwnd);
 }
@@ -1864,14 +1849,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_INITMENUPOPUP:
         UpdateMenuCheckStates((HMENU)wParam);
-        g_menuPopupActive = true;
         return 0;
-
-    case WM_MENUSELECT:
-        // メニューが閉じられた (flag=0xFFFF, menu=0)
-        if (HIWORD(wParam) == 0xFFFF && lParam == 0)
-            g_menuPopupActive = false;
-        break;
 
     case WM_COMMAND:
         // フィルターボックスのテキスト変更
@@ -2144,28 +2122,6 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_TIMER:
     {
-        if (wParam == kSimpleMenuTimer)
-        {
-            if (!g_app.simpleMode || g_app.isFullscreen) return 0;
-            POINT pt; GetCursorPos(&pt);
-            RECT rc; GetWindowRect(hwnd, &rc);
-            int zoneH = GetSystemMetrics(SM_CYCAPTION) + GetSystemMetrics(SM_CYMENU) + 10;
-            POINT org = {}; ClientToScreen(hwnd, &org);
-            const int sidebarRight = g_layoutRightX > 0 ? org.x + g_layoutRightX : rc.left;
-            bool hover = InMenuZone(pt.x, pt.y, rc.left, rc.top, rc.right, org.y, zoneH, sidebarRight);
-            bool shouldShow = hover || g_menuPopupActive;
-            if (shouldShow && !g_simpleMenuShown)
-            {
-                SetMenu(hwnd, GetMainMenu());
-                g_simpleMenuShown = true;
-            }
-            else if (!shouldShow && g_simpleMenuShown)
-            {
-                SetMenu(hwnd, nullptr);
-                g_simpleMenuShown = false;
-            }
-            return 0;
-        }
         if (wParam == kHoverTimerId)
         {
             KillTimer(hwnd, kHoverTimerId);

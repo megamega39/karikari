@@ -41,13 +41,3 @@ inline int ClampSplit(int pos, int total, int minPanel, int splitter)
     if (pos > hi) pos = hi;
     return pos < minPanel ? minPanel : pos;
 }
-
-// シンプルモードで、カーソルがメニューバーを出す範囲にあるか（座標はすべてスクリーン座標）。
-// サイドバーの上ではタイトルバーとメニューだけを範囲にする。広く取ると、ツリーの見出しの
-// ボタンを押そうとしたときにメニューが出て、ボタンが下へ逃げてしまう。
-// clientTop は、メニューが出ていればその下端。sidebarRight はサイドバーがなければ left
-inline bool InMenuZone(int x, int y, int left, int top, int right, int clientTop, int zoneH, int sidebarRight)
-{
-    if (x < left || x >= right || y < top - 2) return false;
-    return y < (x < sidebarRight ? clientTop : top + zoneH);
-}
