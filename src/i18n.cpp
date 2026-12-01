@@ -36,8 +36,8 @@ static void LoadJa()
         {L"type.7z",         L"7z 書庫"},
         {L"type.rar",        L"RAR 書庫"},
         // コンテキストメニュー
-        {L"ctx.fullscreen",      L"全画面 (F11)"},
-        {L"ctx.copyimage",       L"画像をコピー (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"全画面"},
+        {L"ctx.copyimage",       L"画像をコピー"},
         {L"ctx.copypath",        L"パスをコピー"},
         {L"ctx.copyparentpath",  L"親フォルダパスをコピー"},
         {L"ctx.openassoc",       L"関連付けで開く"},
@@ -47,9 +47,11 @@ static void LoadJa()
         {L"ctx.rename",          L"名前の変更"},
         {L"ctx.delete",          L"削除"},
         {L"ctx.properties",      L"プロパティ"},
+        {L"open.media", L"画像・書庫・動画・音声"},
+        {L"open.all", L"すべてのファイル"},
         // ダイアログ
         {L"dlg.confirm",    L"確認"},
-        {L"dlg.delete",     L"を削除しますか？"},
+        {L"dlg.delete",     L"「%s」を削除しますか？"},
         {L"dlg.settings",   L"設定"},
         // ステータスバー
         {L"status.cantplay",     L"再生できません（libmpv-2.dll を配置してください）"},
@@ -79,7 +81,7 @@ static void LoadJa()
         {L"nav.list",       L"リスト表示"},
         {L"nav.grid",       L"グリッド表示"},
         {L"nav.hover",      L"ホバープレビュー"},
-        {L"nav.toggle_bars", L"ツールバー非表示"},
+        {L"nav.toggle_bars", L"バーを隠す"},
         {L"nav.toggle_sidebar", L"サイドバー非表示"},
         {L"nav.toggle_navbar", L"ナビゲーションバー非表示"},
         {L"menu.file",        L"ファイル"},
@@ -97,10 +99,10 @@ static void LoadJa()
         {L"kb.zoom_in",     L"拡大"},
         {L"kb.zoom_out",    L"縮小"},
         {L"kb.view_auto",   L"自動判定"},
-        {L"kb.view_single", L"単ページ"},
+        {L"kb.view_single", L"単独表示"},
         {L"kb.view_spread", L"見開き"},
         {L"kb.binding",     L"綴じ方向"},
-        {L"kb.rotate",      L"回転"},
+        {L"kb.rotate",      L"時計回りに回転"},
         {L"kb.prev_page",      L"前のページ"},
         {L"kb.next_page",      L"次のページ"},
         {L"kb.first_page",     L"最初のページ"},
@@ -114,7 +116,7 @@ static void LoadJa()
         {L"kb.fullscreen",     L"全画面切替"},
         {L"kb.zoom_reset",     L"ズームリセット"},
         {L"kb.copy_image",     L"画像コピー"},
-        {L"kb.rotate_ccw",     L"反時計回り回転"},
+        {L"kb.rotate_ccw",     L"反時計回りに回転"},
         {L"kb.rename",         L"名前変更"},
         {L"kb.delete_file",    L"ファイル削除"},
         {L"kb.play_pause",     L"再生/一時停止"},
@@ -185,19 +187,19 @@ static void LoadJa()
         {L"settings.checkupdate", L"起動時に更新を確認する"},
         {L"notice.openfail", L"ブラウザを開けませんでした。次のページを開いてください。"},
         {L"notice.copyurl", L"URL をコピー"},
-        {L"settings.threshold",     L"見開き判定の閾値"},
+        {L"settings.threshold",     L"縦長とみなす比率（幅÷高さ）"},
         {L"settings.thumbsize",     L"グリッドサムネイルサイズ (px)"},
         {L"settings.previewsize",   L"ホバープレビューサイズ (px)"},
         {L"settings.fontsize",      L"フォントサイズ"},
         {L"settings.action",        L"アクション"},
         {L"settings.key",           L"キー"},
-        {L"settings.addkey",        L"キー追加..."},
-        {L"settings.removekey",     L"キー削除"},
-        {L"settings.resetkeys",     L"デフォルトに戻す"},
-        {L"settings.resetall",      L"デフォルトに戻す"},
+        {L"settings.addkey",        L"割り当てを追加..."},
+        {L"settings.removekey",     L"割り当てを削除"},
+        {L"settings.resetkeys",     L"キーを初期値に戻す"},
+        {L"settings.resetall",      L"すべて初期値に戻す"},
         {L"settings.ok",            L"OK"},
         {L"settings.cancel",        L"キャンセル"},
-        {L"settings.resetconfirm",  L"すべての設定をデフォルトに戻しますか？"},
+        {L"settings.resetconfirm",  L"すべての設定を初期値に戻しますか？"},
         {L"settings.keycapture",    L"キー入力"},
         {L"settings.keyprompt",     L"キー・マウスボタン・ホイールを操作してください。\n\nダブルクリックと、Ctrl / Shift / Alt を押しながらの\n左/右クリックは、このウィンドウの上で行ってください。"},
         {L"input.left", L"左クリック"},
@@ -240,11 +242,13 @@ static void LoadJa()
             L"  ・左側のツリーやファイルリストからフォルダや書庫を選んで開けます\r\n"
             L"  ・← → キーやマウスホイールでページをめくれます\r\n"
             L"  ・Home / End で最初や最後のページに飛べます\r\n"
+            L"  ・ヘルプのキーは初期値です。設定の「{settings.tab.shortcuts}」で変えられます\r\n"
             L"\r\n"
             L"■ 書庫ファイルを開く\r\n"
             L"  ・ZIP、7z、RAR、CBZ、CBR、CB7 の書庫に対応しています\r\n"
             L"  ・書庫の中のフォルダもそのまま見られます\r\n"
-            L"  ・↑ ↓ キーで同じフォルダにある前後の書庫に移動できます\r\n"
+            L"  ・書庫を開いている時は、↑ ↓ キーで同じフォルダにある前後の書庫に移動できます\r\n"
+            L"  ・全画面でフォルダを見ている時は、↑ ↓ キーで前後のフォルダに移動できます\r\n"
             L"\r\n"
             L"■ 動画・音声を再生する\r\n"
             L"  ・動画や音声ファイルもそのまま再生できます\r\n"
@@ -258,44 +262,49 @@ static void LoadJa()
             L"  ・1キーで単独、2キーで見開き、3キーで自動に切り替えられます\r\n"
             L"  ・設定で表紙（1ページ目）を常に単独表示にすることもできます\r\n"
             L"  ・アニメーションGIF/WebPも見開きで両方同時に動きます\r\n"
+            L"  ・{kb.binding}（B）: {kb.bind_ltr}と{kb.bind_rtl}を切り替えます\r\n"
             L"\r\n"
             L"■ ズーム（拡大・縮小）\r\n"
             L"  ・Ctrl を押しながらマウスホイールでなめらかに拡大・縮小できます\r\n"
             L"  ・ツールバーのボタンで「ウィンドウに合わせる」「幅に合わせる」等を選べます\r\n"
-            L"  ・Ctrl+0 で元のサイズに戻せます\r\n"
+            L"  ・Ctrl+0 で拡大率を100%に戻せます。元の大きさで見るには「{kb.original}」を使います\r\n"
             L"\r\n"
             L"■ 回転\r\n"
             L"  ・ツールバーの回転ボタン、または Ctrl+R で画像を回転できます\r\n"
             L"\r\n"
             L"■ 全画面表示\r\n"
             L"  ・F11 キーで全画面に切り替えられます\r\n"
-            L"  ・Esc キーで元に戻ります\r\n"},
+            L"  ・Esc キーで元に戻ります\r\n"
+            L"  ・{menu.simple_mode}（X）: バーを隠し、サイドバーだけを残します\r\n"},
         {L"help.text.tree",
             L"■ 3つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
             L"  ・本棚モード: 自分で登録した書庫やフォルダだけを表示します\r\n"
-            L"    カテゴリを作って整理できます\r\n"
-            L"  ・履歴モード: 過去に開いたフォルダや書庫が新しい順に並びます\r\n"
+            L"    本棚を作って整理できます\r\n"
+            L"  ・履歴モード: 過去に開いた書庫と動画・音声が新しい順に並びます\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ お気に入り\r\n"
-            L"  ・よく使うフォルダや書庫を右クリックから「お気に入りに追加」できます\r\n"
+            L"  ・フォルダや書庫を右クリック→「{ctx.addfav}」で登録できます\r\n"
             L"  ・お気に入りはツリーの一番上に表示されます\r\n"
+            L"  ・解除するには、右クリック→「{ctx.removefav}」を選びます（ファイルは消えません）\r\n"
             L"\r\n"
             L"■ 本棚\r\n"
             L"  ・本棚ボタンで本棚モードに切り替えられます\r\n"
-            L"  ・右クリック→「本棚に追加」でカテゴリに登録できます\r\n"
-            L"  ・カテゴリは右クリックで名前変更や削除ができます\r\n"
-            L"  ・フォルダを右クリック→「フォルダを本棚として追加」で\r\n"
-            L"    中の書庫をまとめて登録できます\r\n"
+            L"  ・右クリック→「{ctx.addshelf}」で、選んだ本棚に登録できます\r\n"
+            L"  ・本棚は右クリックで名前の変更や削除ができます\r\n"
+            L"  ・フォルダを右クリック→「{ctx.shelfascat}」で、\r\n"
+            L"    中のフォルダ・書庫・画像をまとめて登録できます\r\n"
             L"\r\n"
             L"■ 並び替え\r\n"
             L"  ・ソートボタンで名前、日時、サイズ、種類の順に並び替えられます\r\n"
-            L"  ・現在の並び順はボタンに表示されています\r\n"},
+            L"  ・▲ / ▼ ボタンで、{sort.asc}と{sort.desc}を切り替えます（今の向きが表示されます）\r\n"},
         {L"help.text.file",
             L"■ ファイル一覧の表示方法\r\n"
             L"  ・上部のボタンでリスト表示とグリッド（サムネイル）表示を切り替えられます\r\n"
-            L"  ・リスト表示では列の見出しをドラッグして並び順を変えられます\r\n"
+            L"  ・リスト表示では列の見出しをドラッグして列の並びを変えられます\r\n"
             L"  ・列の幅や並び順は次回起動時にも保持されます\r\n"
+            L"  ・{nav.hover}（P）: 画像や書庫にマウスを乗せると、プレビューを表示します\r\n"
             L"\r\n"
             L"■ 名前を変更する\r\n"
             L"  ・ファイルやフォルダを選んで F2 キーを押すと、その場で名前を編集できます\r\n"
@@ -304,39 +313,44 @@ static void LoadJa()
             L"\r\n"
             L"■ ファイルを削除する\r\n"
             L"  ・Delete キーまたは右クリックメニューから削除できます\r\n"
-            L"  ・削除したファイルはごみ箱に移動されるので、元に戻すことができます\r\n"
+            L"  ・削除したファイルはごみ箱に入ります。ごみ箱を使えない場所（ネットワークなど）では\r\n"
+            L"    完全に削除するかを確認します\r\n"
             L"\r\n"
             L"■ ファイルを絞り込む\r\n"
-            L"  ・ファイルリストの下にある入力欄に文字を入れると、\r\n"
+            L"  ・ファイルリストの上にある入力欄に文字を入れると、\r\n"
             L"    名前に一致するファイルだけが表示されます\r\n"
             L"\r\n"
             L"■ 右クリックメニュー\r\n"
             L"  ・ファイルを右クリックすると、さまざまな操作ができます\r\n"
-            L"  ・関連付けで開く: 画像編集ソフトなど、別のアプリで開けます\r\n"
-            L"  ・エクスプローラーで表示: ファイルの場所をエクスプローラーで開きます\r\n"
-            L"  ・他にもパスのコピー、お気に入り/本棚への追加、\r\n"
-            L"    名前変更、削除、プロパティが使えます\r\n"},
+            L"  ・{ctx.openassoc}: 画像編集ソフトなど、別のアプリで開けます\r\n"
+            L"  ・{ctx.explorer}: ファイルの場所をエクスプローラーで開きます\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
             L"■ 言語を変える\r\n"
             L"  ・12の言語に対応しています\r\n"
             L"  ・設定画面で変更するとすぐに切り替わります\r\n"
             L"\r\n"
             L"■ キーボードショートカットを変える\r\n"
-            L"  ・設定画面の「ショートカット」タブですべての操作のキーを変更できます\r\n"
+            L"  ・設定画面の「{settings.tab.shortcuts}」タブですべての操作のキーを変更できます\r\n"
             L"  ・ひとつの操作に複数のキーを登録することもできます\r\n"
             L"  ・マウスのボタンやホイール、F13～F24、メディアキーも登録できます\r\n"
             L"\r\n"
             L"■ 見た目を変える\r\n"
             L"  ・文字の大きさ、サムネイルの大きさ、ホバープレビューの大きさを\r\n"
             L"    設定画面で変更できます\r\n"
-            L"  ・変更はすぐに反映されます\r\n"
+            L"  ・言語とテーマ（{settings.theme.light} / {settings.theme.dark}）は選ぶとすぐに切り替わり、\r\n"
+            L"    「{settings.ok}」を押すと保存されます\r\n"
+            L"  ・ほかの設定は「{settings.ok}」を押した時に反映されます\r\n"
             L"\r\n"
             L"■ そのほかの設定\r\n"
             L"  ・キャッシュサイズ: 表示した画像を記憶しておくメモリの量を調整できます\r\n"
             L"  ・端でループ: 最後のページから次へ進むと最初に戻ります\r\n"
             L"  ・見開き表紙単独: 見開き表示で1ページ目だけ単独表示にできます\r\n"
             L"  ・サブフォルダ表示: フォルダの中のフォルダの画像もまとめて表示できます\r\n"
-            L"  ・動画自動再生: 動画ファイルを選んだとき自動的に再生を始めます\r\n"},
+            L"  ・{settings.autoplay}: 動画や音声を選んだとき自動的に再生を始めます\r\n"
+            L"  ・{settings.checkupdate}: GitHub から最新版の情報だけを取得します（1日1回程度）\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -368,8 +382,8 @@ static void LoadEn()
         {L"type.zip",        L"ZIP Archive"},
         {L"type.7z",         L"7z Archive"},
         {L"type.rar",        L"RAR Archive"},
-        {L"ctx.fullscreen",      L"Fullscreen (F11)"},
-        {L"ctx.copyimage",       L"Copy Image (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"Fullscreen"},
+        {L"ctx.copyimage",       L"Copy Image"},
         {L"ctx.copypath",        L"Copy Path"},
         {L"ctx.copyparentpath",  L"Copy Parent Path"},
         {L"ctx.openassoc",       L"Open with Default App"},
@@ -379,8 +393,10 @@ static void LoadEn()
         {L"ctx.rename",          L"Rename"},
         {L"ctx.delete",          L"Delete"},
         {L"ctx.properties",      L"Properties"},
+        {L"open.media", L"Images, archives, video and audio"},
+        {L"open.all", L"All files"},
         {L"dlg.confirm",    L"Confirm"},
-        {L"dlg.delete",     L"Delete?"},
+        {L"dlg.delete",     L"Delete \"%s\"?"},
         {L"dlg.settings",   L"Settings"},
         {L"status.cantplay",     L"Cannot play (place libmpv-2.dll)"},
         {L"status.cantopen",     L"Cannot open archive (7z.dll not found)"},
@@ -407,7 +423,7 @@ static void LoadEn()
         {L"nav.list",       L"List View"},
         {L"nav.grid",       L"Grid View"},
         {L"nav.hover",      L"Hover Preview"},
-        {L"nav.toggle_bars", L"Hide toolbar"},
+        {L"nav.toggle_bars", L"Hide bars"},
         {L"nav.toggle_sidebar", L"Hide sidebar"},
         {L"nav.toggle_navbar", L"Hide navigation bar"},
         {L"menu.file",        L"File"},
@@ -428,7 +444,7 @@ static void LoadEn()
         {L"kb.view_single", L"Single Page"},
         {L"kb.view_spread", L"Spread"},
         {L"kb.binding",     L"Binding Direction"},
-        {L"kb.rotate",      L"Rotate"},
+        {L"kb.rotate",      L"Rotate Right"},
         {L"kb.prev_page",      L"Previous Page"},
         {L"kb.next_page",      L"Next Page"},
         {L"kb.first_page",     L"First Page"},
@@ -442,7 +458,7 @@ static void LoadEn()
         {L"kb.fullscreen",     L"Fullscreen"},
         {L"kb.zoom_reset",     L"Reset Zoom"},
         {L"kb.copy_image",     L"Copy Image"},
-        {L"kb.rotate_ccw",     L"Rotate CCW"},
+        {L"kb.rotate_ccw",     L"Rotate Left"},
         {L"kb.rename",         L"Rename"},
         {L"kb.delete_file",    L"Delete File"},
         {L"kb.play_pause",     L"Play/Pause"},
@@ -506,16 +522,16 @@ static void LoadEn()
         {L"settings.checkupdate", L"Check for updates at startup"},
         {L"notice.openfail", L"Could not open the browser. Please open this page:"},
         {L"notice.copyurl", L"Copy URL"},
-        {L"settings.threshold",     L"Spread detection threshold"},
+        {L"settings.threshold",     L"Portrait up to (width / height)"},
         {L"settings.thumbsize",     L"Grid thumbnail size (px)"},
         {L"settings.previewsize",   L"Hover preview size (px)"},
         {L"settings.fontsize",      L"Font size"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Key"},
-        {L"settings.addkey",        L"Add Key..."},
-        {L"settings.removekey",     L"Remove Key"},
-        {L"settings.resetkeys",     L"Reset to Default"},
-        {L"settings.resetall",      L"Reset to Default"},
+        {L"settings.addkey",        L"Add Input..."},
+        {L"settings.removekey",     L"Remove Input"},
+        {L"settings.resetkeys",     L"Reset Shortcuts"},
+        {L"settings.resetall",      L"Reset All Settings"},
         {L"settings.ok",            L"OK"},
         {L"settings.cancel",        L"Cancel"},
         {L"settings.resetconfirm",  L"Reset all settings to default?"},
@@ -557,107 +573,119 @@ static void LoadEn()
         {L"help.update.error",   L"Could not check for updates"},
         {L"help.update.download", L"Download"},
         {L"help.text.basic",
-            L"## Viewing Images\r\n"
-            L"  - Select a folder or archive from the tree or file list on the left to open it\r\n"
-            L"  - Use the Left/Right arrow keys or mouse wheel to turn pages\r\n"
-            L"  - Press Home/End to jump to the first or last page\r\n"
+            L"■ Viewing Images\r\n"
+            L"  ・Select a folder or archive from the tree or file list on the left to open it\r\n"
+            L"  ・Use the Left/Right arrow keys or mouse wheel to turn pages\r\n"
+            L"  ・Press Home/End to jump to the first or last page\r\n"
+            L"  ・Keys in this help are the defaults. Change them in Settings > {settings.tab.shortcuts}\r\n"
             L"\r\n"
-            L"## Opening Archives\r\n"
-            L"  - Supports ZIP, 7z, RAR, CBZ, CBR, and CB7 archives\r\n"
-            L"  - You can browse folders inside archives directly\r\n"
-            L"  - Use the Up/Down arrow keys to move to the previous or next archive in the same folder\r\n"
+            L"■ Opening Archives\r\n"
+            L"  ・Supports ZIP, 7z, RAR, CBZ, CBR, and CB7 archives\r\n"
+            L"  ・You can browse folders inside archives directly\r\n"
+            L"  ・While an archive is open, press Up/Down to move to the previous or next archive in the same folder\r\n"
+            L"  ・When viewing a folder in fullscreen, Up/Down moves to the previous or next folder\r\n"
             L"\r\n"
-            L"## Playing Video & Audio\r\n"
-            L"  - Video and audio files can be played directly\r\n"
-            L"  - Press Space to toggle play/pause\r\n"
-            L"  - Use the bar at the bottom for seeking, looping, and volume control\r\n"
-            L"  - Press the \"A\" button on the playback bar to toggle auto-play on/off\r\n"},
+            L"■ Playing Video & Audio\r\n"
+            L"  ・Video and audio files can be played directly\r\n"
+            L"  ・Press Space to toggle play/pause\r\n"
+            L"  ・Use the bar at the bottom for seeking, looping, and volume control\r\n"
+            L"  ・Press the \"A\" button on the playback bar to toggle auto-play on/off\r\n"},
         {L"help.text.view",
-            L"## Spread (Two-Page) View\r\n"
-            L"  - Display two pages side by side\r\n"
-            L"  - In Auto mode, portrait images are shown as a spread, landscape images are shown alone\r\n"
-            L"  - Press 1 for Single, 2 for Spread, 3 for Auto\r\n"
-            L"  - You can set the cover (first page) to always display as a single page in settings\r\n"
-            L"  - Animated GIF/WebP files play simultaneously on both pages in spread view\r\n"
+            L"■ Spread (Two-Page) View\r\n"
+            L"  ・Display two pages side by side\r\n"
+            L"  ・In Auto mode, portrait images are shown as a spread, landscape images are shown alone\r\n"
+            L"  ・Press 1 for Single, 2 for Spread, 3 for Auto\r\n"
+            L"  ・You can set the cover (first page) to always display as a single page in settings\r\n"
+            L"  ・Animated GIF/WebP files play simultaneously on both pages in spread view\r\n"
+            L"  ・{kb.binding} (B): switch between {kb.bind_ltr} and {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## Zoom (Enlarge / Reduce)\r\n"
-            L"  - Hold Ctrl and scroll the mouse wheel for smooth zooming\r\n"
-            L"  - Use toolbar buttons to choose \"Fit Window\", \"Fit Width\", etc.\r\n"
-            L"  - Press Ctrl+0 to reset to original size\r\n"
+            L"■ Zoom (Enlarge / Reduce)\r\n"
+            L"  ・Hold Ctrl and scroll the mouse wheel for smooth zooming\r\n"
+            L"  ・Use toolbar buttons to choose \"Fit Window\", \"Fit Width\", etc.\r\n"
+            L"  ・Press Ctrl+0 to reset the zoom to 100%. For actual size, use \"{kb.original}\"\r\n"
             L"\r\n"
-            L"## Rotation\r\n"
-            L"  - Rotate images using the toolbar button or Ctrl+R\r\n"
+            L"■ Rotation\r\n"
+            L"  ・Rotate images using the toolbar button or Ctrl+R\r\n"
             L"\r\n"
-            L"## Fullscreen\r\n"
-            L"  - Press F11 to toggle fullscreen\r\n"
-            L"  - Press Esc to return to normal view\r\n"},
+            L"■ Fullscreen\r\n"
+            L"  ・Press F11 to toggle fullscreen\r\n"
+            L"  ・Press Esc to return to normal view\r\n"
+            L"  ・{menu.simple_mode} (X): hides the bars and keeps only the sidebar\r\n"},
         {L"help.text.tree",
-            L"## Three Modes\r\n"
-            L"  - Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
-            L"  - Bookshelf Mode: Shows only the archives and folders you have registered\r\n"
-            L"    You can create categories to organize them\r\n"
-            L"  - History Mode: Lists previously opened folders and archives, newest first\r\n"
+            L"■ Three Modes\r\n"
+            L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
+            L"  ・Bookshelf Mode: Shows only the archives and folders you have registered\r\n"
+            L"    You can create shelves to organize them\r\n"
+            L"  ・History Mode: Lists previously opened archives, videos and audio, newest first\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## Favorites\r\n"
-            L"  - Right-click a folder or archive and select \"Add to Favorites\"\r\n"
-            L"  - Favorites appear at the top of the tree\r\n"
+            L"■ Favorites\r\n"
+            L"  ・Right-click a folder or archive and select \"{ctx.addfav}\"\r\n"
+            L"  ・Favorites appear at the top of the tree\r\n"
+            L"  ・To remove one, right-click and select \"{ctx.removefav}\" (the file itself is kept)\r\n"
             L"\r\n"
-            L"## Bookshelf\r\n"
-            L"  - Press the Bookshelf button to switch to Bookshelf mode\r\n"
-            L"  - Right-click and select \"Add to Bookshelf\" to register items in a category\r\n"
-            L"  - Right-click a category to rename or delete it\r\n"
-            L"  - Right-click a folder and select \"Add Folder as Shelf\" to register\r\n"
-            L"    all archives inside at once\r\n"
+            L"■ Bookshelf\r\n"
+            L"  ・Press the Bookshelf button to switch to Bookshelf mode\r\n"
+            L"  ・Right-click and select \"{ctx.addshelf}\" to add an item to a shelf\r\n"
+            L"  ・Right-click a shelf to rename or delete it\r\n"
+            L"  ・Right-click a folder and select \"{ctx.shelfascat}\" to add\r\n"
+            L"    the folders, archives and images inside at once\r\n"
             L"\r\n"
-            L"## Sorting\r\n"
-            L"  - Use the sort button to sort by name, date, size, or type\r\n"
-            L"  - The current sort order is shown on the button\r\n"},
+            L"■ Sorting\r\n"
+            L"  ・Use the sort button to sort by name, date, size, or type\r\n"
+            L"  ・Click ▲ / ▼ to switch between {sort.asc} and {sort.desc} (it shows the current one)\r\n"},
         {L"help.text.file",
-            L"## File List Display\r\n"
-            L"  - Use the buttons at the top to switch between List view and Grid (thumbnail) view\r\n"
-            L"  - In List view, drag column headers to change the sort order\r\n"
-            L"  - Column widths and order are preserved for the next launch\r\n"
+            L"■ File List Display\r\n"
+            L"  ・Use the buttons at the top to switch between List view and Grid (thumbnail) view\r\n"
+            L"  ・In List view, drag column headers to rearrange the columns\r\n"
+            L"  ・Column widths and order are preserved for the next launch\r\n"
+            L"  ・{nav.hover} (P): shows a preview when you point at an image or archive\r\n"
             L"\r\n"
-            L"## Renaming\r\n"
-            L"  - Select a file or folder and press F2 to edit the name in place\r\n"
-            L"  - You can also use \"Rename\" from the right-click menu\r\n"
-            L"  - Press Enter to confirm, Esc to cancel\r\n"
+            L"■ Renaming\r\n"
+            L"  ・Select a file or folder and press F2 to edit the name in place\r\n"
+            L"  ・You can also use \"Rename\" from the right-click menu\r\n"
+            L"  ・Press Enter to confirm, Esc to cancel\r\n"
             L"\r\n"
-            L"## Deleting Files\r\n"
-            L"  - Press Delete or use the right-click menu to delete\r\n"
-            L"  - Deleted files are moved to the Recycle Bin, so you can restore them\r\n"
+            L"■ Deleting Files\r\n"
+            L"  ・Press Delete or use the right-click menu to delete\r\n"
+            L"  ・Deleted files go to the Recycle Bin. Where it is not available (e.g. network drives),\r\n"
+            L"    you are asked before permanent deletion\r\n"
             L"\r\n"
-            L"## Filtering Files\r\n"
-            L"  - Type in the input field below the file list to show only files\r\n"
+            L"■ Filtering Files\r\n"
+            L"  ・Type in the input field above the file list to show only files\r\n"
             L"    whose names match\r\n"
             L"\r\n"
-            L"## Right-Click Menu\r\n"
-            L"  - Right-click a file for various actions\r\n"
-            L"  - Open with Default App: Open in another application such as an image editor\r\n"
-            L"  - Show in Explorer: Open the file's location in Explorer\r\n"
-            L"  - Also includes Copy Path, Add to Favorites/Bookshelf,\r\n"
-            L"    Rename, Delete, and Properties\r\n"},
+            L"■ Right-Click Menu\r\n"
+            L"  ・Right-click a file for various actions\r\n"
+            L"  ・{ctx.openassoc}: Open in another application such as an image editor\r\n"
+            L"  ・{ctx.explorer}: Open the file's location in Explorer\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## Changing Language\r\n"
-            L"  - Supports 12 languages\r\n"
-            L"  - Changes take effect immediately in the settings screen\r\n"
+            L"■ Changing Language\r\n"
+            L"  ・Supports 12 languages\r\n"
+            L"  ・Changes take effect immediately in the settings screen\r\n"
             L"\r\n"
-            L"## Changing Keyboard Shortcuts\r\n"
-            L"  - Customize all action keys in the \"Shortcuts\" tab of the settings screen\r\n"
-            L"  - You can assign multiple keys to a single action\r\n"
-            L"  - Mouse buttons, wheel, F13-F24 and media keys can also be assigned\r\n"
+            L"■ Changing Keyboard Shortcuts\r\n"
+            L"  ・Customize all action keys in the \"{settings.tab.shortcuts}\" tab of the settings screen\r\n"
+            L"  ・You can assign multiple keys to a single action\r\n"
+            L"  ・Mouse buttons, wheel, F13-F24 and media keys can also be assigned\r\n"
             L"\r\n"
-            L"## Changing Appearance\r\n"
-            L"  - Adjust font size, thumbnail size, and hover preview size\r\n"
+            L"■ Changing Appearance\r\n"
+            L"  ・Adjust font size, thumbnail size, and hover preview size\r\n"
             L"    in the settings screen\r\n"
-            L"  - Changes are applied instantly\r\n"
+            L"  ・Language and theme ({settings.theme.light} / {settings.theme.dark}) switch as soon as you pick them\r\n"
+            L"    and are saved when you press \"{settings.ok}\"\r\n"
+            L"  ・Other settings take effect when you press \"{settings.ok}\"\r\n"
             L"\r\n"
-            L"## Other Settings\r\n"
-            L"  - Cache Size: Adjust the amount of memory used to store viewed images\r\n"
-            L"  - Loop at Edges: Going past the last page wraps back to the first\r\n"
-            L"  - Spread Cover Single: Show the first page alone in spread view\r\n"
-            L"  - Show Subfolders: Display images from subfolders as well\r\n"
-            L"  - Auto-play Video: Automatically start playback when a video file is selected\r\n"},
+            L"■ Other Settings\r\n"
+            L"  ・Cache Size: Adjust the amount of memory used to store viewed images\r\n"
+            L"  ・Loop at Edges: Going past the last page wraps back to the first\r\n"
+            L"  ・Spread Cover Single: Show the first page alone in spread view\r\n"
+            L"  ・Show Subfolders: Display images from subfolders as well\r\n"
+            L"  ・{settings.autoplay}: playback starts when a video or audio file is selected\r\n"
+            L"  ・{settings.checkupdate}: only gets the latest version info from GitHub (about once a day)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -689,8 +717,8 @@ static void LoadZhCN()
         {L"type.zip",        L"ZIP 压缩包"},
         {L"type.7z",         L"7z 压缩包"},
         {L"type.rar",        L"RAR 压缩包"},
-        {L"ctx.fullscreen",      L"全屏 (F11)"},
-        {L"ctx.copyimage",       L"复制图片 (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"全屏"},
+        {L"ctx.copyimage",       L"复制图片"},
         {L"ctx.copypath",        L"复制路径"},
         {L"ctx.copyparentpath",  L"复制上级文件夹路径"},
         {L"ctx.openassoc",       L"用默认程序打开"},
@@ -700,8 +728,10 @@ static void LoadZhCN()
         {L"ctx.rename",          L"重命名"},
         {L"ctx.delete",          L"删除"},
         {L"ctx.properties",      L"属性"},
+        {L"open.media", L"图片、压缩包、视频和音频"},
+        {L"open.all", L"所有文件"},
         {L"dlg.confirm",    L"确认"},
-        {L"dlg.delete",     L"确定删除吗？"},
+        {L"dlg.delete",     L"确定删除“%s”吗？"},
         {L"dlg.settings",   L"设置"},
         {L"status.cantplay",     L"无法播放（请放置 libmpv-2.dll）"},
         {L"status.cantopen",     L"无法打开压缩包（未找到 7z.dll 或格式不支持）"},
@@ -728,7 +758,7 @@ static void LoadZhCN()
         {L"nav.list",       L"列表视图"},
         {L"nav.grid",       L"网格视图"},
         {L"nav.hover",      L"悬停预览"},
-        {L"nav.toggle_bars", L"隐藏工具栏"},
+        {L"nav.toggle_bars", L"隐藏各栏"},
         {L"nav.toggle_sidebar", L"隐藏侧边栏"},
         {L"nav.toggle_navbar", L"隐藏导航栏"},
         {L"menu.file",        L"文件"},
@@ -749,7 +779,7 @@ static void LoadZhCN()
         {L"kb.view_single", L"单页"},
         {L"kb.view_spread", L"双页"},
         {L"kb.binding",     L"装订方向"},
-        {L"kb.rotate",      L"旋转"},
+        {L"kb.rotate",      L"顺时针旋转"},
         {L"kb.prev_page",      L"上一页"},
         {L"kb.next_page",      L"下一页"},
         {L"kb.first_page",     L"第一页"},
@@ -827,16 +857,16 @@ static void LoadZhCN()
         {L"settings.checkupdate", L"启动时检查更新"},
         {L"notice.openfail", L"无法打开浏览器。请打开以下页面："},
         {L"notice.copyurl", L"复制网址"},
-        {L"settings.threshold",     L"双页判定阈值"},
+        {L"settings.threshold",     L"视为竖图的宽高比上限"},
         {L"settings.thumbsize",     L"网格缩略图大小"},
         {L"settings.previewsize",   L"悬停预览大小"},
         {L"settings.fontsize",      L"字体大小"},
         {L"settings.action",        L"操作"},
         {L"settings.key",           L"按键"},
-        {L"settings.addkey",        L"添加按键..."},
-        {L"settings.removekey",     L"删除按键"},
-        {L"settings.resetkeys",     L"恢复默认"},
-        {L"settings.resetall",      L"恢复默认"},
+        {L"settings.addkey",        L"添加操作..."},
+        {L"settings.removekey",     L"删除操作"},
+        {L"settings.resetkeys",     L"重置快捷键"},
+        {L"settings.resetall",      L"重置所有设置"},
         {L"settings.ok",            L"确定"},
         {L"settings.cancel",        L"取消"},
         {L"settings.resetconfirm",  L"恢复所有默认设置？"},
@@ -878,106 +908,118 @@ static void LoadZhCN()
         {L"help.update.error",   L"无法检查更新"},
         {L"help.update.download", L"下载"},
         {L"help.text.basic",
-            L"## 查看图片\r\n"
-            L"  - 从左侧的树形视图或文件列表中选择文件夹或压缩包打开\r\n"
-            L"  - 使用 ← → 键或鼠标滚轮翻页\r\n"
-            L"  - 按 Home / End 跳转到第一页或最后一页\r\n"
+            L"■ 查看图片\r\n"
+            L"  ・从左侧的树形视图或文件列表中选择文件夹或压缩包打开\r\n"
+            L"  ・使用 ← → 键或鼠标滚轮翻页\r\n"
+            L"  ・按 Home / End 跳转到第一页或最后一页\r\n"
+            L"  ・帮助中的按键为默认值，可在设置的「{settings.tab.shortcuts}」中更改\r\n"
             L"\r\n"
-            L"## 打开压缩包\r\n"
-            L"  - 支持 ZIP、7z、RAR、CBZ、CBR、CB7 压缩包\r\n"
-            L"  - 可以直接浏览压缩包内的文件夹\r\n"
-            L"  - 使用 ↑ ↓ 键切换到同一文件夹中的前后压缩包\r\n"
+            L"■ 打开压缩包\r\n"
+            L"  ・支持 ZIP、7z、RAR、CBZ、CBR、CB7 压缩包\r\n"
+            L"  ・可以直接浏览压缩包内的文件夹\r\n"
+            L"  ・打开压缩包时，按 ↑ ↓ 键切换到同一文件夹中的前后压缩包\r\n"
+            L"  ・全屏查看文件夹时，按 ↑ ↓ 键切换到前后文件夹\r\n"
             L"\r\n"
-            L"## 播放视频和音频\r\n"
-            L"  - 可以直接播放视频和音频文件\r\n"
-            L"  - 按 Space 键切换播放/暂停\r\n"
-            L"  - 使用底部的控制栏进行快进、循环和音量调节\r\n"
-            L"  - 按播放栏的「A」按钮切换自动播放开/关\r\n"},
+            L"■ 播放视频和音频\r\n"
+            L"  ・可以直接播放视频和音频文件\r\n"
+            L"  ・按 Space 键切换播放/暂停\r\n"
+            L"  ・使用底部的控制栏进行快进、循环和音量调节\r\n"
+            L"  ・按播放栏的「A」按钮切换自动播放开/关\r\n"},
         {L"help.text.view",
-            L"## 双页显示\r\n"
-            L"  - 可以将两页并排显示\r\n"
-            L"  - 自动模式下，纵向图片以双页显示，横向图片单独显示\r\n"
-            L"  - 按 1 切换单页，按 2 切换双页，按 3 切换自动\r\n"
-            L"  - 可以在设置中将封面（第一页）设为始终单独显示\r\n"
-            L"  - 动画 GIF/WebP 在双页模式下两页同时播放\r\n"
+            L"■ 双页显示\r\n"
+            L"  ・可以将两页并排显示\r\n"
+            L"  ・自动模式下，纵向图片以双页显示，横向图片单独显示\r\n"
+            L"  ・按 1 切换单页，按 2 切换双页，按 3 切换自动\r\n"
+            L"  ・可以在设置中将封面（第一页）设为始终单独显示\r\n"
+            L"  ・动画 GIF/WebP 在双页模式下两页同时播放\r\n"
+            L"  ・{kb.binding}（B）：切换{kb.bind_ltr}和{kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## 缩放\r\n"
-            L"  - 按住 Ctrl 滚动鼠标滚轮可平滑缩放\r\n"
-            L"  - 使用工具栏按钮选择「适应窗口」「适应宽度」等\r\n"
-            L"  - 按 Ctrl+0 恢复原始大小\r\n"
+            L"■ 缩放\r\n"
+            L"  ・按住 Ctrl 滚动鼠标滚轮可平滑缩放\r\n"
+            L"  ・使用工具栏按钮选择「适应窗口」「适应宽度」等\r\n"
+            L"  ・按 Ctrl+0 将缩放恢复为 100%。要按实际大小查看，请使用「{kb.original}」\r\n"
             L"\r\n"
-            L"## 旋转\r\n"
-            L"  - 使用工具栏的旋转按钮或 Ctrl+R 旋转图片\r\n"
+            L"■ 旋转\r\n"
+            L"  ・使用工具栏的旋转按钮或 Ctrl+R 旋转图片\r\n"
             L"\r\n"
-            L"## 全屏显示\r\n"
-            L"  - 按 F11 切换全屏\r\n"
-            L"  - 按 Esc 返回正常视图\r\n"},
+            L"■ 全屏显示\r\n"
+            L"  ・按 F11 切换全屏\r\n"
+            L"  ・按 Esc 返回正常视图\r\n"
+            L"  ・{menu.simple_mode}（X）：隐藏各栏，仅保留侧边栏\r\n"},
         {L"help.text.tree",
-            L"## 三种模式\r\n"
-            L"  - 普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
-            L"  - 书架模式: 仅显示您注册的压缩包和文件夹\r\n"
-            L"    可以创建分类进行整理\r\n"
-            L"  - 历史模式: 按时间倒序显示以前打开过的文件夹和压缩包\r\n"
+            L"■ 三种模式\r\n"
+            L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
+            L"  ・书架模式: 仅显示您注册的压缩包和文件夹\r\n"
+            L"    可以创建书架进行整理\r\n"
+            L"  ・历史模式: 按时间倒序显示以前打开过的压缩包、视频和音频\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## 收藏夹\r\n"
-            L"  - 右键点击文件夹或压缩包，选择「添加到收藏夹」\r\n"
-            L"  - 收藏夹显示在树形视图的最顶部\r\n"
+            L"■ 收藏夹\r\n"
+            L"  ・右键点击文件夹或压缩包，选择「{ctx.addfav}」\r\n"
+            L"  ・收藏夹显示在树形视图的最顶部\r\n"
+            L"  ・要取消，请右键选择「{ctx.removefav}」（文件不会被删除）\r\n"
             L"\r\n"
-            L"## 书架\r\n"
-            L"  - 点击书架按钮切换到书架模式\r\n"
-            L"  - 右键选择「添加到书架」将项目注册到分类中\r\n"
-            L"  - 右键点击分类可以重命名或删除\r\n"
-            L"  - 右键文件夹选择「将文件夹添加为书架」可以\r\n"
-            L"    一次性注册其中的所有压缩包\r\n"
+            L"■ 书架\r\n"
+            L"  ・点击书架按钮切换到书架模式\r\n"
+            L"  ・右键选择「{ctx.addshelf}」，将项目添加到所选书架\r\n"
+            L"  ・右键点击书架可以重命名或删除\r\n"
+            L"  ・右键点击文件夹，选择「{ctx.shelfascat}」，\r\n"
+            L"    可一次性添加其中的文件夹、压缩包和图片\r\n"
             L"\r\n"
-            L"## 排序\r\n"
-            L"  - 使用排序按钮按名称、日期、大小或类型排序\r\n"
-            L"  - 当前排序方式显示在按钮上\r\n"},
+            L"■ 排序\r\n"
+            L"  ・使用排序按钮按名称、日期、大小或类型排序\r\n"
+            L"  ・点击 ▲ / ▼ 切换{sort.asc}和{sort.desc}（显示当前方向）\r\n"},
         {L"help.text.file",
-            L"## 文件列表显示\r\n"
-            L"  - 使用顶部按钮在列表视图和网格（缩略图）视图之间切换\r\n"
-            L"  - 在列表视图中，拖动列标题可更改排序顺序\r\n"
-            L"  - 列宽和顺序会在下次启动时保留\r\n"
+            L"■ 文件列表显示\r\n"
+            L"  ・使用顶部按钮在列表视图和网格（缩略图）视图之间切换\r\n"
+            L"  ・在列表视图中，拖动列标题可更改列的排列\r\n"
+            L"  ・列宽和顺序会在下次启动时保留\r\n"
+            L"  ・{nav.hover}（P）：鼠标停在图片或压缩包上时显示预览\r\n"
             L"\r\n"
-            L"## 重命名\r\n"
-            L"  - 选择文件或文件夹后按 F2 即可就地编辑名称\r\n"
-            L"  - 也可以使用右键菜单中的「重命名」\r\n"
-            L"  - 按 Enter 确认，Esc 取消\r\n"
+            L"■ 重命名\r\n"
+            L"  ・选择文件或文件夹后按 F2 即可就地编辑名称\r\n"
+            L"  ・也可以使用右键菜单中的「重命名」\r\n"
+            L"  ・按 Enter 确认，Esc 取消\r\n"
             L"\r\n"
-            L"## 删除文件\r\n"
-            L"  - 按 Delete 键或使用右键菜单删除\r\n"
-            L"  - 删除的文件会移至回收站，可以恢复\r\n"
+            L"■ 删除文件\r\n"
+            L"  ・按 Delete 键或使用右键菜单删除\r\n"
+            L"  ・删除的文件会移至回收站。在无法使用回收站的位置（如网络驱动器），\r\n"
+            L"    会先确认是否永久删除\r\n"
             L"\r\n"
-            L"## 筛选文件\r\n"
-            L"  - 在文件列表下方的输入框中输入文字，\r\n"
+            L"■ 筛选文件\r\n"
+            L"  ・在文件列表上方的输入框中输入文字，\r\n"
             L"    只显示名称匹配的文件\r\n"
             L"\r\n"
-            L"## 右键菜单\r\n"
-            L"  - 右键点击文件可执行各种操作\r\n"
-            L"  - 用默认程序打开: 使用图片编辑器等其他应用打开\r\n"
-            L"  - 在资源管理器中显示: 在资源管理器中打开文件所在位置\r\n"
-            L"  - 还包括复制路径、添加到收藏夹/书架、\r\n"
-            L"    重命名、删除和属性\r\n"},
+            L"■ 右键菜单\r\n"
+            L"  ・右键点击文件可执行各种操作\r\n"
+            L"  ・{ctx.openassoc}: 使用图片编辑器等其他应用打开\r\n"
+            L"  ・{ctx.explorer}: 在资源管理器中打开文件所在位置\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## 更改语言\r\n"
-            L"  - 支持 12 种语言\r\n"
-            L"  - 在设置画面更改后立即生效\r\n"
+            L"■ 更改语言\r\n"
+            L"  ・支持 12 种语言\r\n"
+            L"  ・在设置画面更改后立即生效\r\n"
             L"\r\n"
-            L"## 更改键盘快捷键\r\n"
-            L"  - 在设置画面的「快捷键」标签页中可自定义所有操作的按键\r\n"
-            L"  - 可以为一个操作分配多个按键\r\n"
-            L"  - 也可分配鼠标按键、滚轮、F13-F24 和媒体键\r\n"
+            L"■ 更改键盘快捷键\r\n"
+            L"  ・在设置画面的「{settings.tab.shortcuts}」标签页中可自定义所有操作的按键\r\n"
+            L"  ・可以为一个操作分配多个按键\r\n"
+            L"  ・也可分配鼠标按键、滚轮、F13-F24 和媒体键\r\n"
             L"\r\n"
-            L"## 更改外观\r\n"
-            L"  - 在设置画面中调整字体大小、缩略图大小和悬停预览大小\r\n"
-            L"  - 更改立即生效\r\n"
+            L"■ 更改外观\r\n"
+            L"  ・在设置画面中调整字体大小、缩略图大小和悬停预览大小\r\n"
+            L"  ・语言和主题（{settings.theme.light} / {settings.theme.dark}）选择后立即切换，\r\n"
+            L"    按「{settings.ok}」后保存\r\n"
+            L"  ・其他设置在按「{settings.ok}」后生效\r\n"
             L"\r\n"
-            L"## 其他设置\r\n"
-            L"  - 缓存大小: 调整用于存储已查看图片的内存量\r\n"
-            L"  - 循环到开头: 翻过最后一页会回到第一页\r\n"
-            L"  - 双页封面单独: 双页模式下第一页单独显示\r\n"
-            L"  - 显示子文件夹: 同时显示子文件夹中的图片\r\n"
-            L"  - 自动播放视频: 选择视频文件时自动开始播放\r\n"},
+            L"■ 其他设置\r\n"
+            L"  ・缓存大小: 调整用于存储已查看图片的内存量\r\n"
+            L"  ・循环到开头: 翻过最后一页会回到第一页\r\n"
+            L"  ・双页封面单独: 双页模式下第一页单独显示\r\n"
+            L"  ・显示子文件夹: 同时显示子文件夹中的图片\r\n"
+            L"  ・{settings.autoplay}: 选择视频或音频时自动开始播放\r\n"
+            L"  ・{settings.checkupdate}: 仅从 GitHub 获取最新版本信息（每天约一次）\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -1009,8 +1051,8 @@ static void LoadZhTW()
         {L"type.zip",        L"ZIP 壓縮檔"},
         {L"type.7z",         L"7z 壓縮檔"},
         {L"type.rar",        L"RAR 壓縮檔"},
-        {L"ctx.fullscreen",      L"全螢幕 (F11)"},
-        {L"ctx.copyimage",       L"複製圖片 (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"全螢幕"},
+        {L"ctx.copyimage",       L"複製圖片"},
         {L"ctx.copypath",        L"複製路徑"},
         {L"ctx.copyparentpath",  L"複製上層資料夾路徑"},
         {L"ctx.openassoc",       L"用預設程式開啟"},
@@ -1020,8 +1062,10 @@ static void LoadZhTW()
         {L"ctx.rename",          L"重新命名"},
         {L"ctx.delete",          L"刪除"},
         {L"ctx.properties",      L"內容"},
+        {L"open.media", L"圖片、壓縮檔、影片和音訊"},
+        {L"open.all", L"所有檔案"},
         {L"dlg.confirm",    L"確認"},
-        {L"dlg.delete",     L"確定刪除嗎？"},
+        {L"dlg.delete",     L"確定刪除「%s」嗎？"},
         {L"dlg.settings",   L"設定"},
         {L"status.cantplay",     L"無法播放（請放置 libmpv-2.dll）"},
         {L"status.cantopen",     L"無法開啟壓縮檔（找不到 7z.dll 或格式不支援）"},
@@ -1048,7 +1092,7 @@ static void LoadZhTW()
         {L"nav.list",       L"清單檢視"},
         {L"nav.grid",       L"格狀檢視"},
         {L"nav.hover",      L"懸停預覽"},
-        {L"nav.toggle_bars", L"隱藏工具列"},
+        {L"nav.toggle_bars", L"隱藏各列"},
         {L"nav.toggle_sidebar", L"隱藏側邊欄"},
         {L"nav.toggle_navbar", L"隱藏導覽列"},
         {L"menu.file",        L"檔案"},
@@ -1069,7 +1113,7 @@ static void LoadZhTW()
         {L"kb.view_single", L"單頁"},
         {L"kb.view_spread", L"雙頁"},
         {L"kb.binding",     L"裝訂方向"},
-        {L"kb.rotate",      L"旋轉"},
+        {L"kb.rotate",      L"順時針旋轉"},
         {L"kb.prev_page",      L"上一頁"},
         {L"kb.next_page",      L"下一頁"},
         {L"kb.first_page",     L"第一頁"},
@@ -1147,16 +1191,16 @@ static void LoadZhTW()
         {L"settings.checkupdate", L"啟動時檢查更新"},
         {L"notice.openfail", L"無法開啟瀏覽器。請開啟以下頁面："},
         {L"notice.copyurl", L"複製網址"},
-        {L"settings.threshold",     L"雙頁判定閾值"},
+        {L"settings.threshold",     L"視為直圖的寬高比上限"},
         {L"settings.thumbsize",     L"格狀縮圖大小"},
         {L"settings.previewsize",   L"懸停預覽大小"},
         {L"settings.fontsize",      L"字型大小"},
         {L"settings.action",        L"動作"},
         {L"settings.key",           L"按鍵"},
-        {L"settings.addkey",        L"新增按鍵..."},
-        {L"settings.removekey",     L"刪除按鍵"},
-        {L"settings.resetkeys",     L"恢復預設"},
-        {L"settings.resetall",      L"恢復預設"},
+        {L"settings.addkey",        L"新增操作..."},
+        {L"settings.removekey",     L"刪除操作"},
+        {L"settings.resetkeys",     L"重設快捷鍵"},
+        {L"settings.resetall",      L"重設所有設定"},
         {L"settings.ok",            L"確定"},
         {L"settings.cancel",        L"取消"},
         {L"settings.resetconfirm",  L"恢復所有預設設定？"},
@@ -1198,106 +1242,118 @@ static void LoadZhTW()
         {L"help.update.error",   L"無法檢查更新"},
         {L"help.update.download", L"下載"},
         {L"help.text.basic",
-            L"## 檢視圖片\r\n"
-            L"  - 從左側的樹狀檢視或檔案清單中選擇資料夾或壓縮檔開啟\r\n"
-            L"  - 使用 ← → 鍵或滑鼠滾輪翻頁\r\n"
-            L"  - 按 Home / End 跳到第一頁或最後一頁\r\n"
+            L"■ 檢視圖片\r\n"
+            L"  ・從左側的樹狀檢視或檔案清單中選擇資料夾或壓縮檔開啟\r\n"
+            L"  ・使用 ← → 鍵或滑鼠滾輪翻頁\r\n"
+            L"  ・按 Home / End 跳到第一頁或最後一頁\r\n"
+            L"  ・說明中的按鍵為預設值，可在設定的「{settings.tab.shortcuts}」中變更\r\n"
             L"\r\n"
-            L"## 開啟壓縮檔\r\n"
-            L"  - 支援 ZIP、7z、RAR、CBZ、CBR、CB7 壓縮檔\r\n"
-            L"  - 可以直接瀏覽壓縮檔內的資料夾\r\n"
-            L"  - 使用 ↑ ↓ 鍵切換到同一資料夾中的前後壓縮檔\r\n"
+            L"■ 開啟壓縮檔\r\n"
+            L"  ・支援 ZIP、7z、RAR、CBZ、CBR、CB7 壓縮檔\r\n"
+            L"  ・可以直接瀏覽壓縮檔內的資料夾\r\n"
+            L"  ・開啟壓縮檔時，按 ↑ ↓ 鍵切換到同一資料夾中的前後壓縮檔\r\n"
+            L"  ・全螢幕檢視資料夾時，按 ↑ ↓ 鍵切換到前後資料夾\r\n"
             L"\r\n"
-            L"## 播放影片和音訊\r\n"
-            L"  - 可以直接播放影片和音訊檔案\r\n"
-            L"  - 按 Space 鍵切換播放/暫停\r\n"
-            L"  - 使用底部的控制列進行快轉、循環和音量調整\r\n"
-            L"  - 按播放列的「A」按鈕切換自動播放開/關\r\n"},
+            L"■ 播放影片和音訊\r\n"
+            L"  ・可以直接播放影片和音訊檔案\r\n"
+            L"  ・按 Space 鍵切換播放/暫停\r\n"
+            L"  ・使用底部的控制列進行快轉、循環和音量調整\r\n"
+            L"  ・按播放列的「A」按鈕切換自動播放開/關\r\n"},
         {L"help.text.view",
-            L"## 雙頁顯示\r\n"
-            L"  - 可以將兩頁並排顯示\r\n"
-            L"  - 自動模式下，直向圖片以雙頁顯示，橫向圖片單獨顯示\r\n"
-            L"  - 按 1 切換單頁，按 2 切換雙頁，按 3 切換自動\r\n"
-            L"  - 可以在設定中將封面（第一頁）設為始終單獨顯示\r\n"
-            L"  - 動畫 GIF/WebP 在雙頁模式下兩頁同時播放\r\n"
+            L"■ 雙頁顯示\r\n"
+            L"  ・可以將兩頁並排顯示\r\n"
+            L"  ・自動模式下，直向圖片以雙頁顯示，橫向圖片單獨顯示\r\n"
+            L"  ・按 1 切換單頁，按 2 切換雙頁，按 3 切換自動\r\n"
+            L"  ・可以在設定中將封面（第一頁）設為始終單獨顯示\r\n"
+            L"  ・動畫 GIF/WebP 在雙頁模式下兩頁同時播放\r\n"
+            L"  ・{kb.binding}（B）：切換{kb.bind_ltr}和{kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## 縮放\r\n"
-            L"  - 按住 Ctrl 滾動滑鼠滾輪可平滑縮放\r\n"
-            L"  - 使用工具列按鈕選擇「符合視窗」「符合寬度」等\r\n"
-            L"  - 按 Ctrl+0 恢復原始大小\r\n"
+            L"■ 縮放\r\n"
+            L"  ・按住 Ctrl 滾動滑鼠滾輪可平滑縮放\r\n"
+            L"  ・使用工具列按鈕選擇「符合視窗」「符合寬度」等\r\n"
+            L"  ・按 Ctrl+0 將縮放恢復為 100%。要以實際大小檢視，請使用「{kb.original}」\r\n"
             L"\r\n"
-            L"## 旋轉\r\n"
-            L"  - 使用工具列的旋轉按鈕或 Ctrl+R 旋轉圖片\r\n"
+            L"■ 旋轉\r\n"
+            L"  ・使用工具列的旋轉按鈕或 Ctrl+R 旋轉圖片\r\n"
             L"\r\n"
-            L"## 全螢幕顯示\r\n"
-            L"  - 按 F11 切換全螢幕\r\n"
-            L"  - 按 Esc 返回正常檢視\r\n"},
+            L"■ 全螢幕顯示\r\n"
+            L"  ・按 F11 切換全螢幕\r\n"
+            L"  ・按 Esc 返回正常檢視\r\n"
+            L"  ・{menu.simple_mode}（X）：隱藏各列，僅保留側邊欄\r\n"},
         {L"help.text.tree",
-            L"## 三種模式\r\n"
-            L"  - 一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
-            L"  - 書架模式: 僅顯示您註冊的壓縮檔和資料夾\r\n"
-            L"    可以建立分類進行整理\r\n"
-            L"  - 歷史模式: 按時間倒序顯示以前開啟過的資料夾和壓縮檔\r\n"
+            L"■ 三種模式\r\n"
+            L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
+            L"  ・書架模式: 僅顯示您註冊的壓縮檔和資料夾\r\n"
+            L"    可以建立書架進行整理\r\n"
+            L"  ・歷史模式: 按時間倒序顯示以前開啟過的壓縮檔、影片和音訊\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## 我的最愛\r\n"
-            L"  - 右鍵點擊資料夾或壓縮檔，選擇「加入我的最愛」\r\n"
-            L"  - 我的最愛顯示在樹狀檢視的最頂部\r\n"
+            L"■ 我的最愛\r\n"
+            L"  ・右鍵點擊資料夾或壓縮檔，選擇「{ctx.addfav}」\r\n"
+            L"  ・我的最愛顯示在樹狀檢視的最頂部\r\n"
+            L"  ・要取消，請右鍵選擇「{ctx.removefav}」（檔案不會被刪除）\r\n"
             L"\r\n"
-            L"## 書架\r\n"
-            L"  - 點擊書架按鈕切換到書架模式\r\n"
-            L"  - 右鍵選擇「加入書架」將項目註冊到分類中\r\n"
-            L"  - 右鍵點擊分類可以重新命名或刪除\r\n"
-            L"  - 右鍵資料夾選擇「將資料夾加入為書架」可以\r\n"
-            L"    一次註冊其中的所有壓縮檔\r\n"
+            L"■ 書架\r\n"
+            L"  ・點擊書架按鈕切換到書架模式\r\n"
+            L"  ・右鍵選擇「{ctx.addshelf}」，將項目加入所選書架\r\n"
+            L"  ・右鍵點擊書架可以重新命名或刪除\r\n"
+            L"  ・右鍵點擊資料夾，選擇「{ctx.shelfascat}」，\r\n"
+            L"    可一次加入其中的資料夾、壓縮檔和圖片\r\n"
             L"\r\n"
-            L"## 排序\r\n"
-            L"  - 使用排序按鈕按名稱、日期、大小或類型排序\r\n"
-            L"  - 目前排序方式顯示在按鈕上\r\n"},
+            L"■ 排序\r\n"
+            L"  ・使用排序按鈕按名稱、日期、大小或類型排序\r\n"
+            L"  ・點擊 ▲ / ▼ 切換{sort.asc}和{sort.desc}（顯示目前方向）\r\n"},
         {L"help.text.file",
-            L"## 檔案清單顯示\r\n"
-            L"  - 使用頂部按鈕在清單檢視和格狀（縮圖）檢視之間切換\r\n"
-            L"  - 在清單檢視中，拖曳欄標題可更改排序順序\r\n"
-            L"  - 欄寬和順序會在下次啟動時保留\r\n"
+            L"■ 檔案清單顯示\r\n"
+            L"  ・使用頂部按鈕在清單檢視和格狀（縮圖）檢視之間切換\r\n"
+            L"  ・在清單檢視中，拖曳欄標題可變更欄的排列\r\n"
+            L"  ・欄寬和順序會在下次啟動時保留\r\n"
+            L"  ・{nav.hover}（P）：滑鼠停在圖片或壓縮檔上時顯示預覽\r\n"
             L"\r\n"
-            L"## 重新命名\r\n"
-            L"  - 選擇檔案或資料夾後按 F2 即可就地編輯名稱\r\n"
-            L"  - 也可以使用右鍵選單中的「重新命名」\r\n"
-            L"  - 按 Enter 確認，Esc 取消\r\n"
+            L"■ 重新命名\r\n"
+            L"  ・選擇檔案或資料夾後按 F2 即可就地編輯名稱\r\n"
+            L"  ・也可以使用右鍵選單中的「重新命名」\r\n"
+            L"  ・按 Enter 確認，Esc 取消\r\n"
             L"\r\n"
-            L"## 刪除檔案\r\n"
-            L"  - 按 Delete 鍵或使用右鍵選單刪除\r\n"
-            L"  - 刪除的檔案會移至資源回收筒，可以還原\r\n"
+            L"■ 刪除檔案\r\n"
+            L"  ・按 Delete 鍵或使用右鍵選單刪除\r\n"
+            L"  ・刪除的檔案會移至資源回收筒。在無法使用資源回收筒的位置（如網路磁碟機），\r\n"
+            L"    會先確認是否永久刪除\r\n"
             L"\r\n"
-            L"## 篩選檔案\r\n"
-            L"  - 在檔案清單下方的輸入欄位中輸入文字，\r\n"
+            L"■ 篩選檔案\r\n"
+            L"  ・在檔案清單上方的輸入欄位中輸入文字，\r\n"
             L"    只顯示名稱相符的檔案\r\n"
             L"\r\n"
-            L"## 右鍵選單\r\n"
-            L"  - 右鍵點擊檔案可執行各種操作\r\n"
-            L"  - 用預設程式開啟: 使用圖片編輯器等其他應用程式開啟\r\n"
-            L"  - 在檔案總管中顯示: 在檔案總管中開啟檔案所在位置\r\n"
-            L"  - 還包括複製路徑、加入我的最愛/書架、\r\n"
-            L"    重新命名、刪除和內容\r\n"},
+            L"■ 右鍵選單\r\n"
+            L"  ・右鍵點擊檔案可執行各種操作\r\n"
+            L"  ・{ctx.openassoc}: 使用圖片編輯器等其他應用程式開啟\r\n"
+            L"  ・{ctx.explorer}: 在檔案總管中開啟檔案所在位置\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## 變更語言\r\n"
-            L"  - 支援 12 種語言\r\n"
-            L"  - 在設定畫面變更後立即生效\r\n"
+            L"■ 變更語言\r\n"
+            L"  ・支援 12 種語言\r\n"
+            L"  ・在設定畫面變更後立即生效\r\n"
             L"\r\n"
-            L"## 變更鍵盤快捷鍵\r\n"
-            L"  - 在設定畫面的「快捷鍵」標籤頁中可自訂所有操作的按鍵\r\n"
-            L"  - 可以為一個操作指定多個按鍵\r\n"
-            L"  - 也可指派滑鼠按鍵、滾輪、F13-F24 和媒體鍵\r\n"
+            L"■ 變更鍵盤快捷鍵\r\n"
+            L"  ・在設定畫面的「{settings.tab.shortcuts}」標籤頁中可自訂所有操作的按鍵\r\n"
+            L"  ・可以為一個操作指定多個按鍵\r\n"
+            L"  ・也可指派滑鼠按鍵、滾輪、F13-F24 和媒體鍵\r\n"
             L"\r\n"
-            L"## 變更外觀\r\n"
-            L"  - 在設定畫面中調整字型大小、縮圖大小和懸停預覽大小\r\n"
-            L"  - 變更立即生效\r\n"
+            L"■ 變更外觀\r\n"
+            L"  ・在設定畫面中調整字型大小、縮圖大小和懸停預覽大小\r\n"
+            L"  ・語言和佈景主題（{settings.theme.light} / {settings.theme.dark}）選擇後立即切換，\r\n"
+            L"    按「{settings.ok}」後儲存\r\n"
+            L"  ・其他設定在按「{settings.ok}」後生效\r\n"
             L"\r\n"
-            L"## 其他設定\r\n"
-            L"  - 快取大小: 調整用於儲存已檢視圖片的記憶體量\r\n"
-            L"  - 循環到開頭: 翻過最後一頁會回到第一頁\r\n"
-            L"  - 雙頁封面單獨: 雙頁模式下第一頁單獨顯示\r\n"
-            L"  - 顯示子資料夾: 同時顯示子資料夾中的圖片\r\n"
-            L"  - 自動播放影片: 選擇影片檔案時自動開始播放\r\n"},
+            L"■ 其他設定\r\n"
+            L"  ・快取大小: 調整用於儲存已檢視圖片的記憶體量\r\n"
+            L"  ・循環到開頭: 翻過最後一頁會回到第一頁\r\n"
+            L"  ・雙頁封面單獨: 雙頁模式下第一頁單獨顯示\r\n"
+            L"  ・顯示子資料夾: 同時顯示子資料夾中的圖片\r\n"
+            L"  ・{settings.autoplay}: 選擇影片或音訊時自動開始播放\r\n"
+            L"  ・{settings.checkupdate}: 僅從 GitHub 取得最新版本資訊（每天約一次）\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -1329,8 +1385,8 @@ static void LoadKo()
         {L"type.zip",        L"ZIP 압축 파일"},
         {L"type.7z",         L"7z 압축 파일"},
         {L"type.rar",        L"RAR 압축 파일"},
-        {L"ctx.fullscreen",      L"전체 화면 (F11)"},
-        {L"ctx.copyimage",       L"이미지 복사 (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"전체 화면"},
+        {L"ctx.copyimage",       L"이미지 복사"},
         {L"ctx.copypath",        L"경로 복사"},
         {L"ctx.copyparentpath",  L"상위 폴더 경로 복사"},
         {L"ctx.openassoc",       L"기본 앱으로 열기"},
@@ -1340,8 +1396,10 @@ static void LoadKo()
         {L"ctx.rename",          L"이름 바꾸기"},
         {L"ctx.delete",          L"삭제"},
         {L"ctx.properties",      L"속성"},
+        {L"open.media", L"이미지, 압축 파일, 동영상, 오디오"},
+        {L"open.all", L"모든 파일"},
         {L"dlg.confirm",    L"확인"},
-        {L"dlg.delete",     L"삭제하시겠습니까?"},
+        {L"dlg.delete",     L"\"%s\"을(를) 삭제하시겠습니까?"},
         {L"dlg.settings",   L"설정"},
         {L"status.cantplay",     L"재생할 수 없습니다 (libmpv-2.dll을 배치하세요)"},
         {L"status.cantopen",     L"압축 파일을 열 수 없습니다 (7z.dll을 찾을 수 없거나 지원하지 않는 형식)"},
@@ -1368,7 +1426,7 @@ static void LoadKo()
         {L"nav.list",       L"목록 보기"},
         {L"nav.grid",       L"그리드 보기"},
         {L"nav.hover",      L"호버 미리보기"},
-        {L"nav.toggle_bars", L"툴바 숨기기"},
+        {L"nav.toggle_bars", L"바 숨기기"},
         {L"nav.toggle_sidebar", L"사이드바 숨기기"},
         {L"nav.toggle_navbar", L"내비게이션 바 숨기기"},
         {L"menu.file",        L"파일"},
@@ -1389,7 +1447,7 @@ static void LoadKo()
         {L"kb.view_single", L"단일 페이지"},
         {L"kb.view_spread", L"양면"},
         {L"kb.binding",     L"제본 방향"},
-        {L"kb.rotate",      L"회전"},
+        {L"kb.rotate",      L"시계 방향 회전"},
         {L"kb.prev_page",      L"이전 페이지"},
         {L"kb.next_page",      L"다음 페이지"},
         {L"kb.first_page",     L"첫 페이지"},
@@ -1467,16 +1525,16 @@ static void LoadKo()
         {L"settings.checkupdate", L"시작할 때 업데이트 확인"},
         {L"notice.openfail", L"브라우저를 열 수 없습니다. 다음 페이지를 열어 주세요."},
         {L"notice.copyurl", L"URL 복사"},
-        {L"settings.threshold",     L"양면 판정 임계값"},
+        {L"settings.threshold",     L"세로로 볼 비율 (너비÷높이)"},
         {L"settings.thumbsize",     L"그리드 썸네일 크기"},
         {L"settings.previewsize",   L"호버 미리보기 크기"},
         {L"settings.fontsize",      L"글꼴 크기"},
         {L"settings.action",        L"동작"},
         {L"settings.key",           L"키"},
-        {L"settings.addkey",        L"키 추가..."},
-        {L"settings.removekey",     L"키 삭제"},
-        {L"settings.resetkeys",     L"기본값으로 초기화"},
-        {L"settings.resetall",      L"기본값으로 초기화"},
+        {L"settings.addkey",        L"입력 추가..."},
+        {L"settings.removekey",     L"입력 삭제"},
+        {L"settings.resetkeys",     L"단축키 초기화"},
+        {L"settings.resetall",      L"모든 설정 초기화"},
         {L"settings.ok",            L"확인"},
         {L"settings.cancel",        L"취소"},
         {L"settings.resetconfirm",  L"모든 설정을 초기화하시겠습니까?"},
@@ -1518,106 +1576,118 @@ static void LoadKo()
         {L"help.update.error",   L"업데이트를 확인할 수 없습니다"},
         {L"help.update.download", L"다운로드"},
         {L"help.text.basic",
-            L"## 이미지 보기\r\n"
-            L"  - 왼쪽의 트리나 파일 목록에서 폴더 또는 압축 파일을 선택하여 열 수 있습니다\r\n"
-            L"  - ← → 키 또는 마우스 휠로 페이지를 넘길 수 있습니다\r\n"
-            L"  - Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
+            L"■ 이미지 보기\r\n"
+            L"  ・왼쪽의 트리나 파일 목록에서 폴더 또는 압축 파일을 선택하여 열 수 있습니다\r\n"
+            L"  ・← → 키 또는 마우스 휠로 페이지를 넘길 수 있습니다\r\n"
+            L"  ・Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
+            L"  ・도움말의 키는 기본값이며 설정의 「{settings.tab.shortcuts}」에서 바꿀 수 있습니다\r\n"
             L"\r\n"
-            L"## 압축 파일 열기\r\n"
-            L"  - ZIP, 7z, RAR, CBZ, CBR, CB7 압축 파일을 지원합니다\r\n"
-            L"  - 압축 파일 내의 폴더도 직접 탐색할 수 있습니다\r\n"
-            L"  - ↑ ↓ 키로 같은 폴더에 있는 이전/다음 압축 파일로 이동합니다\r\n"
+            L"■ 압축 파일 열기\r\n"
+            L"  ・ZIP, 7z, RAR, CBZ, CBR, CB7 압축 파일을 지원합니다\r\n"
+            L"  ・압축 파일 내의 폴더도 직접 탐색할 수 있습니다\r\n"
+            L"  ・압축 파일을 연 상태에서 ↑ ↓ 키로 같은 폴더의 이전/다음 압축 파일로 이동합니다\r\n"
+            L"  ・전체 화면으로 폴더를 볼 때는 ↑ ↓ 키로 이전/다음 폴더로 이동합니다\r\n"
             L"\r\n"
-            L"## 동영상 및 오디오 재생\r\n"
-            L"  - 동영상 및 오디오 파일을 바로 재생할 수 있습니다\r\n"
-            L"  - Space 키로 재생/일시정지를 전환합니다\r\n"
-            L"  - 하단의 바에서 탐색, 반복, 볼륨 조절이 가능합니다\r\n"
-            L"  - 재생 바의 「A」 버튼으로 자동 재생 켜기/끄기를 전환합니다\r\n"},
+            L"■ 동영상 및 오디오 재생\r\n"
+            L"  ・동영상 및 오디오 파일을 바로 재생할 수 있습니다\r\n"
+            L"  ・Space 키로 재생/일시정지를 전환합니다\r\n"
+            L"  ・하단의 바에서 탐색, 반복, 볼륨 조절이 가능합니다\r\n"
+            L"  ・재생 바의 「A」 버튼으로 자동 재생 켜기/끄기를 전환합니다\r\n"},
         {L"help.text.view",
-            L"## 양면 보기\r\n"
-            L"  - 두 페이지를 나란히 표시할 수 있습니다\r\n"
-            L"  - 자동 모드에서는 세로 이미지는 양면, 가로 이미지는 단독으로 표시합니다\r\n"
-            L"  - 1키로 단일, 2키로 양면, 3키로 자동으로 전환합니다\r\n"
-            L"  - 설정에서 표지(첫 페이지)를 항상 단독 표시로 설정할 수 있습니다\r\n"
-            L"  - 애니메이션 GIF/WebP도 양면에서 동시에 재생됩니다\r\n"
+            L"■ 양면 보기\r\n"
+            L"  ・두 페이지를 나란히 표시할 수 있습니다\r\n"
+            L"  ・자동 모드에서는 세로 이미지는 양면, 가로 이미지는 단독으로 표시합니다\r\n"
+            L"  ・1키로 단일, 2키로 양면, 3키로 자동으로 전환합니다\r\n"
+            L"  ・설정에서 표지(첫 페이지)를 항상 단독 표시로 설정할 수 있습니다\r\n"
+            L"  ・애니메이션 GIF/WebP도 양면에서 동시에 재생됩니다\r\n"
+            L"  ・{kb.binding} (B): {kb.bind_ltr} / {kb.bind_rtl} 전환\r\n"
             L"\r\n"
-            L"## 확대/축소\r\n"
-            L"  - Ctrl을 누른 채 마우스 휠을 굴리면 부드럽게 확대/축소됩니다\r\n"
-            L"  - 툴바 버튼으로 「창에 맞추기」「너비에 맞추기」 등을 선택합니다\r\n"
-            L"  - Ctrl+0으로 원래 크기로 돌아갑니다\r\n"
+            L"■ 확대/축소\r\n"
+            L"  ・Ctrl을 누른 채 마우스 휠을 굴리면 부드럽게 확대/축소됩니다\r\n"
+            L"  ・툴바 버튼으로 「창에 맞추기」「너비에 맞추기」 등을 선택합니다\r\n"
+            L"  ・Ctrl+0으로 배율을 100%로 되돌립니다. 실제 크기로 보려면 「{kb.original}」를 사용합니다\r\n"
             L"\r\n"
-            L"## 회전\r\n"
-            L"  - 툴바의 회전 버튼 또는 Ctrl+R로 이미지를 회전합니다\r\n"
+            L"■ 회전\r\n"
+            L"  ・툴바의 회전 버튼 또는 Ctrl+R로 이미지를 회전합니다\r\n"
             L"\r\n"
-            L"## 전체 화면\r\n"
-            L"  - F11 키로 전체 화면을 전환합니다\r\n"
-            L"  - Esc 키로 일반 보기로 돌아갑니다\r\n"},
+            L"■ 전체 화면\r\n"
+            L"  ・F11 키로 전체 화면을 전환합니다\r\n"
+            L"  ・Esc 키로 일반 보기로 돌아갑니다\r\n"
+            L"  ・{menu.simple_mode} (X): 바를 숨기고 사이드바만 남깁니다\r\n"},
         {L"help.text.tree",
-            L"## 세 가지 모드\r\n"
-            L"  - 일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
-            L"  - 서재 모드: 등록한 압축 파일과 폴더만 표시합니다\r\n"
-            L"    카테고리를 만들어 정리할 수 있습니다\r\n"
-            L"  - 기록 모드: 이전에 열었던 폴더와 압축 파일을 최신 순으로 나열합니다\r\n"
+            L"■ 세 가지 모드\r\n"
+            L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
+            L"  ・서재 모드: 등록한 압축 파일과 폴더만 표시합니다\r\n"
+            L"    서재를 만들어 정리할 수 있습니다\r\n"
+            L"  ・기록 모드: 이전에 열었던 압축 파일, 동영상, 오디오를 최신 순으로 나열합니다\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## 즐겨찾기\r\n"
-            L"  - 폴더나 압축 파일을 오른쪽 클릭하여 「즐겨찾기에 추가」를 선택합니다\r\n"
-            L"  - 즐겨찾기는 트리의 최상단에 표시됩니다\r\n"
+            L"■ 즐겨찾기\r\n"
+            L"  ・폴더나 압축 파일을 오른쪽 클릭하여 「{ctx.addfav}」를 선택합니다\r\n"
+            L"  ・즐겨찾기는 트리의 최상단에 표시됩니다\r\n"
+            L"  ・해제하려면 오른쪽 클릭하여 「{ctx.removefav}」를 선택합니다 (파일은 삭제되지 않습니다)\r\n"
             L"\r\n"
-            L"## 서재\r\n"
-            L"  - 서재 버튼을 눌러 서재 모드로 전환합니다\r\n"
-            L"  - 오른쪽 클릭으로 「서재에 추가」를 선택하여 카테고리에 등록합니다\r\n"
-            L"  - 카테고리를 오른쪽 클릭하여 이름 변경이나 삭제가 가능합니다\r\n"
-            L"  - 폴더를 오른쪽 클릭하고 「폴더를 서재로 추가」를 선택하면\r\n"
-            L"    안에 있는 모든 압축 파일을 한꺼번에 등록합니다\r\n"
+            L"■ 서재\r\n"
+            L"  ・서재 버튼을 눌러 서재 모드로 전환합니다\r\n"
+            L"  ・오른쪽 클릭하여 「{ctx.addshelf}」를 선택하면 원하는 서재에 등록합니다\r\n"
+            L"  ・서재를 오른쪽 클릭하여 이름을 바꾸거나 삭제할 수 있습니다\r\n"
+            L"  ・폴더를 오른쪽 클릭하고 「{ctx.shelfascat}」를 선택하면\r\n"
+            L"    안의 폴더, 압축 파일, 이미지를 한꺼번에 등록합니다\r\n"
             L"\r\n"
-            L"## 정렬\r\n"
-            L"  - 정렬 버튼으로 이름, 날짜, 크기, 유형 순으로 정렬합니다\r\n"
-            L"  - 현재 정렬 순서가 버튼에 표시됩니다\r\n"},
+            L"■ 정렬\r\n"
+            L"  ・정렬 버튼으로 이름, 날짜, 크기, 유형 순으로 정렬합니다\r\n"
+            L"  ・▲ / ▼ 버튼으로 {sort.asc} / {sort.desc}을 전환합니다 (현재 방향이 표시됩니다)\r\n"},
         {L"help.text.file",
-            L"## 파일 목록 표시\r\n"
-            L"  - 상단의 버튼으로 목록 보기와 그리드(썸네일) 보기를 전환합니다\r\n"
-            L"  - 목록 보기에서 열 머리글을 드래그하여 정렬 순서를 변경합니다\r\n"
-            L"  - 열 너비와 순서는 다음 실행 시에도 유지됩니다\r\n"
+            L"■ 파일 목록 표시\r\n"
+            L"  ・상단의 버튼으로 목록 보기와 그리드(썸네일) 보기를 전환합니다\r\n"
+            L"  ・목록 보기에서 열 머리글을 드래그하여 열의 배치를 바꿀 수 있습니다\r\n"
+            L"  ・열 너비와 순서는 다음 실행 시에도 유지됩니다\r\n"
+            L"  ・{nav.hover} (P): 이미지나 압축 파일에 마우스를 올리면 미리보기를 표시합니다\r\n"
             L"\r\n"
-            L"## 이름 바꾸기\r\n"
-            L"  - 파일이나 폴더를 선택하고 F2를 누르면 이름을 바로 편집할 수 있습니다\r\n"
-            L"  - 오른쪽 클릭 메뉴의 「이름 바꾸기」로도 가능합니다\r\n"
-            L"  - Enter로 확인, Esc로 취소합니다\r\n"
+            L"■ 이름 바꾸기\r\n"
+            L"  ・파일이나 폴더를 선택하고 F2를 누르면 이름을 바로 편집할 수 있습니다\r\n"
+            L"  ・오른쪽 클릭 메뉴의 「이름 바꾸기」로도 가능합니다\r\n"
+            L"  ・Enter로 확인, Esc로 취소합니다\r\n"
             L"\r\n"
-            L"## 파일 삭제\r\n"
-            L"  - Delete 키 또는 오른쪽 클릭 메뉴로 삭제합니다\r\n"
-            L"  - 삭제된 파일은 휴지통으로 이동되어 복원할 수 있습니다\r\n"
+            L"■ 파일 삭제\r\n"
+            L"  ・Delete 키 또는 오른쪽 클릭 메뉴로 삭제합니다\r\n"
+            L"  ・삭제된 파일은 휴지통으로 이동합니다. 휴지통을 쓸 수 없는 곳(네트워크 등)에서는\r\n"
+            L"    완전히 삭제할지 확인합니다\r\n"
             L"\r\n"
-            L"## 파일 필터링\r\n"
-            L"  - 파일 목록 아래의 입력란에 문자를 입력하면\r\n"
+            L"■ 파일 필터링\r\n"
+            L"  ・파일 목록 위의 입력란에 문자를 입력하면\r\n"
             L"    이름이 일치하는 파일만 표시됩니다\r\n"
             L"\r\n"
-            L"## 오른쪽 클릭 메뉴\r\n"
-            L"  - 파일을 오른쪽 클릭하면 다양한 작업을 수행할 수 있습니다\r\n"
-            L"  - 기본 앱으로 열기: 이미지 편집기 등 다른 앱으로 열 수 있습니다\r\n"
-            L"  - 탐색기에서 표시: 파일의 위치를 탐색기에서 엽니다\r\n"
-            L"  - 경로 복사, 즐겨찾기/서재에 추가,\r\n"
-            L"    이름 바꾸기, 삭제, 속성도 사용할 수 있습니다\r\n"},
+            L"■ 오른쪽 클릭 메뉴\r\n"
+            L"  ・파일을 오른쪽 클릭하면 다양한 작업을 수행할 수 있습니다\r\n"
+            L"  ・{ctx.openassoc}: 이미지 편집기 등 다른 앱으로 열 수 있습니다\r\n"
+            L"  ・{ctx.explorer}: 파일의 위치를 탐색기에서 엽니다\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## 언어 변경\r\n"
-            L"  - 12개 언어를 지원합니다\r\n"
-            L"  - 설정 화면에서 변경하면 즉시 적용됩니다\r\n"
+            L"■ 언어 변경\r\n"
+            L"  ・12개 언어를 지원합니다\r\n"
+            L"  ・설정 화면에서 변경하면 즉시 적용됩니다\r\n"
             L"\r\n"
-            L"## 키보드 단축키 변경\r\n"
-            L"  - 설정 화면의 「단축키」 탭에서 모든 작업의 키를 변경할 수 있습니다\r\n"
-            L"  - 하나의 작업에 여러 키를 등록할 수 있습니다\r\n"
-            L"  - 마우스 버튼, 휠, F13-F24, 미디어 키도 할당할 수 있습니다\r\n"
+            L"■ 키보드 단축키 변경\r\n"
+            L"  ・설정 화면의 「{settings.tab.shortcuts}」 탭에서 모든 작업의 키를 변경할 수 있습니다\r\n"
+            L"  ・하나의 작업에 여러 키를 등록할 수 있습니다\r\n"
+            L"  ・마우스 버튼, 휠, F13-F24, 미디어 키도 할당할 수 있습니다\r\n"
             L"\r\n"
-            L"## 외관 변경\r\n"
-            L"  - 설정 화면에서 글꼴 크기, 썸네일 크기, 호버 미리보기 크기를 조정합니다\r\n"
-            L"  - 변경 사항은 즉시 반영됩니다\r\n"
+            L"■ 외관 변경\r\n"
+            L"  ・설정 화면에서 글꼴 크기, 썸네일 크기, 호버 미리보기 크기를 조정합니다\r\n"
+            L"  ・언어와 테마({settings.theme.light} / {settings.theme.dark})는 선택하면 바로 바뀌고\r\n"
+            L"    「{settings.ok}」을 누르면 저장됩니다\r\n"
+            L"  ・다른 설정은 「{settings.ok}」을 누르면 반영됩니다\r\n"
             L"\r\n"
-            L"## 기타 설정\r\n"
-            L"  - 캐시 크기: 본 이미지를 저장하는 메모리 양을 조절합니다\r\n"
-            L"  - 끝에서 순환: 마지막 페이지에서 다음으로 가면 처음으로 돌아갑니다\r\n"
-            L"  - 양면 표지 단독: 양면 보기에서 첫 페이지만 단독 표시합니다\r\n"
-            L"  - 하위 폴더 표시: 하위 폴더의 이미지도 함께 표시합니다\r\n"
-            L"  - 동영상 자동 재생: 동영상 파일 선택 시 자동으로 재생을 시작합니다\r\n"},
+            L"■ 기타 설정\r\n"
+            L"  ・캐시 크기: 본 이미지를 저장하는 메모리 양을 조절합니다\r\n"
+            L"  ・끝에서 순환: 마지막 페이지에서 다음으로 가면 처음으로 돌아갑니다\r\n"
+            L"  ・양면 표지 단독: 양면 보기에서 첫 페이지만 단독 표시합니다\r\n"
+            L"  ・하위 폴더 표시: 하위 폴더의 이미지도 함께 표시합니다\r\n"
+            L"  ・{settings.autoplay}: 동영상이나 오디오를 선택하면 자동으로 재생합니다\r\n"
+            L"  ・{settings.checkupdate}: GitHub에서 최신 버전 정보만 가져옵니다 (하루 1회 정도)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -1649,8 +1719,8 @@ static void LoadEs()
         {L"type.zip",        L"Archivo ZIP"},
         {L"type.7z",         L"Archivo 7z"},
         {L"type.rar",        L"Archivo RAR"},
-        {L"ctx.fullscreen",      L"Pantalla completa (F11)"},
-        {L"ctx.copyimage",       L"Copiar imagen (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"Pantalla completa"},
+        {L"ctx.copyimage",       L"Copiar imagen"},
         {L"ctx.copypath",        L"Copiar ruta"},
         {L"ctx.copyparentpath",  L"Copiar ruta de carpeta superior"},
         {L"ctx.openassoc",       L"Abrir con app predeterminada"},
@@ -1660,8 +1730,10 @@ static void LoadEs()
         {L"ctx.rename",          L"Cambiar nombre"},
         {L"ctx.delete",          L"Eliminar"},
         {L"ctx.properties",      L"Propiedades"},
+        {L"open.media", L"Imágenes, comprimidos, vídeo y audio"},
+        {L"open.all", L"Todos los archivos"},
         {L"dlg.confirm",    L"Confirmar"},
-        {L"dlg.delete",     L"¿Eliminar?"},
+        {L"dlg.delete",     L"¿Eliminar \"%s\"?"},
         {L"dlg.settings",   L"Configuración"},
         {L"status.cantplay",     L"No se puede reproducir (coloque libmpv-2.dll)"},
         {L"status.cantopen",     L"No se puede abrir el archivo (7z.dll no encontrado)"},
@@ -1688,7 +1760,7 @@ static void LoadEs()
         {L"nav.list",       L"Vista de lista"},
         {L"nav.grid",       L"Vista de cuadrícula"},
         {L"nav.hover",      L"Vista previa"},
-        {L"nav.toggle_bars", L"Ocultar barra"},
+        {L"nav.toggle_bars", L"Ocultar barras"},
         {L"nav.toggle_sidebar", L"Ocultar barra lateral"},
         {L"nav.toggle_navbar", L"Ocultar barra de navegación"},
         {L"menu.file",        L"Archivo"},
@@ -1709,7 +1781,7 @@ static void LoadEs()
         {L"kb.view_single", L"Página única"},
         {L"kb.view_spread", L"Doble página"},
         {L"kb.binding",     L"Dirección de encuadernación"},
-        {L"kb.rotate",      L"Rotar"},
+        {L"kb.rotate",      L"Girar a la derecha"},
         {L"kb.prev_page",      L"Página anterior"},
         {L"kb.next_page",      L"Página siguiente"},
         {L"kb.first_page",     L"Primera página"},
@@ -1723,7 +1795,7 @@ static void LoadEs()
         {L"kb.fullscreen",     L"Pantalla completa"},
         {L"kb.zoom_reset",     L"Restablecer zoom"},
         {L"kb.copy_image",     L"Copiar imagen"},
-        {L"kb.rotate_ccw",     L"Girar CCW"},
+        {L"kb.rotate_ccw",     L"Girar a la izquierda"},
         {L"kb.rename",         L"Renombrar"},
         {L"kb.delete_file",    L"Eliminar archivo"},
         {L"kb.play_pause",     L"Reproducir/Pausa"},
@@ -1787,16 +1859,16 @@ static void LoadEs()
         {L"settings.checkupdate", L"Buscar actualizaciones al iniciar"},
         {L"notice.openfail", L"No se pudo abrir el navegador. Abre esta página:"},
         {L"notice.copyurl", L"Copiar URL"},
-        {L"settings.threshold",     L"Umbral de doble página"},
+        {L"settings.threshold",     L"Vertical hasta (ancho/alto)"},
         {L"settings.thumbsize",     L"Tamaño de miniatura"},
         {L"settings.previewsize",   L"Tamaño de vista previa"},
         {L"settings.fontsize",      L"Tamaño de fuente"},
         {L"settings.action",        L"Acción"},
         {L"settings.key",           L"Tecla"},
-        {L"settings.addkey",        L"Añadir tecla..."},
-        {L"settings.removekey",     L"Eliminar tecla"},
-        {L"settings.resetkeys",     L"Restablecer"},
-        {L"settings.resetall",      L"Restablecer"},
+        {L"settings.addkey",        L"Añadir entrada..."},
+        {L"settings.removekey",     L"Quitar entrada"},
+        {L"settings.resetkeys",     L"Restablecer atajos"},
+        {L"settings.resetall",      L"Restablecer todo"},
         {L"settings.ok",            L"Aceptar"},
         {L"settings.cancel",        L"Cancelar"},
         {L"settings.resetconfirm",  L"¿Restablecer todas las configuraciones?"},
@@ -1838,106 +1910,119 @@ static void LoadEs()
         {L"help.update.error",   L"No se pudo comprobar"},
         {L"help.update.download", L"Descargar"},
         {L"help.text.basic",
-            L"## Ver imágenes\r\n"
-            L"  - Seleccione una carpeta o archivo comprimido desde el árbol o la lista de archivos a la izquierda\r\n"
-            L"  - Use las teclas ← → o la rueda del ratón para pasar páginas\r\n"
-            L"  - Presione Home / End para ir a la primera o última página\r\n"
+            L"■ Ver imágenes\r\n"
+            L"  ・Seleccione una carpeta o archivo comprimido desde el árbol o la lista de archivos a la izquierda\r\n"
+            L"  ・Use las teclas ← → o la rueda del ratón para pasar páginas\r\n"
+            L"  ・Presione Home / End para ir a la primera o última página\r\n"
+            L"  ・Las teclas de esta ayuda son las predeterminadas. Cámbielas en la configuración, \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
-            L"## Abrir archivos comprimidos\r\n"
-            L"  - Compatible con archivos ZIP, 7z, RAR, CBZ, CBR y CB7\r\n"
-            L"  - Puede navegar por las carpetas dentro de los archivos comprimidos\r\n"
-            L"  - Use las teclas ↑ ↓ para moverse al archivo comprimido anterior o siguiente en la misma carpeta\r\n"
+            L"■ Abrir archivos comprimidos\r\n"
+            L"  ・Compatible con archivos ZIP, 7z, RAR, CBZ, CBR y CB7\r\n"
+            L"  ・Puede navegar por las carpetas dentro de los archivos comprimidos\r\n"
+            L"  ・Con un archivo comprimido abierto, use ↑ ↓ para ir al anterior o siguiente de la misma carpeta\r\n"
+            L"  ・Al ver una carpeta en pantalla completa, ↑ ↓ pasa a la carpeta anterior o siguiente\r\n"
             L"\r\n"
-            L"## Reproducir vídeo y audio\r\n"
-            L"  - Los archivos de vídeo y audio se pueden reproducir directamente\r\n"
-            L"  - Presione Espacio para alternar reproducción/pausa\r\n"
-            L"  - Use la barra inferior para buscar, repetir y ajustar el volumen\r\n"
-            L"  - Presione el botón \"A\" en la barra de reproducción para activar/desactivar la reproducción automática\r\n"},
+            L"■ Reproducir vídeo y audio\r\n"
+            L"  ・Los archivos de vídeo y audio se pueden reproducir directamente\r\n"
+            L"  ・Presione Espacio para alternar reproducción/pausa\r\n"
+            L"  ・Use la barra inferior para buscar, repetir y ajustar el volumen\r\n"
+            L"  ・Presione el botón \"A\" en la barra de reproducción para activar/desactivar la reproducción automática\r\n"},
         {L"help.text.view",
-            L"## Vista de doble página\r\n"
-            L"  - Muestra dos páginas una al lado de la otra\r\n"
-            L"  - En modo automático, las imágenes verticales se muestran en doble página, las horizontales solas\r\n"
-            L"  - Presione 1 para Única, 2 para Doble, 3 para Automático\r\n"
-            L"  - Puede configurar la portada (primera página) para que siempre se muestre sola\r\n"
-            L"  - Los GIF/WebP animados se reproducen simultáneamente en ambas páginas\r\n"
+            L"■ Vista de doble página\r\n"
+            L"  ・Muestra dos páginas una al lado de la otra\r\n"
+            L"  ・En modo automático, las imágenes verticales se muestran en doble página, las horizontales solas\r\n"
+            L"  ・Presione 1 para Única, 2 para Doble, 3 para Automático\r\n"
+            L"  ・Puede configurar la portada (primera página) para que siempre se muestre sola\r\n"
+            L"  ・Los GIF/WebP animados se reproducen simultáneamente en ambas páginas\r\n"
+            L"  ・{kb.binding} (B): {kb.bind_ltr} / {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## Zoom (Ampliar / Reducir)\r\n"
-            L"  - Mantenga Ctrl y use la rueda del ratón para un zoom suave\r\n"
-            L"  - Use los botones de la barra de herramientas para elegir \"Ajustar a ventana\", \"Ajustar al ancho\", etc.\r\n"
-            L"  - Presione Ctrl+0 para restablecer al tamaño original\r\n"
+            L"■ Zoom (Ampliar / Reducir)\r\n"
+            L"  ・Mantenga Ctrl y use la rueda del ratón para un zoom suave\r\n"
+            L"  ・Use los botones de la barra de herramientas para elegir \"Ajustar a ventana\", \"Ajustar al ancho\", etc.\r\n"
+            L"  ・Ctrl+0 restablece el zoom al 100%. Para ver el tamaño real, use \"{kb.original}\"\r\n"
             L"\r\n"
-            L"## Rotación\r\n"
-            L"  - Rote imágenes con el botón de la barra de herramientas o Ctrl+R\r\n"
+            L"■ Rotación\r\n"
+            L"  ・Rote imágenes con el botón de la barra de herramientas o Ctrl+R\r\n"
             L"\r\n"
-            L"## Pantalla completa\r\n"
-            L"  - Presione F11 para alternar pantalla completa\r\n"
-            L"  - Presione Esc para volver a la vista normal\r\n"},
+            L"■ Pantalla completa\r\n"
+            L"  ・Presione F11 para alternar pantalla completa\r\n"
+            L"  ・Presione Esc para volver a la vista normal\r\n"
+            L"  ・{menu.simple_mode} (X): oculta las barras y deja solo la barra lateral\r\n"},
         {L"help.text.tree",
-            L"## Tres modos\r\n"
-            L"  - Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
-            L"  - Modo estantería: Muestra solo los archivos y carpetas que ha registrado\r\n"
-            L"    Puede crear categorías para organizarlos\r\n"
-            L"  - Modo historial: Lista las carpetas y archivos abiertos anteriormente, más recientes primero\r\n"
+            L"■ Tres modos\r\n"
+            L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
+            L"  ・Modo estantería: Muestra solo los archivos y carpetas que ha registrado\r\n"
+            L"    Puede crear estanterías para organizarlos\r\n"
+            L"  ・Modo historial: Lista los comprimidos, vídeos y audios abiertos, más recientes primero\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## Favoritos\r\n"
-            L"  - Haga clic derecho en una carpeta o archivo y seleccione \"Agregar a favoritos\"\r\n"
-            L"  - Los favoritos aparecen en la parte superior del árbol\r\n"
+            L"■ Favoritos\r\n"
+            L"  ・Haga clic derecho en una carpeta o comprimido y seleccione \"{ctx.addfav}\"\r\n"
+            L"  ・Los favoritos aparecen en la parte superior del árbol\r\n"
+            L"  ・Para quitarlo, clic derecho y \"{ctx.removefav}\" (el archivo no se elimina)\r\n"
             L"\r\n"
-            L"## Estantería\r\n"
-            L"  - Presione el botón Estantería para cambiar al modo estantería\r\n"
-            L"  - Haga clic derecho y seleccione \"Agregar a estantería\" para registrar en una categoría\r\n"
-            L"  - Haga clic derecho en una categoría para renombrar o eliminar\r\n"
-            L"  - Haga clic derecho en una carpeta y seleccione \"Agregar carpeta como estantería\"\r\n"
-            L"    para registrar todos los archivos comprimidos de una vez\r\n"
+            L"■ Estantería\r\n"
+            L"  ・Presione el botón Estantería para cambiar al modo estantería\r\n"
+            L"  ・Clic derecho y \"{ctx.addshelf}\" para añadir a una estantería\r\n"
+            L"  ・Haga clic derecho en una estantería para renombrarla o eliminarla\r\n"
+            L"  ・Clic derecho en una carpeta y \"{ctx.shelfascat}\" para añadir\r\n"
+            L"    a la vez las carpetas, comprimidos e imágenes que contiene\r\n"
             L"\r\n"
-            L"## Ordenar\r\n"
-            L"  - Use el botón de ordenar para ordenar por nombre, fecha, tamaño o tipo\r\n"
-            L"  - El orden actual se muestra en el botón\r\n"},
+            L"■ Ordenar\r\n"
+            L"  ・Use el botón de ordenar para ordenar por nombre, fecha, tamaño o tipo\r\n"
+            L"  ・▲ / ▼: {sort.asc} / {sort.desc} (muestra el actual)\r\n"},
         {L"help.text.file",
-            L"## Lista de archivos\r\n"
-            L"  - Use los botones superiores para cambiar entre vista de lista y cuadrícula (miniaturas)\r\n"
-            L"  - En vista de lista, arrastre los encabezados de columna para cambiar el orden\r\n"
-            L"  - El ancho y orden de las columnas se conservan para el próximo inicio\r\n"
+            L"■ Lista de archivos\r\n"
+            L"  ・Use los botones superiores para cambiar entre vista de lista y cuadrícula (miniaturas)\r\n"
+            L"  ・En vista de lista, arrastre los encabezados para reordenar las columnas\r\n"
+            L"  ・El ancho y orden de las columnas se conservan para el próximo inicio\r\n"
+            L"  ・{nav.hover} (P): aparece al pasar el ratón sobre una imagen o un comprimido\r\n"
             L"\r\n"
-            L"## Cambiar nombre\r\n"
-            L"  - Seleccione un archivo o carpeta y presione F2 para editar el nombre\r\n"
-            L"  - También puede usar \"Cambiar nombre\" del menú contextual\r\n"
-            L"  - Presione Enter para confirmar, Esc para cancelar\r\n"
+            L"■ Cambiar nombre\r\n"
+            L"  ・Seleccione un archivo o carpeta y presione F2 para editar el nombre\r\n"
+            L"  ・También puede usar \"Cambiar nombre\" del menú contextual\r\n"
+            L"  ・Presione Enter para confirmar, Esc para cancelar\r\n"
             L"\r\n"
-            L"## Eliminar archivos\r\n"
-            L"  - Presione Suprimir o use el menú contextual para eliminar\r\n"
-            L"  - Los archivos eliminados se mueven a la Papelera de reciclaje\r\n"
+            L"■ Eliminar archivos\r\n"
+            L"  ・Presione Suprimir o use el menú contextual para eliminar\r\n"
+            L"  ・Los archivos eliminados van a la Papelera. Donde no está disponible (red, etc.),\r\n"
+            L"    se pide confirmación antes de eliminarlos definitivamente\r\n"
             L"\r\n"
-            L"## Filtrar archivos\r\n"
-            L"  - Escriba en el campo de entrada debajo de la lista de archivos\r\n"
+            L"■ Filtrar archivos\r\n"
+            L"  ・Escriba en el campo situado encima de la lista de archivos\r\n"
             L"    para mostrar solo los archivos que coincidan\r\n"
             L"\r\n"
-            L"## Menú contextual\r\n"
-            L"  - Haga clic derecho en un archivo para varias acciones\r\n"
-            L"  - Abrir con app predeterminada: Abrir en otra aplicación\r\n"
-            L"  - Mostrar en Explorador: Abrir la ubicación del archivo\r\n"
-            L"  - También incluye Copiar ruta, Agregar a favoritos/estantería,\r\n"
-            L"    Cambiar nombre, Eliminar y Propiedades\r\n"},
+            L"■ Menú contextual\r\n"
+            L"  ・Haga clic derecho en un archivo para varias acciones\r\n"
+            L"  ・{ctx.openassoc}: Abrir en otra aplicación\r\n"
+            L"  ・{ctx.explorer}: Abrir la ubicación del archivo\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## Cambiar idioma\r\n"
-            L"  - Compatible con 12 idiomas\r\n"
-            L"  - Los cambios se aplican inmediatamente en la pantalla de configuración\r\n"
+            L"■ Cambiar idioma\r\n"
+            L"  ・Compatible con 12 idiomas\r\n"
+            L"  ・Los cambios se aplican inmediatamente en la pantalla de configuración\r\n"
             L"\r\n"
-            L"## Cambiar atajos de teclado\r\n"
-            L"  - Personalice todas las teclas en la pestaña \"Atajos\" de la configuración\r\n"
-            L"  - Puede asignar varias teclas a una misma acción\r\n"
-            L"  - También puede asignar botones del ratón, rueda, F13-F24 y teclas multimedia\r\n"
+            L"■ Cambiar atajos de teclado\r\n"
+            L"  ・Personalice todas las teclas en la pestaña \"{settings.tab.shortcuts}\" de la configuración\r\n"
+            L"  ・Puede asignar varias teclas a una misma acción\r\n"
+            L"  ・También puede asignar botones del ratón, rueda, F13-F24 y teclas multimedia\r\n"
             L"\r\n"
-            L"## Cambiar apariencia\r\n"
-            L"  - Ajuste el tamaño de fuente, miniaturas y vista previa en la configuración\r\n"
-            L"  - Los cambios se aplican al instante\r\n"
+            L"■ Cambiar apariencia\r\n"
+            L"  ・Ajuste el tamaño de fuente, miniaturas y vista previa en la configuración\r\n"
+            L"  ・El idioma y el tema ({settings.theme.light} / {settings.theme.dark}) cambian al elegirlos\r\n"
+            L"    y se guardan al pulsar \"{settings.ok}\"\r\n"
+            L"  ・Los demás ajustes se aplican al pulsar \"{settings.ok}\"\r\n"
             L"\r\n"
-            L"## Otras configuraciones\r\n"
-            L"  - Tamaño de caché: Ajuste la memoria para almacenar imágenes vistas\r\n"
-            L"  - Repetir en extremos: Al pasar la última página vuelve a la primera\r\n"
-            L"  - Portada en doble página: Muestra la primera página sola en modo doble\r\n"
-            L"  - Mostrar subcarpetas: Muestra imágenes de subcarpetas también\r\n"
-            L"  - Reproducción automática: Inicia la reproducción automáticamente al seleccionar un vídeo\r\n"},
+            L"■ Otras configuraciones\r\n"
+            L"  ・Tamaño de caché: Ajuste la memoria para almacenar imágenes vistas\r\n"
+            L"  ・Repetir en extremos: Al pasar la última página vuelve a la primera\r\n"
+            L"  ・Portada en doble página: Muestra la primera página sola en modo doble\r\n"
+            L"  ・Mostrar subcarpetas: Muestra imágenes de subcarpetas también\r\n"
+            L"  ・{settings.autoplay}: inicia al seleccionar un vídeo o audio\r\n"
+            L"  ・{settings.checkupdate}: solo obtiene de GitHub los datos de la última versión\r\n"
+            L"    (una vez al día aprox.)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -1969,8 +2054,8 @@ static void LoadPtBR()
         {L"type.zip",        L"Arquivo ZIP"},
         {L"type.7z",         L"Arquivo 7z"},
         {L"type.rar",        L"Arquivo RAR"},
-        {L"ctx.fullscreen",      L"Tela cheia (F11)"},
-        {L"ctx.copyimage",       L"Copiar imagem (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"Tela cheia"},
+        {L"ctx.copyimage",       L"Copiar imagem"},
         {L"ctx.copypath",        L"Copiar caminho"},
         {L"ctx.copyparentpath",  L"Copiar caminho da pasta superior"},
         {L"ctx.openassoc",       L"Abrir com app padrão"},
@@ -1980,8 +2065,10 @@ static void LoadPtBR()
         {L"ctx.rename",          L"Renomear"},
         {L"ctx.delete",          L"Excluir"},
         {L"ctx.properties",      L"Propriedades"},
+        {L"open.media", L"Imagens, compactados, vídeo e áudio"},
+        {L"open.all", L"Todos os arquivos"},
         {L"dlg.confirm",    L"Confirmar"},
-        {L"dlg.delete",     L"Excluir?"},
+        {L"dlg.delete",     L"Excluir \"%s\"?"},
         {L"dlg.settings",   L"Configurações"},
         {L"status.cantplay",     L"Não é possível reproduzir (coloque libmpv-2.dll)"},
         {L"status.cantopen",     L"Não é possível abrir o arquivo (7z.dll não encontrado)"},
@@ -2008,7 +2095,7 @@ static void LoadPtBR()
         {L"nav.list",       L"Lista"},
         {L"nav.grid",       L"Grade"},
         {L"nav.hover",      L"Pré-visualização"},
-        {L"nav.toggle_bars", L"Ocultar barra"},
+        {L"nav.toggle_bars", L"Ocultar barras"},
         {L"nav.toggle_sidebar", L"Ocultar barra lateral"},
         {L"nav.toggle_navbar", L"Ocultar barra de navegação"},
         {L"menu.file",        L"Arquivo"},
@@ -2029,7 +2116,7 @@ static void LoadPtBR()
         {L"kb.view_single", L"Página única"},
         {L"kb.view_spread", L"Página dupla"},
         {L"kb.binding",     L"Direção de encadernação"},
-        {L"kb.rotate",      L"Girar"},
+        {L"kb.rotate",      L"Girar à direita"},
         {L"kb.prev_page",      L"Página anterior"},
         {L"kb.next_page",      L"Próxima página"},
         {L"kb.first_page",     L"Primeira página"},
@@ -2043,7 +2130,7 @@ static void LoadPtBR()
         {L"kb.fullscreen",     L"Tela cheia"},
         {L"kb.zoom_reset",     L"Redefinir zoom"},
         {L"kb.copy_image",     L"Copiar imagem"},
-        {L"kb.rotate_ccw",     L"Girar CCW"},
+        {L"kb.rotate_ccw",     L"Girar à esquerda"},
         {L"kb.rename",         L"Renomear"},
         {L"kb.delete_file",    L"Excluir arquivo"},
         {L"kb.play_pause",     L"Reproduzir/Pausar"},
@@ -2107,16 +2194,16 @@ static void LoadPtBR()
         {L"settings.checkupdate", L"Verificar atualizações ao iniciar"},
         {L"notice.openfail", L"Não foi possível abrir o navegador. Abra esta página:"},
         {L"notice.copyurl", L"Copiar URL"},
-        {L"settings.threshold",     L"Limite de página dupla"},
+        {L"settings.threshold",     L"Vertical até (largura/altura)"},
         {L"settings.thumbsize",     L"Tamanho da miniatura"},
         {L"settings.previewsize",   L"Tamanho da pré-visualização"},
         {L"settings.fontsize",      L"Tamanho da fonte"},
         {L"settings.action",        L"Ação"},
         {L"settings.key",           L"Tecla"},
-        {L"settings.addkey",        L"Adicionar tecla..."},
-        {L"settings.removekey",     L"Remover tecla"},
-        {L"settings.resetkeys",     L"Restaurar padrão"},
-        {L"settings.resetall",      L"Restaurar padrão"},
+        {L"settings.addkey",        L"Adicionar entrada..."},
+        {L"settings.removekey",     L"Remover entrada"},
+        {L"settings.resetkeys",     L"Restaurar atalhos"},
+        {L"settings.resetall",      L"Restaurar tudo"},
         {L"settings.ok",            L"OK"},
         {L"settings.cancel",        L"Cancelar"},
         {L"settings.resetconfirm",  L"Restaurar todas as configurações?"},
@@ -2158,106 +2245,119 @@ static void LoadPtBR()
         {L"help.update.error",   L"Não foi possível verificar"},
         {L"help.update.download", L"Baixar"},
         {L"help.text.basic",
-            L"## Visualizar imagens\r\n"
-            L"  - Selecione uma pasta ou arquivo compactado na árvore ou lista de arquivos à esquerda\r\n"
-            L"  - Use as teclas ← → ou a roda do mouse para virar páginas\r\n"
-            L"  - Pressione Home / End para ir à primeira ou última página\r\n"
+            L"■ Visualizar imagens\r\n"
+            L"  ・Selecione uma pasta ou arquivo compactado na árvore ou lista de arquivos à esquerda\r\n"
+            L"  ・Use as teclas ← → ou a roda do mouse para virar páginas\r\n"
+            L"  ・Pressione Home / End para ir à primeira ou última página\r\n"
+            L"  ・As teclas desta ajuda são as padrão. Altere-as nas configurações, em \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
-            L"## Abrir arquivos compactados\r\n"
-            L"  - Suporta arquivos ZIP, 7z, RAR, CBZ, CBR e CB7\r\n"
-            L"  - Você pode navegar pelas pastas dentro dos arquivos compactados\r\n"
-            L"  - Use as teclas ↑ ↓ para ir ao arquivo compactado anterior ou próximo na mesma pasta\r\n"
+            L"■ Abrir arquivos compactados\r\n"
+            L"  ・Suporta arquivos ZIP, 7z, RAR, CBZ, CBR e CB7\r\n"
+            L"  ・Você pode navegar pelas pastas dentro dos arquivos compactados\r\n"
+            L"  ・Com um arquivo compactado aberto, use ↑ ↓ para ir ao anterior ou próximo da mesma pasta\r\n"
+            L"  ・Ao ver uma pasta em tela cheia, ↑ ↓ passa para a pasta anterior ou próxima\r\n"
             L"\r\n"
-            L"## Reproduzir vídeo e áudio\r\n"
-            L"  - Arquivos de vídeo e áudio podem ser reproduzidos diretamente\r\n"
-            L"  - Pressione Espaço para alternar reprodução/pausa\r\n"
-            L"  - Use a barra inferior para busca, repetição e ajuste de volume\r\n"
-            L"  - Pressione o botão \"A\" na barra de reprodução para ativar/desativar reprodução automática\r\n"},
+            L"■ Reproduzir vídeo e áudio\r\n"
+            L"  ・Arquivos de vídeo e áudio podem ser reproduzidos diretamente\r\n"
+            L"  ・Pressione Espaço para alternar reprodução/pausa\r\n"
+            L"  ・Use a barra inferior para busca, repetição e ajuste de volume\r\n"
+            L"  ・Pressione o botão \"A\" na barra de reprodução para ativar/desativar reprodução automática\r\n"},
         {L"help.text.view",
-            L"## Visualização em página dupla\r\n"
-            L"  - Exibe duas páginas lado a lado\r\n"
-            L"  - No modo automático, imagens em retrato são mostradas em página dupla, paisagem sozinhas\r\n"
-            L"  - Pressione 1 para Única, 2 para Dupla, 3 para Automático\r\n"
-            L"  - Você pode configurar a capa (primeira página) para sempre ser exibida sozinha\r\n"
-            L"  - GIF/WebP animados são reproduzidos simultaneamente em ambas as páginas\r\n"
+            L"■ Visualização em página dupla\r\n"
+            L"  ・Exibe duas páginas lado a lado\r\n"
+            L"  ・No modo automático, imagens em retrato são mostradas em página dupla, paisagem sozinhas\r\n"
+            L"  ・Pressione 1 para Única, 2 para Dupla, 3 para Automático\r\n"
+            L"  ・Você pode configurar a capa (primeira página) para sempre ser exibida sozinha\r\n"
+            L"  ・GIF/WebP animados são reproduzidos simultaneamente em ambas as páginas\r\n"
+            L"  ・{kb.binding} (B): {kb.bind_ltr} / {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## Zoom (Ampliar / Reduzir)\r\n"
-            L"  - Segure Ctrl e use a roda do mouse para zoom suave\r\n"
-            L"  - Use os botões da barra de ferramentas para \"Ajustar à janela\", \"Ajustar à largura\", etc.\r\n"
-            L"  - Pressione Ctrl+0 para redefinir ao tamanho original\r\n"
+            L"■ Zoom (Ampliar / Reduzir)\r\n"
+            L"  ・Segure Ctrl e use a roda do mouse para zoom suave\r\n"
+            L"  ・Use os botões da barra de ferramentas para \"Ajustar à janela\", \"Ajustar à largura\", etc.\r\n"
+            L"  ・Ctrl+0 redefine o zoom para 100%. Para ver o tamanho real, use \"{kb.original}\"\r\n"
             L"\r\n"
-            L"## Rotação\r\n"
-            L"  - Gire imagens com o botão da barra de ferramentas ou Ctrl+R\r\n"
+            L"■ Rotação\r\n"
+            L"  ・Gire imagens com o botão da barra de ferramentas ou Ctrl+R\r\n"
             L"\r\n"
-            L"## Tela cheia\r\n"
-            L"  - Pressione F11 para alternar tela cheia\r\n"
-            L"  - Pressione Esc para voltar à visualização normal\r\n"},
+            L"■ Tela cheia\r\n"
+            L"  ・Pressione F11 para alternar tela cheia\r\n"
+            L"  ・Pressione Esc para voltar à visualização normal\r\n"
+            L"  ・{menu.simple_mode} (X): oculta as barras e mantém só a barra lateral\r\n"},
         {L"help.text.tree",
-            L"## Três modos\r\n"
-            L"  - Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
-            L"  - Modo estante: Mostra apenas os arquivos e pastas que você registrou\r\n"
-            L"    Você pode criar categorias para organizá-los\r\n"
-            L"  - Modo histórico: Lista pastas e arquivos abertos anteriormente, mais recentes primeiro\r\n"
+            L"■ Três modos\r\n"
+            L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
+            L"  ・Modo estante: Mostra apenas os arquivos e pastas que você registrou\r\n"
+            L"    Você pode criar estantes para organizá-los\r\n"
+            L"  ・Modo histórico: Lista os compactados, vídeos e áudios abertos, mais recentes primeiro\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## Favoritos\r\n"
-            L"  - Clique com o botão direito em uma pasta ou arquivo e selecione \"Adicionar aos Favoritos\"\r\n"
-            L"  - Os favoritos aparecem no topo da árvore\r\n"
+            L"■ Favoritos\r\n"
+            L"  ・Clique com o botão direito em uma pasta ou compactado e selecione \"{ctx.addfav}\"\r\n"
+            L"  ・Os favoritos aparecem no topo da árvore\r\n"
+            L"  ・Para remover, clique direito e \"{ctx.removefav}\" (o arquivo não é excluído)\r\n"
             L"\r\n"
-            L"## Estante\r\n"
-            L"  - Pressione o botão Estante para mudar para o modo estante\r\n"
-            L"  - Clique com o botão direito e selecione \"Adicionar à Estante\" para registrar em uma categoria\r\n"
-            L"  - Clique com o botão direito em uma categoria para renomear ou excluir\r\n"
-            L"  - Clique com o botão direito em uma pasta e selecione \"Adicionar pasta como estante\"\r\n"
-            L"    para registrar todos os arquivos compactados de uma vez\r\n"
+            L"■ Estante\r\n"
+            L"  ・Pressione o botão Estante para mudar para o modo estante\r\n"
+            L"  ・Clique direito e \"{ctx.addshelf}\" para adicionar a uma estante\r\n"
+            L"  ・Clique direito em uma estante para renomeá-la ou excluí-la\r\n"
+            L"  ・Clique direito em uma pasta e \"{ctx.shelfascat}\" para adicionar\r\n"
+            L"    de uma vez as pastas, compactados e imagens que ela contém\r\n"
             L"\r\n"
-            L"## Ordenação\r\n"
-            L"  - Use o botão de ordenação para ordenar por nome, data, tamanho ou tipo\r\n"
-            L"  - A ordem atual é mostrada no botão\r\n"},
+            L"■ Ordenação\r\n"
+            L"  ・Use o botão de ordenação para ordenar por nome, data, tamanho ou tipo\r\n"
+            L"  ・▲ / ▼: {sort.asc} / {sort.desc} (mostra o atual)\r\n"},
         {L"help.text.file",
-            L"## Lista de arquivos\r\n"
-            L"  - Use os botões superiores para alternar entre lista e grade (miniaturas)\r\n"
-            L"  - Na visualização em lista, arraste os cabeçalhos de coluna para alterar a ordem\r\n"
-            L"  - A largura e ordem das colunas são preservadas para a próxima inicialização\r\n"
+            L"■ Lista de arquivos\r\n"
+            L"  ・Use os botões superiores para alternar entre lista e grade (miniaturas)\r\n"
+            L"  ・Na visualização em lista, arraste os cabeçalhos para reordenar as colunas\r\n"
+            L"  ・A largura e ordem das colunas são preservadas para a próxima inicialização\r\n"
+            L"  ・{nav.hover} (P): aparece ao passar o mouse sobre uma imagem ou um compactado\r\n"
             L"\r\n"
-            L"## Renomear\r\n"
-            L"  - Selecione um arquivo ou pasta e pressione F2 para editar o nome\r\n"
-            L"  - Também pode usar \"Renomear\" no menu de contexto\r\n"
-            L"  - Pressione Enter para confirmar, Esc para cancelar\r\n"
+            L"■ Renomear\r\n"
+            L"  ・Selecione um arquivo ou pasta e pressione F2 para editar o nome\r\n"
+            L"  ・Também pode usar \"Renomear\" no menu de contexto\r\n"
+            L"  ・Pressione Enter para confirmar, Esc para cancelar\r\n"
             L"\r\n"
-            L"## Excluir arquivos\r\n"
-            L"  - Pressione Delete ou use o menu de contexto para excluir\r\n"
-            L"  - Arquivos excluídos são movidos para a Lixeira e podem ser restaurados\r\n"
+            L"■ Excluir arquivos\r\n"
+            L"  ・Pressione Delete ou use o menu de contexto para excluir\r\n"
+            L"  ・Os arquivos excluídos vão para a Lixeira. Onde ela não está disponível (rede etc.),\r\n"
+            L"    é pedida confirmação antes da exclusão definitiva\r\n"
             L"\r\n"
-            L"## Filtrar arquivos\r\n"
-            L"  - Digite no campo de entrada abaixo da lista de arquivos\r\n"
+            L"■ Filtrar arquivos\r\n"
+            L"  ・Digite no campo acima da lista de arquivos\r\n"
             L"    para mostrar apenas os arquivos correspondentes\r\n"
             L"\r\n"
-            L"## Menu de contexto\r\n"
-            L"  - Clique com o botão direito em um arquivo para várias ações\r\n"
-            L"  - Abrir com app padrão: Abrir em outro aplicativo\r\n"
-            L"  - Mostrar no Explorador: Abrir a localização do arquivo\r\n"
-            L"  - Também inclui Copiar caminho, Adicionar a favoritos/estante,\r\n"
-            L"    Renomear, Excluir e Propriedades\r\n"},
+            L"■ Menu de contexto\r\n"
+            L"  ・Clique com o botão direito em um arquivo para várias ações\r\n"
+            L"  ・{ctx.openassoc}: Abrir em outro aplicativo\r\n"
+            L"  ・{ctx.explorer}: Abrir a localização do arquivo\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## Alterar idioma\r\n"
-            L"  - Suporta 12 idiomas\r\n"
-            L"  - As alterações são aplicadas imediatamente na tela de configurações\r\n"
+            L"■ Alterar idioma\r\n"
+            L"  ・Suporta 12 idiomas\r\n"
+            L"  ・As alterações são aplicadas imediatamente na tela de configurações\r\n"
             L"\r\n"
-            L"## Alterar atalhos de teclado\r\n"
-            L"  - Personalize todas as teclas na aba \"Atalhos\" das configurações\r\n"
-            L"  - Você pode atribuir várias teclas a uma mesma ação\r\n"
-            L"  - Também é possível atribuir botões do mouse, roda, F13-F24 e teclas de mídia\r\n"
+            L"■ Alterar atalhos de teclado\r\n"
+            L"  ・Personalize todas as teclas na aba \"{settings.tab.shortcuts}\" das configurações\r\n"
+            L"  ・Você pode atribuir várias teclas a uma mesma ação\r\n"
+            L"  ・Também é possível atribuir botões do mouse, roda, F13-F24 e teclas de mídia\r\n"
             L"\r\n"
-            L"## Alterar aparência\r\n"
-            L"  - Ajuste o tamanho da fonte, miniaturas e pré-visualização nas configurações\r\n"
-            L"  - As alterações são aplicadas instantaneamente\r\n"
+            L"■ Alterar aparência\r\n"
+            L"  ・Ajuste o tamanho da fonte, miniaturas e pré-visualização nas configurações\r\n"
+            L"  ・O idioma e o tema ({settings.theme.light} / {settings.theme.dark}) mudam ao serem escolhidos\r\n"
+            L"    e são salvos ao pressionar \"{settings.ok}\"\r\n"
+            L"  ・As demais configurações são aplicadas ao pressionar \"{settings.ok}\"\r\n"
             L"\r\n"
-            L"## Outras configurações\r\n"
-            L"  - Tamanho do cache: Ajuste a memória para armazenar imagens visualizadas\r\n"
-            L"  - Repetir nas extremidades: Ao passar a última página, volta à primeira\r\n"
-            L"  - Capa em página dupla: Mostra a primeira página sozinha no modo duplo\r\n"
-            L"  - Mostrar subpastas: Exibe imagens de subpastas também\r\n"
-            L"  - Reprodução automática: Inicia a reprodução ao selecionar um vídeo\r\n"},
+            L"■ Outras configurações\r\n"
+            L"  ・Tamanho do cache: Ajuste a memória para armazenar imagens visualizadas\r\n"
+            L"  ・Repetir nas extremidades: Ao passar a última página, volta à primeira\r\n"
+            L"  ・Capa em página dupla: Mostra a primeira página sozinha no modo duplo\r\n"
+            L"  ・Mostrar subpastas: Exibe imagens de subpastas também\r\n"
+            L"  ・{settings.autoplay}: inicia ao selecionar um vídeo ou áudio\r\n"
+            L"  ・{settings.checkupdate}: obtém do GitHub apenas os dados da última versão\r\n"
+            L"    (cerca de uma vez por dia)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -2289,8 +2389,8 @@ static void LoadFr()
         {L"type.zip",        L"Archive ZIP"},
         {L"type.7z",         L"Archive 7z"},
         {L"type.rar",        L"Archive RAR"},
-        {L"ctx.fullscreen",      L"Plein écran (F11)"},
-        {L"ctx.copyimage",       L"Copier l'image (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"Plein écran"},
+        {L"ctx.copyimage",       L"Copier l'image"},
         {L"ctx.copypath",        L"Copier le chemin"},
         {L"ctx.copyparentpath",  L"Copier le chemin du dossier parent"},
         {L"ctx.openassoc",       L"Ouvrir avec l'app par défaut"},
@@ -2300,8 +2400,10 @@ static void LoadFr()
         {L"ctx.rename",          L"Renommer"},
         {L"ctx.delete",          L"Supprimer"},
         {L"ctx.properties",      L"Propriétés"},
+        {L"open.media", L"Images, archives, vidéo et audio"},
+        {L"open.all", L"Tous les fichiers"},
         {L"dlg.confirm",    L"Confirmer"},
-        {L"dlg.delete",     L"Supprimer ?"},
+        {L"dlg.delete",     L"Supprimer « %s » ?"},
         {L"dlg.settings",   L"Paramètres"},
         {L"status.cantplay",     L"Lecture impossible (placez libmpv-2.dll)"},
         {L"status.cantopen",     L"Impossible d'ouvrir l'archive (7z.dll introuvable)"},
@@ -2328,7 +2430,7 @@ static void LoadFr()
         {L"nav.list",       L"Vue en liste"},
         {L"nav.grid",       L"Vue en grille"},
         {L"nav.hover",      L"Aperçu"},
-        {L"nav.toggle_bars", L"Masquer la barre d'outils"},
+        {L"nav.toggle_bars", L"Masquer les barres"},
         {L"nav.toggle_sidebar", L"Masquer la barre latérale"},
         {L"nav.toggle_navbar", L"Masquer la barre de navigation"},
         {L"menu.file",        L"Fichier"},
@@ -2349,7 +2451,7 @@ static void LoadFr()
         {L"kb.view_single", L"Page unique"},
         {L"kb.view_spread", L"Double page"},
         {L"kb.binding",     L"Sens de reliure"},
-        {L"kb.rotate",      L"Pivoter"},
+        {L"kb.rotate",      L"Pivoter à droite"},
         {L"kb.prev_page",      L"Page précédente"},
         {L"kb.next_page",      L"Page suivante"},
         {L"kb.first_page",     L"Première page"},
@@ -2363,7 +2465,7 @@ static void LoadFr()
         {L"kb.fullscreen",     L"Plein écran"},
         {L"kb.zoom_reset",     L"Réinitialiser le zoom"},
         {L"kb.copy_image",     L"Copier l'image"},
-        {L"kb.rotate_ccw",     L"Rotation CCW"},
+        {L"kb.rotate_ccw",     L"Pivoter à gauche"},
         {L"kb.rename",         L"Renommer"},
         {L"kb.delete_file",    L"Supprimer le fichier"},
         {L"kb.play_pause",     L"Lecture/Pause"},
@@ -2427,16 +2529,16 @@ static void LoadFr()
         {L"settings.checkupdate", L"Rechercher les mises à jour au démarrage"},
         {L"notice.openfail", L"Impossible d’ouvrir le navigateur. Ouvrez cette page :"},
         {L"notice.copyurl", L"Copier l’URL"},
-        {L"settings.threshold",     L"Seuil de double page"},
+        {L"settings.threshold",     L"Portrait jusqu'à (larg./haut.)"},
         {L"settings.thumbsize",     L"Taille des vignettes"},
         {L"settings.previewsize",   L"Taille de l'aperçu"},
         {L"settings.fontsize",      L"Taille de police"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Touche"},
-        {L"settings.addkey",        L"Ajouter touche..."},
-        {L"settings.removekey",     L"Supprimer touche"},
-        {L"settings.resetkeys",     L"Par défaut"},
-        {L"settings.resetall",      L"Par défaut"},
+        {L"settings.addkey",        L"Ajouter une entrée..."},
+        {L"settings.removekey",     L"Supprimer l'entrée"},
+        {L"settings.resetkeys",     L"Réinitialiser les raccourcis"},
+        {L"settings.resetall",      L"Tout réinitialiser"},
         {L"settings.ok",            L"OK"},
         {L"settings.cancel",        L"Annuler"},
         {L"settings.resetconfirm",  L"Réinitialiser tous les paramètres ?"},
@@ -2478,106 +2580,119 @@ static void LoadFr()
         {L"help.update.error",   L"Impossible de vérifier"},
         {L"help.update.download", L"Télécharger"},
         {L"help.text.basic",
-            L"## Visionner des images\r\n"
-            L"  - Sélectionnez un dossier ou une archive dans l'arborescence ou la liste de fichiers à gauche\r\n"
-            L"  - Utilisez les touches ← → ou la molette de la souris pour tourner les pages\r\n"
-            L"  - Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
+            L"■ Visionner des images\r\n"
+            L"  ・Sélectionnez un dossier ou une archive dans l'arborescence ou la liste de fichiers à gauche\r\n"
+            L"  ・Utilisez les touches ← → ou la molette de la souris pour tourner les pages\r\n"
+            L"  ・Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
+            L"  ・Les touches indiquées sont celles par défaut. Modifiez-les dans « {settings.tab.shortcuts} » des paramètres\r\n"
             L"\r\n"
-            L"## Ouvrir des archives\r\n"
-            L"  - Prend en charge les archives ZIP, 7z, RAR, CBZ, CBR et CB7\r\n"
-            L"  - Vous pouvez parcourir les dossiers à l'intérieur des archives\r\n"
-            L"  - Utilisez les touches ↑ ↓ pour passer à l'archive précédente ou suivante dans le même dossier\r\n"
+            L"■ Ouvrir des archives\r\n"
+            L"  ・Prend en charge les archives ZIP, 7z, RAR, CBZ, CBR et CB7\r\n"
+            L"  ・Vous pouvez parcourir les dossiers à l'intérieur des archives\r\n"
+            L"  ・Quand une archive est ouverte, ↑ ↓ passe à l'archive précédente ou suivante du même dossier\r\n"
+            L"  ・En plein écran dans un dossier, ↑ ↓ passe au dossier précédent ou suivant\r\n"
             L"\r\n"
-            L"## Lire des vidéos et de l'audio\r\n"
-            L"  - Les fichiers vidéo et audio peuvent être lus directement\r\n"
-            L"  - Appuyez sur Espace pour basculer lecture/pause\r\n"
-            L"  - Utilisez la barre inférieure pour la recherche, la répétition et le réglage du volume\r\n"
-            L"  - Appuyez sur le bouton « A » de la barre de lecture pour activer/désactiver la lecture automatique\r\n"},
+            L"■ Lire des vidéos et de l'audio\r\n"
+            L"  ・Les fichiers vidéo et audio peuvent être lus directement\r\n"
+            L"  ・Appuyez sur Espace pour basculer lecture/pause\r\n"
+            L"  ・Utilisez la barre inférieure pour la recherche, la répétition et le réglage du volume\r\n"
+            L"  ・Appuyez sur le bouton « A » de la barre de lecture pour activer/désactiver la lecture automatique\r\n"},
         {L"help.text.view",
-            L"## Affichage double page\r\n"
-            L"  - Affiche deux pages côte à côte\r\n"
-            L"  - En mode automatique, les images portrait s'affichent en double page, les paysages seules\r\n"
-            L"  - Appuyez sur 1 pour Simple, 2 pour Double, 3 pour Automatique\r\n"
-            L"  - Vous pouvez configurer la couverture (première page) pour qu'elle s'affiche toujours seule\r\n"
-            L"  - Les GIF/WebP animés sont lus simultanément sur les deux pages\r\n"
+            L"■ Affichage double page\r\n"
+            L"  ・Affiche deux pages côte à côte\r\n"
+            L"  ・En mode automatique, les images portrait s'affichent en double page, les paysages seules\r\n"
+            L"  ・Appuyez sur 1 pour Simple, 2 pour Double, 3 pour Automatique\r\n"
+            L"  ・Vous pouvez configurer la couverture (première page) pour qu'elle s'affiche toujours seule\r\n"
+            L"  ・Les GIF/WebP animés sont lus simultanément sur les deux pages\r\n"
+            L"  ・{kb.binding} (B) : {kb.bind_ltr} / {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## Zoom (Agrandir / Réduire)\r\n"
-            L"  - Maintenez Ctrl et utilisez la molette pour un zoom fluide\r\n"
-            L"  - Utilisez les boutons de la barre d'outils pour « Ajuster à la fenêtre », « Ajuster à la largeur », etc.\r\n"
-            L"  - Appuyez sur Ctrl+0 pour revenir à la taille originale\r\n"
+            L"■ Zoom (Agrandir / Réduire)\r\n"
+            L"  ・Maintenez Ctrl et utilisez la molette pour un zoom fluide\r\n"
+            L"  ・Utilisez les boutons de la barre d'outils pour « Ajuster à la fenêtre », « Ajuster à la largeur », etc.\r\n"
+            L"  ・Ctrl+0 remet le zoom à 100 %. Pour la taille réelle, utilisez « {kb.original} »\r\n"
             L"\r\n"
-            L"## Rotation\r\n"
-            L"  - Faites pivoter les images avec le bouton de la barre d'outils ou Ctrl+R\r\n"
+            L"■ Rotation\r\n"
+            L"  ・Faites pivoter les images avec le bouton de la barre d'outils ou Ctrl+R\r\n"
             L"\r\n"
-            L"## Plein écran\r\n"
-            L"  - Appuyez sur F11 pour basculer en plein écran\r\n"
-            L"  - Appuyez sur Échap pour revenir à la vue normale\r\n"},
+            L"■ Plein écran\r\n"
+            L"  ・Appuyez sur F11 pour basculer en plein écran\r\n"
+            L"  ・Appuyez sur Échap pour revenir à la vue normale\r\n"
+            L"  ・{menu.simple_mode} (X) : masque les barres et garde la barre latérale\r\n"},
         {L"help.text.tree",
-            L"## Trois modes\r\n"
-            L"  - Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
-            L"  - Mode bibliothèque : Affiche uniquement les archives et dossiers que vous avez enregistrés\r\n"
-            L"    Vous pouvez créer des catégories pour les organiser\r\n"
-            L"  - Mode historique : Liste les dossiers et archives ouverts précédemment, les plus récents en premier\r\n"
+            L"■ Trois modes\r\n"
+            L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
+            L"  ・Mode bibliothèque : Affiche uniquement les archives et dossiers que vous avez enregistrés\r\n"
+            L"    Vous pouvez créer des étagères pour les organiser\r\n"
+            L"  ・Mode historique : Liste les archives, vidéos et audios ouverts, les plus récents en premier\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## Favoris\r\n"
-            L"  - Faites un clic droit sur un dossier ou une archive et sélectionnez « Ajouter aux favoris »\r\n"
-            L"  - Les favoris apparaissent en haut de l'arborescence\r\n"
+            L"■ Favoris\r\n"
+            L"  ・Clic droit sur un dossier ou une archive, puis « {ctx.addfav} »\r\n"
+            L"  ・Les favoris apparaissent en haut de l'arborescence\r\n"
+            L"  ・Pour en retirer un : clic droit, « {ctx.removefav} » (le fichier n'est pas supprimé)\r\n"
             L"\r\n"
-            L"## Bibliothèque\r\n"
-            L"  - Appuyez sur le bouton Bibliothèque pour passer en mode bibliothèque\r\n"
-            L"  - Clic droit et sélectionnez « Ajouter à la bibliothèque » pour enregistrer dans une catégorie\r\n"
-            L"  - Clic droit sur une catégorie pour renommer ou supprimer\r\n"
-            L"  - Clic droit sur un dossier et sélectionnez « Ajouter le dossier comme bibliothèque »\r\n"
-            L"    pour enregistrer toutes les archives d'un coup\r\n"
+            L"■ Bibliothèque\r\n"
+            L"  ・Appuyez sur le bouton Bibliothèque pour passer en mode bibliothèque\r\n"
+            L"  ・Clic droit, « {ctx.addshelf} » pour ajouter à une étagère\r\n"
+            L"  ・Clic droit sur une étagère pour la renommer ou la supprimer\r\n"
+            L"  ・Clic droit sur un dossier, « {ctx.shelfascat} » pour ajouter\r\n"
+            L"    ses dossiers, archives et images en une fois\r\n"
             L"\r\n"
-            L"## Tri\r\n"
-            L"  - Utilisez le bouton de tri pour trier par nom, date, taille ou type\r\n"
-            L"  - L'ordre actuel est affiché sur le bouton\r\n"},
+            L"■ Tri\r\n"
+            L"  ・Utilisez le bouton de tri pour trier par nom, date, taille ou type\r\n"
+            L"  ・▲ / ▼ : {sort.asc} / {sort.desc} (affiche le sens actuel)\r\n"},
         {L"help.text.file",
-            L"## Liste de fichiers\r\n"
-            L"  - Utilisez les boutons en haut pour basculer entre vue liste et grille (miniatures)\r\n"
-            L"  - En vue liste, glissez les en-têtes de colonne pour changer l'ordre de tri\r\n"
-            L"  - La largeur et l'ordre des colonnes sont conservés au prochain lancement\r\n"
+            L"■ Liste de fichiers\r\n"
+            L"  ・Utilisez les boutons en haut pour basculer entre vue liste et grille (miniatures)\r\n"
+            L"  ・En vue liste, glissez les en-têtes pour réorganiser les colonnes\r\n"
+            L"  ・La largeur et l'ordre des colonnes sont conservés au prochain lancement\r\n"
+            L"  ・{nav.hover} (P) : s'affiche au survol d'une image ou d'une archive\r\n"
             L"\r\n"
-            L"## Renommer\r\n"
-            L"  - Sélectionnez un fichier ou dossier et appuyez sur F2 pour modifier le nom\r\n"
-            L"  - Vous pouvez aussi utiliser « Renommer » dans le menu contextuel\r\n"
-            L"  - Appuyez sur Entrée pour confirmer, Échap pour annuler\r\n"
+            L"■ Renommer\r\n"
+            L"  ・Sélectionnez un fichier ou dossier et appuyez sur F2 pour modifier le nom\r\n"
+            L"  ・Vous pouvez aussi utiliser « Renommer » dans le menu contextuel\r\n"
+            L"  ・Appuyez sur Entrée pour confirmer, Échap pour annuler\r\n"
             L"\r\n"
-            L"## Supprimer des fichiers\r\n"
-            L"  - Appuyez sur Suppr ou utilisez le menu contextuel pour supprimer\r\n"
-            L"  - Les fichiers supprimés sont déplacés dans la Corbeille et peuvent être restaurés\r\n"
+            L"■ Supprimer des fichiers\r\n"
+            L"  ・Appuyez sur Suppr ou utilisez le menu contextuel pour supprimer\r\n"
+            L"  ・Les fichiers supprimés vont dans la Corbeille. Là où elle n'est pas disponible (réseau, etc.),\r\n"
+            L"    une confirmation est demandée avant la suppression définitive\r\n"
             L"\r\n"
-            L"## Filtrer les fichiers\r\n"
-            L"  - Saisissez du texte dans le champ sous la liste de fichiers\r\n"
+            L"■ Filtrer les fichiers\r\n"
+            L"  ・Saisissez du texte dans le champ au-dessus de la liste de fichiers\r\n"
             L"    pour n'afficher que les fichiers correspondants\r\n"
             L"\r\n"
-            L"## Menu contextuel\r\n"
-            L"  - Faites un clic droit sur un fichier pour diverses actions\r\n"
-            L"  - Ouvrir avec l'app par défaut : Ouvrir dans une autre application\r\n"
-            L"  - Afficher dans l'Explorateur : Ouvrir l'emplacement du fichier\r\n"
-            L"  - Inclut également Copier le chemin, Ajouter aux favoris/bibliothèque,\r\n"
-            L"    Renommer, Supprimer et Propriétés\r\n"},
+            L"■ Menu contextuel\r\n"
+            L"  ・Faites un clic droit sur un fichier pour diverses actions\r\n"
+            L"  ・{ctx.openassoc} : Ouvrir dans une autre application\r\n"
+            L"  ・{ctx.explorer} : Ouvrir l'emplacement du fichier\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## Changer de langue\r\n"
-            L"  - Prend en charge 12 langues\r\n"
-            L"  - Les modifications prennent effet immédiatement dans l'écran des paramètres\r\n"
+            L"■ Changer de langue\r\n"
+            L"  ・Prend en charge 12 langues\r\n"
+            L"  ・Les modifications prennent effet immédiatement dans l'écran des paramètres\r\n"
             L"\r\n"
-            L"## Modifier les raccourcis clavier\r\n"
-            L"  - Personnalisez toutes les touches dans l'onglet « Raccourcis » des paramètres\r\n"
-            L"  - Vous pouvez attribuer plusieurs touches à une même action\r\n"
-            L"  - Boutons de souris, molette, F13-F24 et touches multimédias sont aussi attribuables\r\n"
+            L"■ Modifier les raccourcis clavier\r\n"
+            L"  ・Personnalisez toutes les touches dans l'onglet « {settings.tab.shortcuts} » des paramètres\r\n"
+            L"  ・Vous pouvez attribuer plusieurs touches à une même action\r\n"
+            L"  ・Boutons de souris, molette, F13-F24 et touches multimédias sont aussi attribuables\r\n"
             L"\r\n"
-            L"## Modifier l'apparence\r\n"
-            L"  - Ajustez la taille de police, des miniatures et de l'aperçu dans les paramètres\r\n"
-            L"  - Les modifications sont appliquées instantanément\r\n"
+            L"■ Modifier l'apparence\r\n"
+            L"  ・Ajustez la taille de police, des miniatures et de l'aperçu dans les paramètres\r\n"
+            L"  ・La langue et le thème ({settings.theme.light} / {settings.theme.dark}) changent dès la sélection\r\n"
+            L"    et sont enregistrés avec « {settings.ok} »\r\n"
+            L"  ・Les autres paramètres s'appliquent avec « {settings.ok} »\r\n"
             L"\r\n"
-            L"## Autres paramètres\r\n"
-            L"  - Taille du cache : Ajustez la mémoire pour stocker les images consultées\r\n"
-            L"  - Boucle aux extrémités : Passer la dernière page revient à la première\r\n"
-            L"  - Couverture en page simple : Affiche la première page seule en mode double\r\n"
-            L"  - Afficher les sous-dossiers : Affiche aussi les images des sous-dossiers\r\n"
-            L"  - Lecture automatique : Démarre automatiquement la lecture en sélectionnant une vidéo\r\n"},
+            L"■ Autres paramètres\r\n"
+            L"  ・Taille du cache : Ajustez la mémoire pour stocker les images consultées\r\n"
+            L"  ・Boucle aux extrémités : Passer la dernière page revient à la première\r\n"
+            L"  ・Couverture en page simple : Affiche la première page seule en mode double\r\n"
+            L"  ・Afficher les sous-dossiers : Affiche aussi les images des sous-dossiers\r\n"
+            L"  ・{settings.autoplay} : démarre à la sélection d'une vidéo ou d'un audio\r\n"
+            L"  ・{settings.checkupdate} : récupère seulement\r\n"
+            L"    les infos de la dernière version sur GitHub (environ une fois par jour)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -2609,8 +2724,8 @@ static void LoadDe()
         {L"type.zip",        L"ZIP-Archiv"},
         {L"type.7z",         L"7z-Archiv"},
         {L"type.rar",        L"RAR-Archiv"},
-        {L"ctx.fullscreen",      L"Vollbild (F11)"},
-        {L"ctx.copyimage",       L"Bild kopieren (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"Vollbild"},
+        {L"ctx.copyimage",       L"Bild kopieren"},
         {L"ctx.copypath",        L"Pfad kopieren"},
         {L"ctx.copyparentpath",  L"Übergeordneten Pfad kopieren"},
         {L"ctx.openassoc",       L"Mit Standard-App öffnen"},
@@ -2620,8 +2735,10 @@ static void LoadDe()
         {L"ctx.rename",          L"Umbenennen"},
         {L"ctx.delete",          L"Löschen"},
         {L"ctx.properties",      L"Eigenschaften"},
+        {L"open.media", L"Bilder, Archive, Video und Audio"},
+        {L"open.all", L"Alle Dateien"},
         {L"dlg.confirm",    L"Bestätigen"},
-        {L"dlg.delete",     L"Löschen?"},
+        {L"dlg.delete",     L"\"%s\" löschen?"},
         {L"dlg.settings",   L"Einstellungen"},
         {L"status.cantplay",     L"Wiedergabe nicht möglich (libmpv-2.dll platzieren)"},
         {L"status.cantopen",     L"Archiv kann nicht geöffnet werden (7z.dll nicht gefunden)"},
@@ -2648,7 +2765,7 @@ static void LoadDe()
         {L"nav.list",       L"Listenansicht"},
         {L"nav.grid",       L"Rasteransicht"},
         {L"nav.hover",      L"Hover-Vorschau"},
-        {L"nav.toggle_bars", L"Symbolleiste ausblenden"},
+        {L"nav.toggle_bars", L"Leisten ausblenden"},
         {L"nav.toggle_sidebar", L"Seitenleiste ausblenden"},
         {L"nav.toggle_navbar", L"Navigationsleiste ausblenden"},
         {L"menu.file",        L"Datei"},
@@ -2669,7 +2786,7 @@ static void LoadDe()
         {L"kb.view_single", L"Einzelseite"},
         {L"kb.view_spread", L"Doppelseite"},
         {L"kb.binding",     L"Bindungsrichtung"},
-        {L"kb.rotate",      L"Drehen"},
+        {L"kb.rotate",      L"Im UZS drehen"},
         {L"kb.prev_page",      L"Vorherige Seite"},
         {L"kb.next_page",      L"Nächste Seite"},
         {L"kb.first_page",     L"Erste Seite"},
@@ -2747,16 +2864,16 @@ static void LoadDe()
         {L"settings.checkupdate", L"Beim Start nach Updates suchen"},
         {L"notice.openfail", L"Der Browser konnte nicht geöffnet werden. Bitte diese Seite öffnen:"},
         {L"notice.copyurl", L"URL kopieren"},
-        {L"settings.threshold",     L"Schwellenwert für Doppelseite"},
+        {L"settings.threshold",     L"Hochformat bis (Breite/Höhe)"},
         {L"settings.thumbsize",     L"Miniaturbildgröße"},
         {L"settings.previewsize",   L"Vorschaugröße"},
         {L"settings.fontsize",      L"Schriftgröße"},
         {L"settings.action",        L"Aktion"},
         {L"settings.key",           L"Taste"},
-        {L"settings.addkey",        L"Taste hinzufügen..."},
-        {L"settings.removekey",     L"Taste entfernen"},
-        {L"settings.resetkeys",     L"Zurücksetzen"},
-        {L"settings.resetall",      L"Zurücksetzen"},
+        {L"settings.addkey",        L"Eingabe hinzufügen..."},
+        {L"settings.removekey",     L"Eingabe entfernen"},
+        {L"settings.resetkeys",     L"Tastenkürzel zurücksetzen"},
+        {L"settings.resetall",      L"Alles zurücksetzen"},
         {L"settings.ok",            L"OK"},
         {L"settings.cancel",        L"Abbrechen"},
         {L"settings.resetconfirm",  L"Alle Einstellungen zurücksetzen?"},
@@ -2798,106 +2915,119 @@ static void LoadDe()
         {L"help.update.error",   L"Konnte nicht überprüfen"},
         {L"help.update.download", L"Herunterladen"},
         {L"help.text.basic",
-            L"## Bilder ansehen\r\n"
-            L"  - Wählen Sie einen Ordner oder ein Archiv aus dem Baum oder der Dateiliste links\r\n"
-            L"  - Verwenden Sie die Tasten ← → oder das Mausrad zum Blättern\r\n"
-            L"  - Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
+            L"■ Bilder ansehen\r\n"
+            L"  ・Wählen Sie einen Ordner oder ein Archiv aus dem Baum oder der Dateiliste links\r\n"
+            L"  ・Verwenden Sie die Tasten ← → oder das Mausrad zum Blättern\r\n"
+            L"  ・Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
+            L"  ・Die Tasten in dieser Hilfe sind die Vorgaben. Ändern Sie sie unter \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
-            L"## Archive öffnen\r\n"
-            L"  - Unterstützt ZIP-, 7z-, RAR-, CBZ-, CBR- und CB7-Archive\r\n"
-            L"  - Sie können Ordner innerhalb von Archiven direkt durchsuchen\r\n"
-            L"  - Verwenden Sie die Tasten ↑ ↓, um zum vorherigen oder nächsten Archiv im selben Ordner zu wechseln\r\n"
+            L"■ Archive öffnen\r\n"
+            L"  ・Unterstützt ZIP-, 7z-, RAR-, CBZ-, CBR- und CB7-Archive\r\n"
+            L"  ・Sie können Ordner innerhalb von Archiven direkt durchsuchen\r\n"
+            L"  ・Bei geöffnetem Archiv wechseln ↑ ↓ zum vorherigen oder nächsten Archiv im selben Ordner\r\n"
+            L"  ・Im Vollbild wechseln ↑ ↓ bei einem Ordner zum vorherigen oder nächsten Ordner\r\n"
             L"\r\n"
-            L"## Video und Audio abspielen\r\n"
-            L"  - Video- und Audiodateien können direkt abgespielt werden\r\n"
-            L"  - Drücken Sie Leertaste, um zwischen Wiedergabe und Pause zu wechseln\r\n"
-            L"  - Verwenden Sie die untere Leiste zum Suchen, Wiederholen und Lautstärkeregelung\r\n"
-            L"  - Drücken Sie die Taste \"A\" in der Wiedergabeleiste, um die automatische Wiedergabe ein-/auszuschalten\r\n"},
+            L"■ Video und Audio abspielen\r\n"
+            L"  ・Video- und Audiodateien können direkt abgespielt werden\r\n"
+            L"  ・Drücken Sie Leertaste, um zwischen Wiedergabe und Pause zu wechseln\r\n"
+            L"  ・Verwenden Sie die untere Leiste zum Suchen, Wiederholen und Lautstärkeregelung\r\n"
+            L"  ・Drücken Sie die Taste \"A\" in der Wiedergabeleiste, um die automatische Wiedergabe ein-/auszuschalten\r\n"},
         {L"help.text.view",
-            L"## Doppelseitenansicht\r\n"
-            L"  - Zeigt zwei Seiten nebeneinander an\r\n"
-            L"  - Im Automatikmodus werden Hochformatbilder doppelseitig, Querformatbilder einzeln angezeigt\r\n"
-            L"  - Drücken Sie 1 für Einzeln, 2 für Doppelt, 3 für Automatisch\r\n"
-            L"  - Sie können das Cover (erste Seite) so einstellen, dass es immer einzeln angezeigt wird\r\n"
-            L"  - Animierte GIF/WebP werden auf beiden Seiten gleichzeitig abgespielt\r\n"
+            L"■ Doppelseitenansicht\r\n"
+            L"  ・Zeigt zwei Seiten nebeneinander an\r\n"
+            L"  ・Im Automatikmodus werden Hochformatbilder doppelseitig, Querformatbilder einzeln angezeigt\r\n"
+            L"  ・Drücken Sie 1 für Einzeln, 2 für Doppelt, 3 für Automatisch\r\n"
+            L"  ・Sie können das Cover (erste Seite) so einstellen, dass es immer einzeln angezeigt wird\r\n"
+            L"  ・Animierte GIF/WebP werden auf beiden Seiten gleichzeitig abgespielt\r\n"
+            L"  ・{kb.binding} (B): {kb.bind_ltr} / {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## Zoom (Vergrößern / Verkleinern)\r\n"
-            L"  - Halten Sie Strg und verwenden Sie das Mausrad für stufenloses Zoomen\r\n"
-            L"  - Verwenden Sie die Symbolleisten-Schaltflächen für \"An Fenster anpassen\", \"An Breite anpassen\" usw.\r\n"
-            L"  - Drücken Sie Strg+0, um zur Originalgröße zurückzukehren\r\n"
+            L"■ Zoom (Vergrößern / Verkleinern)\r\n"
+            L"  ・Halten Sie Strg und verwenden Sie das Mausrad für stufenloses Zoomen\r\n"
+            L"  ・Verwenden Sie die Symbolleisten-Schaltflächen für \"An Fenster anpassen\", \"An Breite anpassen\" usw.\r\n"
+            L"  ・Strg+0 setzt den Zoom auf 100 % zurück. Für die tatsächliche Größe: \"{kb.original}\"\r\n"
             L"\r\n"
-            L"## Drehung\r\n"
-            L"  - Drehen Sie Bilder mit der Symbolleisten-Schaltfläche oder Strg+R\r\n"
+            L"■ Drehung\r\n"
+            L"  ・Drehen Sie Bilder mit der Symbolleisten-Schaltfläche oder Strg+R\r\n"
             L"\r\n"
-            L"## Vollbild\r\n"
-            L"  - Drücken Sie F11, um den Vollbildmodus umzuschalten\r\n"
-            L"  - Drücken Sie Esc, um zur normalen Ansicht zurückzukehren\r\n"},
+            L"■ Vollbild\r\n"
+            L"  ・Drücken Sie F11, um den Vollbildmodus umzuschalten\r\n"
+            L"  ・Drücken Sie Esc, um zur normalen Ansicht zurückzukehren\r\n"
+            L"  ・{menu.simple_mode} (X): blendet die Leisten aus, nur die Seitenleiste bleibt\r\n"},
         {L"help.text.tree",
-            L"## Drei Modi\r\n"
-            L"  - Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
-            L"  - Regalmodus: Zeigt nur die Archive und Ordner, die Sie registriert haben\r\n"
-            L"    Sie können Kategorien erstellen, um sie zu organisieren\r\n"
-            L"  - Verlaufsmodus: Listet zuvor geöffnete Ordner und Archive auf, neueste zuerst\r\n"
+            L"■ Drei Modi\r\n"
+            L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
+            L"  ・Regalmodus: Zeigt nur die Archive und Ordner, die Sie registriert haben\r\n"
+            L"    Sie können Regale erstellen, um sie zu organisieren\r\n"
+            L"  ・Verlaufsmodus: Listet geöffnete Archive, Videos und Audiodateien auf, neueste zuerst\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## Favoriten\r\n"
-            L"  - Klicken Sie mit der rechten Maustaste auf einen Ordner oder ein Archiv und wählen Sie \"Zu Favoriten hinzufügen\"\r\n"
-            L"  - Favoriten erscheinen oben im Baum\r\n"
+            L"■ Favoriten\r\n"
+            L"  ・Rechtsklick auf einen Ordner oder ein Archiv, dann \"{ctx.addfav}\"\r\n"
+            L"  ・Favoriten erscheinen oben im Baum\r\n"
+            L"  ・Zum Entfernen: Rechtsklick, \"{ctx.removefav}\" (die Datei bleibt erhalten)\r\n"
             L"\r\n"
-            L"## Regal\r\n"
-            L"  - Drücken Sie die Regal-Schaltfläche, um in den Regalmodus zu wechseln\r\n"
-            L"  - Rechtsklick und \"Zum Regal hinzufügen\" wählen, um in einer Kategorie zu registrieren\r\n"
-            L"  - Rechtsklick auf eine Kategorie zum Umbenennen oder Löschen\r\n"
-            L"  - Rechtsklick auf einen Ordner und \"Ordner als Regal hinzufügen\" wählen,\r\n"
-            L"    um alle Archive auf einmal zu registrieren\r\n"
+            L"■ Regal\r\n"
+            L"  ・Drücken Sie die Regal-Schaltfläche, um in den Regalmodus zu wechseln\r\n"
+            L"  ・Rechtsklick, \"{ctx.addshelf}\", um ein Element in ein Regal aufzunehmen\r\n"
+            L"  ・Rechtsklick auf ein Regal zum Umbenennen oder Löschen\r\n"
+            L"  ・Rechtsklick auf einen Ordner, \"{ctx.shelfascat}\", um\r\n"
+            L"    enthaltene Ordner, Archive und Bilder auf einmal aufzunehmen\r\n"
             L"\r\n"
-            L"## Sortierung\r\n"
-            L"  - Verwenden Sie die Sortierschaltfläche, um nach Name, Datum, Größe oder Typ zu sortieren\r\n"
-            L"  - Die aktuelle Sortierreihenfolge wird auf der Schaltfläche angezeigt\r\n"},
+            L"■ Sortierung\r\n"
+            L"  ・Verwenden Sie die Sortierschaltfläche, um nach Name, Datum, Größe oder Typ zu sortieren\r\n"
+            L"  ・▲ / ▼: {sort.asc} / {sort.desc} (zeigt die aktuelle Richtung)\r\n"},
         {L"help.text.file",
-            L"## Dateiliste\r\n"
-            L"  - Verwenden Sie die oberen Schaltflächen, um zwischen Listen- und Rasteransicht (Miniaturbilder) zu wechseln\r\n"
-            L"  - In der Listenansicht können Sie Spaltenüberschriften ziehen, um die Sortierreihenfolge zu ändern\r\n"
-            L"  - Spaltenbreite und -reihenfolge werden beim nächsten Start beibehalten\r\n"
+            L"■ Dateiliste\r\n"
+            L"  ・Verwenden Sie die oberen Schaltflächen, um zwischen Listen- und Rasteransicht (Miniaturbilder) zu wechseln\r\n"
+            L"  ・In der Listenansicht ordnen Sie die Spalten durch Ziehen der Überschriften neu an\r\n"
+            L"  ・Spaltenbreite und -reihenfolge werden beim nächsten Start beibehalten\r\n"
+            L"  ・{nav.hover} (P): erscheint, wenn der Mauszeiger auf einem Bild oder Archiv ruht\r\n"
             L"\r\n"
-            L"## Umbenennen\r\n"
-            L"  - Wählen Sie eine Datei oder einen Ordner und drücken Sie F2, um den Namen zu bearbeiten\r\n"
-            L"  - Sie können auch \"Umbenennen\" im Kontextmenü verwenden\r\n"
-            L"  - Drücken Sie Eingabe zum Bestätigen, Esc zum Abbrechen\r\n"
+            L"■ Umbenennen\r\n"
+            L"  ・Wählen Sie eine Datei oder einen Ordner und drücken Sie F2, um den Namen zu bearbeiten\r\n"
+            L"  ・Sie können auch \"Umbenennen\" im Kontextmenü verwenden\r\n"
+            L"  ・Drücken Sie Eingabe zum Bestätigen, Esc zum Abbrechen\r\n"
             L"\r\n"
-            L"## Dateien löschen\r\n"
-            L"  - Drücken Sie Entf oder verwenden Sie das Kontextmenü zum Löschen\r\n"
-            L"  - Gelöschte Dateien werden in den Papierkorb verschoben und können wiederhergestellt werden\r\n"
+            L"■ Dateien löschen\r\n"
+            L"  ・Drücken Sie Entf oder verwenden Sie das Kontextmenü zum Löschen\r\n"
+            L"  ・Gelöschte Dateien kommen in den Papierkorb. Wo es keinen gibt (z. B. Netzlaufwerke),\r\n"
+            L"    wird vor dem endgültigen Löschen nachgefragt\r\n"
             L"\r\n"
-            L"## Dateien filtern\r\n"
-            L"  - Geben Sie Text in das Eingabefeld unter der Dateiliste ein,\r\n"
+            L"■ Dateien filtern\r\n"
+            L"  ・Geben Sie Text in das Feld über der Dateiliste ein,\r\n"
             L"    um nur übereinstimmende Dateien anzuzeigen\r\n"
             L"\r\n"
-            L"## Kontextmenü\r\n"
-            L"  - Klicken Sie mit der rechten Maustaste auf eine Datei für verschiedene Aktionen\r\n"
-            L"  - Mit Standard-App öffnen: In einer anderen Anwendung öffnen\r\n"
-            L"  - Im Explorer anzeigen: Den Speicherort der Datei öffnen\r\n"
-            L"  - Enthält auch Pfad kopieren, Zu Favoriten/Regal hinzufügen,\r\n"
-            L"    Umbenennen, Löschen und Eigenschaften\r\n"},
+            L"■ Kontextmenü\r\n"
+            L"  ・Klicken Sie mit der rechten Maustaste auf eine Datei für verschiedene Aktionen\r\n"
+            L"  ・{ctx.openassoc}: In einer anderen Anwendung öffnen\r\n"
+            L"  ・{ctx.explorer}: Den Speicherort der Datei öffnen\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## Sprache ändern\r\n"
-            L"  - Unterstützt 12 Sprachen\r\n"
-            L"  - Änderungen werden sofort im Einstellungsbildschirm wirksam\r\n"
+            L"■ Sprache ändern\r\n"
+            L"  ・Unterstützt 12 Sprachen\r\n"
+            L"  ・Änderungen werden sofort im Einstellungsbildschirm wirksam\r\n"
             L"\r\n"
-            L"## Tastenkombinationen ändern\r\n"
-            L"  - Passen Sie alle Tasten im Tab \"Tastenkombinationen\" der Einstellungen an\r\n"
-            L"  - Sie können einer Aktion mehrere Tasten zuweisen\r\n"
-            L"  - Auch Maustasten, Mausrad, F13-F24 und Medientasten können zugewiesen werden\r\n"
+            L"■ Tastenkombinationen ändern\r\n"
+            L"  ・Passen Sie alle Tasten im Tab \"{settings.tab.shortcuts}\" der Einstellungen an\r\n"
+            L"  ・Sie können einer Aktion mehrere Tasten zuweisen\r\n"
+            L"  ・Auch Maustasten, Mausrad, F13-F24 und Medientasten können zugewiesen werden\r\n"
             L"\r\n"
-            L"## Aussehen ändern\r\n"
-            L"  - Passen Sie Schriftgröße, Miniaturbildgröße und Vorschaugröße in den Einstellungen an\r\n"
-            L"  - Änderungen werden sofort übernommen\r\n"
+            L"■ Aussehen ändern\r\n"
+            L"  ・Passen Sie Schriftgröße, Miniaturbildgröße und Vorschaugröße in den Einstellungen an\r\n"
+            L"  ・Sprache und Design ({settings.theme.light} / {settings.theme.dark}) wechseln sofort bei der Auswahl\r\n"
+            L"    und werden mit \"{settings.ok}\" gespeichert\r\n"
+            L"  ・Andere Einstellungen werden mit \"{settings.ok}\" übernommen\r\n"
             L"\r\n"
-            L"## Weitere Einstellungen\r\n"
-            L"  - Cache-Größe: Speichermenge für angesehene Bilder anpassen\r\n"
-            L"  - An Enden wiederholen: Nach der letzten Seite zur ersten zurückkehren\r\n"
-            L"  - Cover einzeln: Erste Seite im Doppelseitenmodus einzeln anzeigen\r\n"
-            L"  - Unterordner anzeigen: Bilder aus Unterordnern ebenfalls anzeigen\r\n"
-            L"  - Automatische Wiedergabe: Wiedergabe startet automatisch bei Auswahl eines Videos\r\n"},
+            L"■ Weitere Einstellungen\r\n"
+            L"  ・Cache-Größe: Speichermenge für angesehene Bilder anpassen\r\n"
+            L"  ・An Enden wiederholen: Nach der letzten Seite zur ersten zurückkehren\r\n"
+            L"  ・Cover einzeln: Erste Seite im Doppelseitenmodus einzeln anzeigen\r\n"
+            L"  ・Unterordner anzeigen: Bilder aus Unterordnern ebenfalls anzeigen\r\n"
+            L"  ・{settings.autoplay}: startet bei Auswahl einer Video- oder Audiodatei\r\n"
+            L"  ・{settings.checkupdate}: ruft nur die Angaben\r\n"
+            L"    zur neuesten Version von GitHub ab (etwa einmal täglich)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -2929,8 +3059,8 @@ static void LoadRu()
         {L"type.zip",        L"Архив ZIP"},
         {L"type.7z",         L"Архив 7z"},
         {L"type.rar",        L"Архив RAR"},
-        {L"ctx.fullscreen",      L"Полный экран (F11)"},
-        {L"ctx.copyimage",       L"Копировать изображение (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"Полный экран"},
+        {L"ctx.copyimage",       L"Копировать изображение"},
         {L"ctx.copypath",        L"Копировать путь"},
         {L"ctx.copyparentpath",  L"Копировать путь родительской папки"},
         {L"ctx.openassoc",       L"Открыть приложением по умолчанию"},
@@ -2940,8 +3070,10 @@ static void LoadRu()
         {L"ctx.rename",          L"Переименовать"},
         {L"ctx.delete",          L"Удалить"},
         {L"ctx.properties",      L"Свойства"},
+        {L"open.media", L"Изображения, архивы, видео и аудио"},
+        {L"open.all", L"Все файлы"},
         {L"dlg.confirm",    L"Подтверждение"},
-        {L"dlg.delete",     L"Удалить?"},
+        {L"dlg.delete",     L"Удалить «%s»?"},
         {L"dlg.settings",   L"Настройки"},
         {L"status.cantplay",     L"Воспроизведение невозможно (поместите libmpv-2.dll)"},
         {L"status.cantopen",     L"Не удаётся открыть архив (7z.dll не найден)"},
@@ -2968,7 +3100,7 @@ static void LoadRu()
         {L"nav.list",       L"Список"},
         {L"nav.grid",       L"Сетка"},
         {L"nav.hover",      L"Предпросмотр"},
-        {L"nav.toggle_bars", L"Скрыть панель"},
+        {L"nav.toggle_bars", L"Скрыть панели"},
         {L"nav.toggle_sidebar", L"Скрыть боковую панель"},
         {L"nav.toggle_navbar", L"Скрыть навигационную панель"},
         {L"menu.file",        L"Файл"},
@@ -2989,7 +3121,7 @@ static void LoadRu()
         {L"kb.view_single", L"Одна страница"},
         {L"kb.view_spread", L"Разворот"},
         {L"kb.binding",     L"Направление переплёта"},
-        {L"kb.rotate",      L"Повернуть"},
+        {L"kb.rotate",      L"Повернуть по ч.с."},
         {L"kb.prev_page",      L"Предыдущая страница"},
         {L"kb.next_page",      L"Следующая страница"},
         {L"kb.first_page",     L"Первая страница"},
@@ -3067,16 +3199,16 @@ static void LoadRu()
         {L"settings.checkupdate", L"Проверять обновления при запуске"},
         {L"notice.openfail", L"Не удалось открыть браузер. Откройте эту страницу:"},
         {L"notice.copyurl", L"Копировать URL"},
-        {L"settings.threshold",     L"Порог двойной страницы"},
+        {L"settings.threshold",     L"Портрет до (ширина/высота)"},
         {L"settings.thumbsize",     L"Размер миниатюр"},
         {L"settings.previewsize",   L"Размер предпросмотра"},
         {L"settings.fontsize",      L"Размер шрифта"},
         {L"settings.action",        L"Действие"},
         {L"settings.key",           L"Клавиша"},
-        {L"settings.addkey",        L"Добавить клавишу..."},
-        {L"settings.removekey",     L"Удалить клавишу"},
-        {L"settings.resetkeys",     L"По умолчанию"},
-        {L"settings.resetall",      L"По умолчанию"},
+        {L"settings.addkey",        L"Добавить ввод..."},
+        {L"settings.removekey",     L"Удалить ввод"},
+        {L"settings.resetkeys",     L"Сбросить клавиши"},
+        {L"settings.resetall",      L"Сбросить всё"},
         {L"settings.ok",            L"OK"},
         {L"settings.cancel",        L"Отмена"},
         {L"settings.resetconfirm",  L"Сбросить все настройки?"},
@@ -3118,106 +3250,119 @@ static void LoadRu()
         {L"help.update.error",   L"Не удалось проверить"},
         {L"help.update.download", L"Скачать"},
         {L"help.text.basic",
-            L"## Просмотр изображений\r\n"
-            L"  - Выберите папку или архив в дереве или списке файлов слева\r\n"
-            L"  - Используйте клавиши ← → или колесо мыши для перелистывания\r\n"
-            L"  - Нажмите Home / End для перехода к первой или последней странице\r\n"
+            L"■ Просмотр изображений\r\n"
+            L"  ・Выберите папку или архив в дереве или списке файлов слева\r\n"
+            L"  ・Используйте клавиши ← → или колесо мыши для перелистывания\r\n"
+            L"  ・Нажмите Home / End для перехода к первой или последней странице\r\n"
+            L"  ・Клавиши в справке указаны по умолчанию. Их можно изменить на вкладке «{settings.tab.shortcuts}»\r\n"
             L"\r\n"
-            L"## Открытие архивов\r\n"
-            L"  - Поддерживаются архивы ZIP, 7z, RAR, CBZ, CBR и CB7\r\n"
-            L"  - Можно просматривать папки внутри архивов\r\n"
-            L"  - Используйте клавиши ↑ ↓ для перехода к предыдущему или следующему архиву в той же папке\r\n"
+            L"■ Открытие архивов\r\n"
+            L"  ・Поддерживаются архивы ZIP, 7z, RAR, CBZ, CBR и CB7\r\n"
+            L"  ・Можно просматривать папки внутри архивов\r\n"
+            L"  ・При открытом архиве ↑ ↓ переходят к предыдущему или следующему архиву в той же папке\r\n"
+            L"  ・При просмотре папки на полном экране ↑ ↓ переходят к предыдущей или следующей папке\r\n"
             L"\r\n"
-            L"## Воспроизведение видео и аудио\r\n"
-            L"  - Видео и аудио файлы можно воспроизводить напрямую\r\n"
-            L"  - Нажмите Пробел для переключения воспроизведения/паузы\r\n"
-            L"  - Используйте нижнюю панель для перемотки, повтора и регулировки громкости\r\n"
-            L"  - Нажмите кнопку «A» на панели воспроизведения для включения/выключения автовоспроизведения\r\n"},
+            L"■ Воспроизведение видео и аудио\r\n"
+            L"  ・Видео и аудио файлы можно воспроизводить напрямую\r\n"
+            L"  ・Нажмите Пробел для переключения воспроизведения/паузы\r\n"
+            L"  ・Используйте нижнюю панель для перемотки, повтора и регулировки громкости\r\n"
+            L"  ・Нажмите кнопку «A» на панели воспроизведения для включения/выключения автовоспроизведения\r\n"},
         {L"help.text.view",
-            L"## Двухстраничный режим\r\n"
-            L"  - Отображение двух страниц рядом\r\n"
-            L"  - В автоматическом режиме портретные изображения показываются парой, альбомные — по одному\r\n"
-            L"  - Нажмите 1 для одиночного, 2 для двойного, 3 для автоматического режима\r\n"
-            L"  - Можно настроить обложку (первую страницу) для отображения всегда по одной\r\n"
-            L"  - Анимированные GIF/WebP воспроизводятся одновременно на обеих страницах\r\n"
+            L"■ Двухстраничный режим\r\n"
+            L"  ・Отображение двух страниц рядом\r\n"
+            L"  ・В автоматическом режиме портретные изображения показываются парой, альбомные — по одному\r\n"
+            L"  ・Нажмите 1 для одиночного, 2 для двойного, 3 для автоматического режима\r\n"
+            L"  ・Можно настроить обложку (первую страницу) для отображения всегда по одной\r\n"
+            L"  ・Анимированные GIF/WebP воспроизводятся одновременно на обеих страницах\r\n"
+            L"  ・{kb.binding} (B): {kb.bind_ltr} / {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## Масштабирование\r\n"
-            L"  - Удерживайте Ctrl и используйте колесо мыши для плавного масштабирования\r\n"
-            L"  - Используйте кнопки панели инструментов для «Подогнать под окно», «Подогнать по ширине» и т.д.\r\n"
-            L"  - Нажмите Ctrl+0 для возврата к исходному размеру\r\n"
+            L"■ Масштабирование\r\n"
+            L"  ・Удерживайте Ctrl и используйте колесо мыши для плавного масштабирования\r\n"
+            L"  ・Используйте кнопки панели инструментов для «Подогнать под окно», «Подогнать по ширине» и т.д.\r\n"
+            L"  ・Ctrl+0 сбрасывает масштаб до 100%. Для реального размера используйте «{kb.original}»\r\n"
             L"\r\n"
-            L"## Поворот\r\n"
-            L"  - Поворачивайте изображения кнопкой панели инструментов или Ctrl+R\r\n"
+            L"■ Поворот\r\n"
+            L"  ・Поворачивайте изображения кнопкой панели инструментов или Ctrl+R\r\n"
             L"\r\n"
-            L"## Полноэкранный режим\r\n"
-            L"  - Нажмите F11 для переключения полноэкранного режима\r\n"
-            L"  - Нажмите Esc для возврата к обычному виду\r\n"},
+            L"■ Полноэкранный режим\r\n"
+            L"  ・Нажмите F11 для переключения полноэкранного режима\r\n"
+            L"  ・Нажмите Esc для возврата к обычному виду\r\n"
+            L"  ・{menu.simple_mode} (X): скрывает панели, остаётся только боковая\r\n"},
         {L"help.text.tree",
-            L"## Три режима\r\n"
-            L"  - Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
-            L"  - Режим полки: Показывает только зарегистрированные архивы и папки\r\n"
-            L"    Можно создавать категории для организации\r\n"
-            L"  - Режим истории: Список ранее открытых папок и архивов, сначала новейшие\r\n"
+            L"■ Три режима\r\n"
+            L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
+            L"  ・Режим полки: Показывает только зарегистрированные архивы и папки\r\n"
+            L"    Можно создавать полки для организации\r\n"
+            L"  ・Режим истории: Список открытых архивов, видео и аудио, сначала новейшие\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## Избранное\r\n"
-            L"  - Щёлкните правой кнопкой мыши по папке или архиву и выберите «Добавить в избранное»\r\n"
-            L"  - Избранное отображается вверху дерева\r\n"
+            L"■ Избранное\r\n"
+            L"  ・Щёлкните правой кнопкой по папке или архиву и выберите «{ctx.addfav}»\r\n"
+            L"  ・Избранное отображается вверху дерева\r\n"
+            L"  ・Чтобы убрать: правый щелчок, «{ctx.removefav}» (сам файл не удаляется)\r\n"
             L"\r\n"
-            L"## Полка\r\n"
-            L"  - Нажмите кнопку Полка для переключения в режим полки\r\n"
-            L"  - Щёлкните правой кнопкой и выберите «Добавить на полку» для регистрации в категории\r\n"
-            L"  - Щёлкните правой кнопкой по категории для переименования или удаления\r\n"
-            L"  - Щёлкните правой кнопкой по папке и выберите «Добавить папку как полку»,\r\n"
-            L"    чтобы зарегистрировать все архивы сразу\r\n"
+            L"■ Полка\r\n"
+            L"  ・Нажмите кнопку Полка для переключения в режим полки\r\n"
+            L"  ・Правый щелчок, «{ctx.addshelf}», чтобы добавить на выбранную полку\r\n"
+            L"  ・Щёлкните правой кнопкой по полке, чтобы переименовать или удалить её\r\n"
+            L"  ・Правый щелчок по папке, «{ctx.shelfascat}», чтобы добавить\r\n"
+            L"    сразу все вложенные папки, архивы и изображения\r\n"
             L"\r\n"
-            L"## Сортировка\r\n"
-            L"  - Используйте кнопку сортировки для сортировки по имени, дате, размеру или типу\r\n"
-            L"  - Текущий порядок сортировки отображается на кнопке\r\n"},
+            L"■ Сортировка\r\n"
+            L"  ・Используйте кнопку сортировки для сортировки по имени, дате, размеру или типу\r\n"
+            L"  ・▲ / ▼: {sort.asc} / {sort.desc} (показывает текущий порядок)\r\n"},
         {L"help.text.file",
-            L"## Список файлов\r\n"
-            L"  - Используйте верхние кнопки для переключения между списком и сеткой (миниатюры)\r\n"
-            L"  - В режиме списка перетаскивайте заголовки столбцов для изменения порядка сортировки\r\n"
-            L"  - Ширина и порядок столбцов сохраняются при следующем запуске\r\n"
+            L"■ Список файлов\r\n"
+            L"  ・Используйте верхние кнопки для переключения между списком и сеткой (миниатюры)\r\n"
+            L"  ・В режиме списка перетаскивайте заголовки, чтобы переставить столбцы\r\n"
+            L"  ・Ширина и порядок столбцов сохраняются при следующем запуске\r\n"
+            L"  ・{nav.hover} (P): появляется при наведении на изображение или архив\r\n"
             L"\r\n"
-            L"## Переименование\r\n"
-            L"  - Выберите файл или папку и нажмите F2 для редактирования имени\r\n"
-            L"  - Также можно использовать «Переименовать» из контекстного меню\r\n"
-            L"  - Нажмите Enter для подтверждения, Esc для отмены\r\n"
+            L"■ Переименование\r\n"
+            L"  ・Выберите файл или папку и нажмите F2 для редактирования имени\r\n"
+            L"  ・Также можно использовать «Переименовать» из контекстного меню\r\n"
+            L"  ・Нажмите Enter для подтверждения, Esc для отмены\r\n"
             L"\r\n"
-            L"## Удаление файлов\r\n"
-            L"  - Нажмите Delete или используйте контекстное меню для удаления\r\n"
-            L"  - Удалённые файлы перемещаются в Корзину и могут быть восстановлены\r\n"
+            L"■ Удаление файлов\r\n"
+            L"  ・Нажмите Delete или используйте контекстное меню для удаления\r\n"
+            L"  ・Удалённые файлы попадают в Корзину. Там, где её нет (например, в сети),\r\n"
+            L"    перед окончательным удалением запрашивается подтверждение\r\n"
             L"\r\n"
-            L"## Фильтрация файлов\r\n"
-            L"  - Введите текст в поле ввода под списком файлов,\r\n"
+            L"■ Фильтрация файлов\r\n"
+            L"  ・Введите текст в поле над списком файлов,\r\n"
             L"    чтобы показать только совпадающие файлы\r\n"
             L"\r\n"
-            L"## Контекстное меню\r\n"
-            L"  - Щёлкните правой кнопкой по файлу для различных действий\r\n"
-            L"  - Открыть в приложении по умолчанию: Открыть в другом приложении\r\n"
-            L"  - Показать в Проводнике: Открыть расположение файла\r\n"
-            L"  - Также включает Копировать путь, Добавить в избранное/на полку,\r\n"
-            L"    Переименовать, Удалить и Свойства\r\n"},
+            L"■ Контекстное меню\r\n"
+            L"  ・Щёлкните правой кнопкой по файлу для различных действий\r\n"
+            L"  ・{ctx.openassoc}: Открыть в другом приложении\r\n"
+            L"  ・{ctx.explorer}: Открыть расположение файла\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## Смена языка\r\n"
-            L"  - Поддерживается 12 языков\r\n"
-            L"  - Изменения вступают в силу немедленно на экране настроек\r\n"
+            L"■ Смена языка\r\n"
+            L"  ・Поддерживается 12 языков\r\n"
+            L"  ・Изменения вступают в силу немедленно на экране настроек\r\n"
             L"\r\n"
-            L"## Изменение сочетаний клавиш\r\n"
-            L"  - Настройте все клавиши на вкладке «Сочетания клавиш» в настройках\r\n"
-            L"  - Можно назначить несколько клавиш одному действию\r\n"
-            L"  - Можно назначить кнопки мыши, колесо, F13-F24 и мультимедийные клавиши\r\n"
+            L"■ Изменение сочетаний клавиш\r\n"
+            L"  ・Настройте все клавиши на вкладке «{settings.tab.shortcuts}» в настройках\r\n"
+            L"  ・Можно назначить несколько клавиш одному действию\r\n"
+            L"  ・Можно назначить кнопки мыши, колесо, F13-F24 и мультимедийные клавиши\r\n"
             L"\r\n"
-            L"## Изменение внешнего вида\r\n"
-            L"  - Настройте размер шрифта, миниатюр и предпросмотра в настройках\r\n"
-            L"  - Изменения применяются мгновенно\r\n"
+            L"■ Изменение внешнего вида\r\n"
+            L"  ・Настройте размер шрифта, миниатюр и предпросмотра в настройках\r\n"
+            L"  ・Язык и тема ({settings.theme.light} / {settings.theme.dark}) меняются сразу при выборе\r\n"
+            L"    и сохраняются кнопкой «{settings.ok}»\r\n"
+            L"  ・Остальные настройки применяются кнопкой «{settings.ok}»\r\n"
             L"\r\n"
-            L"## Другие настройки\r\n"
-            L"  - Размер кэша: Настройте объём памяти для хранения просмотренных изображений\r\n"
-            L"  - Зацикливание: При переходе за последнюю страницу возврат к первой\r\n"
-            L"  - Обложка отдельно: Первая страница отображается отдельно в двухстраничном режиме\r\n"
-            L"  - Показать подпапки: Отображать изображения из подпапок\r\n"
-            L"  - Автовоспроизведение: Автоматический запуск воспроизведения при выборе видео\r\n"},
+            L"■ Другие настройки\r\n"
+            L"  ・Размер кэша: Настройте объём памяти для хранения просмотренных изображений\r\n"
+            L"  ・Зацикливание: При переходе за последнюю страницу возврат к первой\r\n"
+            L"  ・Обложка отдельно: Первая страница отображается отдельно в двухстраничном режиме\r\n"
+            L"  ・Показать подпапки: Отображать изображения из подпапок\r\n"
+            L"  ・{settings.autoplay}: запуск при выборе видео или аудио\r\n"
+            L"  ・{settings.checkupdate}: с GitHub загружаются только\r\n"
+            L"    сведения о последней версии (около раза в день)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -3249,8 +3394,8 @@ static void LoadVi()
         {L"type.zip",        L"Tệp nén ZIP"},
         {L"type.7z",         L"Tệp nén 7z"},
         {L"type.rar",        L"Tệp nén RAR"},
-        {L"ctx.fullscreen",      L"Toàn màn hình (F11)"},
-        {L"ctx.copyimage",       L"Sao chép ảnh (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"Toàn màn hình"},
+        {L"ctx.copyimage",       L"Sao chép ảnh"},
         {L"ctx.copypath",        L"Sao chép đường dẫn"},
         {L"ctx.copyparentpath",  L"Sao chép đường dẫn thư mục cha"},
         {L"ctx.openassoc",       L"Mở bằng ứng dụng mặc định"},
@@ -3260,8 +3405,10 @@ static void LoadVi()
         {L"ctx.rename",          L"Đổi tên"},
         {L"ctx.delete",          L"Xóa"},
         {L"ctx.properties",      L"Thuộc tính"},
+        {L"open.media", L"Ảnh, tệp nén, video và âm thanh"},
+        {L"open.all", L"Tất cả tệp"},
         {L"dlg.confirm",    L"Xác nhận"},
-        {L"dlg.delete",     L"Xóa?"},
+        {L"dlg.delete",     L"Xóa \"%s\"?"},
         {L"dlg.settings",   L"Cài đặt"},
         {L"status.cantplay",     L"Không thể phát (hãy đặt libmpv-2.dll)"},
         {L"status.cantopen",     L"Không thể mở tệp nén (không tìm thấy 7z.dll)"},
@@ -3288,7 +3435,7 @@ static void LoadVi()
         {L"nav.list",       L"Danh sách"},
         {L"nav.grid",       L"Lưới"},
         {L"nav.hover",      L"Xem trước"},
-        {L"nav.toggle_bars", L"Ẩn thanh công cụ"},
+        {L"nav.toggle_bars", L"Ẩn các thanh"},
         {L"nav.toggle_sidebar", L"Ẩn thanh bên"},
         {L"nav.toggle_navbar", L"Ẩn thanh điều hướng"},
         {L"menu.file",        L"Tệp"},
@@ -3309,7 +3456,7 @@ static void LoadVi()
         {L"kb.view_single", L"Trang đơn"},
         {L"kb.view_spread", L"Trang đôi"},
         {L"kb.binding",     L"Hướng đóng gáy"},
-        {L"kb.rotate",      L"Xoay"},
+        {L"kb.rotate",      L"Xoay phải"},
         {L"kb.prev_page",      L"Trang trước"},
         {L"kb.next_page",      L"Trang kế"},
         {L"kb.first_page",     L"Trang đầu"},
@@ -3323,7 +3470,7 @@ static void LoadVi()
         {L"kb.fullscreen",     L"Toàn màn hình"},
         {L"kb.zoom_reset",     L"Đặt lại thu phóng"},
         {L"kb.copy_image",     L"Sao chép ảnh"},
-        {L"kb.rotate_ccw",     L"Xoay ngược chiều"},
+        {L"kb.rotate_ccw",     L"Xoay trái"},
         {L"kb.rename",         L"Đổi tên"},
         {L"kb.delete_file",    L"Xoá tệp"},
         {L"kb.play_pause",     L"Phát/Tạm dừng"},
@@ -3387,16 +3534,16 @@ static void LoadVi()
         {L"settings.checkupdate", L"Kiểm tra cập nhật khi khởi động"},
         {L"notice.openfail", L"Không thể mở trình duyệt. Hãy mở trang này:"},
         {L"notice.copyurl", L"Sao chép URL"},
-        {L"settings.threshold",     L"Ngưỡng trang đôi"},
+        {L"settings.threshold",     L"Ảnh dọc đến (rộng/cao)"},
         {L"settings.thumbsize",     L"Kích thước ảnh nhỏ"},
         {L"settings.previewsize",   L"Kích thước xem trước"},
         {L"settings.fontsize",      L"Cỡ chữ"},
         {L"settings.action",        L"Hành động"},
         {L"settings.key",           L"Phím"},
-        {L"settings.addkey",        L"Thêm phím..."},
-        {L"settings.removekey",     L"Xóa phím"},
-        {L"settings.resetkeys",     L"Mặc định"},
-        {L"settings.resetall",      L"Mặc định"},
+        {L"settings.addkey",        L"Thêm phím/nút..."},
+        {L"settings.removekey",     L"Xóa phím/nút"},
+        {L"settings.resetkeys",     L"Đặt lại phím tắt"},
+        {L"settings.resetall",      L"Đặt lại tất cả"},
         {L"settings.ok",            L"OK"},
         {L"settings.cancel",        L"Hủy"},
         {L"settings.resetconfirm",  L"Đặt lại tất cả?"},
@@ -3438,106 +3585,119 @@ static void LoadVi()
         {L"help.update.error",   L"Không thể kiểm tra"},
         {L"help.update.download", L"Tải xuống"},
         {L"help.text.basic",
-            L"## Xem ảnh\r\n"
-            L"  - Chọn thư mục hoặc tệp nén từ cây hoặc danh sách tệp bên trái\r\n"
-            L"  - Sử dụng phím ← → hoặc con lăn chuột để lật trang\r\n"
-            L"  - Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
+            L"■ Xem ảnh\r\n"
+            L"  ・Chọn thư mục hoặc tệp nén từ cây hoặc danh sách tệp bên trái\r\n"
+            L"  ・Sử dụng phím ← → hoặc con lăn chuột để lật trang\r\n"
+            L"  ・Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
+            L"  ・Các phím trong trợ giúp là mặc định. Đổi trong cài đặt, mục \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
-            L"## Mở tệp nén\r\n"
-            L"  - Hỗ trợ tệp ZIP, 7z, RAR, CBZ, CBR và CB7\r\n"
-            L"  - Có thể duyệt thư mục bên trong tệp nén\r\n"
-            L"  - Sử dụng phím ↑ ↓ để chuyển đến tệp nén trước hoặc sau trong cùng thư mục\r\n"
+            L"■ Mở tệp nén\r\n"
+            L"  ・Hỗ trợ tệp ZIP, 7z, RAR, CBZ, CBR và CB7\r\n"
+            L"  ・Có thể duyệt thư mục bên trong tệp nén\r\n"
+            L"  ・Khi đang mở tệp nén, nhấn ↑ ↓ để đến tệp nén trước hoặc sau trong cùng thư mục\r\n"
+            L"  ・Khi xem thư mục toàn màn hình, nhấn ↑ ↓ để đến thư mục trước hoặc sau\r\n"
             L"\r\n"
-            L"## Phát video và âm thanh\r\n"
-            L"  - Có thể phát trực tiếp tệp video và âm thanh\r\n"
-            L"  - Nhấn Space để chuyển đổi phát/tạm dừng\r\n"
-            L"  - Sử dụng thanh bên dưới để tua, lặp và điều chỉnh âm lượng\r\n"
-            L"  - Nhấn nút \"A\" trên thanh phát để bật/tắt tự động phát\r\n"},
+            L"■ Phát video và âm thanh\r\n"
+            L"  ・Có thể phát trực tiếp tệp video và âm thanh\r\n"
+            L"  ・Nhấn Space để chuyển đổi phát/tạm dừng\r\n"
+            L"  ・Sử dụng thanh bên dưới để tua, lặp và điều chỉnh âm lượng\r\n"
+            L"  ・Nhấn nút \"A\" trên thanh phát để bật/tắt tự động phát\r\n"},
         {L"help.text.view",
-            L"## Xem trang đôi\r\n"
-            L"  - Hiển thị hai trang cạnh nhau\r\n"
-            L"  - Ở chế độ tự động, ảnh dọc hiển thị trang đôi, ảnh ngang hiển thị đơn\r\n"
-            L"  - Nhấn 1 cho Đơn, 2 cho Đôi, 3 cho Tự động\r\n"
-            L"  - Có thể cài đặt trang bìa (trang đầu) luôn hiển thị đơn\r\n"
-            L"  - GIF/WebP động phát đồng thời trên cả hai trang\r\n"
+            L"■ Xem trang đôi\r\n"
+            L"  ・Hiển thị hai trang cạnh nhau\r\n"
+            L"  ・Ở chế độ tự động, ảnh dọc hiển thị trang đôi, ảnh ngang hiển thị đơn\r\n"
+            L"  ・Nhấn 1 cho Đơn, 2 cho Đôi, 3 cho Tự động\r\n"
+            L"  ・Có thể cài đặt trang bìa (trang đầu) luôn hiển thị đơn\r\n"
+            L"  ・GIF/WebP động phát đồng thời trên cả hai trang\r\n"
+            L"  ・{kb.binding} (B): {kb.bind_ltr} / {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## Thu phóng\r\n"
-            L"  - Giữ Ctrl và cuộn con lăn chuột để thu phóng mượt mà\r\n"
-            L"  - Sử dụng nút thanh công cụ để chọn \"Vừa cửa sổ\", \"Vừa chiều rộng\", v.v.\r\n"
-            L"  - Nhấn Ctrl+0 để trở về kích thước gốc\r\n"
+            L"■ Thu phóng\r\n"
+            L"  ・Giữ Ctrl và cuộn con lăn chuột để thu phóng mượt mà\r\n"
+            L"  ・Sử dụng nút thanh công cụ để chọn \"Vừa cửa sổ\", \"Vừa chiều rộng\", v.v.\r\n"
+            L"  ・Nhấn Ctrl+0 để đặt thu phóng về 100%. Để xem kích thước thật, dùng \"{kb.original}\"\r\n"
             L"\r\n"
-            L"## Xoay\r\n"
-            L"  - Xoay ảnh bằng nút thanh công cụ hoặc Ctrl+R\r\n"
+            L"■ Xoay\r\n"
+            L"  ・Xoay ảnh bằng nút thanh công cụ hoặc Ctrl+R\r\n"
             L"\r\n"
-            L"## Toàn màn hình\r\n"
-            L"  - Nhấn F11 để chuyển đổi toàn màn hình\r\n"
-            L"  - Nhấn Esc để quay lại chế độ bình thường\r\n"},
+            L"■ Toàn màn hình\r\n"
+            L"  ・Nhấn F11 để chuyển đổi toàn màn hình\r\n"
+            L"  ・Nhấn Esc để quay lại chế độ bình thường\r\n"
+            L"  ・{menu.simple_mode} (X): ẩn các thanh, chỉ giữ thanh bên\r\n"},
         {L"help.text.tree",
-            L"## Ba chế độ\r\n"
-            L"  - Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
-            L"  - Chế độ kệ sách: Chỉ hiển thị tệp nén và thư mục bạn đã đăng ký\r\n"
-            L"    Có thể tạo danh mục để sắp xếp\r\n"
-            L"  - Chế độ lịch sử: Liệt kê thư mục và tệp nén đã mở, mới nhất trước\r\n"
+            L"■ Ba chế độ\r\n"
+            L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
+            L"  ・Chế độ kệ sách: Chỉ hiển thị tệp nén và thư mục bạn đã đăng ký\r\n"
+            L"    Có thể tạo tủ sách để sắp xếp\r\n"
+            L"  ・Chế độ lịch sử: Liệt kê tệp nén, video và âm thanh đã mở, mới nhất trước\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## Mục yêu thích\r\n"
-            L"  - Nhấp chuột phải vào thư mục hoặc tệp nén và chọn \"Thêm vào yêu thích\"\r\n"
-            L"  - Mục yêu thích hiển thị ở đầu cây\r\n"
+            L"■ Mục yêu thích\r\n"
+            L"  ・Nhấp chuột phải vào thư mục hoặc tệp nén và chọn \"{ctx.addfav}\"\r\n"
+            L"  ・Mục yêu thích hiển thị ở đầu cây\r\n"
+            L"  ・Để bỏ, nhấp chuột phải và chọn \"{ctx.removefav}\" (tệp không bị xóa)\r\n"
             L"\r\n"
-            L"## Kệ sách\r\n"
-            L"  - Nhấn nút Kệ sách để chuyển sang chế độ kệ sách\r\n"
-            L"  - Nhấp chuột phải và chọn \"Thêm vào kệ sách\" để đăng ký vào danh mục\r\n"
-            L"  - Nhấp chuột phải vào danh mục để đổi tên hoặc xóa\r\n"
-            L"  - Nhấp chuột phải vào thư mục và chọn \"Thêm thư mục làm kệ sách\"\r\n"
-            L"    để đăng ký tất cả tệp nén cùng lúc\r\n"
+            L"■ Kệ sách\r\n"
+            L"  ・Nhấn nút Kệ sách để chuyển sang chế độ kệ sách\r\n"
+            L"  ・Nhấp chuột phải và chọn \"{ctx.addshelf}\" để thêm vào một tủ sách\r\n"
+            L"  ・Nhấp chuột phải vào tủ sách để đổi tên hoặc xóa\r\n"
+            L"  ・Nhấp chuột phải vào thư mục và chọn \"{ctx.shelfascat}\" để thêm\r\n"
+            L"    cùng lúc các thư mục, tệp nén và ảnh bên trong\r\n"
             L"\r\n"
-            L"## Sắp xếp\r\n"
-            L"  - Sử dụng nút sắp xếp để sắp theo tên, ngày, kích thước hoặc loại\r\n"
-            L"  - Thứ tự sắp xếp hiện tại được hiển thị trên nút\r\n"},
+            L"■ Sắp xếp\r\n"
+            L"  ・Sử dụng nút sắp xếp để sắp theo tên, ngày, kích thước hoặc loại\r\n"
+            L"  ・▲ / ▼: {sort.asc} / {sort.desc} (hiện thứ tự hiện tại)\r\n"},
         {L"help.text.file",
-            L"## Danh sách tệp\r\n"
-            L"  - Sử dụng nút phía trên để chuyển giữa dạng danh sách và lưới (hình thu nhỏ)\r\n"
-            L"  - Trong dạng danh sách, kéo tiêu đề cột để thay đổi thứ tự sắp xếp\r\n"
-            L"  - Chiều rộng và thứ tự cột được giữ lại cho lần khởi động sau\r\n"
+            L"■ Danh sách tệp\r\n"
+            L"  ・Sử dụng nút phía trên để chuyển giữa dạng danh sách và lưới (hình thu nhỏ)\r\n"
+            L"  ・Trong dạng danh sách, kéo tiêu đề để sắp xếp lại các cột\r\n"
+            L"  ・Chiều rộng và thứ tự cột được giữ lại cho lần khởi động sau\r\n"
+            L"  ・{nav.hover} (P): hiện khi trỏ chuột vào ảnh hoặc tệp nén\r\n"
             L"\r\n"
-            L"## Đổi tên\r\n"
-            L"  - Chọn tệp hoặc thư mục và nhấn F2 để sửa tên\r\n"
-            L"  - Cũng có thể dùng \"Đổi tên\" từ menu chuột phải\r\n"
-            L"  - Nhấn Enter để xác nhận, Esc để hủy\r\n"
+            L"■ Đổi tên\r\n"
+            L"  ・Chọn tệp hoặc thư mục và nhấn F2 để sửa tên\r\n"
+            L"  ・Cũng có thể dùng \"Đổi tên\" từ menu chuột phải\r\n"
+            L"  ・Nhấn Enter để xác nhận, Esc để hủy\r\n"
             L"\r\n"
-            L"## Xóa tệp\r\n"
-            L"  - Nhấn Delete hoặc dùng menu chuột phải để xóa\r\n"
-            L"  - Tệp đã xóa được chuyển vào Thùng rác và có thể khôi phục\r\n"
+            L"■ Xóa tệp\r\n"
+            L"  ・Nhấn Delete hoặc dùng menu chuột phải để xóa\r\n"
+            L"  ・Tệp đã xóa được chuyển vào Thùng rác. Nơi không có Thùng rác (như ổ mạng),\r\n"
+            L"    sẽ hỏi trước khi xóa vĩnh viễn\r\n"
             L"\r\n"
-            L"## Lọc tệp\r\n"
-            L"  - Nhập văn bản vào ô nhập bên dưới danh sách tệp\r\n"
+            L"■ Lọc tệp\r\n"
+            L"  ・Nhập văn bản vào ô phía trên danh sách tệp\r\n"
             L"    để chỉ hiển thị tệp phù hợp\r\n"
             L"\r\n"
-            L"## Menu chuột phải\r\n"
-            L"  - Nhấp chuột phải vào tệp cho nhiều thao tác\r\n"
-            L"  - Mở bằng ứng dụng mặc định: Mở trong ứng dụng khác\r\n"
-            L"  - Hiển thị trong Explorer: Mở vị trí tệp\r\n"
-            L"  - Còn bao gồm Sao chép đường dẫn, Thêm vào yêu thích/kệ sách,\r\n"
-            L"    Đổi tên, Xóa và Thuộc tính\r\n"},
+            L"■ Menu chuột phải\r\n"
+            L"  ・Nhấp chuột phải vào tệp cho nhiều thao tác\r\n"
+            L"  ・{ctx.openassoc}: Mở trong ứng dụng khác\r\n"
+            L"  ・{ctx.explorer}: Mở vị trí tệp\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## Đổi ngôn ngữ\r\n"
-            L"  - Hỗ trợ 12 ngôn ngữ\r\n"
-            L"  - Thay đổi có hiệu lực ngay lập tức trong màn hình cài đặt\r\n"
+            L"■ Đổi ngôn ngữ\r\n"
+            L"  ・Hỗ trợ 12 ngôn ngữ\r\n"
+            L"  ・Thay đổi có hiệu lực ngay lập tức trong màn hình cài đặt\r\n"
             L"\r\n"
-            L"## Đổi phím tắt\r\n"
-            L"  - Tùy chỉnh tất cả phím trong tab \"Phím tắt\" của cài đặt\r\n"
-            L"  - Có thể gán nhiều phím cho một thao tác\r\n"
-            L"  - Có thể gán nút chuột, con lăn, F13-F24 và phím đa phương tiện\r\n"
+            L"■ Đổi phím tắt\r\n"
+            L"  ・Tùy chỉnh tất cả phím trong tab \"{settings.tab.shortcuts}\" của cài đặt\r\n"
+            L"  ・Có thể gán nhiều phím cho một thao tác\r\n"
+            L"  ・Có thể gán nút chuột, con lăn, F13-F24 và phím đa phương tiện\r\n"
             L"\r\n"
-            L"## Đổi giao diện\r\n"
-            L"  - Điều chỉnh cỡ chữ, kích thước hình thu nhỏ và xem trước trong cài đặt\r\n"
-            L"  - Thay đổi được áp dụng ngay lập tức\r\n"
+            L"■ Đổi giao diện\r\n"
+            L"  ・Điều chỉnh cỡ chữ, kích thước hình thu nhỏ và xem trước trong cài đặt\r\n"
+            L"  ・Ngôn ngữ và giao diện ({settings.theme.light} / {settings.theme.dark}) đổi ngay khi chọn\r\n"
+            L"    và được lưu khi nhấn \"{settings.ok}\"\r\n"
+            L"  ・Các cài đặt khác có hiệu lực khi nhấn \"{settings.ok}\"\r\n"
             L"\r\n"
-            L"## Cài đặt khác\r\n"
-            L"  - Kích thước bộ nhớ đệm: Điều chỉnh bộ nhớ lưu trữ ảnh đã xem\r\n"
-            L"  - Lặp ở cuối: Qua trang cuối sẽ quay lại trang đầu\r\n"
-            L"  - Bìa trang đôi: Hiển thị trang đầu đơn trong chế độ trang đôi\r\n"
-            L"  - Hiển thị thư mục con: Hiển thị ảnh từ thư mục con\r\n"
-            L"  - Tự động phát: Tự động bắt đầu phát khi chọn video\r\n"},
+            L"■ Cài đặt khác\r\n"
+            L"  ・Kích thước bộ nhớ đệm: Điều chỉnh bộ nhớ lưu trữ ảnh đã xem\r\n"
+            L"  ・Lặp ở cuối: Qua trang cuối sẽ quay lại trang đầu\r\n"
+            L"  ・Bìa trang đôi: Hiển thị trang đầu đơn trong chế độ trang đôi\r\n"
+            L"  ・Hiển thị thư mục con: Hiển thị ảnh từ thư mục con\r\n"
+            L"  ・{settings.autoplay}: bắt đầu phát khi chọn video hoặc âm thanh\r\n"
+            L"  ・{settings.checkupdate}: chỉ lấy thông tin phiên bản mới nhất từ GitHub\r\n"
+            L"    (khoảng một lần mỗi ngày)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 
@@ -3569,8 +3729,8 @@ static void LoadTh()
         {L"type.zip",        L"ไฟล์ ZIP"},
         {L"type.7z",         L"ไฟล์ 7z"},
         {L"type.rar",        L"ไฟล์ RAR"},
-        {L"ctx.fullscreen",      L"เต็มหน้าจอ (F11)"},
-        {L"ctx.copyimage",       L"คัดลอกภาพ (Ctrl+C)"},
+        {L"ctx.fullscreen",      L"เต็มหน้าจอ"},
+        {L"ctx.copyimage",       L"คัดลอกภาพ"},
         {L"ctx.copypath",        L"คัดลอกเส้นทาง"},
         {L"ctx.copyparentpath",  L"คัดลอกเส้นทางโฟลเดอร์หลัก"},
         {L"ctx.openassoc",       L"เปิดด้วยแอปเริ่มต้น"},
@@ -3580,8 +3740,10 @@ static void LoadTh()
         {L"ctx.rename",          L"เปลี่ยนชื่อ"},
         {L"ctx.delete",          L"ลบ"},
         {L"ctx.properties",      L"คุณสมบัติ"},
+        {L"open.media", L"ภาพ ไฟล์บีบอัด วิดีโอ และเสียง"},
+        {L"open.all", L"ไฟล์ทั้งหมด"},
         {L"dlg.confirm",    L"ยืนยัน"},
-        {L"dlg.delete",     L"ลบ?"},
+        {L"dlg.delete",     L"ลบ \"%s\" หรือไม่?"},
         {L"dlg.settings",   L"การตั้งค่า"},
         {L"status.cantplay",     L"ไม่สามารถเล่นได้ (วาง libmpv-2.dll)"},
         {L"status.cantopen",     L"ไม่สามารถเปิดไฟล์ได้ (ไม่พบ 7z.dll)"},
@@ -3608,7 +3770,7 @@ static void LoadTh()
         {L"nav.list",       L"รายการ"},
         {L"nav.grid",       L"ตาราง"},
         {L"nav.hover",      L"แสดงตัวอย่าง"},
-        {L"nav.toggle_bars", L"ซ่อนแถบเครื่องมือ"},
+        {L"nav.toggle_bars", L"ซ่อนแถบ"},
         {L"nav.toggle_sidebar", L"ซ่อนแถบด้านข้าง"},
         {L"nav.toggle_navbar", L"ซ่อนแถบนำทาง"},
         {L"menu.file",        L"ไฟล์"},
@@ -3629,7 +3791,7 @@ static void LoadTh()
         {L"kb.view_single", L"หน้าเดียว"},
         {L"kb.view_spread", L"สองหน้า"},
         {L"kb.binding",     L"ทิศทางการเข้าเล่ม"},
-        {L"kb.rotate",      L"หมุน"},
+        {L"kb.rotate",      L"หมุนตามเข็มนาฬิกา"},
         {L"kb.prev_page",      L"หน้าก่อน"},
         {L"kb.next_page",      L"หน้าต่อไป"},
         {L"kb.first_page",     L"หน้าแรก"},
@@ -3707,7 +3869,7 @@ static void LoadTh()
         {L"settings.checkupdate", L"ตรวจหาการอัปเดตเมื่อเริ่มต้น"},
         {L"notice.openfail", L"ไม่สามารถเปิดเบราว์เซอร์ได้ โปรดเปิดหน้านี้:"},
         {L"notice.copyurl", L"คัดลอก URL"},
-        {L"settings.threshold",     L"เกณฑ์หน้าคู่"},
+        {L"settings.threshold",     L"แนวตั้งถึง (กว้าง/สูง)"},
         {L"settings.thumbsize",     L"ขนาดภาพขนาดย่อ"},
         {L"settings.previewsize",   L"ขนาดตัวอย่าง"},
         {L"settings.fontsize",      L"ขนาดตัวอักษร"},
@@ -3715,8 +3877,8 @@ static void LoadTh()
         {L"settings.key",           L"ปุ่ม"},
         {L"settings.addkey",        L"เพิ่มปุ่ม..."},
         {L"settings.removekey",     L"ลบปุ่ม"},
-        {L"settings.resetkeys",     L"ค่าเริ่มต้น"},
-        {L"settings.resetall",      L"ค่าเริ่มต้น"},
+        {L"settings.resetkeys",     L"รีเซ็ตปุ่มลัด"},
+        {L"settings.resetall",      L"รีเซ็ตทั้งหมด"},
         {L"settings.ok",            L"ตกลง"},
         {L"settings.cancel",        L"ยกเลิก"},
         {L"settings.resetconfirm",  L"รีเซ็ตการตั้งค่าทั้งหมด?"},
@@ -3758,106 +3920,119 @@ static void LoadTh()
         {L"help.update.error",   L"ไม่สามารถตรวจสอบได้"},
         {L"help.update.download", L"ดาวน์โหลด"},
         {L"help.text.basic",
-            L"## ดูภาพ\r\n"
-            L"  - เลือกโฟลเดอร์หรือไฟล์บีบอัดจากต้นไม้หรือรายการไฟล์ทางซ้าย\r\n"
-            L"  - ใช้ปุ่ม ← → หรือล้อเลื่อนเมาส์เพื่อเปลี่ยนหน้า\r\n"
-            L"  - กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
+            L"■ ดูภาพ\r\n"
+            L"  ・เลือกโฟลเดอร์หรือไฟล์บีบอัดจากต้นไม้หรือรายการไฟล์ทางซ้าย\r\n"
+            L"  ・ใช้ปุ่ม ← → หรือล้อเลื่อนเมาส์เพื่อเปลี่ยนหน้า\r\n"
+            L"  ・กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
+            L"  ・ปุ่มในวิธีใช้นี้เป็นค่าเริ่มต้น เปลี่ยนได้ที่ \"{settings.tab.shortcuts}\" ในการตั้งค่า\r\n"
             L"\r\n"
-            L"## เปิดไฟล์บีบอัด\r\n"
-            L"  - รองรับไฟล์ ZIP, 7z, RAR, CBZ, CBR และ CB7\r\n"
-            L"  - สามารถเรียกดูโฟลเดอร์ภายในไฟล์บีบอัดได้\r\n"
-            L"  - ใช้ปุ่ม ↑ ↓ เพื่อไปยังไฟล์บีบอัดก่อนหน้าหรือถัดไปในโฟลเดอร์เดียวกัน\r\n"
+            L"■ เปิดไฟล์บีบอัด\r\n"
+            L"  ・รองรับไฟล์ ZIP, 7z, RAR, CBZ, CBR และ CB7\r\n"
+            L"  ・สามารถเรียกดูโฟลเดอร์ภายในไฟล์บีบอัดได้\r\n"
+            L"  ・เมื่อเปิดไฟล์บีบอัด กด ↑ ↓ เพื่อไปยังไฟล์บีบอัดก่อนหน้าหรือถัดไปในโฟลเดอร์เดียวกัน\r\n"
+            L"  ・เมื่อดูโฟลเดอร์แบบเต็มจอ กด ↑ ↓ เพื่อไปยังโฟลเดอร์ก่อนหน้าหรือถัดไป\r\n"
             L"\r\n"
-            L"## เล่นวิดีโอและเสียง\r\n"
-            L"  - สามารถเล่นไฟล์วิดีโอและเสียงได้โดยตรง\r\n"
-            L"  - กด Space เพื่อสลับเล่น/หยุดชั่วคราว\r\n"
-            L"  - ใช้แถบด้านล่างเพื่อเลื่อน, วนซ้ำ และปรับระดับเสียง\r\n"
-            L"  - กดปุ่ม \"A\" บนแถบเล่นเพื่อเปิด/ปิดเล่นอัตโนมัติ\r\n"},
+            L"■ เล่นวิดีโอและเสียง\r\n"
+            L"  ・สามารถเล่นไฟล์วิดีโอและเสียงได้โดยตรง\r\n"
+            L"  ・กด Space เพื่อสลับเล่น/หยุดชั่วคราว\r\n"
+            L"  ・ใช้แถบด้านล่างเพื่อเลื่อน, วนซ้ำ และปรับระดับเสียง\r\n"
+            L"  ・กดปุ่ม \"A\" บนแถบเล่นเพื่อเปิด/ปิดเล่นอัตโนมัติ\r\n"},
         {L"help.text.view",
-            L"## มุมมองสองหน้า\r\n"
-            L"  - แสดงสองหน้าเคียงข้างกัน\r\n"
-            L"  - ในโหมดอัตโนมัติ ภาพแนวตั้งแสดงเป็นสองหน้า ภาพแนวนอนแสดงเดี่ยว\r\n"
-            L"  - กด 1 สำหรับเดี่ยว, 2 สำหรับคู่, 3 สำหรับอัตโนมัติ\r\n"
-            L"  - สามารถตั้งค่าหน้าปก (หน้าแรก) ให้แสดงเดี่ยวเสมอได้\r\n"
-            L"  - GIF/WebP แบบเคลื่อนไหวเล่นพร้อมกันทั้งสองหน้า\r\n"
+            L"■ มุมมองสองหน้า\r\n"
+            L"  ・แสดงสองหน้าเคียงข้างกัน\r\n"
+            L"  ・ในโหมดอัตโนมัติ ภาพแนวตั้งแสดงเป็นสองหน้า ภาพแนวนอนแสดงเดี่ยว\r\n"
+            L"  ・กด 1 สำหรับเดี่ยว, 2 สำหรับคู่, 3 สำหรับอัตโนมัติ\r\n"
+            L"  ・สามารถตั้งค่าหน้าปก (หน้าแรก) ให้แสดงเดี่ยวเสมอได้\r\n"
+            L"  ・GIF/WebP แบบเคลื่อนไหวเล่นพร้อมกันทั้งสองหน้า\r\n"
+            L"  ・{kb.binding} (B): {kb.bind_ltr} / {kb.bind_rtl}\r\n"
             L"\r\n"
-            L"## ซูม (ขยาย / ย่อ)\r\n"
-            L"  - กด Ctrl ค้างแล้วเลื่อนล้อเมาส์เพื่อซูมอย่างราบรื่น\r\n"
-            L"  - ใช้ปุ่มแถบเครื่องมือเพื่อเลือก \"พอดีหน้าต่าง\", \"พอดีความกว้าง\" ฯลฯ\r\n"
-            L"  - กด Ctrl+0 เพื่อกลับเป็นขนาดเดิม\r\n"
+            L"■ ซูม (ขยาย / ย่อ)\r\n"
+            L"  ・กด Ctrl ค้างแล้วเลื่อนล้อเมาส์เพื่อซูมอย่างราบรื่น\r\n"
+            L"  ・ใช้ปุ่มแถบเครื่องมือเพื่อเลือก \"พอดีหน้าต่าง\", \"พอดีความกว้าง\" ฯลฯ\r\n"
+            L"  ・กด Ctrl+0 เพื่อรีเซ็ตซูมเป็น 100% หากต้องการขนาดจริง ใช้ \"{kb.original}\"\r\n"
             L"\r\n"
-            L"## หมุน\r\n"
-            L"  - หมุนภาพด้วยปุ่มแถบเครื่องมือหรือ Ctrl+R\r\n"
+            L"■ หมุน\r\n"
+            L"  ・หมุนภาพด้วยปุ่มแถบเครื่องมือหรือ Ctrl+R\r\n"
             L"\r\n"
-            L"## เต็มจอ\r\n"
-            L"  - กด F11 เพื่อสลับเต็มจอ\r\n"
-            L"  - กด Esc เพื่อกลับสู่มุมมองปกติ\r\n"},
+            L"■ เต็มจอ\r\n"
+            L"  ・กด F11 เพื่อสลับเต็มจอ\r\n"
+            L"  ・กด Esc เพื่อกลับสู่มุมมองปกติ\r\n"
+            L"  ・{menu.simple_mode} (X): ซ่อนแถบต่างๆ เหลือเฉพาะแถบด้านข้าง\r\n"},
         {L"help.text.tree",
-            L"## สามโหมด\r\n"
-            L"  - โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"
-            L"  - โหมดชั้นหนังสือ: แสดงเฉพาะไฟล์บีบอัดและโฟลเดอร์ที่คุณลงทะเบียน\r\n"
-            L"    สามารถสร้างหมวดหมู่เพื่อจัดระเบียบได้\r\n"
-            L"  - โหมดประวัติ: แสดงรายการโฟลเดอร์และไฟล์บีบอัดที่เปิดก่อนหน้า ล่าสุดก่อน\r\n"
+            L"■ สามโหมด\r\n"
+            L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"
+            L"  ・โหมดชั้นหนังสือ: แสดงเฉพาะไฟล์บีบอัดและโฟลเดอร์ที่คุณลงทะเบียน\r\n"
+            L"    สามารถสร้างชั้นหนังสือเพื่อจัดระเบียบได้\r\n"
+            L"  ・โหมดประวัติ: แสดงไฟล์บีบอัด วิดีโอ และเสียงที่เคยเปิด ล่าสุดก่อน\r\n"
+            L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
-            L"## รายการโปรด\r\n"
-            L"  - คลิกขวาที่โฟลเดอร์หรือไฟล์บีบอัดแล้วเลือก \"เพิ่มในรายการโปรด\"\r\n"
-            L"  - รายการโปรดปรากฏที่ด้านบนของต้นไม้\r\n"
+            L"■ รายการโปรด\r\n"
+            L"  ・คลิกขวาที่โฟลเดอร์หรือไฟล์บีบอัดแล้วเลือก \"{ctx.addfav}\"\r\n"
+            L"  ・รายการโปรดปรากฏที่ด้านบนของต้นไม้\r\n"
+            L"  ・หากต้องการเอาออก คลิกขวาแล้วเลือก \"{ctx.removefav}\" (ไฟล์ไม่ถูกลบ)\r\n"
             L"\r\n"
-            L"## ชั้นหนังสือ\r\n"
-            L"  - กดปุ่มชั้นหนังสือเพื่อสลับไปโหมดชั้นหนังสือ\r\n"
-            L"  - คลิกขวาแล้วเลือก \"เพิ่มในชั้นหนังสือ\" เพื่อลงทะเบียนในหมวดหมู่\r\n"
-            L"  - คลิกขวาที่หมวดหมู่เพื่อเปลี่ยนชื่อหรือลบ\r\n"
-            L"  - คลิกขวาที่โฟลเดอร์แล้วเลือก \"เพิ่มโฟลเดอร์เป็นชั้นหนังสือ\"\r\n"
-            L"    เพื่อลงทะเบียนไฟล์บีบอัดทั้งหมดพร้อมกัน\r\n"
+            L"■ ชั้นหนังสือ\r\n"
+            L"  ・กดปุ่มชั้นหนังสือเพื่อสลับไปโหมดชั้นหนังสือ\r\n"
+            L"  ・คลิกขวาแล้วเลือก \"{ctx.addshelf}\" เพื่อเพิ่มลงในชั้นที่เลือก\r\n"
+            L"  ・คลิกขวาที่ชั้นหนังสือเพื่อเปลี่ยนชื่อหรือลบ\r\n"
+            L"  ・คลิกขวาที่โฟลเดอร์แล้วเลือก \"{ctx.shelfascat}\" เพื่อเพิ่ม\r\n"
+            L"    โฟลเดอร์ ไฟล์บีบอัด และภาพภายในพร้อมกัน\r\n"
             L"\r\n"
-            L"## เรียงลำดับ\r\n"
-            L"  - ใช้ปุ่มเรียงลำดับเพื่อเรียงตามชื่อ, วันที่, ขนาด หรือประเภท\r\n"
-            L"  - ลำดับการเรียงปัจจุบันแสดงบนปุ่ม\r\n"},
+            L"■ เรียงลำดับ\r\n"
+            L"  ・ใช้ปุ่มเรียงลำดับเพื่อเรียงตามชื่อ, วันที่, ขนาด หรือประเภท\r\n"
+            L"  ・▲ / ▼: {sort.asc} / {sort.desc} (แสดงลำดับปัจจุบัน)\r\n"},
         {L"help.text.file",
-            L"## รายการไฟล์\r\n"
-            L"  - ใช้ปุ่มด้านบนเพื่อสลับระหว่างมุมมองรายการและตาราง (ภาพย่อ)\r\n"
-            L"  - ในมุมมองรายการ ลากหัวคอลัมน์เพื่อเปลี่ยนลำดับการเรียง\r\n"
-            L"  - ความกว้างและลำดับคอลัมน์จะถูกเก็บไว้สำหรับการเปิดครั้งถัดไป\r\n"
+            L"■ รายการไฟล์\r\n"
+            L"  ・ใช้ปุ่มด้านบนเพื่อสลับระหว่างมุมมองรายการและตาราง (ภาพย่อ)\r\n"
+            L"  ・ในมุมมองรายการ ลากหัวคอลัมน์เพื่อจัดเรียงคอลัมน์ใหม่\r\n"
+            L"  ・ความกว้างและลำดับคอลัมน์จะถูกเก็บไว้สำหรับการเปิดครั้งถัดไป\r\n"
+            L"  ・{nav.hover} (P): แสดงเมื่อชี้เมาส์ที่ภาพหรือไฟล์บีบอัด\r\n"
             L"\r\n"
-            L"## เปลี่ยนชื่อ\r\n"
-            L"  - เลือกไฟล์หรือโฟลเดอร์แล้วกด F2 เพื่อแก้ไขชื่อ\r\n"
-            L"  - สามารถใช้ \"เปลี่ยนชื่อ\" จากเมนูคลิกขวาได้เช่นกัน\r\n"
-            L"  - กด Enter เพื่อยืนยัน, Esc เพื่อยกเลิก\r\n"
+            L"■ เปลี่ยนชื่อ\r\n"
+            L"  ・เลือกไฟล์หรือโฟลเดอร์แล้วกด F2 เพื่อแก้ไขชื่อ\r\n"
+            L"  ・สามารถใช้ \"เปลี่ยนชื่อ\" จากเมนูคลิกขวาได้เช่นกัน\r\n"
+            L"  ・กด Enter เพื่อยืนยัน, Esc เพื่อยกเลิก\r\n"
             L"\r\n"
-            L"## ลบไฟล์\r\n"
-            L"  - กด Delete หรือใช้เมนูคลิกขวาเพื่อลบ\r\n"
-            L"  - ไฟล์ที่ลบจะถูกย้ายไปถังขยะและสามารถกู้คืนได้\r\n"
+            L"■ ลบไฟล์\r\n"
+            L"  ・กด Delete หรือใช้เมนูคลิกขวาเพื่อลบ\r\n"
+            L"  ・ไฟล์ที่ลบจะไปที่ถังขยะ ในที่ที่ไม่มีถังขยะ (เช่น เครือข่าย)\r\n"
+            L"    จะถามก่อนลบถาวร\r\n"
             L"\r\n"
-            L"## กรองไฟล์\r\n"
-            L"  - พิมพ์ข้อความในช่องป้อนข้อมูลด้านล่างรายการไฟล์\r\n"
+            L"■ กรองไฟล์\r\n"
+            L"  ・พิมพ์ข้อความในช่องด้านบนรายการไฟล์\r\n"
             L"    เพื่อแสดงเฉพาะไฟล์ที่ตรงกัน\r\n"
             L"\r\n"
-            L"## เมนูคลิกขวา\r\n"
-            L"  - คลิกขวาที่ไฟล์เพื่อดำเนินการต่างๆ\r\n"
-            L"  - เปิดด้วยแอปเริ่มต้น: เปิดในแอปพลิเคชันอื่น\r\n"
-            L"  - แสดงใน Explorer: เปิดตำแหน่งของไฟล์\r\n"
-            L"  - ยังรวมถึงคัดลอกเส้นทาง, เพิ่มในรายการโปรด/ชั้นหนังสือ,\r\n"
-            L"    เปลี่ยนชื่อ, ลบ และคุณสมบัติ\r\n"},
+            L"■ เมนูคลิกขวา\r\n"
+            L"  ・คลิกขวาที่ไฟล์เพื่อดำเนินการต่างๆ\r\n"
+            L"  ・{ctx.openassoc}: เปิดในแอปพลิเคชันอื่น\r\n"
+            L"  ・{ctx.explorer}: เปิดตำแหน่งของไฟล์\r\n"
+            L"  ・{ctx.copypath} / {ctx.addfav} / {ctx.addshelf}\r\n"
+            L"    {ctx.rename} / {ctx.delete} / {ctx.properties}\r\n"},
         {L"help.text.settings",
-            L"## เปลี่ยนภาษา\r\n"
-            L"  - รองรับ 12 ภาษา\r\n"
-            L"  - การเปลี่ยนแปลงมีผลทันทีในหน้าจอตั้งค่า\r\n"
+            L"■ เปลี่ยนภาษา\r\n"
+            L"  ・รองรับ 12 ภาษา\r\n"
+            L"  ・การเปลี่ยนแปลงมีผลทันทีในหน้าจอตั้งค่า\r\n"
             L"\r\n"
-            L"## เปลี่ยนปุ่มลัด\r\n"
-            L"  - ปรับแต่งปุ่มทั้งหมดในแท็บ \"ปุ่มลัด\" ของการตั้งค่า\r\n"
-            L"  - สามารถกำหนดหลายปุ่มให้กับการดำเนินการเดียวได้\r\n"
-            L"  - กำหนดปุ่มเมาส์ ล้อเลื่อน F13-F24 และปุ่มมีเดียได้ด้วย\r\n"
+            L"■ เปลี่ยนปุ่มลัด\r\n"
+            L"  ・ปรับแต่งปุ่มทั้งหมดในแท็บ \"{settings.tab.shortcuts}\" ของการตั้งค่า\r\n"
+            L"  ・สามารถกำหนดหลายปุ่มให้กับการดำเนินการเดียวได้\r\n"
+            L"  ・กำหนดปุ่มเมาส์ ล้อเลื่อน F13-F24 และปุ่มมีเดียได้ด้วย\r\n"
             L"\r\n"
-            L"## เปลี่ยนรูปลักษณ์\r\n"
-            L"  - ปรับขนาดตัวอักษร, ขนาดภาพย่อ และขนาดตัวอย่างในการตั้งค่า\r\n"
-            L"  - การเปลี่ยนแปลงจะถูกใช้ทันที\r\n"
+            L"■ เปลี่ยนรูปลักษณ์\r\n"
+            L"  ・ปรับขนาดตัวอักษร, ขนาดภาพย่อ และขนาดตัวอย่างในการตั้งค่า\r\n"
+            L"  ・ภาษาและธีม ({settings.theme.light} / {settings.theme.dark}) เปลี่ยนทันทีที่เลือก\r\n"
+            L"    และบันทึกเมื่อกด \"{settings.ok}\"\r\n"
+            L"  ・การตั้งค่าอื่นมีผลเมื่อกด \"{settings.ok}\"\r\n"
             L"\r\n"
-            L"## การตั้งค่าอื่นๆ\r\n"
-            L"  - ขนาดแคช: ปรับหน่วยความจำสำหรับเก็บภาพที่ดูแล้ว\r\n"
-            L"  - วนซ้ำที่ปลาย: เลยหน้าสุดท้ายจะกลับไปหน้าแรก\r\n"
-            L"  - ปกหน้าเดี่ยว: แสดงหน้าแรกเดี่ยวในโหมดสองหน้า\r\n"
-            L"  - แสดงโฟลเดอร์ย่อย: แสดงภาพจากโฟลเดอร์ย่อยด้วย\r\n"
-            L"  - เล่นอัตโนมัติ: เริ่มเล่นอัตโนมัติเมื่อเลือกวิดีโอ\r\n"},
+            L"■ การตั้งค่าอื่นๆ\r\n"
+            L"  ・ขนาดแคช: ปรับหน่วยความจำสำหรับเก็บภาพที่ดูแล้ว\r\n"
+            L"  ・วนซ้ำที่ปลาย: เลยหน้าสุดท้ายจะกลับไปหน้าแรก\r\n"
+            L"  ・ปกหน้าเดี่ยว: แสดงหน้าแรกเดี่ยวในโหมดสองหน้า\r\n"
+            L"  ・แสดงโฟลเดอร์ย่อย: แสดงภาพจากโฟลเดอร์ย่อยด้วย\r\n"
+            L"  ・{settings.autoplay}: เริ่มเล่นเมื่อเลือกวิดีโอหรือเสียง\r\n"
+            L"  ・{settings.checkupdate}: ดึงเฉพาะข้อมูลเวอร์ชันล่าสุดจาก GitHub\r\n"
+            L"    (ประมาณวันละครั้ง)\r\n"
+            L"  ・{settings.reversepage}\r\n"},
     };
 }
 

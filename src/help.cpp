@@ -4,6 +4,8 @@
 #include "update_check.h"
 #include "app.h"
 #include "i18n.h"
+#include "text_format.h"
+#include <uxtheme.h>
 #include <commctrl.h>
 #include <string>
 
@@ -89,11 +91,7 @@ static INT_PTR CALLBACK HelpDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
         break;
     }
     case WM_CTLCOLORSTATIC:
-    {
-        HDC hdc = (HDC)wParam;
-        SetBkMode(hdc, TRANSPARENT);
-        return (INT_PTR)GetSysColorBrush(COLOR_BTNFACE);
-    }
+        return FALSE; // 既定に任せる（タブの地が下に描かれる。EnableThemeDialogTexture）
     case WM_COMMAND:
         if (LOWORD(wParam) == IDC_HELP_CLOSE || LOWORD(wParam) == IDCANCEL)
         {
@@ -168,6 +166,7 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
     HWND hDlg = CreateDialogIndirectW(g_app.hInstance, &tmpl.dt, hwndParent, HelpDlgProc);
     if (!hDlg) return;
     SetWindowTextW(hDlg, I18nGet(L"help.title").c_str());
+    EnableThemeDialogTexture(hDlg, ETDT_ENABLETAB);
 
     RECT rc = { 0, 0, DW, DH };
     AdjustWindowRectEx(&rc, GetWindowLong(hDlg, GWL_STYLE), FALSE, GetWindowLong(hDlg, GWL_EXSTYLE));
@@ -215,7 +214,7 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
         HWND hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
             WS_CHILD | ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL,
             tx, ty, contentW, contentH, hDlg, nullptr, g_app.hInstance, nullptr);
-        SetWindowTextW(hEdit, I18nGet(g_helpTextKeys[i]).c_str());
+        SetWindowTextW(hEdit, ExpandTextKeys(I18nGet(g_helpTextKeys[i]), I18nGet).c_str());
         SendMessageW(hEdit, WM_SETFONT, (WPARAM)g_helpFont, TRUE);
         g_helpTabControls[i].push_back(hEdit);
     }

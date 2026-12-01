@@ -39,6 +39,7 @@ static std::wstring ShowFileDialogOnSTA(HWND owner, bool folderMode)
         HWND owner;
         bool folderMode;
         std::wstring result;
+    std::wstring mediaLabel = I18nGet(L"open.media"), allLabel = I18nGet(L"open.all"); // 作る側のスレッドで控える
     };
     ThreadData td{ owner, folderMode, L"" };
 
@@ -62,12 +63,13 @@ static std::wstring ShowFileDialogOnSTA(HWND owner, bool folderMode)
             else
             {
                 pDlg->SetOptions(flags | FOS_PATHMUSTEXIST | FOS_FILEMUSTEXIST);
+                const std::wstring media = td->mediaLabel, all = td->allLabel;
                 COMDLG_FILTERSPEC filters[] = {
-                    { L"画像/書庫/動画",
+                    { media.c_str(),
                       L"*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.avif;*.heic;*.tif;*.tiff;"
                       L"*.zip;*.7z;*.rar;*.cbz;*.cbr;*.cb7;"
                       L"*.mp4;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.m4v;*.mp3;*.flac;*.wav" },
-                    { L"すべてのファイル", L"*.*" },
+                    { all.c_str(), L"*.*" },
                 };
                 pDlg->SetFileTypes(_countof(filters), filters);
             }

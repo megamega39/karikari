@@ -803,11 +803,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         return TRUE;
     }
     case WM_CTLCOLORSTATIC:
-    {
-        HDC hdc = (HDC)wParam;
-        SetBkMode(hdc, TRANSPARENT);
-        return (INT_PTR)GetSysColorBrush(COLOR_BTNFACE);
-    }
+        return FALSE; // 既定に任せる（タブの地が下に描かれる。EnableThemeDialogTexture）
     case WM_NOTIFY:
     {
         LPNMHDR pnm = (LPNMHDR)lParam;
@@ -1065,7 +1061,7 @@ void ShowSettingsDialog(HWND hwndParent)
     ty += S(22);
     GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_ENLARGE, I18nGet(L"settings.enlarge").c_str()), L"settings.enlarge"));
     ty += S(24);
-    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.threshold").c_str()), L"settings.threshold"));
+    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, editX - tx - pad - S(4), lh, I18nGet(L"settings.threshold").c_str()), L"settings.threshold"));
     GL(MkEdit(hDlg, editX, ty, editW, eh, IDC_THRESH_EDIT, 0));
     ty += S(26);
     GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.thumbsize").c_str()), L"settings.thumbsize"));

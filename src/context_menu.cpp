@@ -16,6 +16,8 @@
 #include "orientation.h"
 #include "file_utils.h"
 #include "theme.h"
+#include "menubar.h"
+#include "text_format.h"
 #include <algorithm>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -76,7 +78,7 @@ bool ShowInputDialog(HWND hwndParent, const wchar_t* title, const wchar_t* promp
     SendMessageW(hEdit, WM_SETFONT, (WPARAM)hFont, TRUE);
     SendMessageW(hEdit, EM_SETSEL, 0, -1);
     HWND hOk = CreateWindowExW(0, L"BUTTON", L"OK", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON, 150, 70, 70, 28, hDlg, (HMENU)IDOK, g_app.hInstance, nullptr);
-    HWND hCancel = CreateWindowExW(0, L"BUTTON", L"キャンセル", WS_CHILD | WS_VISIBLE, 230, 70, 70, 28, hDlg, (HMENU)IDCANCEL, g_app.hInstance, nullptr);
+    HWND hCancel = CreateWindowExW(0, L"BUTTON", I18nGet(L"settings.cancel").c_str(), WS_CHILD | WS_VISIBLE, 230, 70, 70, 28, hDlg, (HMENU)IDCANCEL, g_app.hInstance, nullptr);
     SendMessageW(hOk, WM_SETFONT, (WPARAM)hFont, TRUE);
     SendMessageW(hCancel, WM_SETFONT, (WPARAM)hFont, TRUE);
 
@@ -150,7 +152,7 @@ void ShowInExplorer(const std::wstring& path)
 void DeleteFileWithUI(HWND hwnd, const std::wstring& target)
 {
     const std::wstring path = target; // 削除中に一覧が作り直されても使えるように控える
-    const std::wstring msg = L"\"" + std::wstring(PathFindFileNameW(path.c_str())) + L"\" " + I18nGet(L"dlg.delete");
+    const std::wstring msg = InsertName(I18nGet(L"dlg.delete"), PathFindFileNameW(path.c_str()));
     if (MessageBoxW(hwnd, msg.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES) return;
 
     // 表示中なら、ファイルを放す
@@ -552,9 +554,9 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
 
     if (isViewer)
     {
-        AppendMenuW(hMenu, MF_STRING, CTX_FULLSCREEN, I18nGet(L"ctx.fullscreen").c_str());
+        AppendMenuW(hMenu, MF_STRING, CTX_FULLSCREEN, LabelWithKey(I18nGet(L"ctx.fullscreen"), L"fullscreen").c_str());
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING, CTX_COPY_IMAGE, I18nGet(L"ctx.copyimage").c_str());
+        AppendMenuW(hMenu, MF_STRING, CTX_COPY_IMAGE, LabelWithKey(I18nGet(L"ctx.copyimage"), L"copy_image").c_str());
         AppendMenuW(hMenu, MF_STRING, CTX_COPY_PATH, I18nGet(L"ctx.copypath").c_str());
         AppendMenuW(hMenu, MF_STRING, CTX_COPY_PARENT_PATH, I18nGet(L"ctx.copyparentpath").c_str());
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);

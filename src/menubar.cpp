@@ -1,6 +1,7 @@
 #include "menubar.h"
 #include "i18n.h"
 #include "settings.h"
+#include "text_format.h"
 
 static HMENU g_hMainMenu = nullptr;
 static std::wstring g_updateVersion; // 案内する新しい版（なければ空）
@@ -13,15 +14,9 @@ static void AppendUpdateNotice(HMENU hMain)
     AppendMenuW(hMain, MF_STRING, IDM_HELP_UPDATE, text);
 }
 
-// アクション名のショートカット文字列をラベルに付加 (例: "開く\tCtrl+O")
-static std::wstring LabelWithKey(const std::wstring& label, const wchar_t* actionName)
+std::wstring LabelWithKey(const std::wstring& label, const wchar_t* actionName)
 {
-    for (auto& kb : GetKeyBindings())
-    {
-        if (kb.action == actionName && !kb.keys.empty())
-            return label + L"\t" + KeyBindingToString(kb);
-    }
-    return label;
+    return LabelWithKeyIn(GetKeyBindings(), label, actionName, KeyBindingToString);
 }
 
 HMENU BuildMainMenu()

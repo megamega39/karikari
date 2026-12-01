@@ -122,6 +122,7 @@ if(BUILD_TESTS)
         tests/test_initial_language.cpp
         tests/test_theme.cpp
         tests/test_shelf.cpp
+        tests/test_text_format.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

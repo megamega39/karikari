@@ -1,5 +1,9 @@
 #pragma once
 #include "app.h"
+#include <string>
+
+// メニューの文言に、今の割り当てを付ける
+std::wstring LabelWithKey(const std::wstring& label, const wchar_t* actionName);
 
 // メインメニューバーを構築する。言語変更時は再構築が必要。
 HMENU BuildMainMenu();
