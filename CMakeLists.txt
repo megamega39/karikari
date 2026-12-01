@@ -116,6 +116,7 @@ if(BUILD_TESTS)
         tests/test_fswatcher.cpp
         tests/test_update_check.cpp
         tests/test_image_size.cpp
+        tests/test_initial_language.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "initial_language.h"
 #include "window_place.h"
 #include "utils.h"
 #include "input_utils.h"
@@ -41,10 +42,48 @@ void InvalidateSettingsCache()
     g_settingsLoaded = false;
 }
 
+static int LanguageIndex(const std::wstring& code)
+{
+    for (int i = 0; i < (int)_countof(kLanguageCodes); i++)
+        if (code == kLanguageCodes[i]) return i;
+    return 0;
+}
+
+// 初回の言語。インストーラーで選んだもの、なければ Windows の表示言語
+static std::wstring InitialLanguage()
+{
+    static const std::wstring cached = []() -> std::wstring {
+        wchar_t exe[MAX_PATH] = {};
+        GetModuleFileNameW(nullptr, exe, MAX_PATH);
+        PathRemoveFileSpecW(exe);
+        HANDLE h = CreateFileW((std::wstring(exe) + L"\\install_language.txt").c_str(), GENERIC_READ,
+                               FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (h != INVALID_HANDLE_VALUE)
+        {
+            char buf[16] = {};
+            DWORD n = 0;
+            const BOOL ok = ReadFile(h, buf, sizeof(buf), &n, nullptr);
+            CloseHandle(h);
+            std::wstring code(buf, buf + n);
+            while (!code.empty() && (code.back() == L'\r' || code.back() == L'\n')) code.pop_back();
+            if (ok && IsLanguageCode(code)) return code;
+        }
+        wchar_t locale[LOCALE_NAME_MAX_LENGTH] = {};
+        LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), locale, _countof(locale), 0);
+        return MatchLanguage(locale);
+    }();
+    return cached;
+}
+
 bool LoadSettings(AppSettings& s)
 {
     std::wstring json = ReadFileToWString(GetSettingsPath());
-    if (json.empty()) return false;
+    if (json.empty())
+    {
+        // 設定がある人の言語は変えない（読めなかっただけの場合も含む）
+        if (GetFileAttributesW(GetSettingsPath().c_str()) == INVALID_FILE_ATTRIBUTES) s.language = InitialLanguage();
+        return false;
+    }
 
     int x, y, w, h;
     if (JsonGetInt(json, L"windowX", x) && JsonGetInt(json, L"windowY", y) &&
@@ -695,7 +734,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 // デフォルト値でUIを再設定
                 AppSettings def; // コンストラクタでデフォルト値
 
-                SendMessageW(GetDlgItem(hDlg, IDC_LANG_COMBO), CB_SETCURSEL, 0, 0); // 日本語
+                SendMessageW(GetDlgItem(hDlg, IDC_LANG_COMBO), CB_SETCURSEL, LanguageIndex(InitialLanguage()), 0);
                 CheckDlgButton(hDlg, IDC_WRAP_NAV, def.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
