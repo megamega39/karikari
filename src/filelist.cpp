@@ -400,8 +400,13 @@ void ListViewSelectItem(int index, int selectCount)
             SendMessageW(hwnd, LVM_SETITEMSTATE, sel, (LPARAM)&lvi);
         }
     }
-    if (index >= 0 && index < total)
-        SendMessageW(hwnd, LVM_ENSUREVISIBLE, index, FALSE);
+    // 選択した行をすべて見せる。後ろの行から行うのは、全部は入らないときに先頭の行を優先するため
+    for (int i = selectCount - 1; i >= 0; i--)
+    {
+        const int sel = index + i;
+        if (sel >= 0 && sel < total)
+            SendMessageW(hwnd, LVM_ENSUREVISIBLE, sel, FALSE);
+    }
 }
 
 void SetFileListFilter(const std::wstring& filter)
