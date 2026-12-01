@@ -432,3 +432,19 @@ TEST(WindowPlace, Sane) {
     EXPECT_FALSE(IsSaneWindowPlace(0, 0, 400, -1));
     EXPECT_FALSE(IsSaneWindowPlace(0, 0, 2147483647, 300));
 }
+
+// === 保存先 ===
+
+TEST(DataDir, WritableStays) {
+    wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
+    const std::wstring base = std::wstring(tmp) + L"karikari_dd_" + std::to_wstring(GetCurrentProcessId());
+    CreateDirectoryW(base.c_str(), nullptr);
+    EXPECT_FALSE(DirDeniesWrite(base));
+    EXPECT_EQ(ResolveDataDir(base, base + L"_fb"), base);
+    EXPECT_FALSE(PathFileExistsW((base + L"_fb").c_str()));   // 切り替えないなら作らない
+    EXPECT_TRUE(PathIsDirectoryEmptyW(base.c_str()));         // 確認用のファイルを残さない
+    EXPECT_FALSE(DirDeniesWrite(base + L"\\missing"));        // 拒否ではない失敗では切り替えない
+    EXPECT_EQ(ResolveDataDir(L"Q:\\nowhere", L""), L"Q:\\nowhere");
+    EXPECT_TRUE(IsOurTempName(L"write_test.123-456.tmp"));    // 残っても起動時の掃除の対象になる
+    RemoveDirectoryW(base.c_str());
+}

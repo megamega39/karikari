@@ -6,33 +6,62 @@
 #include <set>
 
 // === データ保存先 ===
-// Program Files配下ならAppData、それ以外はexe横（ポータブル）
+
+// 書き込みが「許可されていない」か。容量不足や一時的な失敗では true にしない
+// （起動のたびに保存先が変わると、設定が行き来してしまう）
+inline bool DirDeniesWrite(const std::wstring& dir)
+{
+    // 名前は IsOurTempName に合う形。実際の保存と同じく、作成と削除の権限が要る
+    const std::wstring probe = dir + L"\\write_test." + std::to_wstring(GetCurrentProcessId()) + L"-"
+                             + std::to_wstring(GetCurrentThreadId()) + L".tmp";
+    HANDLE h = CreateFileW(probe.c_str(), GENERIC_WRITE | DELETE, 0, nullptr, CREATE_NEW,
+                           FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    if (h != INVALID_HANDLE_VALUE) { CloseHandle(h); return false; }
+    const DWORD e = GetLastError();
+    return e == ERROR_ACCESS_DENIED || e == ERROR_WRITE_PROTECT || e == ERROR_NETWORK_ACCESS_DENIED;
+}
+
+// 書き込めない場所（禁止フォルダ、書き込み禁止の USB 等）なら fallback を使う。
+// exe の横に設定があれば引き継ぐ。fallback に既にあるものは上書きしない
+inline std::wstring ResolveDataDir(const std::wstring& exeDir, const std::wstring& fallback)
+{
+    if (fallback.empty() || !DirDeniesWrite(exeDir)) return exeDir;
+    CreateDirectoryW(fallback.c_str(), nullptr);
+    if (!PathIsDirectoryW(fallback.c_str()) || DirDeniesWrite(fallback)) return exeDir;
+
+    for (const wchar_t* name : { L"settings.json", L"keybindings.json", L"favorites.json",
+                                 L"bookshelf.json", L"history.json", L"nav_history.txt" })
+    {
+        const std::wstring dst = fallback + L"\\" + name;
+        if (CopyFileW((exeDir + L"\\" + name).c_str(), dst.c_str(), TRUE))
+            SetFileAttributesW(dst.c_str(), FILE_ATTRIBUTE_NORMAL); // 読み取り専用も写るため
+    }
+    return fallback;
+}
+
+// Program Files配下ならAppData、それ以外はexe横（ポータブル。書き込めなければAppData）
 inline std::wstring GetDataDir()
 {
-    static std::wstring cached;
-    if (!cached.empty()) return cached;
+    static const std::wstring cached = []() -> std::wstring {
+        wchar_t exePath[MAX_PATH] = {};
+        GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+        PathRemoveFileSpecW(exePath);
 
-    wchar_t exePath[MAX_PATH];
-    GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-    PathRemoveFileSpecW(exePath);
-
-    wchar_t pf[MAX_PATH] = {}, pf86[MAX_PATH] = {};
-    SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILES, nullptr, 0, pf);
-    SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILESX86, nullptr, 0, pf86);
-
-    std::wstring exe(exePath);
-    if (_wcsnicmp(exe.c_str(), pf, wcslen(pf)) == 0 ||
-        _wcsnicmp(exe.c_str(), pf86, wcslen(pf86)) == 0)
-    {
-        wchar_t appdata[MAX_PATH];
+        wchar_t pf[MAX_PATH] = {}, pf86[MAX_PATH] = {}, appdata[MAX_PATH] = {};
+        SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILES, nullptr, 0, pf);
+        SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILESX86, nullptr, 0, pf86);
         SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, appdata);
-        cached = std::wstring(appdata) + L"\\karikari";
-        CreateDirectoryW(cached.c_str(), nullptr);
-    }
-    else
-    {
-        cached = exe;
-    }
+
+        const std::wstring exe(exePath);
+        const std::wstring roaming = appdata[0] ? std::wstring(appdata) + L"\\karikari" : std::wstring();
+        if (_wcsnicmp(exe.c_str(), pf, wcslen(pf)) == 0 ||
+            _wcsnicmp(exe.c_str(), pf86, wcslen(pf86)) == 0)
+        {
+            CreateDirectoryW(roaming.c_str(), nullptr);
+            return roaming;
+        }
+        return ResolveDataDir(exe, roaming);
+    }();
     return cached;
 }
 
