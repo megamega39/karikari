@@ -432,10 +432,16 @@ TEST(DataDir, WritableStays) {
     RemoveDirectoryW(base.c_str());
 }
 
-TEST(UiVisibility, TreeScrollButtonsFit) {
-    EXPECT_FALSE(TreeScrollButtonsFit(187, 60));
-    EXPECT_TRUE(TreeScrollButtonsFit(188, 60));
-    EXPECT_FALSE(TreeScrollButtonsFit(188, 61));
+TEST(UiVisibility, TreeButtons) {
+    EXPECT_EQ(TreeButtonsFit(-1), 0);
+    EXPECT_EQ(TreeButtonsFit(23), 0);
+    EXPECT_EQ(TreeButtonsFit(24), 1);
+    EXPECT_EQ(TreeButtonsFit(71), 2);
+    EXPECT_EQ(TreeButtonsFit(72), 3);
+    EXPECT_EQ(TreeButtonsFit(1000), 3);
+    const int want[4][3] = { { -1, -1, -1 }, { -1, 0, -1 }, { 0, -1, 1 }, { 0, 1, 2 } };
+    for (int n = 0; n < 4; n++)
+        for (int i = 0; i < 3; i++) EXPECT_EQ(TreeButtonSlot(n, i), want[n][i]) << n << i;
 }
 
 TEST(UiVisibility, HeaderNeverOverlaps) {
@@ -447,15 +453,17 @@ TEST(UiVisibility, HeaderNeverOverlaps) {
                     if (h.clear) { EXPECT_LE(h.clearX + h.clearW, w - right); }
                     if (h.label) { EXPECT_EQ(h.clearX, kHeaderIconRight + label + kHeaderGap); }
                     if (h.label) { EXPECT_EQ(h.clearW, clear); } // 見出しを出すなら、全削除は縮めない
-                    if (h.scroll) { EXPECT_TRUE(h.label && h.used + kTreeScrollBtnW * 2 + right <= w); }
+                    if (h.buttons) { EXPECT_TRUE(h.label && h.used + kTreeScrollBtnW * h.buttons + right <= w); }
                 }
 }
 
 TEST(UiVisibility, HeaderHidesInOrder) {
     // 日本語の幅。広い → 全部、狭める → 一番上へ・一番下へ、見出し の順に消える
-    EXPECT_TRUE(ComputeHeader(280, 40, 52, 80, true).scroll);
+    EXPECT_EQ(ComputeHeader(280, 40, 52, 80, true).buttons, 3);
+    EXPECT_EQ(ComputeHeader(260, 40, 52, 80, true).buttons, 2);
+    EXPECT_EQ(ComputeHeader(280, 40, 52, 80, false).buttons, 0);
     const HeaderLayout mid = ComputeHeader(210, 40, 52, 80, true);
-    EXPECT_TRUE(mid.label && !mid.scroll);
+    EXPECT_TRUE(mid.label && mid.buttons == 0);
     const HeaderLayout narrow = ComputeHeader(190, 40, 52, 80, true);
     EXPECT_TRUE(!narrow.label && narrow.clear && narrow.clearX == kHeaderIconRight);
     EXPECT_FALSE(ComputeHeader(100, 40, 52, 80, true).clear);

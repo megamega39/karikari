@@ -128,6 +128,31 @@ static void RevealCurrentPath()
         SelectTreePath(g_app.nav.currentFolder);
 }
 
+// 開いている場所をツリーに出す。見えていなければ、中ほどに来るようにスクロールする
+static void RevealInTree()
+{
+    HWND tree = g_app.wnd.hwndTree;
+    auto position = [tree] {
+        SCROLLINFO si = {};
+        si.cbSize = sizeof(si);
+        si.fMask = SIF_POS;
+        GetScrollInfo(tree, SB_VERT, &si);
+        return si.nPos;
+    };
+    const int before = position();
+    RevealCurrentPath();
+    HTREEITEM sel = TreeView_GetSelection(tree);
+    RECT row, rc;
+    if (!sel || position() == before || !TreeView_GetItemRect(tree, sel, &row, FALSE)) return;
+    GetClientRect(tree, &rc);
+    const int height = std::max(1L, row.bottom - row.top);
+    // 行が中ほどに来るまで、1行ずつ送る
+    const int lines = (int)row.top / height - (int)rc.bottom / height / 2;
+    for (int n = std::abs(lines); n > 0; n--)
+        SendMessageW(tree, WM_VSCROLL, lines > 0 ? SB_LINEDOWN : SB_LINEUP, 0);
+    SendMessageW(tree, WM_VSCROLL, SB_ENDSCROLL, 0);
+}
+
 void HandleCommand(HWND hwnd, UINT cmd)
 {
     switch (cmd)
@@ -336,6 +361,10 @@ void HandleCommand(HWND hwnd, UINT cmd)
         }
         break;
     }
+
+    case IDM_TREE_REVEAL:
+        RevealInTree();
+        break;
 
     case IDM_TREE_TOP:
     case IDM_TREE_BOTTOM: // スクロールだけを動かす（選択は変えない）

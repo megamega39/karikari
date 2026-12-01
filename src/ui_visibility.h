@@ -35,14 +35,30 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
 }
 
 // 見出しの行の並び。左から 見出し・全削除、右端に並び順（と、その左に 一番上へ・一番下へ）。
-// 狭いときは、一番上へ・一番下へ → 見出しの文字 の順に隠す
+// 狭いときは、開いている場所 → 一番上へ・一番下へ → 見出しの文字 の順に隠す。1つ分しかなければ、開いている場所だけ出す
 constexpr int kTreeScrollBtnW = 24;
 constexpr int kTreeSortBtnW = 80;
 constexpr int kHeaderIconRight = 26; // 本棚・履歴のアイコンの右端
 constexpr int kHeaderGap = 4;
 
+// 空いている幅に置けるボタンの数
+inline int TreeButtonsFit(int space)
+{
+    const int n = space / kTreeScrollBtnW;
+    return n < 0 ? 0 : n > 3 ? 3 : n;
+}
+
+// i 番目（0: 一番上へ、1: 開いている場所、2: 一番下へ）を出すか。出すなら、左から何番目か（出さないなら -1）
+inline int TreeButtonSlot(int buttons, int i)
+{
+    if (buttons == 3) return i;
+    if (buttons == 2) return i == 0 ? 0 : i == 2 ? 1 : -1;
+    return buttons == 1 && i == 1 ? 0 : -1;
+}
+
 struct HeaderLayout {
-    bool scroll, label, clear, icon;
+    bool label, clear, icon;
+    int buttons; // 出すボタンの数（0〜3）
     int clearX, clearW, used; // used: 左側の部品の右端
 };
 
@@ -59,14 +75,8 @@ inline HeaderLayout ComputeHeader(int sidebarW, int labelW, int clearW, int righ
     h.clear = h.clearW >= 24;
     if (!h.clear) h.clearW = 0;
     h.used = h.clearX + h.clearW + kHeaderGap;
-    h.scroll = hasScroll && h.label && h.used + kTreeScrollBtnW * 2 <= limit;
+    h.buttons = hasScroll && h.label ? TreeButtonsFit(limit - h.used) : 0;
     return h;
-}
-
-// 通常の見出しに「一番上へ・一番下へ」を置けるか
-inline bool TreeScrollButtonsFit(int sidebarW, int labelW)
-{
-    return sidebarW >= labelW + kTreeScrollBtnW * 2 + kTreeSortBtnW;
 }
 
 // 仕切りの位置を、両側に最小幅が残る範囲に収める。狭すぎるときは最小幅を優先する
