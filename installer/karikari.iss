@@ -27,8 +27,34 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 PrivilegesRequired=lowest
 
 [Languages]
+; The names are kept across versions (the previous choice is stored by name)
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinesesimplified"; MessagesFile: "Languages\ChineseSimplified.isl"
+Name: "chinesetraditional"; MessagesFile: "Languages\ChineseTraditional.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "vietnamese"; MessagesFile: "Languages\Vietnamese.isl"
+Name: "thai"; MessagesFile: "compiler:Languages\Thai.isl"
+
+; Passed to the app as its initial language
+[CustomMessages]
+japanese.AppLang=ja
+english.AppLang=en
+chinesesimplified.AppLang=zh-CN
+chinesetraditional.AppLang=zh-TW
+korean.AppLang=ko
+spanish.AppLang=es
+brazilianportuguese.AppLang=pt-BR
+french.AppLang=fr
+german.AppLang=de
+russian.AppLang=ru
+vietnamese.AppLang=vi
+thai.AppLang=th
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -42,6 +68,16 @@ Source: "..\third_party\7z.dll"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[UninstallDelete]
+Type: files; Name: "{app}\install_language.txt"
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    SaveStringToFile(ExpandConstant('{app}\install_language.txt'), ExpandConstant('{cm:AppLang}'), False);
+end;
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
