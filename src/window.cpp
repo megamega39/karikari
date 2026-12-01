@@ -223,11 +223,40 @@ static UiVisibility CurrentUiVisibility()
     return ComputeUiVisibility(s);
 }
 
+// 今回の配置で動いた・表示された部品。最後にまとめて描き直す
+static std::vector<HWND> g_placedChildren;
+
+// 部品を配置する。MoveWindow は今の画素を新しい位置へ写すため、まとめて動かす途中で
+// 隣と重なると、隣の絵ごと写って残像になる。写さずに、後で描き直す
+void PlaceChild(HWND h, int x, int y, int w, int height)
+{
+    if (!h) return;
+    if (w < 0) w = 0;
+    if (height < 0) height = 0;
+    RECT r;
+    GetWindowRect(h, &r);
+    MapWindowPoints(nullptr, GetParent(h), (LPPOINT)&r, 2);
+    if (r.left == x && r.top == y && r.right - r.left == w && r.bottom - r.top == height) return;
+    SetWindowPos(h, nullptr, x, y, w, height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
+    g_placedChildren.push_back(h);
+}
+
+// 枠（スクロールバー）と子（一覧の見出しなど）も含めて描き直す
+static void RepaintPlacedChildren()
+{
+    std::vector<HWND> moved;
+    moved.swap(g_placedChildren);
+    for (HWND h : moved)
+        RedrawWindow(h, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+}
+
 static void SetShown(HWND h, bool show)
 {
     if (!h) return;
     const bool now = (GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) != 0;
-    if (now != show) ShowWindow(h, show ? SW_SHOWNA : SW_HIDE);
+    if (now == show) return;
+    ShowWindow(h, show ? SW_SHOWNA : SW_HIDE);
+    if (show) g_placedChildren.push_back(h);
 }
 
 // show=false: 隠すべきものだけ隠す（配置の前）/ true: 出すべきものを出す（配置の後）
@@ -344,9 +373,9 @@ void LayoutChildren(HWND hwndParent)
                 if (SendMessageW(g_app.wnd.hwndNavBarRight, TB_GETITEMRECT, btnCount - 1, (LPARAM)&rc))
                     rightW = rc.right + 4;
             }
-            MoveWindow(g_app.wnd.hwndNavBarRight, clientW - rightW, y, rightW, kNavBarH, TRUE);
+            PlaceChild(g_app.wnd.hwndNavBarRight, clientW - rightW, y, rightW, kNavBarH);
         }
-        MoveWindow(g_app.wnd.hwndNavBar, 0, y, clientW - rightW, kNavBarH, TRUE);
+        PlaceChild(g_app.wnd.hwndNavBar, 0, y, clientW - rightW, kNavBarH);
         y += kNavBarH;
     }
 
@@ -366,9 +395,11 @@ void LayoutChildren(HWND hwndParent)
     {
         if (vis.statusBar)
         {
-            SendMessageW(g_app.wnd.hwndStatusBar, WM_SIZE, 0, 0);
-            RECT sbrc;
+            RECT before, sbrc;
+            GetWindowRect(g_app.wnd.hwndStatusBar, &before);
+            SendMessageW(g_app.wnd.hwndStatusBar, WM_SIZE, 0, 0); // 自分で下端へ移動する
             GetWindowRect(g_app.wnd.hwndStatusBar, &sbrc);
+            if (!EqualRect(&before, &sbrc)) g_placedChildren.push_back(g_app.wnd.hwndStatusBar);
             statusBarH = sbrc.bottom - sbrc.top;
         }
     }
@@ -392,7 +423,7 @@ void LayoutChildren(HWND hwndParent)
 
     // メインスプリッター（垂直バー）
     if (g_app.wnd.hwndMainSplitter)
-        MoveWindow(g_app.wnd.hwndMainSplitter, leftW, mainY, kSplitterW, mainH, TRUE);
+        PlaceChild(g_app.wnd.hwndMainSplitter, leftW, mainY, kSplitterW, mainH);
 
     // --- 左サイドバー ---
     constexpr int headerH = 24; // 全モード統一（通常/本棚/履歴）
@@ -410,35 +441,35 @@ void LayoutChildren(HWND hwndParent)
         if (!shelfMode)
         {
             if (g_app.wnd.hwndFolderLabel)
-                MoveWindow(g_app.wnd.hwndFolderLabel, 0, mainY, leftW - sortBtnW, headerH, TRUE);
+                PlaceChild(g_app.wnd.hwndFolderLabel, 0, mainY, leftW - sortBtnW, headerH);
             if (g_app.wnd.hwndTreeSortBtn)
-                MoveWindow(g_app.wnd.hwndTreeSortBtn, leftW - sortBtnW, mainY + sortBtnPad, sortBtnW, sortBtnH, TRUE);
+                PlaceChild(g_app.wnd.hwndTreeSortBtn, leftW - sortBtnW, mainY + sortBtnPad, sortBtnW, sortBtnH);
         }
         else
         {
-            MoveWindow(g_app.wnd.hwndBookshelfToolbar, 0, mainY, leftW, headerH, TRUE);
+            PlaceChild(g_app.wnd.hwndBookshelfToolbar, 0, mainY, leftW, headerH);
             if (g_app.wnd.hwndBookshelfSortBtn)
-                MoveWindow(g_app.wnd.hwndBookshelfSortBtn, leftW - sortBtnW, sortBtnPad, sortBtnW, sortBtnH, TRUE);
+                PlaceChild(g_app.wnd.hwndBookshelfSortBtn, leftW - sortBtnW, sortBtnPad, sortBtnW, sortBtnH);
         }
     }
 
     if (g_app.wnd.hwndTree)
-        MoveWindow(g_app.wnd.hwndTree, 0, mainY + headerH, leftW, treeH, TRUE);
+        PlaceChild(g_app.wnd.hwndTree, 0, mainY + headerH, leftW, treeH);
 
     if (g_app.wnd.hwndSidebarSplitter)
-        MoveWindow(g_app.wnd.hwndSidebarSplitter, 0, mainY + headerH + treeH, leftW, kSplitterW, TRUE);
+        PlaceChild(g_app.wnd.hwndSidebarSplitter, 0, mainY + headerH + treeH, leftW, kSplitterW);
 
     int filterH = 24;
     int sbW = GetSystemMetrics(SM_CXVSCROLL);
     if (g_app.wnd.hwndFilterBox)
-        MoveWindow(g_app.wnd.hwndFilterBox, 0, mainY + listY, leftW - sbW, filterH, TRUE);
+        PlaceChild(g_app.wnd.hwndFilterBox, 0, mainY + listY, leftW - sbW, filterH);
     // フィルター右横のパッド（スクロールバー幅分の灰色背景）
     if (g_app.wnd.hwndFilterPad)
-        MoveWindow(g_app.wnd.hwndFilterPad, leftW - sbW, mainY + listY, sbW, filterH, TRUE);
+        PlaceChild(g_app.wnd.hwndFilterPad, leftW - sbW, mainY + listY, sbW, filterH);
 
     if (g_app.wnd.hwndList)
     {
-        MoveWindow(g_app.wnd.hwndList, 0, mainY + listY + filterH, leftW, listH - filterH, TRUE);
+        PlaceChild(g_app.wnd.hwndList, 0, mainY + listY + filterH, leftW, listH - filterH);
         // グリッドモード: リサイズ時にアイコンを再配置
         SendMessageW(g_app.wnd.hwndList, LVM_ARRANGE, LVA_DEFAULT, 0);
     }
@@ -449,14 +480,14 @@ void LayoutChildren(HWND hwndParent)
         int htbH = headerH;
         // ツリー領域（folderLabel + tree）を使う
         int histAreaH = headerH + treeH;
-        MoveWindow(g_app.wnd.hwndHistoryToolbar, 0, mainY, leftW, htbH, TRUE);
+        PlaceChild(g_app.wnd.hwndHistoryToolbar, 0, mainY, leftW, htbH);
         if (g_app.wnd.hwndHistoryFilter)
-            MoveWindow(g_app.wnd.hwndHistoryFilter, 128, 3, leftW - 138, 22, TRUE);
+            PlaceChild(g_app.wnd.hwndHistoryFilter, 128, 3, leftW - 138, 22);
         if (g_app.wnd.hwndHistoryList)
         {
             int histListH = histAreaH - htbH;
             if (histListH < 50) histListH = 50;
-            MoveWindow(g_app.wnd.hwndHistoryList, 0, mainY + htbH, leftW, histListH, TRUE);
+            PlaceChild(g_app.wnd.hwndHistoryList, 0, mainY + htbH, leftW, histListH);
             // 列幅を動的調整
             RECT lvrc;
             GetClientRect(g_app.wnd.hwndHistoryList, &lvrc);
@@ -487,12 +518,12 @@ void LayoutChildren(HWND hwndParent)
         if (g_app.wnd.hwndViewerTbLeft)
         {
             int lbW = GetToolbarWidth(g_app.wnd.hwndViewerTbLeft);
-            MoveWindow(g_app.wnd.hwndViewerTbLeft, rightX, mainY, lbW, kViewerToolbarH, TRUE);
+            PlaceChild(g_app.wnd.hwndViewerTbLeft, rightX, mainY, lbW, kViewerToolbarH);
         }
         if (g_app.wnd.hwndViewerTbRight)
         {
             int rbW = GetToolbarWidth(g_app.wnd.hwndViewerTbRight);
-            MoveWindow(g_app.wnd.hwndViewerTbRight, rightX + rightW - rbW, mainY, rbW, kViewerToolbarH, TRUE);
+            PlaceChild(g_app.wnd.hwndViewerTbRight, rightX + rightW - rbW, mainY, rbW, kViewerToolbarH);
         }
     }
 
@@ -525,6 +556,7 @@ void LayoutChildren(HWND hwndParent)
     }
     LayoutViewerToolbarLabels();
     ApplyUiVisibility(true);
+    RepaintPlacedChildren();
 }
 
 // 日付グループ判定

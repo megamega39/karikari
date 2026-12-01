@@ -11,6 +11,8 @@ void ApplyFontSize(int fontSize);
 void RebuildUI();
 void UpdateSortButtonLabels();
 
+void PlaceChild(HWND h, int x, int y, int w, int height); // 部品を配置する（LayoutChildren の中で使う）
+
 // グローバルUIフォント（g_uiFontがnullptrでなければこちらを使用）
 extern HFONT g_uiFont;
 extern HFONT g_uiFontBold;

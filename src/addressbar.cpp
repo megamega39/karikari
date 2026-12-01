@@ -1,4 +1,5 @@
 #include "addressbar.h"
+#include "window.h"
 #include "nav.h"
 #include "i18n.h"
 
@@ -294,11 +295,11 @@ void LayoutAddressBar(int x, int y, int w, int h)
 {
     int labelW = 80;
     if (g_app.wnd.hwndAddressLabel)
-        MoveWindow(g_app.wnd.hwndAddressLabel, x, y, labelW, h, TRUE);
+        PlaceChild(g_app.wnd.hwndAddressLabel, x, y, labelW, h);
     if (g_breadcrumb)
-        MoveWindow(g_breadcrumb, x + labelW, y, w - labelW, h, TRUE);
+        PlaceChild(g_breadcrumb, x + labelW, y, w - labelW, h);
     if (g_app.wnd.hwndAddressEdit)
-        MoveWindow(g_app.wnd.hwndAddressEdit, x + labelW, y + 2, w - labelW - 4, h - 4, TRUE);
+        PlaceChild(g_app.wnd.hwndAddressEdit, x + labelW, y + 2, w - labelW - 4, h - 4);
 }
 
 void SetAddressBarVisible(bool visible)
