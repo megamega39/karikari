@@ -1004,4 +1004,11 @@ void ShowSettingsDialog(HWND hwndParent)
 
     EnableWindow(hwndParent, TRUE);
     SetForegroundWindow(hwndParent);
+
+    // フォント解放。アプリの終了で抜けた時は画面が残っていて、まだ使っている
+    if (!IsWindow(hDlg))
+    {
+        if (g_dlgFont) { DeleteObject(g_dlgFont); g_dlgFont = nullptr; }
+        if (g_dlgFontBold) { DeleteObject(g_dlgFontBold); g_dlgFontBold = nullptr; }
+    }
 }
