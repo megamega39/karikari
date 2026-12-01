@@ -34,6 +34,9 @@ struct AppSettings {
     bool showBars = true;                 // 3 バー一括表示（アドレス/ツール/ステータス）
     bool showSidebar = true;              // 左サイドバー（ツリー + ファイルリスト）表示
     bool showNavBar = true;               // ナビゲーションバー表示
+    bool checkUpdate = true;              // 起動時に更新を確認する
+    int lastUpdateCheckDay = 0;           // 最後に確認した日（1601年からの日数）
+    std::wstring latestVersion;           // 確認できた最新版
 };
 
 enum class InputType { Key, Mouse };

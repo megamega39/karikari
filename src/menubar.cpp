@@ -3,6 +3,15 @@
 #include "settings.h"
 
 static HMENU g_hMainMenu = nullptr;
+static std::wstring g_updateVersion; // 案内する新しい版（なければ空）
+
+static void AppendUpdateNotice(HMENU hMain)
+{
+    if (g_updateVersion.empty()) return;
+    wchar_t text[128];
+    swprintf_s(text, I18nGet(L"help.update.available").c_str(), g_updateVersion.c_str());
+    AppendMenuW(hMain, MF_STRING, IDM_HELP_UPDATE, text);
+}
 
 // アクション名のショートカット文字列をラベルに付加 (例: "開く\tCtrl+O")
 static std::wstring LabelWithKey(const std::wstring& label, const wchar_t* actionName)
@@ -69,8 +78,19 @@ HMENU BuildMainMenu()
     AppendMenuW(hHelp, MF_STRING, IDM_HELP_ABOUT, I18nGet(L"menu.about").c_str());
     AppendMenuW(hMain, MF_POPUP, (UINT_PTR)hHelp, I18nGet(L"menu.help").c_str());
 
+    AppendUpdateNotice(hMain);
+
     g_hMainMenu = hMain;
     return hMain;
+}
+
+void SetMenuUpdateNotice(HWND hwnd, const std::wstring& version)
+{
+    if (!g_hMainMenu || version == g_updateVersion) return;
+    g_updateVersion = version;
+    DeleteMenu(g_hMainMenu, IDM_HELP_UPDATE, MF_BYCOMMAND);
+    AppendUpdateNotice(g_hMainMenu);
+    if (GetMenu(hwnd)) DrawMenuBar(hwnd); // 全画面中は外してあり、戻すときに出る
 }
 
 HMENU GetMainMenu()

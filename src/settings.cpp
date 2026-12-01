@@ -9,6 +9,7 @@
 #include "window.h"
 #include "filelist.h"
 #include "hover_preview.h"
+#include "update_check.h"
 #include <shlwapi.h>
 #include <commctrl.h>
 #include <uxtheme.h>
@@ -82,6 +83,9 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showBars", s.showBars);
     JsonGetBool(json, L"showSidebar", s.showSidebar);
     JsonGetBool(json, L"showNavBar", s.showNavBar);
+    JsonGetBool(json, L"checkUpdate", s.checkUpdate);
+    JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
+    JsonGetString(json, L"latestVersion", s.latestVersion);
 
     // 設定値の範囲クランプ
     s.prefetchCount = std::max(1, std::min(s.prefetchCount, 50));
@@ -154,7 +158,10 @@ bool SaveSettings(const AppSettings& s)
 
     json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L",\n";
     json += L"  \"showSidebar\": " + std::wstring(s.showSidebar ? L"true" : L"false") + L",\n";
-    json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L"\n";
+    json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
+    json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
+    json += L"  \"lastUpdateCheckDay\": " + std::to_wstring(s.lastUpdateCheckDay) + L",\n";
+    json += L"  \"latestVersion\": \"" + EscapeJsonPath(s.latestVersion) + L"\"\n";
 
     json += L"}\n";
 
@@ -227,6 +234,7 @@ enum {
     IDC_PREVIEW_EDIT = 209,
     IDC_FONT_EDIT = 210,
     IDC_ENLARGE = 211,
+    IDC_CHECK_UPDATE_ON_START = 219,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
     IDC_KEY_ADD = 221,
@@ -628,6 +636,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         CheckDlgButton(hDlg, IDC_ENLARGE, s.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_RECURSIVE, s.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_AUTOPLAY, s.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, s.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
 
         SetDlgItemInt(hDlg, IDC_CACHE_EDIT, s.cacheSizeMB, FALSE);
 
@@ -692,6 +701,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_RECURSIVE, def.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_AUTOPLAY, def.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, def.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
                 SetDlgItemInt(hDlg, IDC_CACHE_EDIT, def.cacheSizeMB, FALSE);
                 wchar_t threshBuf[32];
                 swprintf_s(threshBuf, L"%.2f", def.spreadThreshold);
@@ -722,6 +732,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.enlargeSmallImages = (IsDlgButtonChecked(hDlg, IDC_ENLARGE) == BST_CHECKED);
             s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
+            s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
 
             s.cacheSizeMB = GetDlgItemInt(hDlg, IDC_CACHE_EDIT, nullptr, FALSE);
             if (s.cacheSizeMB < 50) s.cacheSizeMB = 50;
@@ -756,6 +767,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 RebuildUI(); // 言語変更時のみツリー・リスト再構築
             else
                 InvalidateRect(g_app.wnd.hwndMain, nullptr, TRUE); // 再描画のみ
+            ApplyUpdateNotice(g_app.wnd.hwndMain);
             InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE); // 拡大設定の反映（親の再描画には含まれない）
 
             CloseSettingsDialog(hDlg);
@@ -882,6 +894,8 @@ void ShowSettingsDialog(HWND hwndParent)
     ty += S(26);
     GL(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.fontsize").c_str()));
     { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_FONT_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 6, 24, 9)); }
+    ty += S(30);
+    GL(MkCheck(hDlg, tx, ty, W - S(30), ch, IDC_CHECK_UPDATE_ON_START, I18nGet(L"settings.checkupdate").c_str()));
 
     // === ショートカットタブ ===
     auto SL = [&](HWND h) { g_shortcutControls.push_back(h); return h; };

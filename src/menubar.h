@@ -10,6 +10,9 @@ HMENU GetMainMenu();
 // 言語変更時にメニューを再構築して再適用
 void RebuildMainMenu(HWND hwnd);
 
+// 新しい版の案内をメニューバーに出す（空なら消す）
+void SetMenuUpdateNotice(HWND hwnd, const std::wstring& version);
+
 // 現在の app state に基づいてメニュー項目のチェック状態を更新
 // WM_INITMENUPOPUP から呼ぶ
 void UpdateMenuCheckStates(HMENU hMenu);

@@ -17,6 +17,8 @@
 #include "nav_utils.h"
 #include "ui_visibility.h"
 #include "startup_check.h"
+#include "update_check.h"
+#include "shell_open.h"
 #include "window_place.h"
 #include "settings.h"
 #include "history.h"
@@ -2080,6 +2082,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         return 0;
     }
 
+    case WM_OPEN_PAGE_FAILED:
+        OnOpenPageFailed(hwnd);
+        return 0;
+
+    case WM_UPDATE_CHECKED:
+        OnStartupUpdateChecked(hwnd);
+        return 0;
+
     case WM_RESTORE_LAST_PATH:
     {
         // 現在は CreateMainWindow 内で同期実行のため通常は到達しない
@@ -2122,6 +2132,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_TIMER:
     {
+        if (wParam == kUpdateCheckTimer)
+        {
+            OnUpdateCheckTimer(hwnd);
+            return 0;
+        }
         if (wParam == kHoverTimerId)
         {
             KillTimer(hwnd, kHoverTimerId);
@@ -2313,6 +2328,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
         }
     }
 
+    ScheduleStartupUpdateCheck(hwnd);
     return hwnd;
 }
 

@@ -1,4 +1,5 @@
 #include "command.h"
+#include "shell_open.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
 #include "context_menu.h"
@@ -284,6 +285,10 @@ void HandleCommand(HWND hwnd, UINT cmd)
 
     case IDM_HELP_ABOUT:
         ShowHelpDialog(hwnd, 5); // About タブ (TAB_ABOUT = TAB_COUNT - 1 = 5)
+        break;
+
+    case IDM_HELP_UPDATE:
+        OpenReleasePage(std::wstring(kReleasesUrl) + L"latest");
         break;
 
     // ファイル（STA ワーカースレッドでダイアログ表示、メインスレッドは協調ポンプ）

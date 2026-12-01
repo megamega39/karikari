@@ -1,13 +1,10 @@
 #include "help.h"
-#include "task_pool.h"
+#include "shell_open.h"
+#include "update_check.h"
 #include "app.h"
 #include "i18n.h"
 #include <commctrl.h>
-#include <winhttp.h>
-#include <thread>
 #include <string>
-
-#pragma comment(lib, "winhttp.lib")
 
 // タブのi18nキー
 static const wchar_t* g_tabKeys[] = {
@@ -32,13 +29,6 @@ enum {
 
 // 更新確認結果をUIスレッドに通知するメッセージ
 static constexpr UINT WM_UPDATE_CHECK_RESULT = WM_USER + 500;
-// wParam: 0=error, 1=latest, 2=available
-// lParam: UpdateResult* (ヒープ確保、UIスレッドで delete)
-
-struct UpdateResult {
-    std::wstring version;
-    std::wstring url;
-};
 
 static HWND g_helpTabCtrl = nullptr;
 static HFONT g_helpFont = nullptr;
@@ -68,107 +58,6 @@ static HWND MkButton(HWND hParent, int x, int y, int w, int h, UINT id, const wc
     return hw;
 }
 
-// バージョン比較: a > b なら正、a < b なら負、等しければ0
-static int CompareVersions(const std::wstring& a, const std::wstring& b)
-{
-    auto parse = [](const std::wstring& s, int parts[3]) {
-        parts[0] = parts[1] = parts[2] = 0;
-        int idx = 0;
-        const wchar_t* p = s.c_str();
-        if (*p == L'v' || *p == L'V') p++;
-        for (; *p && idx < 3; ) {
-            parts[idx] = _wtoi(p);
-            idx++;
-            while (*p && *p != L'.') p++;
-            if (*p == L'.') p++;
-        }
-    };
-    int pa[3], pb[3];
-    parse(a, pa);
-    parse(b, pb);
-    for (int i = 0; i < 3; i++) {
-        if (pa[i] != pb[i]) return (pa[i] > pb[i]) ? 1 : -1;
-    }
-    return 0;
-}
-
-// GitHub APIから最新リリース情報を取得（バックグラウンドスレッド）
-static void CheckUpdateThread(HWND hDlg)
-{
-    std::wstring tagName;
-    std::wstring htmlUrl;
-    bool ok = false;
-
-    HINTERNET hSession = WinHttpOpen(L"karikari-updater/1.0",
-        WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-    if (hSession) {
-        // タイムアウト設定（10秒）
-        DWORD timeout = 10000;
-        WinHttpSetOption(hSession, WINHTTP_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
-        WinHttpSetOption(hSession, WINHTTP_OPTION_SEND_TIMEOUT, &timeout, sizeof(timeout));
-        WinHttpSetOption(hSession, WINHTTP_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
-
-        HINTERNET hConnect = WinHttpConnect(hSession, L"api.github.com",
-            INTERNET_DEFAULT_HTTPS_PORT, 0);
-        if (hConnect) {
-            HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET",
-                L"/repos/megamega39/karikari/releases/latest",
-                nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
-            if (hRequest) {
-                if (WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
-                        WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
-                    WinHttpReceiveResponse(hRequest, nullptr))
-                {
-                    std::string body;
-                    DWORD bytesRead = 0;
-                    char buf[4096];
-                    static constexpr size_t kMaxBodySize = 65536; // 64KB上限
-                    while (WinHttpReadData(hRequest, buf, sizeof(buf), &bytesRead) && bytesRead > 0) {
-                        body.append(buf, bytesRead);
-                        if (body.size() > kMaxBodySize) break;
-                    }
-
-                    if (body.size() <= kMaxBodySize) {
-                        // 簡易JSON解析: "tag_name": "v1.0.1"
-                        auto extractField = [&](const std::string& json, const char* field) -> std::wstring {
-                            std::string key = std::string("\"") + field + "\"";
-                            size_t pos = json.find(key);
-                            if (pos == std::string::npos) return L"";
-                            pos = json.find('"', pos + key.size() + 1);
-                            if (pos == std::string::npos) return L"";
-                            size_t end = json.find('"', pos + 1);
-                            if (end == std::string::npos) return L"";
-                            std::string val = json.substr(pos + 1, end - pos - 1);
-                            std::wstring wval(val.begin(), val.end());
-                            return wval;
-                        };
-
-                        tagName = extractField(body, "tag_name");
-                        htmlUrl = extractField(body, "html_url");
-                        if (!tagName.empty()) ok = true;
-                    }
-                }
-                WinHttpCloseHandle(hRequest);
-            }
-            WinHttpCloseHandle(hConnect);
-        }
-        WinHttpCloseHandle(hSession);
-    }
-
-    // 結果をヒープに確保してlParamで渡す（スレッド安全）
-    if (!ok) {
-        PostMessageW(hDlg, WM_UPDATE_CHECK_RESULT, 0, 0);
-    } else {
-        int cmp = CompareVersions(tagName, KARIKARI_VERSION);
-        if (cmp > 0) {
-            auto* result = new UpdateResult{ tagName, htmlUrl };
-            PostMessageW(hDlg, WM_UPDATE_CHECK_RESULT, 2, (LPARAM)result);
-        } else {
-            PostMessageW(hDlg, WM_UPDATE_CHECK_RESULT, 1, 0);
-        }
-    }
-}
-
 // タブ切替
 static void ShowHelpTabPage(int tabIndex)
 {
@@ -194,9 +83,7 @@ static INT_PTR CALLBACK HelpDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
         if ((pnm->code == NM_CLICK || pnm->code == NM_RETURN) &&
             pnm->hwndFrom == g_updateLabel && !g_downloadUrl.empty())
         {
-            // URLスキーム検証（https://github.com/ のみ許可）
-            if (g_downloadUrl.rfind(L"https://github.com/", 0) == 0)
-                ShellExecuteW(nullptr, L"open", g_downloadUrl.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            OpenReleasePage(g_downloadUrl);
         }
         break;
     }
@@ -220,7 +107,7 @@ static INT_PTR CALLBACK HelpDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
             if (g_updateLabel) { SetWindowTextW(g_updateLabel, L""); ShowWindow(g_updateLabel, SW_HIDE); }
             g_downloadUrl.clear();
             // バックグラウンドスレッドで確認
-            TaskSubmit([](void* p) { CheckUpdateThread(static_cast<HWND>(p)); }, hDlg);
+            StartUpdateCheck(hDlg, WM_UPDATE_CHECK_RESULT, 10000);
             return TRUE;
         }
         break;
@@ -230,30 +117,22 @@ static INT_PTR CALLBACK HelpDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
         SetWindowTextW(g_updateBtn, I18nGet(L"help.checkupdate").c_str());
         EnableWindow(g_updateBtn, TRUE);
 
-        if (wParam == 0) {
-            // エラー
-            if (g_updateLabel) {
-                SetWindowTextW(g_updateLabel, I18nGet(L"help.update.error").c_str());
-                ShowWindow(g_updateLabel, SW_SHOW);
-            }
-        } else if (wParam == 1) {
-            // 最新
-            if (g_updateLabel) {
-                SetWindowTextW(g_updateLabel, I18nGet(L"help.update.latest").c_str());
-                ShowWindow(g_updateLabel, SW_SHOW);
-            }
-        } else if (wParam == 2 && lParam) {
-            // 更新あり: ヒープから結果を受け取る
-            auto* result = reinterpret_cast<UpdateResult*>(lParam);
-            g_downloadUrl = result->url;
-            if (g_updateLabel) {
-                wchar_t verBuf[128];
-                swprintf_s(verBuf, I18nGet(L"help.update.available").c_str(), result->version.c_str());
-                std::wstring linkText = std::wstring(L"<a>") + verBuf + L"</a>";
-                SetWindowTextW(g_updateLabel, linkText.c_str());
-                ShowWindow(g_updateLabel, SW_SHOW);
-            }
-            delete result;
+        const UpdateResult result = TakeUpdateResult(hDlg);
+        std::wstring text;
+        if (!result.ok) {
+            text = I18nGet(L"help.update.error");
+        } else if (!IsNewerVersion(result.version, KARIKARI_VERSION)) {
+            text = I18nGet(L"help.update.latest");
+        } else {
+            g_downloadUrl = result.url;
+            wchar_t verBuf[128];
+            swprintf_s(verBuf, I18nGet(L"help.update.available").c_str(),
+                       StripVersionPrefix(result.version).c_str());
+            text = std::wstring(L"<a>") + verBuf + L"</a>";
+        }
+        if (g_updateLabel) {
+            SetWindowTextW(g_updateLabel, text.c_str());
+            ShowWindow(g_updateLabel, TabCtrl_GetCurSel(g_helpTabCtrl) == TAB_ABOUT ? SW_SHOW : SW_HIDE);
         }
         return TRUE;
     }

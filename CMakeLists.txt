@@ -33,6 +33,8 @@ add_executable(karikari WIN32
     src/command.cpp
     src/menubar.cpp
     src/help.cpp
+    src/shell_open.cpp
+    src/update_check.cpp
     src/icon_font.cpp
     src/task_pool.cpp
     src/hover_preview.cpp
@@ -111,6 +113,7 @@ if(BUILD_TESTS)
         tests/settings_testable.cpp
         tests/test_task_pool.cpp
         tests/test_fswatcher.cpp
+        tests/test_update_check.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )
