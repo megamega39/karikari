@@ -520,39 +520,8 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"delete_file")
     {
         int sel = (int)SendMessageW(g_app.wnd.hwndList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
-        if (sel >= 0 && sel < (int)g_app.nav.fileItems.size())
-        {
-            auto& item = g_app.nav.fileItems[sel];
-            if (!g_app.nav.inArchiveMode)
-            {
-                std::wstring msg = L"\"" + item.name + L"\" " + I18nGet(L"dlg.delete");
-                std::wstring delPath = item.fullPath;
-                if (MessageBoxW(hwnd, msg.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES)
-                {
-                    if (IsShowingFile(delPath))
-                    {
-                        ViewerStopAnimation();
-                        g_app.viewer.bitmap.Reset();
-                        g_app.viewer.bitmap2.Reset();
-                        ExitMediaMode();
-                    }
-                    ArchiveSuspend suspend(IsArchiveFile(delPath));
-                    std::wstring shPath = delPath;
-                    shPath.push_back(L'\0');
-                    SHFILEOPSTRUCTW op = {};
-                    op.wFunc = FO_DELETE;
-                    op.pFrom = shPath.c_str();
-                    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION;
-                    const bool deleted = (SHFileOperationW(&op) == 0);
-                    suspend.Release();
-                    if (deleted)
-                    {
-                        RemoveFileItemByPath(delPath);
-                        RemoveTreeItemByPath(delPath);
-                    }
-                }
-            }
-        }
+        if (sel >= 0 && sel < (int)g_app.nav.fileItems.size() && !g_app.nav.inArchiveMode)
+            DeleteFileWithUI(hwnd, g_app.nav.fileItems[sel].fullPath);
     }
     // メディア
     else if (action == L"play_pause") { if (g_app.nav.isMediaMode) MediaTogglePlayPause(); }

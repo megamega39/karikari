@@ -12,6 +12,7 @@
 #include "media.h"
 #include "viewer.h"
 #include "window.h"
+#include "utils.h"
 #include <algorithm>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -139,6 +140,52 @@ void ShowInExplorer(const std::wstring& path)
     {
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
+    }
+}
+
+void DeleteFileWithUI(HWND hwnd, const std::wstring& target)
+{
+    const std::wstring path = target; // 削除中に一覧が作り直されても使えるように控える
+    const std::wstring msg = L"\"" + std::wstring(PathFindFileNameW(path.c_str())) + L"\" " + I18nGet(L"dlg.delete");
+    if (MessageBoxW(hwnd, msg.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+
+    // 表示中なら、ファイルを放す
+    const bool showing = IsShowingFile(path);
+    const std::wstring shown = g_app.nav.shownFile;
+    if (showing)
+    {
+        ViewerStopAnimation();
+        g_app.viewer.bitmap.Reset();
+        g_app.viewer.bitmap2.Reset();
+        ExitMediaMode();
+    }
+
+    bool deleted = false;
+    {
+        ArchiveSuspend suspend(IsArchiveFile(path));
+        std::wstring from = path;
+        from.push_back(L'\0'); // 二重の終端
+        SHFILEOPSTRUCTW op = {};
+        op.hwnd = hwnd;
+        op.wFunc = FO_DELETE;
+        op.pFrom = from.c_str();
+        // ごみ箱に入らないとき（ネットワークドライブ等）だけ、完全に削除してよいか Windows が確認する
+        op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING;
+        // 成功が返っても、確認で「いいえ」を選ぶなどして残っていることがある
+        deleted = SHFileOperationW(&op) == 0 && !op.fAnyOperationsAborted
+            && GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES;
+        suspend.Release();
+    }
+
+    if (deleted)
+    {
+        RemoveFileItemByPath(path);
+        RemoveTreeItemByPath(path);
+    }
+    else if (showing && _wcsicmp(g_app.nav.shownFile.c_str(), shown.c_str()) == 0)
+    {
+        auto it = g_app.nav.viewableFileIndex.find(ToLowerW(shown));
+        if (it != g_app.nav.viewableFileIndex.end()) GoToFile(it->second); // 残ったので表示し直す
     }
 }
 
@@ -464,39 +511,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt)
         }
     }
     else if (cmd == CTX_DELETE)
-    {
-        std::wstring msg = L"\"" + fileName + L"\" " + I18nGet(L"dlg.delete");
-        if (MessageBoxW(hwnd, msg.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES)
-        {
-            // 削除対象のファイルロックを解放
-            // 現在表示中の画像/アニメーション
-            if (IsShowingFile(path))
-            {
-                ViewerStopAnimation();
-                g_app.viewer.bitmap.Reset();
-                g_app.viewer.bitmap2.Reset();
-                ExitMediaMode();
-            }
-            // 書庫キャッシュ（削除対象が書庫ファイルの場合）
-            ArchiveSuspend suspend(IsArchiveFile(path));
-
-            // ごみ箱へ移動
-            std::wstring delPath = path;
-            delPath.push_back(L'\0'); // SHFileOperation用のダブルNULL
-            SHFILEOPSTRUCTW op = {};
-            op.hwnd = hwnd;
-            op.wFunc = FO_DELETE;
-            op.pFrom = delPath.c_str();
-            op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION;
-            const bool deleted = (SHFileOperationW(&op) == 0);
-            suspend.Release();
-            if (deleted)
-            {
-                RemoveFileItemByPath(path);
-                RemoveTreeItemByPath(path);
-            }
-        }
-    }
+        DeleteFileWithUI(hwnd, path);
 }
 
 static void ToggleFullscreen(HWND hwnd)
