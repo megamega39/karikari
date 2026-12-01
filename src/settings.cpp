@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "window_place.h"
 #include "utils.h"
 #include "input_utils.h"
 #include "i18n.h"
@@ -46,7 +47,8 @@ bool LoadSettings(AppSettings& s)
 
     int x, y, w, h;
     if (JsonGetInt(json, L"windowX", x) && JsonGetInt(json, L"windowY", y) &&
-        JsonGetInt(json, L"windowW", w) && JsonGetInt(json, L"windowH", h))
+        JsonGetInt(json, L"windowW", w) && JsonGetInt(json, L"windowH", h) &&
+        IsSaneWindowPlace(x, y, w, h))
         s.windowRect = { x, y, x + w, y + h };
 
     JsonGetBool(json, L"maximized", s.maximized);

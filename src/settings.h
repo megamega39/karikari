@@ -2,7 +2,7 @@
 #include "app.h"
 
 struct AppSettings {
-    RECT windowRect = { CW_USEDEFAULT, CW_USEDEFAULT, 1280, 860 };
+    RECT windowRect = { CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT + 1200, CW_USEDEFAULT + 800 }; // 幅と高さは差で求める
     bool maximized = false;
     int mainSplitPos = 280;
     int sidebarSplitPos = 300;

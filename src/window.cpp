@@ -17,6 +17,7 @@
 #include "nav_utils.h"
 #include "ui_visibility.h"
 #include "startup_check.h"
+#include "window_place.h"
 #include "settings.h"
 #include "history.h"
 #include "archive.h"
@@ -2269,6 +2270,11 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
         h = settings.windowRect.bottom - settings.windowRect.top;
         if (w < 400) w = 400;
         if (h < 300) h = 300;
+        if (x != CW_USEDEFAULT)
+        {
+            const RECT r = FitWindowToScreens({ x, y, x + w, y + h }, GetWorkAreas());
+            x = r.left; y = r.top; w = r.right - r.left; h = r.bottom - r.top;
+        }
         g_app.mainSplitPos = settings.mainSplitPos;
         g_app.sidebarSplitPos = settings.sidebarSplitPos;
     }

@@ -6,6 +6,7 @@
 #include "natural_sort.h"
 #include "ui_visibility.h"
 #include "startup_check.h"
+#include "window_place.h"
 #include <algorithm>
 #include <random>
 
@@ -387,4 +388,47 @@ TEST(StartupCheck, IsUnderDir) {
     EXPECT_FALSE(IsUnderDir(L"C:\\Temporary\\k.exe", L"C:\\Temp"));
     EXPECT_FALSE(IsUnderDir(L"C:\\Temp", L"C:\\Temp"));
     EXPECT_FALSE(IsUnderDir(L"D:\\k.exe", L""));
+}
+
+// === ウィンドウの復元位置 ===
+
+TEST(WindowPlace, ReachableIsUntouched) {
+    const std::vector<RECT> two = { { 0, 0, 1920, 1040 }, { 1920, 0, 3840, 1040 } };
+    for (RECT r : { RECT{ 80, 60, 1280, 900 }, RECT{ -8, -8, 1928, 1048 }, RECT{ 2000, 10, 3200, 800 }, RECT{ 1800, 500, 3000, 1300 },
+                    RECT{ 0, 0, 9000, 6000 }, RECT{ -1120, 100, 80, 900 }, RECT{ 3760, 100, 4960, 900 }, RECT{ 100, 1028, 1300, 1800 } }) {
+        const RECT f = FitWindowToScreens(r, two);
+        EXPECT_TRUE(EqualRect(&r, &f)) << r.left << "," << r.top;
+    }
+    const RECT r = { 9000, 0, 9100, 100 }, f = FitWindowToScreens(r, {});
+    EXPECT_TRUE(EqualRect(&r, &f)); // 画面の情報がない
+}
+
+TEST(WindowPlace, OffscreenMovesInside) {
+    const std::vector<RECT> works = { { 0, 0, 1920, 1040 }, { -1280, 200, 0, 1224 }, { 1920, -500, 4480, 900 } };
+    std::mt19937 rng(5);
+    std::uniform_int_distribution<int> pos(-32768, 32767), size(1, 32767);
+    int moved = 0;
+    for (int i = 0; i < 200000; i++) {
+        RECT r; r.left = pos(rng); r.top = pos(rng); r.right = r.left + size(rng) % 5000 + 400; r.bottom = r.top + size(rng) % 4000 + 300;
+        const RECT f = FitWindowToScreens(r, works);
+        if (IsTitleReachable(r, works)) { ASSERT_TRUE(EqualRect(&r, &f)); continue; }
+        moved++;
+        ASSERT_TRUE(IsTitleReachable(f, works));
+        bool inside = false;
+        for (const RECT& m : works) inside |= f.left >= m.left && f.top >= m.top && f.right <= m.right && f.bottom <= m.bottom;
+        ASSERT_TRUE(inside);
+        ASSERT_LE(f.right - f.left, r.right - r.left);
+    }
+    EXPECT_GT(moved, 100000);
+    const RECT f = FitWindowToScreens({ 9000, 200, 10200, 1000 }, works); // 最も近い画面へ
+    EXPECT_EQ(f.right, 4480); EXPECT_EQ(f.right - f.left, 1200); EXPECT_EQ(f.bottom - f.top, 800);
+}
+
+TEST(WindowPlace, Sane) {
+    EXPECT_TRUE(IsSaneWindowPlace(0, 0, 400, 300));
+    EXPECT_TRUE(IsSaneWindowPlace(-32768, 32767, 1, 32767));
+    EXPECT_FALSE(IsSaneWindowPlace((int)0x80000000, (int)0x80000000, 1200, 800));
+    EXPECT_FALSE(IsSaneWindowPlace(0, 0, 0, 300));
+    EXPECT_FALSE(IsSaneWindowPlace(0, 0, 400, -1));
+    EXPECT_FALSE(IsSaneWindowPlace(0, 0, 2147483647, 300));
 }
