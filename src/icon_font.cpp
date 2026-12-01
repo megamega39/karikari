@@ -34,4 +34,6 @@ void DeleteLegacyIconCaches()
 {
     for (const wchar_t* name : { L"navbar_icons.cache", L"navbar_right.cache", L"viewer_icons.cache" })
         DeleteFileW((GetDataDir() + L"\\" + name).c_str());
+    for (const wchar_t* base : { L"navbar_right", L"navbar_right_dark" }) // 「S」の描き方が前のもの
+        DeleteFileW((GetDataDir() + L"\\" + IconCacheName(base)).c_str());
 }

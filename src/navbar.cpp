@@ -245,12 +245,74 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
     return hwnd;
 }
 
+// 英字をアイコンとして描く。行の高さで中央に置くと下に寄り、小さい文字向けの補正で形も崩れるため、
+// 大きく描いて実際の範囲を測り、隣のアイコンと同じ高さに縮めて置く
+static void RenderLetterToBitmap(HDC hdcScreen, const wchar_t* text, int cx, int cy, void* pBits,
+                                 BYTE tR, BYTE tG, BYTE tB)
+{
+    static constexpr int kBig = 512, kHeight = 23;
+    memset(pBits, 0, cx * cy * 4);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = kBig;
+    bmi.bmiHeader.biHeight = -kBig;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    void* bigBits = nullptr;
+    HBITMAP bmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &bigBits, nullptr, 0);
+    if (!bmp) return;
+    HDC hdc = CreateCompatibleDC(hdcScreen);
+    HGDIOBJ oldBmp = SelectObject(hdc, bmp);
+    HFONT font = CreateFontW(-384, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+        CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    HGDIOBJ oldFont = SelectObject(hdc, font);
+    SetBkMode(hdc, TRANSPARENT);
+    SetTextColor(hdc, RGB(255, 255, 255));
+    RECT rc = { 0, 0, kBig, kBig };
+    DrawTextW(hdc, text, 1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    GdiFlush();
+
+    const BYTE* src = (const BYTE*)bigBits;
+    auto cover = [src](int x, int y) { return (int)src[(y * kBig + x) * 4 + 1]; };
+    int l = kBig, t = kBig, r = -1, b = -1;
+    for (int y = 0; y < kBig; y++)
+        for (int x = 0; x < kBig; x++)
+            if (cover(x, y) > 127) { l = std::min(l, x); r = std::max(r, x); t = std::min(t, y); b = std::max(b, y); }
+    if (r >= l)
+    {
+        const double step = (b - t + 1) / (double)kHeight;
+        const int w = std::min(cx, (int)((r - l + 1) / step + 0.999));
+        const double srcLeft = (l + r + 1) / 2.0 - w * step / 2; // 幅の端数を左右に振り分ける
+        const int dx = (cx - w) / 2, dy = (cy - kHeight) / 2;
+        BYTE* pixels = (BYTE*)pBits;
+        for (int y = 0; y < kHeight; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int sum = 0, n = 0;
+                for (int sy = t + (int)(y * step); sy < t + (int)((y + 1) * step); sy++)
+                    for (int sx = (int)(srcLeft + x * step); sx < (int)(srcLeft + (x + 1) * step); sx++, n++)
+                        if (sx >= 0 && sx < kBig && sy < kBig) sum += cover(sx, sy);
+                const int alpha = n ? sum / n : 0;
+                BYTE* p = pixels + ((dy + y) * cx + dx + x) * 4;
+                p[0] = (BYTE)(tB * alpha / 255);
+                p[1] = (BYTE)(tG * alpha / 255);
+                p[2] = (BYTE)(tR * alpha / 255);
+                p[3] = (BYTE)alpha;
+            }
+    }
+    SelectObject(hdc, oldFont);
+    SelectObject(hdc, oldBmp);
+    DeleteObject(font);
+    DeleteObject(bmp);
+    DeleteDC(hdc);
+}
+
 static HIMAGELIST CreateRightIconImageList(int cx, int cy)
 {
     int expectedCount = 0;
     for (auto& b : kNavButtonsRight) if (b.icon) expectedCount++;
 
-    HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"navbar_right_dark" : L"navbar_right").c_str());
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"navbar_right2_dark" : L"navbar_right2").c_str());
     if (cached && ImageList_GetImageCount(cached) == expectedCount) return cached;
     if (cached) ImageList_Destroy(cached);
 
@@ -259,10 +321,6 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
     HFONT hFontIcon = CreateFontW(27, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
         ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
-    // ASCII 文字（例: "S"）用の太めフォント：アイコングリフと視覚的ウェイトを合わせる
-    HFONT hFontAscii = CreateFontW(37, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
 
     HDC hdcScreen = GetDC(nullptr);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
@@ -279,9 +337,9 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
         void* pBits = nullptr;
         HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
-        // ASCII 文字は Segoe UI Semibold、PUA グリフ（U+E000〜）は Segoe Fluent Icons
-        HFONT useFont = (btn.icon[0] < 0xE000) ? hFontAscii : hFontIcon;
-        RenderTextToBitmap(hdcMem, useFont, btn.icon, 1, cx, cy, pBits, fg, fg, fg);
+        // 英字は専用の描き方、PUA グリフ（U+E000〜）は Segoe Fluent Icons
+        if (btn.icon[0] < 0xE000) RenderLetterToBitmap(hdcScreen, btn.icon, cx, cy, pBits, fg, fg, fg);
+        else RenderTextToBitmap(hdcMem, hFontIcon, btn.icon, 1, cx, cy, pBits, fg, fg, fg);
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
         DeleteObject(hbmp);
@@ -289,8 +347,7 @@ static HIMAGELIST CreateRightIconImageList(int cx, int cy)
     DeleteDC(hdcMem);
     ReleaseDC(nullptr, hdcScreen);
     DeleteObject(hFontIcon);
-    DeleteObject(hFontAscii);
-    SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"navbar_right_dark" : L"navbar_right").c_str());
+    SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"navbar_right2_dark" : L"navbar_right2").c_str());
     return hil;
 }
 
