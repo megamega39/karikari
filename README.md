@@ -31,7 +31,7 @@ winget install megamega39.karikari
 | ファイル | 説明 |
 |---------|------|
 | `karikari-x.x.x-setup.exe` | インストーラー版 |
-| `karikari-x.x.x-portable.zip` | ポータブル版（展開してすぐ使える） |
+| `karikari-x.x.x-portable.zip` | ポータブル版（zip を**すべて展開**してから、中の `karikari.exe` を起動） |
 
 ## 対応フォーマット
 
@@ -100,7 +100,7 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 | File | Description |
 |------|-------------|
 | `karikari-x.x.x-setup.exe` | Installer |
-| `karikari-x.x.x-portable.zip` | Portable (extract and run) |
+| `karikari-x.x.x-portable.zip` | Portable (**extract the whole zip**, then run `karikari.exe`) |
 
 ## Supported Formats
 
