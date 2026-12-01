@@ -64,6 +64,8 @@ enum NavCommand : UINT {
     IDM_TREE_SORT = 250,
     IDM_BOOKSHELF_CLEAR = 251,
     IDM_BOOKSHELF_SORT = 252,
+    IDM_TREE_TOP = 253,    // ツリーの一番上へ
+    IDM_TREE_BOTTOM = 254, // ツリーの一番下へ
 };
 
 // ビューアーコマンド
@@ -125,6 +127,8 @@ struct WindowHandles {
     HWND hwndTreeSortBtn = nullptr;   // ツリーソートボタン
     HWND hwndBookshelfToolbar = nullptr;  // 本棚ツールバー（アイコン+ラベル+全削除+ソート）
     HWND hwndBookshelfSortBtn = nullptr;  // 本棚ソートボタン（ツールバー内、右端に配置）
+    HWND hwndTreeScrollBtn[2] = {};      // 一番上へ・一番下へ（通常）
+    HWND hwndBookshelfScrollBtn[2] = {}; // 同（本棚ツールバー内）
     HWND hwndTree = nullptr;
     HWND hwndList = nullptr;
     HWND hwndFilterBox = nullptr;

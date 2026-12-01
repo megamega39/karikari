@@ -431,3 +431,11 @@ TEST(DataDir, WritableStays) {
     EXPECT_TRUE(IsOurTempName(L"write_test.123-456.tmp"));    // 残っても起動時の掃除の対象になる
     RemoveDirectoryW(base.c_str());
 }
+
+TEST(UiVisibility, TreeScrollButtonsFit) {
+    EXPECT_FALSE(TreeScrollButtonsFit(187, false));
+    EXPECT_TRUE(TreeScrollButtonsFit(188, false));
+    EXPECT_FALSE(TreeScrollButtonsFit(249, true));
+    EXPECT_TRUE(TreeScrollButtonsFit(250, true));
+    EXPECT_TRUE(TreeScrollButtonsFit(280, false) && TreeScrollButtonsFit(280, true)); // 初期の幅
+}

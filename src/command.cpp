@@ -332,6 +332,12 @@ void HandleCommand(HWND hwnd, UINT cmd)
         break;
     }
 
+    case IDM_TREE_TOP:
+    case IDM_TREE_BOTTOM: // スクロールだけを動かす（選択は変えない）
+        SendMessageW(g_app.wnd.hwndTree, WM_VSCROLL, cmd == IDM_TREE_TOP ? SB_TOP : SB_BOTTOM, 0);
+        SendMessageW(g_app.wnd.hwndTree, WM_VSCROLL, SB_ENDSCROLL, 0);
+        break;
+
     case IDM_BOOKSHELF_SORT:
     case IDM_TREE_SORT:
     {

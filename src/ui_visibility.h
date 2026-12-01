@@ -34,6 +34,15 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     return v;
 }
 
+// 見出しの行に「一番上へ・一番下へ」を置けるか（ほかの部品と重なる幅では置かない）
+constexpr int kTreeScrollBtnW = 24;
+constexpr int kTreeSortBtnW = 80;
+inline bool TreeScrollButtonsFit(int sidebarW, bool bookshelf)
+{
+    const int left = bookshelf ? 122 : 60; // 本棚: 「全削除」の右端 / 通常: 「フォルダ」に残す幅
+    return sidebarW >= left + kTreeScrollBtnW * 2 + kTreeSortBtnW;
+}
+
 // 仕切りの位置を、両側に最小幅が残る範囲に収める。狭すぎるときは最小幅を優先する
 inline int ClampSplit(int pos, int total, int minPanel, int splitter)
 {
