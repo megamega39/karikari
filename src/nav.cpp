@@ -678,6 +678,7 @@ void GoToFile(int index)
 {
     int total = (int)g_app.nav.viewableFiles.size();
     if (total == 0) return;
+    const int requested = index;
     index = ResolveIndex(index, total);
     if (index < 0) return;
 
@@ -689,8 +690,7 @@ void GoToFile(int index)
         g_scrollSpeed = 0;
     g_lastGoToTime = now;
 
-    int prevIndex = g_app.nav.currentFileIndex;
-    g_app.nav.lastNavDirection = (index >= prevIndex) ? 1 : -1;
+    g_app.nav.lastNavDirection = ResolveDirection(requested, g_app.nav.currentFileIndex, g_app.nav.lastNavDirection);
     g_app.nav.currentFileIndex = index;
     std::wstring path = g_app.nav.viewableFiles[index]; // コピー（安全）
 

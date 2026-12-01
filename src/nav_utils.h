@@ -18,6 +18,13 @@ inline int ResolveNavIndex(int index, int total, bool wrap)
     return index;
 }
 
+// ページ送りの向き。requested は丸める前の番号（端でループしても、進んだ向きのままにするため）
+inline int ResolveDirection(int requested, int prev, int last)
+{
+    if (requested == prev) return last;
+    return requested > prev ? 1 : -1;
+}
+
 // 再開するページの番号を決める。lowerPath は小文字化済みの画像パス。
 // 画像が一覧にあればその番号、なければ範囲内の resumeIndex、どちらもなければ -1
 inline int ResolveResumeIndex(const std::unordered_map<std::wstring, int>& index, int total,

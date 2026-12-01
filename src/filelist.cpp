@@ -467,6 +467,10 @@ void ListViewSelectItem(int index, int selectCount, bool ensureVisible)
     HWND hwnd = g_app.wnd.hwndList;
     if (!hwnd) return;
 
+    // 表示に合わせて選択を変えるだけなので、「利用者が選んだ」として処理させない
+    const bool oldSuppress = g_app.suppressListNotify;
+    g_app.suppressListNotify = true;
+
     // 現在の選択を全解除
     int prev = -1;
     while ((prev = (int)SendMessageW(hwnd, LVM_GETNEXTITEM, (WPARAM)prev, LVNI_SELECTED)) >= 0)
@@ -489,6 +493,8 @@ void ListViewSelectItem(int index, int selectCount, bool ensureVisible)
             SendMessageW(hwnd, LVM_SETITEMSTATE, sel, (LPARAM)&lvi);
         }
     }
+    g_app.suppressListNotify = oldSuppress;
+
     // 選択した行をすべて見せる。後ろの行から行うのは、全部は入らないときに先頭の行を優先するため
     if (g_app.suppressListScroll) ensureVisible = false;
     for (int i = selectCount - 1; ensureVisible && i >= 0; i--)
