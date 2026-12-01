@@ -97,6 +97,7 @@ constexpr UINT WM_SHOW_CONTEXT_MENU = WM_APP + 5;
 constexpr UINT WM_RESTORE_LAST_PATH = WM_APP + 6;
 constexpr UINT WM_ARCHIVE_LOADED = WM_APP + 11;
 constexpr UINT WM_ASYNC_SPREAD_DONE = WM_APP + 12;
+constexpr UINT WM_STARTUP_NOTICE = WM_APP + 60; // 必要な DLL がないことを知らせる（wParam = StartupNotice）
 // WM_DEFERRED_INIT 廃止済み
 
 // スケールモード

@@ -902,7 +902,7 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
 
     if (g_app.nav.fileItems.empty())
     {
-        UpdateStatusBar(result->archivePath, 0, 0, L"書庫を開けません（7z.dll が見つからないか非対応形式）");
+        UpdateStatusBar(result->archivePath, 0, 0, I18nGet(L"status.cantopen").c_str());
         g_app.nav.inArchiveMode = false;
         // 前の画像を残さない
         ViewerStopAnimation();

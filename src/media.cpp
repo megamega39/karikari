@@ -148,6 +148,25 @@ static ComPtr<IMFMediaSession> g_mfSession;
 static ComPtr<IMFVideoDisplayControl> g_mfVideoDisplay;
 static ComPtr<IMFSimpleAudioVolume> g_mfAudioVolume;
 static double g_mfDuration = 0;
+static std::wstring g_mediaError; // 再生できない理由。空なら正常
+
+// ステータスバーはページ番号で上書きされ、隠せもするので、動画の画面に表示する
+static void DrawMediaError(HWND h, HDC dc)
+{
+    if (g_mediaError.empty()) return;
+    RECT r; GetClientRect(h, &r);
+    InflateRect(&r, -16, -16);
+    RECT m = r;
+    const HGDIOBJ old = SelectObject(dc, GetStockObject(DEFAULT_GUI_FONT));
+    if (g_uiFont) SelectObject(dc, g_uiFont);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, RGB(220, 220, 220));
+    constexpr UINT fmt = DT_CENTER | DT_WORDBREAK | DT_NOPREFIX;
+    DrawTextW(dc, g_mediaError.c_str(), -1, &m, fmt | DT_CALCRECT);
+    if (m.bottom < r.bottom) r.top += (r.bottom - m.bottom) / 2; // 縦の中央
+    DrawTextW(dc, g_mediaError.c_str(), -1, &r, fmt);
+    SelectObject(dc, old);
+}
 static bool g_usingMF = false; // true: MF使用中, false: mpv使用中
 
 // === MF コールバック ===
@@ -634,7 +653,7 @@ static LRESULT CALLBACK RenderWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         break;
-    case WM_PAINT: { PAINTSTRUCT ps; BeginPaint(h,&ps); if(g_mfVideoDisplay) g_mfVideoDisplay->RepaintVideo(); else { RECT r; GetClientRect(h,&r); FillRect(ps.hdc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH)); } EndPaint(h,&ps); return 0; }
+    case WM_PAINT: { PAINTSTRUCT ps; BeginPaint(h,&ps); if(g_mfVideoDisplay) g_mfVideoDisplay->RepaintVideo(); else { RECT r; GetClientRect(h,&r); FillRect(ps.hdc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH)); } DrawMediaError(h, ps.hdc); EndPaint(h,&ps); return 0; }
     case WM_SIZE: if(g_mfVideoDisplay){ RECT r; GetClientRect(h,&r); g_mfVideoDisplay->SetVideoPosition(nullptr,&r); } return 0;
     case WM_ERASEBKGND: return 1;
     }
@@ -804,7 +823,9 @@ void MediaPlay(const std::wstring& path) {
     if (!ok) ok = PlayWithMF(path);
 
     if (!ok) {
-        UpdateStatusBar(path, 0, 0, L"再生できません（mpv-2.dll を配置してください）");
+        g_mediaError = I18nGet(L"status.cantplay");
+        if (g_renderHwnd) InvalidateRect(g_renderHwnd, nullptr, TRUE);
+        UpdateStatusBar(path, 0, 0, I18nGet(L"status.cantplay").c_str());
         return;
     }
 
@@ -822,6 +843,7 @@ void MediaPlay(const std::wstring& path) {
 }
 
 void MediaStop() {
+    g_mediaError.clear();
     if (g_updateTimer && g_controlBar) { KillTimer(g_controlBar, g_updateTimer); g_updateTimer = 0; }
     if (g_renderHwnd) KillTimer(g_renderHwnd, kAutoHideTimer);
     g_autoHideActive = false;

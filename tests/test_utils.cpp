@@ -5,6 +5,7 @@
 #include "gif_blit.h"
 #include "natural_sort.h"
 #include "ui_visibility.h"
+#include "startup_check.h"
 #include <algorithm>
 #include <random>
 
@@ -359,4 +360,31 @@ TEST(UiVisibility, ClampSplit) {
     EXPECT_EQ(ClampSplit(300, 150, 100, 4), 100); // 狭すぎるときは最小幅
     EXPECT_EQ(ClampSplit(-2147483647, 1000, 100, 4), 100);
     EXPECT_EQ(ClampSplit(2147483647, 1000, 100, 4), 896);
+}
+
+// === 起動に必要な DLL ===
+
+TEST(StartupCheck, Notice) {
+    auto d = [](bool ok, bool z, bool m, bool t) { return DecideStartupNotice({ ok, z, m, t }); };
+    // すべて揃っていれば、一時フォルダでも知らせない
+    EXPECT_EQ(d(true, true, true, false), StartupNotice::None);
+    EXPECT_EQ(d(true, true, true, true), StartupNotice::None);
+    // zip の中から起動（7-Zip のある PC でも知らせる）
+    EXPECT_EQ(d(false, false, false, true), StartupNotice::ExtractZip);
+    EXPECT_EQ(d(true, false, false, true), StartupNotice::ExtractZip);
+    EXPECT_EQ(d(true, true, false, true), StartupNotice::ExtractZip);
+    // 通常のフォルダ
+    EXPECT_EQ(d(false, false, true, false), StartupNotice::MissingFiles);
+    EXPECT_EQ(d(false, true, true, false), StartupNotice::MissingFiles); // あるが壊れている
+    EXPECT_EQ(d(false, true, true, true), StartupNotice::MissingFiles);
+    EXPECT_EQ(d(true, true, false, false), StartupNotice::None);  // libmpv を意図して外した
+    EXPECT_EQ(d(true, false, true, false), StartupNotice::None);  // PC の 7-Zip を使用
+}
+
+TEST(StartupCheck, IsUnderDir) {
+    EXPECT_TRUE(IsUnderDir(L"C:\\Temp\\a\\k.exe", L"c:\\temp\\"));
+    EXPECT_TRUE(IsUnderDir(L"C:\\Temp\\k.exe", L"C:\\Temp"));
+    EXPECT_FALSE(IsUnderDir(L"C:\\Temporary\\k.exe", L"C:\\Temp"));
+    EXPECT_FALSE(IsUnderDir(L"C:\\Temp", L"C:\\Temp"));
+    EXPECT_FALSE(IsUnderDir(L"D:\\k.exe", L""));
 }

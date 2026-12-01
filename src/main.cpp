@@ -19,9 +19,34 @@
 #include "task_pool.h"
 #include "utils.h"
 #include "command.h"
+#include "startup_check.h"
 #include <shellscalingapi.h>
 
 AppState g_app;
+
+static std::wstring LongPath(const wchar_t* path)
+{
+    wchar_t buf[1024];
+    const DWORD n = GetLongPathNameW(path, buf, _countof(buf));
+    return (n > 0 && n < _countof(buf)) ? std::wstring(buf) : std::wstring(path);
+}
+
+static StartupNotice CheckStartupFiles(bool archiveOk)
+{
+    wchar_t exe[MAX_PATH] = {}, temp[MAX_PATH + 1] = {};
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    GetTempPathW(_countof(temp), temp);
+
+    StartupFiles f;
+    f.archiveOk = archiveOk;
+    f.inTemp = IsUnderDir(LongPath(exe).c_str(), LongPath(temp).c_str()); // 短い名前（ABCDEF~1 等）で返ることがある
+    PathRemoveFileSpecW(exe);
+    const std::wstring dir = EnsureTrailingSlash(exe);
+    auto has = [&dir](const wchar_t* name) { return PathFileExistsW((dir + name).c_str()) != FALSE; };
+    f.has7z = has(L"7z.dll");
+    f.hasMpv = has(L"libmpv-2.dll") || has(L"mpv-2.dll");
+    return DecideStartupNotice(f);
+}
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
 {
@@ -66,7 +91,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
 
     CleanupStaleTempFiles(GetDataDir()); // 前回の強制終了で残った一時ファイル
     LoadKeyBindings(); // ショートカットキー読み込み（デフォルト初期化含む）
-    InitArchive();
+    const StartupNotice notice = CheckStartupFiles(InitArchive());
     HistoryLoad();
     NavHistoryLoad();
     FavoritesLoad();
@@ -83,6 +108,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         CoUninitialize();
         return 1;
     }
+
+    if (notice != StartupNotice::None)
+        PostMessageW(hwnd, WM_STARTUP_NOTICE, (WPARAM)notice, 0);
 
     MSG msg = {};
     while (GetMessageW(&msg, nullptr, 0, 0))

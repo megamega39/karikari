@@ -16,6 +16,7 @@
 #include "nav.h"
 #include "nav_utils.h"
 #include "ui_visibility.h"
+#include "startup_check.h"
 #include "settings.h"
 #include "history.h"
 #include "archive.h"
@@ -2068,6 +2069,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     }
 
     // WM_DEFERRED_INIT は廃止（WM_CREATE 内で同期実行に統合）
+
+    case WM_STARTUP_NOTICE:
+    {
+        const bool extract = (StartupNotice)wParam == StartupNotice::ExtractZip;
+        const std::wstring text = extract ? I18nGet(L"notice.extract") : I18nGet(L"notice.missing") + L"\n\n7z.dll";
+        MessageBoxW(hwnd, text.c_str(), L"karikari", MB_OK | MB_ICONWARNING);
+        return 0;
+    }
 
     case WM_RESTORE_LAST_PATH:
     {
