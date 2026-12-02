@@ -316,6 +316,7 @@ std::wstring GetFileType(const std::wstring& name, bool isDir)
         { L".zip",  L"type.zip" },  { L".cbz",  L"type.zip" },
         { L".7z",   L"type.7z" },   { L".cb7",  L"type.7z" },
         { L".rar",  L"type.rar" },  { L".cbr",  L"type.rar" },
+        { L".pdf",  L"type.pdf" },
     };
     for (auto& m : map)
         if (_wcsicmp(ext, m.ext) == 0) return I18nGet(m.key);

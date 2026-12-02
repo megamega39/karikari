@@ -40,7 +40,7 @@ winget install megamega39.karikari
 | 画像 | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO |
 | 動画 | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, MPG |
 | 音声 | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
-| 書庫 | ZIP, 7z, RAR (v4/v5), CBZ, CBR, CB7 |
+| 書庫 | ZIP, 7z, RAR (v4/v5), CBZ, CBR, CB7, PDF |
 
 ## 操作方法
 
@@ -113,7 +113,7 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 | Image | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO |
 | Video | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, MPG |
 | Audio | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
-| Archive | ZIP, 7z, RAR (v4/v5), CBZ, CBR, CB7 |
+| Archive | ZIP, 7z, RAR (v4/v5), CBZ, CBR, CB7, PDF |
 
 ## Keyboard Shortcuts
 
