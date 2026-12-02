@@ -55,8 +55,9 @@ HRESULT InitD2D()
 }
 
 // 縮小・向き・画素形式をまとめて適用する。origW/H には、向きを反映した元の大きさが入る
+// fit: 画面に出る大きさで読む（縦横で大きい方の比。元より大きくはしない）。表示を速く出すため
 static HRESULT PrepareFrame(IWICBitmapFrameDecode* frame, IWICImagingFactory* factory, UINT viewW, UINT viewH,
-                            ComPtr<IWICBitmapSource>& out, UINT& origW, UINT& origH)
+                            ComPtr<IWICBitmapSource>& out, UINT& origW, UINT& origH, bool fit = false)
 {
     UINT imgW = 0, imgH = 0;
     HRESULT hr = frame->GetSize(&imgW, &imgH);
@@ -69,7 +70,8 @@ static HRESULT PrepareFrame(IWICBitmapFrameDecode* frame, IWICImagingFactory* fa
     origH = swapped ? imgW : imgH;
 
     ComPtr<IWICBitmapSource> source = frame;
-    const DecodeDims dst = DecodeSize(imgW, imgH, swapped ? viewH : viewW, swapped ? viewW : viewH, g_maxTexture.load());
+    const DecodeDims dst = fit ? FitDecodeSize(imgW, imgH, swapped ? viewH : viewW, swapped ? viewW : viewH, g_maxTexture.load())
+                               : DecodeSize(imgW, imgH, swapped ? viewH : viewW, swapped ? viewW : viewH, g_maxTexture.load());
     if (dst.w != imgW || dst.h != imgH)
     {
         const double scale = (double)dst.w / imgW;
@@ -179,13 +181,14 @@ HRESULT DecodeImageFromMemory(const BYTE* data, size_t size, ID2D1RenderTarget* 
 
 // === プリフェッチ用: WICBitmapまでデコード（スレッドセーフ） ===
 
-static HRESULT DecodeFrameToWicBitmap(IWICBitmapFrameDecode* frame, IWICImagingFactory* factory, IWICBitmap** ppWicBmp)
+static HRESULT DecodeFrameToWicBitmap(IWICBitmapFrameDecode* frame, IWICImagingFactory* factory, IWICBitmap** ppWicBmp,
+                                      bool fit = false)
 {
     // cachedViewW/Hはピクセル単位（window.cppで設定）、そのまま使用
     ComPtr<IWICBitmapSource> source;
     UINT origW = 0, origH = 0, w = 0, h = 0;
     HRESULT hr = PrepareFrame(frame, factory, g_app.viewer.cachedViewW.load(std::memory_order_relaxed),
-                              g_app.viewer.cachedViewH.load(std::memory_order_relaxed), source, origW, origH);
+                              g_app.viewer.cachedViewH.load(std::memory_order_relaxed), source, origW, origH, fit);
     if (FAILED(hr)) return hr;
     ComPtr<IWICBitmap> bitmap;
     hr = factory->CreateBitmapFromSource(source.Get(), WICBitmapCacheOnLoad, bitmap.GetAddressOf());
@@ -217,19 +220,43 @@ bool GetOriginalSize(IWICBitmapSource* bmp, UINT& w, UINT& h)
     return true;
 }
 
-HRESULT DecodeToWicBitmap(const std::wstring& path, IWICImagingFactory* factory, IWICBitmap** ppWicBmp)
+// 速く読むか: JPEG（縮めて読むと速い）で、画面の大きさが普段の細かさより十分小さい時
+static bool ShouldFitDecode(IWICBitmapDecoder* decoder, IWICBitmapFrameDecode* frame)
 {
-    if (!factory) return E_FAIL;
-
-    ComPtr<IWICBitmapFrameDecode> frame;
-    HRESULT hr = LoadFirstFrame(path, factory, frame.GetAddressOf());
-    if (FAILED(hr)) return hr;
-
-    return DecodeFrameToWicBitmap(frame.Get(), factory, ppWicBmp);
+    GUID fmt = {};
+    if (!decoder || FAILED(decoder->GetContainerFormat(&fmt)) || fmt != GUID_ContainerFormatJpeg) return false;
+    UINT w = 0, h = 0;
+    if (FAILED(frame->GetSize(&w, &h)) || w == 0 || h == 0) return false;
+    const UINT vw = g_app.viewer.cachedViewW.load(std::memory_order_relaxed), vh = g_app.viewer.cachedViewH.load(std::memory_order_relaxed);
+    if (vw == 0 || vh == 0) return false;
+    // 向きで縦横が入れ替わっても、比べる値の大小は変わらないので、そのまま比べる
+    const DecodeDims normal = DecodeSize(w, h, vw, vh, g_maxTexture.load());
+    const DecodeDims fit = FitDecodeSize(w, h, vw, vh, g_maxTexture.load());
+    return fit.w * 4 < normal.w * 3; // 4分の3未満
 }
 
-HRESULT DecodeMemoryToWicBitmap(const BYTE* data, size_t size, IWICImagingFactory* factory, IWICBitmap** ppWicBmp)
+HRESULT DecodeToWicBitmap(const std::wstring& path, IWICImagingFactory* factory, IWICBitmap** ppWicBmp, bool* reduced)
 {
+    if (reduced) *reduced = false;
+    if (!factory) return E_FAIL;
+
+    ComPtr<IWICBitmapDecoder> decoder;
+    HRESULT hr = factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
+                                                    WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf());
+    if (FAILED(hr)) return hr;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    hr = decoder->GetFrame(0, frame.GetAddressOf());
+    if (FAILED(hr)) return hr;
+
+    const bool fit = reduced && ShouldFitDecode(decoder.Get(), frame.Get());
+    hr = DecodeFrameToWicBitmap(frame.Get(), factory, ppWicBmp, fit);
+    if (SUCCEEDED(hr) && reduced) *reduced = fit;
+    return hr;
+}
+
+HRESULT DecodeMemoryToWicBitmap(const BYTE* data, size_t size, IWICImagingFactory* factory, IWICBitmap** ppWicBmp, bool* reduced)
+{
+    if (reduced) *reduced = false;
     if (!factory || !data || size == 0) return E_FAIL;
     if (size > MAXDWORD) return E_INVALIDARG;
 
@@ -262,7 +289,10 @@ HRESULT DecodeMemoryToWicBitmap(const BYTE* data, size_t size, IWICImagingFactor
     hr = decoder->GetFrame(0, frame.GetAddressOf());
     if (FAILED(hr)) return hr;
 
-    return DecodeFrameToWicBitmap(frame.Get(), factory, ppWicBmp);
+    const bool fit = reduced && ShouldFitDecode(decoder.Get(), frame.Get());
+    hr = DecodeFrameToWicBitmap(frame.Get(), factory, ppWicBmp, fit);
+    if (SUCCEEDED(hr) && reduced) *reduced = fit;
+    return hr;
 }
 
 HRESULT WicBitmapToD2D(IWICBitmapSource* wicBmp, ID2D1RenderTarget* rt, ID2D1Bitmap** ppBitmap)

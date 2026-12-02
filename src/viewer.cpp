@@ -65,6 +65,9 @@ static void AlignToReadingStart(D2D1_SIZE_F view, float w, float h);
 static constexpr UINT_PTR kSharpTimerId = 43;
 static constexpr UINT kSharpDelayMs = 150; // ズーム・スクロールが落ち着くまで待つ
 constexpr UINT WM_SHARP_DONE = WM_APP + 70;
+constexpr UINT WM_REFINE_DONE = WM_APP + 15; // 速く読んだページの差し替え
+struct RefineDoneMsg;
+static void OnRefineDone(HWND hwnd, RefineDoneMsg* m);
 
 struct SharpOverlay { ComPtr<ID2D1Bitmap> base, bmp; SharpRect rect; unsigned outW = 0; };
 struct SharpLayout { ID2D1Bitmap* base = nullptr; D2D1_RECT_F dest{}; int rotation = 0; D2D1_POINT_2F center{}; };
@@ -554,6 +557,10 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         EndPaint(hwnd, &ps);
         return 0;
     }
+
+    case WM_REFINE_DONE:
+        OnRefineDone(hwnd, reinterpret_cast<RefineDoneMsg*>(lParam));
+        return 0;
 
     case WM_SHARP_DONE:
     {
@@ -1360,9 +1367,12 @@ void ViewerLoadImageAsync(const std::wstring& path)
         ComPtr<IWICBitmap> wicBitmap;
         std::wstring path;
         int leadMs;
+        bool allowFast = false; // 画面の大きさで速く読んでよい（拡大していない）
+        bool reduced = false;
     };
 
     auto result = std::make_unique<AsyncDecodeResult>(AsyncDecodeResult{ generation, {}, pathCopy, StartSolidWindow(path, generation) });
+    result->allowFast = g_app.viewer.scaleMode != Original && g_app.viewer.zoom <= 1.0f;
     PrefetchHoldForForeground(generation); // 表示するまで、先読みの GPU 転送を後に回す
 
     const bool submitted = TaskSubmit([](void* ctx) {
@@ -1390,19 +1400,20 @@ void ViewerLoadImageAsync(const std::wstring& path)
             if (status == ExtractStatus::Cancelled) return;
             error = (status == ExtractStatus::Encrypted) ? LoadEncrypted : LoadFailed;
             hr = (status == ExtractStatus::Ok)
-                ? DecodeMemoryToWicBitmap(data->data(), data->size(), factory, r->wicBitmap.GetAddressOf())
+                ? DecodeMemoryToWicBitmap(data->data(), data->size(), factory, r->wicBitmap.GetAddressOf(),
+                                          r->allowFast ? &r->reduced : nullptr)
                 : E_FAIL;
         }
         else
         {
-            hr = DecodeToWicBitmap(r->path, factory, r->wicBitmap.GetAddressOf());
+            hr = DecodeToWicBitmap(r->path, factory, r->wicBitmap.GetAddressOf(), r->allowFast ? &r->reduced : nullptr);
         }
 
         if (r->generation != g_asyncDecodeGeneration.load()) return;
         if (FAILED(hr)) r->wicBitmap.Reset();
 
         // UIスレッドに通知（パスを構造体で渡す）
-        auto* msg = new AsyncDecodeDoneMsg{ r->wicBitmap.Detach(), r->path, r->generation, error };
+        auto* msg = new AsyncDecodeDoneMsg{ r->wicBitmap.Detach(), r->path, r->generation, error, r->reduced };
         if (!PostMessageW(g_app.wnd.hwndMain, WM_ASYNC_DECODE_DONE, 0, (LPARAM)msg)) {
             if (msg->wicBmp) msg->wicBmp->Release();
             delete msg;
@@ -1412,6 +1423,52 @@ void ViewerLoadImageAsync(const std::wstring& path)
 
     if (submitted) result.release(); // 所有権をスレッドプールに移転
     // 投入できなかった場合、result のデストラクタが自動的に delete する
+}
+
+// === 速く読んだページを、普段の細かさに差し替える ===
+struct RefineDoneMsg { IWICBitmap* wic; std::wstring path; unsigned epoch; };
+
+void ViewerRefine(const std::wstring& path)
+{
+    struct Job { std::wstring path; unsigned epoch; };
+    auto* job = new Job{ path, CacheEpoch() };
+    if (!TaskSubmit([](void* ctx) {
+            std::unique_ptr<Job> j(static_cast<Job*>(ctx));
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); // 表示や操作を待たせない
+            IWICImagingFactory* factory = GetAsyncWicFactory();
+            ComPtr<IWICBitmap> wic;
+            std::wstring arc, entry;
+            if (factory && SplitArchivePath(j->path, arc, entry))
+            {
+                ExtractOptions options;
+                std::shared_ptr<const std::vector<BYTE>> data;
+                if (ExtractPage(arc, entry, data, options) == ExtractStatus::Ok && data)
+                    DecodeMemoryToWicBitmap(data->data(), data->size(), factory, wic.GetAddressOf());
+            }
+            else if (factory)
+                DecodeToWicBitmap(j->path, factory, wic.GetAddressOf());
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            if (!wic) return;
+            auto* m = new RefineDoneMsg{ wic.Detach(), j->path, j->epoch };
+            if (!PostMessageW(g_app.wnd.hwndViewer, WM_REFINE_DONE, 0, (LPARAM)m)) { m->wic->Release(); delete m; }
+        }, job))
+        delete job;
+}
+
+static void OnRefineDone(HWND hwnd, RefineDoneMsg* m)
+{
+    std::unique_ptr<RefineDoneMsg> owner(m);
+    ComPtr<IWICBitmap> wic;
+    wic.Attach(m->wic);
+    if (m->epoch != CacheEpoch() || !g_app.viewer.deviceContext) return; // 中身が変わったかもしれない
+    ComPtr<ID2D1Bitmap> bmp;
+    if (FAILED(WicBitmapToD2D(wic.Get(), g_app.viewer.deviceContext.Get(), bmp.GetAddressOf()))) return;
+    const ComPtr<ID2D1Bitmap> old = CacheGet(m->path);
+    CachePut(m->path, bmp);
+    bool shown = false; // 表示中なら画面の絵も差し替える（倍率と位置はそのまま。元の大きさは同じ）
+    if (old && g_app.viewer.bitmap.Get() == old.Get()) { g_app.viewer.bitmap = bmp; shown = true; }
+    if (old && g_app.viewer.bitmap2.Get() == old.Get()) { g_app.viewer.bitmap2 = bmp; shown = true; }
+    if (shown) InvalidateRect(hwnd, nullptr, FALSE);
 }
 
 void ViewerShowLoadError(const std::wstring& path, int error)

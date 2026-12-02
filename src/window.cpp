@@ -2235,6 +2235,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 ViewerResetView();
                 InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
                 UpdateWindow(g_app.wnd.hwndViewer); // 待ち行列に回さず、すぐ描く
+                if (msg->reduced) ViewerRefine(msg->path); // 速く読んだので、裏で細かい絵に差し替える
 
                 // アニメーション開始（非同期デコード完了後、StreamCacheにデータあり）
                 ViewerStartAnimationIfNeeded(msg->path);

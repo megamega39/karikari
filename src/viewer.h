@@ -29,6 +29,7 @@ int GetAsyncDecodeGeneration(); // 現在の非同期デコード世代番号を
 void InvalidateAsyncDecode();   // 保留中の非同期デコード結果を無効化
 void ViewerSetBitmap(ComPtr<ID2D1Bitmap> bmp, const std::wstring& path);
 void ViewerResetView();
+void ViewerRefine(const std::wstring& path); // 速く読んだページを、裏で普段の細かさで読み直して差し替える
 constexpr UINT WM_ASYNC_DECODE_DONE = WM_APP + 9;
 
 struct AsyncDecodeDoneMsg {
@@ -36,6 +37,7 @@ struct AsyncDecodeDoneMsg {
     std::wstring path;
     int generation;
     int error = 0; // LoadError。wicBmp が null のとき有効
+    bool reduced = false; // 画面の大きさで速く読んだ（後で細かい絵に差し替える）
 };
 
 enum LoadError { LoadFailed = 1, LoadEncrypted = 2 };

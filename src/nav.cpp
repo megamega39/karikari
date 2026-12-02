@@ -349,7 +349,8 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
 
             // 見開き判定用に、表示するページから2枚の画像サイズをワーカースレッドで先行取得
             // （UIスレッドをブロックしない）
-            if (total >= 1 && result->generation == g_archiveLoadGeneration.load())
+            // 1枚表示なら見開きの判定は要らないので、ページを取り出してまで調べない
+            if (total >= 1 && g_app.viewer.viewMode != 1 && result->generation == g_archiveLoadGeneration.load())
             {
                 std::vector<std::wstring> first2;
                 for (int i = result->startIndex; i < total && i < result->startIndex + 2; i++)
