@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "cache_policy.h"
+#include "settings.h"
 #include <mutex>
 #include <random>
 #include <thread>
@@ -91,6 +92,14 @@ TEST(CachePolicyTest, AcceptsMatchesPut)
         ASSERT_EQ(cnt, c.Count()); (void)sum;
         ASSERT_LE(c.Total(), c.Max() + 4 * 40 + 40); // 必ず入れる分だけ超えうる
     }
+}
+
+TEST(CacheDefaultTest, Migrate)
+{
+    EXPECT_EQ(AppSettings().cacheSizeMB, 1024);
+    EXPECT_EQ(MigrateCacheMB(512, 0), 1024);
+    EXPECT_EQ(MigrateCacheMB(512, 1), 512);  // 印の後に自分で選んだ
+    for (int v : { 50, 256, 300, 511, 513, 1000, 2000 }) { EXPECT_EQ(MigrateCacheMB(v, 0), v); EXPECT_EQ(MigrateCacheMB(v, 1), v); }
 }
 
 TEST(CachePolicyTest, Threads)

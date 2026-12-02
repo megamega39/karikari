@@ -1,6 +1,15 @@
 #pragma once
 #include "app.h"
 
+constexpr int kDefaultCacheMB = 1024;
+constexpr int kCacheDefaultVersion = 1; // 既定値を変えた回数
+
+// 以前の既定値（512）のままの設定を、一度だけ新しい既定値にする。印が保存された後に選んだ 512 は変えない
+inline int MigrateCacheMB(int saved, int savedVersion)
+{
+    return (savedVersion < 1 && saved == 512) ? kDefaultCacheMB : saved;
+}
+
 struct AppSettings {
     RECT windowRect = { CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT + 1200, CW_USEDEFAULT + 800 }; // 幅と高さは差で求める
     bool maximized = false;
@@ -11,7 +20,7 @@ struct AppSettings {
     std::wstring lastImagePath;
 
     // ユーザー設定
-    int cacheSizeMB = 512;
+    int cacheSizeMB = kDefaultCacheMB;
     int prefetchCount = 12;
     std::wstring language = L"ja";
     bool wrapNavigation = true;
