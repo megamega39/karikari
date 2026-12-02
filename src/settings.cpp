@@ -107,6 +107,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetInt(json, L"prefetchCount", s.prefetchCount);
     JsonGetString(json, L"language", s.language);
     JsonGetBool(json, L"wrapNavigation", s.wrapNavigation);
+    JsonGetBool(json, L"keepZoom", s.keepZoom);
     JsonGetBool(json, L"spreadFirstSingle", s.spreadFirstSingle);
     JsonGetBool(json, L"recursiveLoad", s.recursiveLoad);
     JsonGetBool(json, L"autoPlayMedia", s.autoPlayMedia);
@@ -171,6 +172,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"prefetchCount\": " + std::to_wstring(s.prefetchCount) + L",\n";
     json += L"  \"language\": \"" + EscapeJsonPath(s.language) + L"\",\n";
     json += L"  \"wrapNavigation\": " + std::wstring(s.wrapNavigation ? L"true" : L"false") + L",\n";
+    json += L"  \"keepZoom\": " + std::wstring(s.keepZoom ? L"true" : L"false") + L",\n";
     json += L"  \"spreadFirstSingle\": " + std::wstring(s.spreadFirstSingle ? L"true" : L"false") + L",\n";
     json += L"  \"recursiveLoad\": " + std::wstring(s.recursiveLoad ? L"true" : L"false") + L",\n";
     json += L"  \"autoPlayMedia\": " + std::wstring(s.autoPlayMedia ? L"true" : L"false") + L",\n";
@@ -287,6 +289,7 @@ enum {
     IDC_ENLARGE = 211,
     IDC_THEME_COMBO = 212,
     IDC_REVERSE_PAGE = 213,
+    IDC_KEEP_ZOOM = 214,
     IDC_CHECK_UPDATE_ON_START = 219,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
@@ -800,6 +803,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         CheckDlgButton(hDlg, IDC_SPREAD_FIRST, s.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_REVERSE_PAGE, s.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_ENLARGE, s.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_KEEP_ZOOM, s.keepZoom ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_RECURSIVE, s.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_AUTOPLAY, s.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, s.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
@@ -876,6 +880,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_REVERSE_PAGE, def.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_KEEP_ZOOM, def.keepZoom ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_RECURSIVE, def.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_AUTOPLAY, def.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, def.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
@@ -908,6 +913,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.spreadFirstSingle = (IsDlgButtonChecked(hDlg, IDC_SPREAD_FIRST) == BST_CHECKED);
             s.reversePageButtons = (IsDlgButtonChecked(hDlg, IDC_REVERSE_PAGE) == BST_CHECKED);
             s.enlargeSmallImages = (IsDlgButtonChecked(hDlg, IDC_ENLARGE) == BST_CHECKED);
+            s.keepZoom = (IsDlgButtonChecked(hDlg, IDC_KEEP_ZOOM) == BST_CHECKED);
             s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
             s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
@@ -1078,6 +1084,8 @@ void ShowSettingsDialog(HWND hwndParent)
     GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.display").c_str(), true), L"settings.display"));
     ty += S(22);
     GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_ENLARGE, I18nGet(L"settings.enlarge").c_str()), L"settings.enlarge"));
+    ty += S(20);
+    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_KEEP_ZOOM, I18nGet(L"settings.keepzoom").c_str()), L"settings.keepzoom"));
     ty += S(24);
     GL(TX(MkLabel(hDlg, tx + pad, ty + 2, editX - tx - pad - S(4), lh, I18nGet(L"settings.threshold").c_str()), L"settings.threshold"));
     GL(MkEdit(hDlg, editX, ty, editW, eh, IDC_THRESH_EDIT, 0));

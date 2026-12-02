@@ -12,6 +12,7 @@
 #include "cache.h"
 #include "stream_cache.h"
 #include "utils.h"
+#include "file_utils.h"
 #include "media.h"
 #include "window.h"
 #include "viewer_toolbar.h"
@@ -55,6 +56,7 @@ static bool GifDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int
 static bool WebPDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int& outDelay);
 
 static IWICImagingFactory* GetAsyncWicFactory();
+static void AlignToReadingStart(D2D1_SIZE_F view, float w, float h);
 
 // === PDF の拡大時の描き直し ===
 // PDF のページは画面の高さで描いているので、拡大すると引き伸ばされてぼやける。
@@ -323,6 +325,7 @@ static void PaintSingle(ID2D1DeviceContext* rt)
 
     float drawW = logicalSize.width * scale;
     float drawH = logicalSize.height * scale;
+    AlignToReadingStart(rtSize, drawW, drawH);
     float cx = rtSize.width / 2.0f + g_app.viewer.scrollX;
     float cy = rtSize.height / 2.0f + g_app.viewer.scrollY;
 
@@ -403,6 +406,7 @@ static void PaintSpread(ID2D1DeviceContext* rt)
     drawLW *= g_app.viewer.zoom; drawLH *= g_app.viewer.zoom;
     drawRW *= g_app.viewer.zoom; drawRH *= g_app.viewer.zoom;
     totalW *= g_app.viewer.zoom;
+    AlignToReadingStart(rtSize, totalW, std::max(drawLH, drawRH));
 
     float startX = (rtSize.width - totalW) / 2.0f + g_app.viewer.scrollX;
     float maxDrawH = std::max(drawLH, drawRH);
@@ -1175,9 +1179,7 @@ void ViewerLoadImage(const std::wstring& path)
         g_app.viewer.isAnimating = true;
         g_app.viewer.lastAnimTick = GetTickCount64();
         g_app.nav.currentPath = path;
-        g_app.viewer.zoom = 1.0f;
-        g_app.viewer.scrollX = 0.0f;
-        g_app.viewer.scrollY = 0.0f;
+        ViewerResetView();
         g_app.viewer.animTimer = SetTimer(g_app.wnd.hwndViewer, kAnimTimerId, 16, nullptr);
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
         return;
@@ -1187,9 +1189,7 @@ void ViewerLoadImage(const std::wstring& path)
     if (LoadBitmapCached(path, g_app.viewer.bitmap))
     {
         g_app.nav.currentPath = path;
-        g_app.viewer.zoom = 1.0f;
-        g_app.viewer.scrollX = 0.0f;
-        g_app.viewer.scrollY = 0.0f;
+        ViewerResetView();
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
     }
 }
@@ -1321,9 +1321,7 @@ void ViewerLoadImageAsync(const std::wstring& path)
                     g_app.viewer.lastAnimTick = GetTickCount64();
                     g_app.viewer.rotation = 0;
                     g_app.nav.currentPath = path;
-                    g_app.viewer.zoom = 1.0f;
-                    g_app.viewer.scrollX = 0.0f;
-                    g_app.viewer.scrollY = 0.0f;
+                    ViewerResetView();
                     g_app.viewer.animTimer = SetTimer(g_app.wnd.hwndViewer, kAnimTimerId, 16, nullptr);
                     InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
                     return;
@@ -1344,9 +1342,7 @@ void ViewerLoadImageAsync(const std::wstring& path)
         g_app.viewer.isSpreadActive = false;
         g_app.viewer.rotation = 0;
         g_app.nav.currentPath = path;
-        g_app.viewer.zoom = 1.0f;
-        g_app.viewer.scrollX = 0.0f;
-        g_app.viewer.scrollY = 0.0f;
+        ViewerResetView();
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
         // キャッシュヒットでもアニメGIF/WebPならアニメ開始
         ViewerStartAnimationIfNeeded(path);
@@ -1865,15 +1861,42 @@ void ViewerSetBitmap(ComPtr<ID2D1Bitmap> bmp, const std::wstring& path)
     g_app.viewer.isSpreadActive = false;
     g_app.viewer.pagesInView = 1;
     g_app.nav.currentPath = path;
-    g_app.viewer.zoom = 1.0f;
-    g_app.viewer.scrollX = 0.0f;
-    g_app.viewer.scrollY = 0.0f;
+    ViewerResetView();
     InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+}
+
+// 新しいページを表示に置いた時（g_app.nav.currentPath を設定した後に呼ぶ）。
+// 「ページを替えても拡大率を保つ」がオンで、前と同じ本（フォルダ・書庫）なら倍率を保ち、読み始めの端を表示する
+static std::wstring g_viewBook;      // 前に表示したページの本
+static bool g_alignToStart = false;  // 次の描画で、読み始めの端に合わせる
+
+static std::wstring BookOf(const std::wstring& path)
+{
+    std::wstring arc, entry;
+    if (SplitArchivePath(path, arc, entry)) return arc;
+    return ParentPath(path);
 }
 
 void ViewerResetView()
 {
+    const std::wstring book = BookOf(g_app.nav.currentPath);
+    const bool sameBook = !g_viewBook.empty() && _wcsicmp(book.c_str(), g_viewBook.c_str()) == 0;
+    g_viewBook = book;
+    const bool keep = GetCachedSettings().keepZoom;
+    g_alignToStart = keep;
+    if (keep && sameBook) return; // 倍率と表示方法はそのまま
+    const bool changed = g_app.viewer.zoom != 1.0f;
     g_app.viewer.zoom = 1.0f;
     g_app.viewer.scrollX = 0.0f;
     g_app.viewer.scrollY = 0.0f;
+    if (changed) UpdateZoomLabel();
+}
+
+// 描く大きさ（w×h、DIP）が決まった所で呼ぶ。上端と、右綴じなら右端・左綴じなら左端に合わせる
+static void AlignToReadingStart(D2D1_SIZE_F view, float w, float h)
+{
+    if (!g_alignToStart) return;
+    g_alignToStart = false;
+    g_app.viewer.scrollY = h > view.height ? (h - view.height) / 2.0f : 0.0f;
+    g_app.viewer.scrollX = w > view.width ? (g_app.viewer.isRTL ? (view.width - w) : (w - view.width)) / 2.0f : 0.0f;
 }

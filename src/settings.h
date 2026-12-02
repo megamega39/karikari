@@ -24,6 +24,7 @@ struct AppSettings {
     int prefetchCount = 12;
     std::wstring language = L"ja";
     bool wrapNavigation = true;
+    bool keepZoom = false; // ページを替えても拡大率を保つ（次のページは読み始めの端から）
     bool spreadFirstSingle = true;    // 見開き時最初のページを単独表示（leeyez_kai準拠）
     bool recursiveLoad = false;       // サブフォルダ再帰読み込み
     bool autoPlayMedia = true;        // 動画自動再生

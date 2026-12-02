@@ -2226,10 +2226,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 g_app.viewer.bitmap = d2dBmp;
                 g_app.viewer.bitmap2.Reset();
                 g_app.viewer.isSpreadActive = false;
-                g_app.viewer.zoom = 1.0f;
-                g_app.viewer.scrollX = 0.0f;
-                g_app.viewer.scrollY = 0.0f;
                 g_app.nav.currentPath = msg->path;
+                ViewerResetView();
                 InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
 
                 // アニメーション開始（非同期デコード完了後、StreamCacheにデータあり）
@@ -2271,9 +2269,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 g_app.viewer.isSpreadActive = true;
                 g_app.viewer.rotation = 0;
                 g_app.nav.currentPath = msg->path1;
-                g_app.viewer.zoom = 1.0f;
-                g_app.viewer.scrollX = 0.0f;
-                g_app.viewer.scrollY = 0.0f;
+                ViewerResetView();
                 InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
 
                 // アニメーション開始（非同期デコード完了後、StreamCacheにデータあり）
