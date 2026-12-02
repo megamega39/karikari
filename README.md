@@ -1,10 +1,12 @@
-# karikari
+# karikari - Image & Video Viewer
 
 日本語の説明は[下にあります](#japanese)。
 
 An image, video, and audio viewer for Windows. Navigate folders and archives intuitively with the tree view, and browse images and videos seamlessly.
 
 ![karikari screenshot](sample.png)
+
+<sub>Screenshot artwork: Utagawa Hiroshige, *One Hundred Famous Views of Edo* (public domain, via Wikimedia Commons)</sub>
 
 ## Features
 
@@ -86,11 +88,13 @@ karikari checks GitHub for updates at startup (about once a day; can be turned o
 
 <a id="japanese"></a>
 
-# karikari（日本語）
+# karikari - 画像・動画ビューア
 
 Windows 向けの画像・動画・音声ビューア。ツリービューでフォルダや書庫を直感的に操作しながら、画像や動画をサクサク閲覧できます。
 
-![karikari screenshot](sample.png)
+![karikari スクリーンショット](sample_ja.png)
+
+<sub>画面の絵: 歌川広重「名所江戸百景」（パブリックドメイン、Wikimedia Commons より）</sub>
 
 ## 特徴
 
