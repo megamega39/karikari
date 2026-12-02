@@ -212,6 +212,8 @@ static void LoadJa()
         {L"input.wheel_down", L"ホイール下"},
         {L"input.tilt_left", L"チルト左"},
         {L"input.tilt_right", L"チルト右"},
+        {L"input.mid_wheel_up", L"中ボタン+ホイール上"},
+        {L"input.mid_wheel_down", L"中ボタン+ホイール下"},
         {L"input.dblclick", L"ダブルクリック"},
         {L"kb.zoom_in_smooth", L"なめらかに拡大"},
         {L"kb.zoom_out_smooth", L"なめらかに縮小"},
@@ -268,6 +270,7 @@ static void LoadJa()
             L"\r\n"
             L"■ ズーム（拡大・縮小）\r\n"
             L"  ・Ctrl を押しながらマウスホイールでなめらかに拡大・縮小できます\r\n"
+            L"  ・ホイールを押し込みながら回しても、なめらかに拡大・縮小できます\r\n"
             L"  ・ツールバーのボタンで「ウィンドウに合わせる」「幅に合わせる」等を選べます\r\n"
             L"  ・Ctrl+0 で拡大率を100%に戻せます。元の大きさで見るには「{kb.original}」を使います\r\n"
             L"\r\n"
@@ -549,6 +552,8 @@ static void LoadEn()
         {L"input.wheel_down", L"Wheel down"},
         {L"input.tilt_left", L"Tilt left"},
         {L"input.tilt_right", L"Tilt right"},
+        {L"input.mid_wheel_up", L"Middle + wheel up"},
+        {L"input.mid_wheel_down", L"Middle + wheel down"},
         {L"input.dblclick", L"Double-click"},
         {L"kb.zoom_in_smooth", L"Smooth Zoom In"},
         {L"kb.zoom_out_smooth", L"Smooth Zoom Out"},
@@ -605,6 +610,7 @@ static void LoadEn()
             L"\r\n"
             L"■ Zoom (Enlarge / Reduce)\r\n"
             L"  ・Hold Ctrl and scroll the mouse wheel for smooth zooming\r\n"
+            L"  ・You can also zoom smoothly by scrolling the wheel while pressing it down\r\n"
             L"  ・Use toolbar buttons to choose \"Fit Window\", \"Fit Width\", etc.\r\n"
             L"  ・Press Ctrl+0 to reset the zoom to 100%. For actual size, use \"{kb.original}\"\r\n"
             L"\r\n"
@@ -886,6 +892,8 @@ static void LoadZhCN()
         {L"input.wheel_down", L"滚轮向下"},
         {L"input.tilt_left", L"滚轮左倾"},
         {L"input.tilt_right", L"滚轮右倾"},
+        {L"input.mid_wheel_up", L"中键+滚轮上"},
+        {L"input.mid_wheel_down", L"中键+滚轮下"},
         {L"input.dblclick", L"双击"},
         {L"kb.zoom_in_smooth", L"平滑放大"},
         {L"kb.zoom_out_smooth", L"平滑缩小"},
@@ -942,6 +950,7 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 缩放\r\n"
             L"  ・按住 Ctrl 滚动鼠标滚轮可平滑缩放\r\n"
+            L"  ・按下滚轮的同时滚动，也可以平滑缩放\r\n"
             L"  ・使用工具栏按钮选择「适应窗口」「适应宽度」等\r\n"
             L"  ・按 Ctrl+0 将缩放恢复为 100%。要按实际大小查看，请使用「{kb.original}」\r\n"
             L"\r\n"
@@ -1222,6 +1231,8 @@ static void LoadZhTW()
         {L"input.wheel_down", L"滾輪向下"},
         {L"input.tilt_left", L"滾輪左傾"},
         {L"input.tilt_right", L"滾輪右傾"},
+        {L"input.mid_wheel_up", L"中鍵+滾輪上"},
+        {L"input.mid_wheel_down", L"中鍵+滾輪下"},
         {L"input.dblclick", L"雙擊"},
         {L"kb.zoom_in_smooth", L"平滑放大"},
         {L"kb.zoom_out_smooth", L"平滑縮小"},
@@ -1278,6 +1289,7 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 縮放\r\n"
             L"  ・按住 Ctrl 滾動滑鼠滾輪可平滑縮放\r\n"
+            L"  ・按下滾輪的同時滾動，也可以平滑縮放\r\n"
             L"  ・使用工具列按鈕選擇「符合視窗」「符合寬度」等\r\n"
             L"  ・按 Ctrl+0 將縮放恢復為 100%。要以實際大小檢視，請使用「{kb.original}」\r\n"
             L"\r\n"
@@ -1558,6 +1570,8 @@ static void LoadKo()
         {L"input.wheel_down", L"휠 아래로"},
         {L"input.tilt_left", L"휠 왼쪽 기울임"},
         {L"input.tilt_right", L"휠 오른쪽 기울임"},
+        {L"input.mid_wheel_up", L"가운데 버튼+휠 위"},
+        {L"input.mid_wheel_down", L"가운데 버튼+휠 아래"},
         {L"input.dblclick", L"더블 클릭"},
         {L"kb.zoom_in_smooth", L"부드럽게 확대"},
         {L"kb.zoom_out_smooth", L"부드럽게 축소"},
@@ -1614,6 +1628,7 @@ static void LoadKo()
             L"\r\n"
             L"■ 확대/축소\r\n"
             L"  ・Ctrl을 누른 채 마우스 휠을 굴리면 부드럽게 확대/축소됩니다\r\n"
+            L"  ・휠을 누른 채 굴려도 부드럽게 확대/축소할 수 있습니다\r\n"
             L"  ・툴바 버튼으로 「창에 맞추기」「너비에 맞추기」 등을 선택합니다\r\n"
             L"  ・Ctrl+0으로 배율을 100%로 되돌립니다. 실제 크기로 보려면 「{kb.original}」를 사용합니다\r\n"
             L"\r\n"
@@ -1894,6 +1909,8 @@ static void LoadEs()
         {L"input.wheel_down", L"Rueda abajo"},
         {L"input.tilt_left", L"Inclinar izquierda"},
         {L"input.tilt_right", L"Inclinar derecha"},
+        {L"input.mid_wheel_up", L"Botón central + rueda arriba"},
+        {L"input.mid_wheel_down", L"Botón central + rueda abajo"},
         {L"input.dblclick", L"Doble clic"},
         {L"kb.zoom_in_smooth", L"Ampliar suavemente"},
         {L"kb.zoom_out_smooth", L"Reducir suavemente"},
@@ -1950,6 +1967,7 @@ static void LoadEs()
             L"\r\n"
             L"■ Zoom (Ampliar / Reducir)\r\n"
             L"  ・Mantenga Ctrl y use la rueda del ratón para un zoom suave\r\n"
+            L"  ・También puede hacer zoom suave girando la rueda mientras la mantiene pulsada\r\n"
             L"  ・Use los botones de la barra de herramientas para elegir \"Ajustar a ventana\", \"Ajustar al ancho\", etc.\r\n"
             L"  ・Ctrl+0 restablece el zoom al 100%. Para ver el tamaño real, use \"{kb.original}\"\r\n"
             L"\r\n"
@@ -2231,6 +2249,8 @@ static void LoadPtBR()
         {L"input.wheel_down", L"Roda para baixo"},
         {L"input.tilt_left", L"Inclinar à esquerda"},
         {L"input.tilt_right", L"Inclinar à direita"},
+        {L"input.mid_wheel_up", L"Botão do meio + roda para cima"},
+        {L"input.mid_wheel_down", L"Botão do meio + roda para baixo"},
         {L"input.dblclick", L"Clique duplo"},
         {L"kb.zoom_in_smooth", L"Ampliar suavemente"},
         {L"kb.zoom_out_smooth", L"Reduzir suavemente"},
@@ -2287,6 +2307,7 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Zoom (Ampliar / Reduzir)\r\n"
             L"  ・Segure Ctrl e use a roda do mouse para zoom suave\r\n"
+            L"  ・Também é possível dar zoom suave girando a roda enquanto a pressiona\r\n"
             L"  ・Use os botões da barra de ferramentas para \"Ajustar à janela\", \"Ajustar à largura\", etc.\r\n"
             L"  ・Ctrl+0 redefine o zoom para 100%. Para ver o tamanho real, use \"{kb.original}\"\r\n"
             L"\r\n"
@@ -2568,6 +2589,8 @@ static void LoadFr()
         {L"input.wheel_down", L"Molette bas"},
         {L"input.tilt_left", L"Inclinaison gauche"},
         {L"input.tilt_right", L"Inclinaison droite"},
+        {L"input.mid_wheel_up", L"Bouton central + molette haut"},
+        {L"input.mid_wheel_down", L"Bouton central + molette bas"},
         {L"input.dblclick", L"Double-clic"},
         {L"kb.zoom_in_smooth", L"Zoom avant fluide"},
         {L"kb.zoom_out_smooth", L"Zoom arrière fluide"},
@@ -2624,6 +2647,7 @@ static void LoadFr()
             L"\r\n"
             L"■ Zoom (Agrandir / Réduire)\r\n"
             L"  ・Maintenez Ctrl et utilisez la molette pour un zoom fluide\r\n"
+            L"  ・Vous pouvez aussi zoomer de façon fluide en tournant la molette tout en l’enfonçant\r\n"
             L"  ・Utilisez les boutons de la barre d'outils pour « Ajuster à la fenêtre », « Ajuster à la largeur », etc.\r\n"
             L"  ・Ctrl+0 remet le zoom à 100 %. Pour la taille réelle, utilisez « {kb.original} »\r\n"
             L"\r\n"
@@ -2905,6 +2929,8 @@ static void LoadDe()
         {L"input.wheel_down", L"Mausrad runter"},
         {L"input.tilt_left", L"Rad nach links"},
         {L"input.tilt_right", L"Rad nach rechts"},
+        {L"input.mid_wheel_up", L"Mittlere Taste + Mausrad hoch"},
+        {L"input.mid_wheel_down", L"Mittlere Taste + Mausrad runter"},
         {L"input.dblclick", L"Doppelklick"},
         {L"kb.zoom_in_smooth", L"Sanft vergrößern"},
         {L"kb.zoom_out_smooth", L"Sanft verkleinern"},
@@ -2961,6 +2987,7 @@ static void LoadDe()
             L"\r\n"
             L"■ Zoom (Vergrößern / Verkleinern)\r\n"
             L"  ・Halten Sie Strg und verwenden Sie das Mausrad für stufenloses Zoomen\r\n"
+            L"  ・Sie können auch stufenlos zoomen, indem Sie das Mausrad gedrückt halten und drehen\r\n"
             L"  ・Verwenden Sie die Symbolleisten-Schaltflächen für \"An Fenster anpassen\", \"An Breite anpassen\" usw.\r\n"
             L"  ・Strg+0 setzt den Zoom auf 100 % zurück. Für die tatsächliche Größe: \"{kb.original}\"\r\n"
             L"\r\n"
@@ -3242,6 +3269,8 @@ static void LoadRu()
         {L"input.wheel_down", L"Колесо вниз"},
         {L"input.tilt_left", L"Наклон влево"},
         {L"input.tilt_right", L"Наклон вправо"},
+        {L"input.mid_wheel_up", L"Средняя кнопка + колесо вверх"},
+        {L"input.mid_wheel_down", L"Средняя кнопка + колесо вниз"},
         {L"input.dblclick", L"Двойной клик"},
         {L"kb.zoom_in_smooth", L"Плавно увеличить"},
         {L"kb.zoom_out_smooth", L"Плавно уменьшить"},
@@ -3298,6 +3327,7 @@ static void LoadRu()
             L"\r\n"
             L"■ Масштабирование\r\n"
             L"  ・Удерживайте Ctrl и используйте колесо мыши для плавного масштабирования\r\n"
+            L"  ・Плавно масштабировать можно и вращая колесо, удерживая его нажатым\r\n"
             L"  ・Используйте кнопки панели инструментов для «Подогнать под окно», «Подогнать по ширине» и т.д.\r\n"
             L"  ・Ctrl+0 сбрасывает масштаб до 100%. Для реального размера используйте «{kb.original}»\r\n"
             L"\r\n"
@@ -3579,6 +3609,8 @@ static void LoadVi()
         {L"input.wheel_down", L"Lăn xuống"},
         {L"input.tilt_left", L"Nghiêng trái"},
         {L"input.tilt_right", L"Nghiêng phải"},
+        {L"input.mid_wheel_up", L"Nút giữa + cuộn lên"},
+        {L"input.mid_wheel_down", L"Nút giữa + cuộn xuống"},
         {L"input.dblclick", L"Nhấp đúp"},
         {L"kb.zoom_in_smooth", L"Phóng to mượt"},
         {L"kb.zoom_out_smooth", L"Thu nhỏ mượt"},
@@ -3635,6 +3667,7 @@ static void LoadVi()
             L"\r\n"
             L"■ Thu phóng\r\n"
             L"  ・Giữ Ctrl và cuộn con lăn chuột để thu phóng mượt mà\r\n"
+            L"  ・Bạn cũng có thể thu phóng mượt mà bằng cách vừa nhấn giữ vừa cuộn con lăn\r\n"
             L"  ・Sử dụng nút thanh công cụ để chọn \"Vừa cửa sổ\", \"Vừa chiều rộng\", v.v.\r\n"
             L"  ・Nhấn Ctrl+0 để đặt thu phóng về 100%. Để xem kích thước thật, dùng \"{kb.original}\"\r\n"
             L"\r\n"
@@ -3916,6 +3949,8 @@ static void LoadTh()
         {L"input.wheel_down", L"ล้อเลื่อนลง"},
         {L"input.tilt_left", L"เอียงล้อซ้าย"},
         {L"input.tilt_right", L"เอียงล้อขวา"},
+        {L"input.mid_wheel_up", L"ปุ่มกลาง+ล้อเลื่อนขึ้น"},
+        {L"input.mid_wheel_down", L"ปุ่มกลาง+ล้อเลื่อนลง"},
         {L"input.dblclick", L"ดับเบิลคลิก"},
         {L"kb.zoom_in_smooth", L"ขยายแบบนุ่มนวล"},
         {L"kb.zoom_out_smooth", L"ย่อแบบนุ่มนวล"},
@@ -3972,6 +4007,7 @@ static void LoadTh()
             L"\r\n"
             L"■ ซูม (ขยาย / ย่อ)\r\n"
             L"  ・กด Ctrl ค้างแล้วเลื่อนล้อเมาส์เพื่อซูมอย่างราบรื่น\r\n"
+            L"  ・หมุนล้อเมาส์ขณะกดล้อค้างไว้ก็ซูมอย่างราบรื่นได้เช่นกัน\r\n"
             L"  ・ใช้ปุ่มแถบเครื่องมือเพื่อเลือก \"พอดีหน้าต่าง\", \"พอดีความกว้าง\" ฯลฯ\r\n"
             L"  ・กด Ctrl+0 เพื่อรีเซ็ตซูมเป็น 100% หากต้องการขนาดจริง ใช้ \"{kb.original}\"\r\n"
             L"\r\n"

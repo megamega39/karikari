@@ -422,6 +422,7 @@ static LRESULT CALLBACK KeyCaptureProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
         return true;
     };
     auto mouse = [&accept](MouseCode code) { return accept(MakeMouseCombo(code)); };
+    static bool s_midDown = false; // 中ボタンは離した時に決める（押しながらホイールを回せば、そちらで決める）
 
     switch (msg)
     {
@@ -448,13 +449,27 @@ static LRESULT CALLBACK KeyCaptureProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
     case WM_RBUTTONDOWN:
     case WM_RBUTTONDBLCLK: mouse(MouseCode::Right); return 0;
     case WM_MBUTTONDOWN:
-    case WM_MBUTTONDBLCLK: mouse(MouseCode::Middle); return 0;
+    case WM_MBUTTONDBLCLK:
+        s_midDown = true;
+        SetCapture(hwnd);
+        return 0;
+    case WM_MBUTTONUP:
+        if (GetCapture() == hwnd) ReleaseCapture();
+        if (s_midDown) { s_midDown = false; mouse(MouseCode::Middle); }
+        return 0;
     case WM_XBUTTONDOWN:
     case WM_XBUTTONDBLCLK:
         mouse(GET_XBUTTON_WPARAM(wParam) == XBUTTON1 ? MouseCode::X1 : MouseCode::X2);
         return TRUE;
     case WM_MOUSEWHEEL:
-        mouse(GET_WHEEL_DELTA_WPARAM(wParam) > 0 ? MouseCode::WheelUp : MouseCode::WheelDown);
+        if (GET_KEYSTATE_WPARAM(wParam) & MK_MBUTTON)
+        {
+            s_midDown = false;
+            if (GetCapture() == hwnd) ReleaseCapture();
+            mouse(GET_WHEEL_DELTA_WPARAM(wParam) > 0 ? MouseCode::MidWheelUp : MouseCode::MidWheelDown);
+        }
+        else
+            mouse(GET_WHEEL_DELTA_WPARAM(wParam) > 0 ? MouseCode::WheelUp : MouseCode::WheelDown);
         return 0;
     case WM_MOUSEHWHEEL:
         mouse(GET_WHEEL_DELTA_WPARAM(wParam) > 0 ? MouseCode::TiltRight : MouseCode::TiltLeft);

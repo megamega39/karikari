@@ -757,7 +757,9 @@ static bool HandleWheel(const MSG& msg)
 
     int delta = GET_WHEEL_DELTA_WPARAM(msg.wParam);
     bool tilt = (msg.message == WM_MOUSEHWHEEL);
+    const bool middle = !tilt && (GET_KEYSTATE_WPARAM(msg.wParam) & MK_MBUTTON); // ホイールを押し込みながら
     MouseCode code = tilt ? (delta > 0 ? MouseCode::TiltRight : MouseCode::TiltLeft)
+                   : middle ? (delta > 0 ? MouseCode::MidWheelUp : MouseCode::MidWheelDown)
                           : (delta > 0 ? MouseCode::WheelUp : MouseCode::WheelDown);
     KeyCombo kc = WithModifiers(MakeMouseCombo(code));
     if (!SameCombo(kc, last) || target != lastTarget) accum = 0;

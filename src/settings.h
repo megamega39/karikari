@@ -55,7 +55,8 @@ enum class InputType { Key, Mouse };
 
 enum class MouseCode {
     None, Left, Right, Middle, X1, X2,
-    WheelUp, WheelDown, TiltLeft, TiltRight, DoubleClick
+    WheelUp, WheelDown, TiltLeft, TiltRight, DoubleClick,
+    MidWheelUp, MidWheelDown // 中ボタンを押しながらホイール
 };
 
 // 単一の入力（キーまたはマウス操作 + 修飾キー）

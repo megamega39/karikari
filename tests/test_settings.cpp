@@ -253,3 +253,36 @@ TEST(InputWheel, AccumulatesHighResolution) {
     EXPECT_EQ(TakeWheelSteps(acc, -120), -1); // 反転時は端数を捨てる
     EXPECT_EQ(acc, 0);
 }
+
+// ホイールを押し込みながら回すと拡大・縮小
+TEST(InputMatch, MiddleWheelZoomDefaults) {
+    InitDefaultKeyBindings();
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::MidWheelUp)), L"zoom_in_smooth");
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::MidWheelDown)), L"zoom_out_smooth");
+    EXPECT_EQ(FindAction(MakeMouseCombo(MouseCode::WheelUp, true)), L"zoom_in_smooth"); // Ctrl+ホイールも残る
+}
+
+// 版 2 のファイル: 自分で変えた割り当ては保ち、中ボタン+ホイールを補う
+TEST(InputMatch, MiddleWheelMigratesFromV2) {
+    const std::wstring json = L"{ \"_version\": 2, \"zoom_in_smooth\": [ { \"vk\": 0, \"mouse\": \"wheel_up\", \"ctrl\": true } ], "
+                              L"\"zoom_out_smooth\": [ { \"vk\": 0, \"mouse\": \"wheel_down\", \"ctrl\": true } ], "
+                              L"\"next_page\": [ { \"vk\": 39 } ] }";
+    auto v = ParseKeyBindings(json);
+    EXPECT_EQ(FindActionIn(v, MakeMouseCombo(MouseCode::MidWheelUp)), L"zoom_in_smooth");
+    EXPECT_EQ(FindActionIn(v, MakeMouseCombo(MouseCode::MidWheelDown)), L"zoom_out_smooth");
+    EXPECT_EQ(FindActionIn(v, MakeMouseCombo(MouseCode::WheelDown)), L""); // next_page は → だけにしてある
+    // 保存し直すと版 3 になり、読み直しても同じ（補ったものが二重にならない）
+    auto v2 = ParseKeyBindings(SerializeKeyBindings(v));
+    for (size_t i = 0; i < v.size(); i++) EXPECT_EQ(v[i].keys.size(), v2[i].keys.size()) << i;
+    // 版 3 で自分で外したら補わない
+    auto v3 = ParseKeyBindings(L"{ \"_version\": 3, \"zoom_in_smooth\": [ ] }");
+    EXPECT_EQ(FindActionIn(v3, MakeMouseCombo(MouseCode::MidWheelUp)), L"");
+}
+
+// 版 2 で、その操作を別の動作に割り当て済みなら足さない
+TEST(InputMatch, MiddleWheelDoesNotStealOnMigrate) {
+    const std::wstring json = L"{ \"_version\": 2, \"next_page\": [ { \"vk\": 0, \"mouse\": \"mid_wheel_down\" } ] }";
+    auto v = ParseKeyBindings(json);
+    EXPECT_EQ(FindActionIn(v, MakeMouseCombo(MouseCode::MidWheelDown)), L"next_page");
+    EXPECT_EQ(FindActionIn(v, MakeMouseCombo(MouseCode::MidWheelUp)), L"zoom_in_smooth");
+}

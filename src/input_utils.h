@@ -4,7 +4,7 @@
 #include "utils.h"
 #include <algorithm>
 
-constexpr int kKeyBindingsVersion = 2; // 2: マウス割り当て追加
+constexpr int kKeyBindingsVersion = 3; // 2: マウス割り当て追加 3: 中ボタン+ホイールで拡大・縮小
 
 struct MouseCodeName { MouseCode code; const wchar_t* id; const wchar_t* fallback; };
 
@@ -20,6 +20,8 @@ inline constexpr MouseCodeName kMouseCodeNames[] = {
     { MouseCode::TiltLeft,    L"tilt_left",  L"Tilt left" },
     { MouseCode::TiltRight,   L"tilt_right", L"Tilt right" },
     { MouseCode::DoubleClick, L"dblclick",   L"Double-click" },
+    { MouseCode::MidWheelUp,  L"mid_wheel_up",   L"Middle + wheel up" },
+    { MouseCode::MidWheelDown, L"mid_wheel_down", L"Middle + wheel down" },
 };
 
 inline const MouseCodeName* FindMouseCodeName(MouseCode code)
@@ -198,8 +200,8 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     // ズーム
     Add(L"zoom_in",        L"拡大",              { K(VK_OEM_PLUS, true), K(VK_ADD, true) });
     Add(L"zoom_out",       L"縮小",              { K(VK_OEM_MINUS, true), K(VK_SUBTRACT, true) });
-    Add(L"zoom_in_smooth",  L"なめらかに拡大",   { M(MouseCode::WheelUp, true) });
-    Add(L"zoom_out_smooth", L"なめらかに縮小",   { M(MouseCode::WheelDown, true) });
+    Add(L"zoom_in_smooth",  L"なめらかに拡大",   { M(MouseCode::WheelUp, true), M(MouseCode::MidWheelUp) });
+    Add(L"zoom_out_smooth", L"なめらかに縮小",   { M(MouseCode::WheelDown, true), M(MouseCode::MidWheelDown) });
     Add(L"zoom_reset",     L"ズームリセット",    { K('0', true), K(VK_NUMPAD0, true) });
     // 編集
     Add(L"copy_image",     L"画像コピー",        { K('C', true) });
@@ -282,6 +284,20 @@ inline std::vector<KeyBinding> ParseKeyBindings(const std::wstring& json)
             for (auto& def : kb.keys)
                 if (def.type == InputType::Mouse) keys.push_back(def);
         kb.keys = std::move(keys);
+    }
+    // v2 までには中ボタン+ホイールがないので既定分を補う（別の動作に割り当て済みなら足さない）
+    if (version < 3)
+    {
+        const std::vector<KeyBinding> defs = DefaultKeyBindings();
+        for (size_t bi = 0; bi < result.size() && bi < defs.size(); bi++)
+            for (auto& def : defs[bi].keys)
+            {
+                if (def.type != InputType::Mouse || (def.mouse != MouseCode::MidWheelUp && def.mouse != MouseCode::MidWheelDown)) continue;
+                bool used = false;
+                for (auto& other : result)
+                    for (auto& k : other.keys) used = used || SameCombo(k, def);
+                if (!used) result[bi].keys.push_back(def);
+            }
     }
     return result;
 }
