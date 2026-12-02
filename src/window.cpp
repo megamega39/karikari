@@ -2191,17 +2191,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         // 現在のメッセージ + キューに溜まった同種メッセージをバッチ処理
         // （GPU転送を連続実行して効率化）
         auto* msg = reinterpret_cast<PrefetchDoneMsg*>(lParam);
-        if (msg)
-        {
-            if (msg->wicBmp && g_app.viewer.deviceContext && !msg->path.empty())
-            {
-                ComPtr<ID2D1Bitmap> d2dBmp;
-                if (SUCCEEDED(WicBitmapToD2D(msg->wicBmp, g_app.viewer.deviceContext.Get(), d2dBmp.GetAddressOf())))
-                    CachePut(msg->path, d2dBmp);
-            }
-            if (msg->wicBmp) msg->wicBmp->Release();
-            delete msg;
-        }
+        if (msg) StorePrefetched(msg);
 
         // キューに溜まった WM_PREFETCH_DONE も連続処理（ループ上限付き）
         MSG pendingMsg;
@@ -2210,17 +2200,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             if (!PeekMessageW(&pendingMsg, hwnd, WM_PREFETCH_DONE, WM_PREFETCH_DONE, PM_REMOVE))
                 break;
             auto* pm = reinterpret_cast<PrefetchDoneMsg*>(pendingMsg.lParam);
-            if (pm)
-            {
-                if (pm->wicBmp && g_app.viewer.deviceContext && !pm->path.empty())
-                {
-                    ComPtr<ID2D1Bitmap> d2dBmp;
-                    if (SUCCEEDED(WicBitmapToD2D(pm->wicBmp, g_app.viewer.deviceContext.Get(), d2dBmp.GetAddressOf())))
-                        CachePut(pm->path, d2dBmp);
-                }
-                if (pm->wicBmp) pm->wicBmp->Release();
-                delete pm;
-            }
+            if (pm) StorePrefetched(pm);
         }
         return 0;
     }
@@ -2349,6 +2329,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_FOLDER_CHANGED:
     {
+        CacheBumpEpoch(); // 書き換わったファイルの、古い復号結果を入れない
         // フォルダ内容が変更された → 再読み込み
         if (g_app.nav.listIsFolder) ReloadFolder();
         return 0;

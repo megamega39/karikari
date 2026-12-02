@@ -1483,6 +1483,8 @@ void PurgeImageSizes(const std::wstring& prefix)
     }
 }
 
+bool GetCachedImageSize(const std::wstring& path, UINT& w, UINT& h) { return GetImageSize(path, w, h, true) && w > 0 && h > 0; }
+
 void CacheImageSize(const std::wstring& path, UINT w, UINT h)
 {
     std::lock_guard<std::mutex> lock(g_sizeCacheMutex);

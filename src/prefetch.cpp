@@ -5,6 +5,7 @@
 #include "settings.h"
 #include <shlwapi.h>
 #include "cache.h"
+#include "cache_policy.h"
 #include "stream_cache.h"
 #include "archive.h"
 #include "filelist.h"
@@ -12,9 +13,10 @@
 #include <thread>
 #include <atomic>
 #include <mutex>
+#include <set>
 
-// 世代番号方式: ページ切替のたびに世代を進め、古いワーカーは結果をキャッシュに入れるが
-// UIスレッドへの通知は最新世代のみ行う。ワーカーを待たないのでページ送りが即座に応答。
+// 世代番号方式: ページ切替のたびに世代を進める。始める前の古いものは取りやめ、
+// 始めたものは、まだ範囲の中ならキャッシュに入れる。ワーカーを待たないのでページ送りが即座に応答。
 static std::atomic<int> g_prefetchGeneration{0};
 static std::atomic<bool> g_shuttingDown{false};
 
@@ -62,12 +64,39 @@ static bool ShouldSkipPrefetch(const std::wstring& path)
     return false;
 }
 
+// 復号中のパス。同じページを二重に復号しない
+class DecodingMark
+{
+    static std::mutex& Mutex() { static std::mutex m; return m; }
+    static std::set<std::wstring>& Set() { static std::set<std::wstring> s; return s; }
+    std::wstring path_;
+    bool first_;
+public:
+    explicit DecodingMark(const std::wstring& path) : path_(path)
+    {
+        std::lock_guard<std::mutex> lock(Mutex());
+        first_ = Set().insert(path_).second;
+    }
+    ~DecodingMark()
+    {
+        if (!first_) return;
+        std::lock_guard<std::mutex> lock(Mutex());
+        Set().erase(path_);
+    }
+    bool first() const { return first_; }
+    DecodingMark(const DecodingMark&) = delete;
+    DecodingMark& operator=(const DecodingMark&) = delete;
+};
+
 // ワーカー本体（世代番号方式）
 static void PrefetchWorker(int index, const std::wstring& path, int generation)
 {
     if (generation != g_prefetchGeneration.load(std::memory_order_acquire)) return;
     if (ShouldSkipPrefetch(path)) return;
     if (CacheContains(path)) return;
+    auto mark = std::make_shared<DecodingMark>(path); // 受け取られるまで持つ
+    if (!mark->first()) return; // 別の先読みが復号している
+    const unsigned epoch = CacheEpoch();
 
     IWICImagingFactory* factory = GetThreadWicFactory();
     if (!factory) return;
@@ -97,12 +126,11 @@ static void PrefetchWorker(int index, const std::wstring& path, int generation)
     if (GetOriginalSize(wicBmp.Get(), w, h))
         CacheImageSize(path, w, h);
 
-    // UIスレッドへの通知は最新世代のみ（古い世代のインデックスはviewableFilesと不整合の可能性）
-    if (generation != g_prefetchGeneration.load(std::memory_order_acquire))
-        return; // 古い世代 → キャッシュに入れず破棄（インデックスが無効かもしれない）
+    // ページを送った後でも、まだ範囲の中なら使う。中身が変わった可能性があるものは使わない
+    if (epoch != CacheEpoch() || !CacheInWindow(path)) return;
 
     if (g_shuttingDown.load(std::memory_order_acquire)) return;
-    auto* msg = new PrefetchDoneMsg{ wicBmp.Detach(), path };
+    auto* msg = new PrefetchDoneMsg{ wicBmp.Detach(), path, epoch, mark };
     if (!PostMessageW(g_app.wnd.hwndMain, WM_PREFETCH_DONE, 0, (LPARAM)msg)) {
         msg->wicBmp->Release();
         delete msg;
@@ -113,6 +141,7 @@ void PrefetchCancel()
 {
     // 世代を進めるだけ。ワーカーを待たない（高速）
     ++g_prefetchGeneration;
+    CacheBumpEpoch(); // 実行中の復号の結果も使わない
 }
 
 void PrefetchShutdown()
@@ -121,11 +150,52 @@ void PrefetchShutdown()
     ++g_prefetchGeneration;
 }
 
+void StorePrefetched(PrefetchDoneMsg* msg)
+{
+    std::unique_ptr<PrefetchDoneMsg> owner(msg);
+    ComPtr<IWICBitmap> wic;
+    wic.Attach(msg->wicBmp);
+    UINT w = 0, h = 0;
+    if (!wic || !g_app.viewer.deviceContext || msg->path.empty() || msg->epoch != CacheEpoch()) return;
+    if (FAILED(wic->GetSize(&w, &h)) || !CacheAccepts(msg->path, (size_t)w * h * 4)) return; // 転送する前に確かめる
+    ComPtr<ID2D1Bitmap> bmp;
+    if (SUCCEEDED(WicBitmapToD2D(wic.Get(), g_app.viewer.deviceContext.Get(), bmp.GetAddressOf())))
+        CachePutPrefetched(msg->path, bmp);
+}
+
 static bool g_prefetchSettingsChanged = false;
 
 void PrefetchResetSettings()
 {
     g_prefetchSettingsChanged = true;
+}
+
+static int PrefetchCount()
+{
+    static int value = 0;
+    if (value <= 0 || g_prefetchSettingsChanged)
+    {
+        g_prefetchSettingsChanged = false;
+        value = std::max(1, GetCachedSettings().prefetchCount);
+    }
+    return value;
+}
+
+// order（残したい順）のうち、キャッシュに収まるところまで。大きさが未知のものは、復号してから判断する
+static std::vector<int> TakeWithinBudget(const std::vector<int>& order, int must)
+{
+    const size_t max = CacheMaxBytes();
+    size_t sum = 0;
+    std::vector<int> taken;
+    for (size_t i = 0; i < order.size(); i++)
+    {
+        const std::wstring& path = g_app.nav.viewableFiles[order[i]];
+        UINT w = 0, h = 0;
+        if (GetCachedImageSize(path, w, h)) sum += EstimateDecodedBytes(w, h);
+        if (sum > max && (int)i > must) break;
+        if (i > 0 && !CacheContains(path)) taken.push_back(order[i]);
+    }
+    return taken;
 }
 
 extern std::atomic<int> g_scrollSpeed; // nav.cppで定義
@@ -225,15 +295,8 @@ void PrefetchStart(int currentIndex, int direction)
         if (!submitted) delete ctx;
     }
 
-    // 設定値から枚数を取得
-    static int cachedCount = 0;
-    if (cachedCount <= 0 || g_prefetchSettingsChanged)
-    {
-        g_prefetchSettingsChanged = false;
-        const auto& s = GetCachedSettings();
-        cachedCount = std::max(1, s.prefetchCount);
-    }
-    int count = cachedCount;
+    const int baseCount = PrefetchCount();
+    int count = baseCount;
     if (g_firstPrefetchAfterOpen) {
         count = 6; // 初回は少量（表紙デコードとの競合を軽減）
         g_firstPrefetchAfterOpen = false;
@@ -244,26 +307,16 @@ void PrefetchStart(int currentIndex, int direction)
     int fwdCount = std::max(1, (count * 3 + 3) / 4);
     int revCount = count - fwdCount;
 
-    std::vector<int> indices;
+    // アイドル時の分までを範囲にする
+    const int normal = g_app.nav.inArchiveMode ? baseCount * 3 / 2 : baseCount;
+    const int idleFwd = std::max(1, (normal * 3 + 3) / 4) + normal;
+    const int must = g_app.viewer.pagesInView == 2 ? 3 : 1; // 次の画面の分は必ず入れる
+    const std::vector<int> window = PrefetchOrder(currentIndex, direction, total, std::max(fwdCount, idleFwd), revCount);
+    std::vector<std::wstring> keys;
+    for (int i : window) keys.push_back(g_app.nav.viewableFiles[i]);
+    CacheSetWindow(keys, must);
 
-    // 次ページを最優先
-    int nextIdx = currentIndex + direction;
-    if (nextIdx >= 0 && nextIdx < total && !CacheContains(g_app.nav.viewableFiles[nextIdx]))
-        indices.push_back(nextIdx);
-
-    for (int i = 2; i <= fwdCount; i++)
-    {
-        int idx = currentIndex + i * direction;
-        if (idx >= 0 && idx < total && !CacheContains(g_app.nav.viewableFiles[idx]))
-            indices.push_back(idx);
-    }
-
-    for (int i = 1; i <= revCount; i++)
-    {
-        int idx = currentIndex - i * direction;
-        if (idx >= 0 && idx < total && !CacheContains(g_app.nav.viewableFiles[idx]))
-            indices.push_back(idx);
-    }
+    const std::vector<int> indices = TakeWithinBudget(PrefetchOrder(currentIndex, direction, total, fwdCount, revCount), must);
 
     // 書庫内画像をバッチ展開
     struct WorkItem { int idx; std::wstring path; int generation; };
@@ -322,11 +375,28 @@ void PrefetchStart(int currentIndex, int direction)
             options.cancelled = [gen] { return gen != g_prefetchGeneration.load(); };
             ExtractBatch(ctx->arcPath, ctx->entries, options);
 
-            // 各エントリを順次デコード（StreamCacheヒット→デコードのみ）
-            for (size_t i = 0; i < ctx->indices.size(); i++) {
-                if (ctx->generation != g_prefetchGeneration.load()) break;
-                PrefetchWorker(ctx->indices[i], ctx->paths[i], ctx->generation);
+            // 近い順に、最大4つで分けてデコード（StreamCacheヒット→デコードのみ）
+            struct Shared { BatchPrefetchCtx ctx; std::atomic<size_t> next{ 0 }; };
+            auto shared = std::make_shared<Shared>();
+            shared->ctx = std::move(*ctx);
+            auto work = [](const std::shared_ptr<Shared>& s) {
+                for (size_t i; (i = s->next++) < s->ctx.indices.size();) {
+                    if (s->ctx.generation != g_prefetchGeneration.load()) break;
+                    PrefetchWorker(s->ctx.indices[i], s->ctx.paths[i], s->ctx.generation);
+                }
+            };
+            static const int cores = (int)std::thread::hardware_concurrency();
+            const int lanes = std::min({ 4, std::max(1, cores - 1), (int)shared->ctx.indices.size() });
+            for (int i = 1; i < lanes; i++) {
+                auto* p2 = new std::shared_ptr<Shared>(shared);
+                static auto run = work;
+                if (!TaskSubmit([](void* q) {
+                        std::unique_ptr<std::shared_ptr<Shared>> held(static_cast<std::shared_ptr<Shared>*>(q));
+                        run(*held);
+                    }, p2))
+                    delete p2;
             }
+            work(shared);
         }, ctx);
 
         if (!submitted) delete ctx;
@@ -355,13 +425,7 @@ void PrefetchIdleStart(int currentIndex, int direction)
     int total = (int)g_app.nav.viewableFiles.size();
     if (total == 0) return;
 
-    static int cachedCount = 0;
-    if (cachedCount <= 0 || g_prefetchSettingsChanged)
-    {
-        const auto& s = GetCachedSettings();
-        cachedCount = std::max(1, s.prefetchCount);
-    }
-    int normalCount = cachedCount;
+    int normalCount = PrefetchCount();
     if (g_app.nav.inArchiveMode) normalCount = normalCount * 3 / 2;
     int normalFwd = std::max(1, (normalCount * 3 + 3) / 4);
 
@@ -379,11 +443,11 @@ void PrefetchIdleStart(int currentIndex, int direction)
             return;
     }
 
-    for (int i = startOffset; i < startOffset + idleCount; i++)
+    // 範囲の順に見て、収まるところまで。通常の先読みの分は済んでいるか、実行中
+    const int must = g_app.viewer.pagesInView == 2 ? 3 : 1;
+    const std::vector<int> order = PrefetchOrder(currentIndex, direction, total, startOffset + idleCount - 1, normalCount - normalFwd);
+    for (int idx : TakeWithinBudget(order, must))
     {
-        int idx = currentIndex + i * direction;
-        if (idx < 0 || idx >= total) continue;
-        if (CacheContains(g_app.nav.viewableFiles[idx])) continue;
         if (gen != g_prefetchGeneration.load()) break;
 
         std::wstring path = g_app.nav.viewableFiles[idx];

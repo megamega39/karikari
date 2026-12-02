@@ -198,6 +198,13 @@ static HRESULT DecodeFrameToWicBitmap(IWICBitmapFrameDecode* frame, IWICImagingF
     return S_OK;
 }
 
+size_t EstimateDecodedBytes(UINT w, UINT h)
+{
+    const DecodeDims d = DecodeSize(w, h, g_app.viewer.cachedViewW.load(std::memory_order_relaxed),
+                                    g_app.viewer.cachedViewH.load(std::memory_order_relaxed), g_maxTexture.load());
+    return (size_t)d.w * d.h * 4;
+}
+
 bool GetOriginalSize(IWICBitmapSource* bmp, UINT& w, UINT& h)
 {
     double dpiX = 0, dpiY = 0;

@@ -19,6 +19,7 @@ void ClearSpreadCache();
 int GetPagesPerView();
 int ViewerGetEffectiveZoomPercent();
 void PurgeImageSizes(const std::wstring& prefix); // 先頭が一致するパスの画像サイズを忘れる
+bool GetCachedImageSize(const std::wstring& path, UINT& w, UINT& h); // 調べ済みの大きさだけを返す（読み込まない）
 void CacheImageSize(const std::wstring& path, UINT w, UINT h);
 bool IsConfirmedAnimation(const std::wstring& path); // サイズキャッシュでフレーム数>1を確認
 bool TryLoadAnimation(const std::wstring& path, AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp);
