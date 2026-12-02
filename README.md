@@ -6,11 +6,13 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 
 ## 特徴
 
-- **書庫対応** — CBZ / CBR / ZIP / RAR / 7z をそのまま見開き表示。右綴じ・左綴じ切替対応
+- **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / PDF を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応
 - **フォルダツリー** — 左側のツリービューでフォルダを自由に行き来。エクスプローラー感覚でファイルを探せる
 - **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF など主要フォーマットに対応。GIF・WebP のアニメーション再生にも対応
 - **動画・音声プレイヤー** — MP4, MKV, WebM などの動画や MP3, FLAC, WAV などの音声もそのまま再生。速度変更・ループ・音量調節付き
 - **高速描画** — Direct2D によるGPU描画で大きな画像もなめらかに表示
+- **拡大表示** — Ctrl+ホイールか、ホイールを押し込みながら回して拡大。ページを替えても拡大率を保つ設定も。PDF は拡大しても文字がくっきり
+- **ダークモード** — ライトとダークを切り替え
 - **先読み** — 次のページをバックグラウンドで先読み。ページ送りで待たされない
 - **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス
 - **キー・マウス割り当て** — キーボード、マウスボタン、ホイール、F13～F24、メディアキーを自由にカスタマイズ可能
@@ -59,6 +61,7 @@ winget install megamega39.karikari
 | `サイドボタン` | 戻る / 進む |
 | `ダブルクリック` | 全画面 |
 | `Ctrl+ホイール` | ズーム |
+| `ホイールを押し込みながら回す` | ズーム |
 | `Space` | 再生 / 一時停止 |
 | `Ctrl+C` | 画像コピー |
 | `Ctrl+R` | 回転 |
@@ -87,17 +90,27 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 
 ## Features
 
-- **Archive support** — Open CBZ / CBR / ZIP / RAR / 7z directly in spread view. Right-to-left and left-to-right binding
+- **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / PDF as a book in spread view. Right-to-left and left-to-right binding
 - **Folder tree** — Browse folders freely with the tree view on the left, just like a file explorer
 - **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF and more. Animated GIF and WebP playback included
 - **Video & audio player** — Play MP4, MKV, WebM videos and MP3, FLAC, WAV audio inline. Speed control, loop, and volume adjustment
 - **Fast rendering** — GPU-accelerated drawing with Direct2D for smooth display of large images
+- **Zoom** — Zoom with Ctrl+Wheel or by scrolling while pressing the wheel. Optionally keep the zoom when changing pages. PDFs stay sharp when zoomed
+- **Dark mode** — Switch between light and dark themes
 - **Prefetch** — Background preloading of upcoming pages for instant page turns
 - **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access
-- **Custom keybindings** — Fully configurable keyboard shortcuts
+- **Custom keybindings** — Freely assign keys, mouse buttons, the wheel, F13–F24 and media keys
 - **Multilingual** — Japanese, English, Chinese (Simplified/Traditional), Korean, Spanish, Portuguese, French, German, Russian, Vietnamese, and Thai
 
 ## Download
+
+### winget (recommended)
+
+```
+winget install megamega39.karikari
+```
+
+### Manual download
 
 Download from the [latest release](https://github.com/megamega39/karikari/releases/latest).
 
@@ -128,12 +141,16 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 | `1` `2` `3` | Single / spread / auto |
 | `B` | Toggle binding direction |
 | `F11` | Fullscreen |
+| `Wheel` | Previous / next page |
+| `Side buttons` | Back / forward |
+| `Double-click` | Fullscreen |
 | `Ctrl+Wheel` | Zoom |
+| `Scroll while pressing the wheel` | Zoom |
 | `Space` | Play / pause |
 | `Ctrl+C` | Copy image |
 | `Ctrl+R` | Rotate |
 
-All keybindings can be customized in settings.
+Keys and mouse actions can be changed in Settings (left/right click only with a modifier key). For mice with extra buttons, assign F13–F24 or similar in the mouse software.
 
 ## System Requirements
 
