@@ -1,4 +1,5 @@
 #include "statusbar.h"
+#include "archive_utils.h"
 
 HWND CreateStatusBar(HWND parent, HINSTANCE hInst)
 {
@@ -40,7 +41,8 @@ void UpdateStatusBar(const std::wstring& path, int imgW, int imgH, const std::ws
         SendMessageW(g_app.wnd.hwndStatusBar, SB_SETPARTS, 4, (LPARAM)parts);
     }
 
-    SendMessageW(g_app.wnd.hwndStatusBar, SB_SETTEXTW, 0, (LPARAM)path.c_str());
+    const std::wstring shown = ArchivePathForDisplay(path); // 書庫の中は「!」で見せる
+    SendMessageW(g_app.wnd.hwndStatusBar, SB_SETTEXTW, 0, (LPARAM)shown.c_str());
 
     if (imgW > 0 && imgH > 0)
     {

@@ -18,6 +18,51 @@ inline bool IsValidEntryPath(const std::wstring& path)
     return true;
 }
 
+// === 書庫の中のページのパス: 「書庫のパス|中のパス」 ===
+// 区切りは Windows のファイル名に使えない「|」。書庫の側は Windows のパスなので「|」を含まず、
+// 最初の「|」で必ず正しく分けられる（中のパスは「!」や「|」を含んでもよい）。
+// 以前は「!」で、書庫や中のフォルダの名前に「!」があると分けられなかった
+constexpr wchar_t kArchiveSep = L'|';
+
+inline std::wstring MakeArchiveEntryPath(const std::wstring& archivePath, const std::wstring& entryPath)
+{
+    return archivePath + kArchiveSep + entryPath;
+}
+
+// 最初の「|」で分ける（書庫かどうかは見ない）
+inline bool SplitArchiveEntryPath(const std::wstring& fullPath, std::wstring& archivePath, std::wstring& entryPath)
+{
+    const size_t pos = fullPath.find(kArchiveSep);
+    if (pos == std::wstring::npos || pos == 0 || pos + 1 >= fullPath.size()) return false;
+    archivePath = fullPath.substr(0, pos);
+    entryPath = fullPath.substr(pos + 1);
+    return true;
+}
+
+// 表示用: 区切りを今まで通り「!」で見せる
+inline std::wstring ArchivePathForDisplay(const std::wstring& path)
+{
+    std::wstring r = path;
+    const size_t pos = r.find(kArchiveSep);
+    if (pos != std::wstring::npos) r[pos] = L'!';
+    return r;
+}
+
+// 以前の形（書庫のパス!中のパス）を今の形にする。保存データやアドレスバーの入力から来たものだけに使う。
+// 区切りは、左から見て isArchiveOnDisk(手前の部分) が真になる最初の「!」（ディスクに書庫のファイルがあるもの）
+template <class IsArchiveOnDisk>
+inline std::wstring UpgradeLegacyArchivePath(const std::wstring& path, IsArchiveOnDisk isArchiveOnDisk)
+{
+    if (path.find(kArchiveSep) != std::wstring::npos) return path; // 今の形
+    for (size_t pos = path.find(L'!'); pos != std::wstring::npos; pos = path.find(L'!', pos + 1))
+    {
+        if (pos == 0 || pos + 1 >= path.size()) continue;
+        const std::wstring head = path.substr(0, pos);
+        if (isArchiveOnDisk(head)) return head + kArchiveSep + path.substr(pos + 1);
+    }
+    return path;
+}
+
 // パス正規化: / → \、小文字化
 inline void NormalizeArchivePathInPlace(std::wstring& p)
 {

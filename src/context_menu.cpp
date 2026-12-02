@@ -307,7 +307,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     const auto cats = BookshelfGetCategories(); // メニューを出している間に変わってもよいように写す
     constexpr int kMaxShelves = CTX_SHELF_REMOVE_BASE - CTX_SHELF_BASE;
     for (int i = 0; i < (int)cats.size() && i < kMaxShelves; i++)
-        AppendMenuW(hShelfMenu, MF_STRING, CTX_SHELF_BASE + i, cats[i].name.c_str());
+        AppendMenuW(hShelfMenu, MF_STRING, CTX_SHELF_BASE + i, EscapeMenuText(cats[i].name).c_str());
     if (!cats.empty())
         AppendMenuW(hShelfMenu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(hShelfMenu, MF_STRING, CTX_SHELF_NEW, I18nGet(L"ctx.newshelf").c_str());
@@ -331,7 +331,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
         HMENU hRemove = CreatePopupMenu();
         for (int i = 0; i < (int)inShelves.size() && i < kMaxShelves; i++)
             for (auto& cat : cats)
-                if (cat.id == inShelves[i]) AppendMenuW(hRemove, MF_STRING, CTX_SHELF_REMOVE_BASE + i, cat.name.c_str());
+                if (cat.id == inShelves[i]) AppendMenuW(hRemove, MF_STRING, CTX_SHELF_REMOVE_BASE + i, EscapeMenuText(cat.name).c_str());
         AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hRemove, I18nGet(L"ctx.removeshelf").c_str());
     }
 

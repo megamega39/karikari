@@ -143,7 +143,7 @@ static bool IsMainThread();
 
 static std::wstring TargetKey(const std::wstring& archivePath, const std::wstring& entryPath)
 {
-    return NormalizePath(archivePath) + L"!" + NormalizePath(entryPath);
+    return MakeArchiveEntryPath(NormalizePath(archivePath), NormalizePath(entryPath));
 }
 
 // このスレッドで実行中の展開
@@ -531,7 +531,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
                     if (g_currentHandle == &*it) g_currentHandle = nullptr;
                     if (it->archive) { it->archive->Close(); it->archive->Release(); }
                     g_archiveCache.erase(it);
-                    const std::wstring prefix = archivePath + L"!";
+                    const std::wstring prefix = archivePath + kArchiveSep;
                     CachePurgePrefix(prefix);
                     StreamCachePurgePrefix(prefix);
                     PurgeImageSizes(prefix);
@@ -839,7 +839,7 @@ static ExtractStatus ExtractOneLocked(const std::wstring& archivePath, const std
 ExtractStatus ExtractPage(const std::wstring& archivePath, const std::wstring& entryPath,
                           std::shared_ptr<const std::vector<BYTE>>& out, const ExtractOptions& options)
 {
-    const std::wstring fullPath = archivePath + L"!" + entryPath;
+    const std::wstring fullPath = archivePath + kArchiveSep + entryPath;
     const std::vector<std::wstring> targets{ TargetKey(archivePath, entryPath) };
     const std::function<bool()> ready = [&] { out = StreamCacheGet(fullPath); return out != nullptr; };
 
@@ -918,13 +918,13 @@ static ExtractStatus ExtractBatchOnce(const std::wstring& archivePath, const std
         // PDF は1ページずつ描く。ページの合間に中断を確かめ、終わった分から入れる
         for (auto& entry : entryPaths)
         {
-            const std::wstring fullPath = archivePath + L"!" + entry;
+            const std::wstring fullPath = archivePath + kArchiveSep + entry;
             if (StreamCacheGet(fullPath)) continue;
             job.pending.insert(TargetKey(archivePath, entry));
         }
         for (auto& entry : entryPaths)
         {
-            const std::wstring fullPath = archivePath + L"!" + entry;
+            const std::wstring fullPath = archivePath + kArchiveSep + entry;
             const std::wstring key = TargetKey(archivePath, entry);
             if (!job.pending.count(key)) continue;
             if (ExtractAborted()) return ExtractStatus::Cancelled;
@@ -946,7 +946,7 @@ static ExtractStatus ExtractBatchOnce(const std::wstring& archivePath, const std
     std::vector<UInt32> indices;
     for (auto& entry : entryPaths)
     {
-        const std::wstring fullPath = archivePath + L"!" + entry;
+        const std::wstring fullPath = archivePath + kArchiveSep + entry;
         if (StreamCacheGet(fullPath)) continue; // 展開済み
         auto it = g_currentHandle->entryIndexMap.find(NormalizePath(entry));
         if (it == g_currentHandle->entryIndexMap.end()) continue;
@@ -974,7 +974,7 @@ void ExtractBatch(const std::wstring& archivePath, const std::vector<std::wstrin
     for (auto& e : entryPaths) targets.push_back(TargetKey(archivePath, e));
     const std::function<bool()> ready = [&] {
         for (auto& e : entryPaths)
-            if (!StreamCacheGet(archivePath + L"!" + e)) return false;
+            if (!StreamCacheGet(archivePath + kArchiveSep + e)) return false;
         return true;
     };
     for (;;)
@@ -1000,7 +1000,7 @@ void ExtractWindow(const std::wstring& archivePath, const std::wstring& target,
     options.foreground = true;
     options.cancelled = cancelled;
     const int serial = ++g_windowSerial;
-    const std::wstring fullPath = archivePath + L"!" + target;
+    const std::wstring fullPath = archivePath + kArchiveSep + target;
     std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
     const LockResult r = LockArchive(lock, options, -1, { TargetKey(archivePath, target) },
                                      [&] { return StreamCacheGet(fullPath) != nullptr; });
@@ -1125,19 +1125,24 @@ void CleanupTempFiles()
     RemoveDirectoryW(dir.c_str());
 }
 
+std::wstring UpgradeArchivePath(const std::wstring& path)
+{
+    return UpgradeLegacyArchivePath(path, [](const std::wstring& head) {
+        if (!IsArchiveFile(head)) return false;
+        const DWORD attr = GetFileAttributesW(head.c_str());
+        return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
+    });
+}
+
 bool SplitArchivePath(const std::wstring& fullPath,
                       std::wstring& archivePath,
                       std::wstring& entryPath)
 {
-    auto pos = fullPath.rfind(L'!');
-    if (pos == std::wstring::npos) return false;
-
-    std::wstring candidate = fullPath.substr(0, pos);
-    std::wstring entry = fullPath.substr(pos + 1);
+    std::wstring candidate, entry;
+    if (!SplitArchiveEntryPath(fullPath, candidate, entry)) return false;
 
     // ファイルシステムアクセスなし: 拡張子でアーカイブ判定
     if (!IsArchiveFile(candidate)) return false;
-    if (entry.empty()) return false;
 
     archivePath = std::move(candidate);
     entryPath = std::move(entry);

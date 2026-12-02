@@ -476,3 +476,9 @@ TEST(UiVisibility, TreeSortNameWidth) {
     EXPECT_EQ(TreeSortNameW(200, 100), 76); // 狭くても、昇順・降順の場所は残す
     EXPECT_EQ(TreeSortNameW(24, 10), 0);
 }
+
+TEST(MenuText, EscapesAmpersand) {
+    EXPECT_EQ(EscapeMenuText(L"A&B"), L"A&&B");
+    EXPECT_EQ(EscapeMenuText(L"&&x&"), L"&&&&x&&");
+    EXPECT_EQ(EscapeMenuText(L"no amp 😀"), L"no amp 😀");
+}

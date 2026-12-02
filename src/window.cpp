@@ -1022,7 +1022,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     const auto& p = back[idx];
                     auto pos = p.find_last_of(L'\\');
                     std::wstring name = (pos != std::wstring::npos) ? p.substr(pos + 1) : p;
-                    AppendMenuW(hMenu, MF_STRING, IDM_HIST_DROPDOWN_BACK + i, name.c_str());
+                    AppendMenuW(hMenu, MF_STRING, IDM_HIST_DROPDOWN_BACK + i, EscapeMenuText(name).c_str());
                 }
 
                 if (count > 0)
@@ -1055,7 +1055,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     const auto& p = fwd[idx];
                     auto pos = p.find_last_of(L'\\');
                     std::wstring name = (pos != std::wstring::npos) ? p.substr(pos + 1) : p;
-                    AppendMenuW(hMenu, MF_STRING, IDM_HIST_DROPDOWN_FWD + i, name.c_str());
+                    AppendMenuW(hMenu, MF_STRING, IDM_HIST_DROPDOWN_FWD + i, EscapeMenuText(name).c_str());
                 }
 
                 if (count > 0)
@@ -2602,7 +2602,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
         && GetFileAttributesW(settings.lastPath.c_str()) != INVALID_FILE_ATTRIBUTES)
     {
         NavigateOptions opts;
-        opts.resumePath = settings.lastImagePath;
+        opts.resumePath = UpgradeArchivePath(settings.lastImagePath); // 以前の形（!）も読む
         opts.resumeIndex = settings.lastFileIndex;
         NavigateTo(settings.lastPath, opts);
 

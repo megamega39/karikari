@@ -258,6 +258,15 @@ inline std::vector<std::wstring> LoadStringArray(const std::wstring& path)
 }
 
 // === パス操作 ===
+// メニューに名前をそのまま出す（「&」が下線の印として消えないように二重にする）
+inline std::wstring EscapeMenuText(const std::wstring& text)
+{
+    std::wstring r;
+    r.reserve(text.size());
+    for (wchar_t c : text) { if (c == L'&') r += L'&'; r += c; }
+    return r;
+}
+
 inline std::wstring PathBaseName(const std::wstring& path)
 {
     auto pos = path.find_last_of(L'\\');

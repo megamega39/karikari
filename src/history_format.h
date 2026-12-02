@@ -2,6 +2,7 @@
 #include "history.h"
 #include "json_scan.h"
 #include "utils.h"
+#include "archive_utils.h"
 
 // 履歴のファイル形式（読み書き）
 
@@ -53,7 +54,8 @@ inline bool ParseHistory(const std::wstring& json, std::vector<HistoryEntry>& ou
         }
         if (e.name.empty())
         {
-            std::wstring n = e.path.substr(0, e.path.find(L'!'));
+            const size_t sep = e.path.find(kArchiveSep); // 以前の形（!）の古いデータも読む
+            std::wstring n = e.path.substr(0, sep != std::wstring::npos ? sep : e.path.find(L'!'));
             e.name = n.substr(n.find_last_of(L'\\') + 1);
         }
         if (e.entryType.empty()) e.entryType = L"archive";

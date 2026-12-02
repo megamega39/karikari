@@ -94,6 +94,9 @@ TEST(History, MissingFieldsAndTruncated) {
     ASSERT_EQ(h.size(), 1u);
     EXPECT_EQ(h[0].name, L"a.zip");
     EXPECT_EQ(h[0].entryType, L"archive");
+    EXPECT_TRUE(ParseHistory(L"[{\"path\":\"C:\\x\\a!b.zip|c!d\\1.png\"}]", h)); // 今の形: 名前に ! があってもよい
+    ASSERT_EQ(h.size(), 1u);
+    EXPECT_EQ(h[0].name, L"a!b.zip");
     const std::wstring json = SerializeHistory({ { L"C:\\a}", L"a}", L"archive", {} }, { L"C:\\b", L"b", L"media", {} } });
     for (size_t n = 0; n <= json.rfind(L']'); n++) EXPECT_FALSE(ParseHistory(json.substr(0, n), h)) << n;
     EXPECT_EQ(h.size(), 2u);

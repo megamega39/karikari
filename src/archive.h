@@ -68,6 +68,9 @@ void CleanupTempFiles(); // テンポラリファイルの掃除
 bool RenderPdfRegion(const std::wstring& pdfPath, const std::wstring& entryPath,
                      float x, float y, float w, float h, UINT outW, UINT outH, std::vector<BYTE>& out);
 
+// 以前の形（書庫のパス!中のパス）を今の形（|）にする。保存データとアドレスバーの入力に使う（ディスクを見る）
+std::wstring UpgradeArchivePath(const std::wstring& path);
+
 bool SplitArchivePath(const std::wstring& fullPath,
                       std::wstring& archivePath,
                       std::wstring& entryPath);

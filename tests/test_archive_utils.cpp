@@ -121,3 +121,30 @@ TEST(LegacyEntryCache, MatchesOnlyExactForm) {
                     L"arc_cache_12.txt", L"arc_cache_1 2.dat", L"arc_cache_10d65ca4307d35311.dat", L"settings.json" })
         EXPECT_FALSE(IsLegacyEntryCacheName(n));
 }
+
+// 書庫の中のページのパス（区切りは「|」）
+TEST(ArchiveEntryPath, SplitsAtFirstSeparator) {
+    std::wstring a, e;
+    EXPECT_EQ(MakeArchiveEntryPath(L"C:\\本\\x!y.rar", L"中!？\\001.jpg"), L"C:\\本\\x!y.rar|中!？\\001.jpg");
+    ASSERT_TRUE(SplitArchiveEntryPath(L"C:\\本\\x!y.rar|中!？\\001.jpg", a, e));
+    EXPECT_EQ(a, L"C:\\本\\x!y.rar"); EXPECT_EQ(e, L"中!？\\001.jpg");
+    ASSERT_TRUE(SplitArchiveEntryPath(L"C:\\a.zip|p|q:r*.jpg", a, e)); // 中の名前に | や Windows で使えない文字
+    EXPECT_EQ(a, L"C:\\a.zip"); EXPECT_EQ(e, L"p|q:r*.jpg");
+    EXPECT_FALSE(SplitArchiveEntryPath(L"C:\\本\\a.zip!b.jpg", a, e)); // 「!」は区切りではない（普通のファイル名）
+    EXPECT_FALSE(SplitArchiveEntryPath(L"|x", a, e));
+    EXPECT_FALSE(SplitArchiveEntryPath(L"C:\\a.zip|", a, e));
+}
+
+TEST(ArchiveEntryPath, DisplayUsesBang) {
+    EXPECT_EQ(ArchivePathForDisplay(L"C:\\a.zip|p|q.jpg"), L"C:\\a.zip!p|q.jpg");
+    EXPECT_EQ(ArchivePathForDisplay(L"C:\\a!b.jpg"), L"C:\\a!b.jpg");
+}
+
+TEST(ArchiveEntryPath, UpgradesLegacyBangWithDiskCheck) {
+    // ディスクにあるのは「C:\x!y.rar」という書庫だけ
+    auto onDisk = [](const std::wstring& p) { return p == L"C:\\x!y.rar"; };
+    EXPECT_EQ(UpgradeLegacyArchivePath(L"C:\\x!y.rar!中!？\\1.jpg", onDisk), L"C:\\x!y.rar|中!？\\1.jpg");
+    EXPECT_EQ(UpgradeLegacyArchivePath(L"C:\\a.zip!b.jpg", onDisk), L"C:\\a.zip!b.jpg"); // 書庫がない → 普通のファイル
+    EXPECT_EQ(UpgradeLegacyArchivePath(L"C:\\x!y.rar|1.jpg", onDisk), L"C:\\x!y.rar|1.jpg"); // 今の形はそのまま
+    EXPECT_EQ(UpgradeLegacyArchivePath(L"C:\\folder\\pic.jpg", onDisk), L"C:\\folder\\pic.jpg");
+}

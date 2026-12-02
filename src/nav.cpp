@@ -15,6 +15,7 @@
 #include "addressbar.h"
 #include "statusbar.h"
 #include "archive.h"
+#include "archive_utils.h"
 #include "decoder.h"
 #include "cache.h"
 #include "stream_cache.h"
@@ -83,7 +84,7 @@ void LoadArchiveToList(const std::wstring& archivePath)
 
         FileItem item;
         item.name = entryRefs[i].path;
-        item.fullPath = archivePath + L"!" + entryRefs[i].path;
+        item.fullPath = archivePath + kArchiveSep + entryRefs[i].path;
         item.isDirectory = false;
         item.fileSize = entryRefs[i].size;
         item.lastWriteTime = archiveTime;
@@ -103,7 +104,7 @@ void LoadArchiveToList(const std::wstring& archivePath)
 static bool LoadArchiveBitmap(const std::wstring& archivePath, const std::wstring& entryPath,
                               ComPtr<ID2D1Bitmap>& outBmp)
 {
-    std::wstring cacheKey = archivePath + L"!" + entryPath;
+    std::wstring cacheKey = archivePath + kArchiveSep + entryPath;
     auto cached = CacheGet(cacheKey);
     if (cached) { outBmp = cached; return true; }
 
@@ -132,7 +133,7 @@ static void ShowArchiveImage(const std::wstring& archivePath, const std::wstring
 {
     if (!g_app.viewer.deviceContext) return;
 
-    std::wstring cacheKey = archivePath + L"!" + entryPath;
+    std::wstring cacheKey = archivePath + kArchiveSep + entryPath;
 
     ExitMediaMode();
     g_app.viewer.bitmap.Reset();
@@ -175,8 +176,9 @@ static void ShowArchiveImage(const std::wstring& archivePath, const std::wstring
 void NavigateTo(std::wstring path, NavigateOptions opts)
 {
     if (path.empty()) return;
+    path = UpgradeArchivePath(path); // 以前の形（!）の保存データやアドレスバーの入力
 
-    // 書庫内パス判定（! を含む）
+    // 書庫内パス判定（| を含む）
     std::wstring arcPath, entryPath;
     if (SplitArchivePath(path, arcPath, entryPath))
     {
@@ -319,7 +321,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
                 if (!seenNames.insert(lower).second) continue;
                 FileItem item;
                 item.name = e.path;
-                item.fullPath = result->archivePath + L"!" + e.path;
+                item.fullPath = result->archivePath + kArchiveSep + e.path;
                 item.isDirectory = false;
                 item.fileSize = e.size;
                 item.lastWriteTime = archiveTime;
@@ -580,7 +582,7 @@ static void DisplayImageFile(int index, const std::wstring& path)
             else
             {
                 auto cached1 = CacheGet(path);
-                std::wstring key2 = arcPath2 + L"!" + entry2;
+                std::wstring key2 = MakeArchiveEntryPath(arcPath2, entry2);
                 auto cached2 = CacheGet(key2);
                 if (cached1 && cached2)
                 {
@@ -664,8 +666,8 @@ static void SyncListViewAndStatus(int index, const std::wstring& path, bool sele
     UpdatePageCounter(index + 1, total);
     UpdateZoomLabel();
 
-    // タイトルバーにファイル名 + ページ情報
-    std::wstring fileName = PathBaseName(path);
+    // タイトルバーにファイル名 + ページ情報（区切りは「!」で見せる）
+    std::wstring fileName = ArchivePathForDisplay(PathBaseName(path));
     wchar_t title[512];
     swprintf_s(title, _countof(title), L"karikari - %s - %d/%d", fileName.c_str(), index + 1, total);
     SetWindowTextW(g_app.wnd.hwndMain, title);

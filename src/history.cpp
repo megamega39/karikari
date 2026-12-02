@@ -93,6 +93,7 @@ void HistoryLoad()
     if (json.empty()) return;
     const bool complete = ParseHistory(json, g_history);
     BackupIfUnparsed(GetHistoryPath(), json, !complete);
+    for (auto& e : g_history) e.path = UpgradeArchivePath(e.path); // 以前の形（書庫!中）を今の形（|）に
 
     // フォルダは履歴に含めない（書庫・動画の拡張子なら、確かめるまでもない）
     g_history.erase(std::remove_if(g_history.begin(), g_history.end(), [](const HistoryEntry& e) {
