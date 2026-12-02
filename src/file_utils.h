@@ -10,7 +10,7 @@ inline const wchar_t* const kImageExts[] = {
 
 // 書庫拡張子リスト
 inline const wchar_t* const kArchiveExts[] = {
-    L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7",
+    L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7", L".pdf",
 };
 
 // 動画・音声の拡張子リスト

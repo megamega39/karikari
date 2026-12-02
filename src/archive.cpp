@@ -6,6 +6,7 @@
 #include "cache.h"
 #include "stream_cache.h"
 #include "viewer.h"
+#include "pdf.h"
 #include <shlwapi.h>
 #include <objbase.h>
 #include <propidl.h>
@@ -706,6 +707,7 @@ bool InitArchive()
 // g_archiveMutex を取得した状態で呼ぶ
 static void CloseAllArchivesLocked()
 {
+    PdfCloseAll();
     g_currentHandle = nullptr;
     for (auto& h : g_archiveCache)
     {
@@ -772,6 +774,14 @@ bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
     std::lock_guard<std::timed_mutex> lock(g_archiveMutex);
     if (ExtractAborted()) return false; // ロックを待つ間に止められた
 
+    if (IsPdfFile(archivePath))
+    {
+        std::vector<std::pair<std::wstring, ULONGLONG>> pages;
+        if (PdfGetPages(archivePath, pages) != PdfStatus::Ok) return false;
+        for (auto& p : pages) outEntries.push_back({ p.first, p.second });
+        return !outEntries.empty();
+    }
+
     IInArchive* archive = GetCachedArchive(archivePath, true);
     if (!archive || !g_currentHandle) return false;
 
@@ -792,6 +802,16 @@ static ExtractStatus ExtractOneLocked(const std::wstring& archivePath, const std
 {
     JobScope scope(job);
     buffer.clear();
+
+    if (IsPdfFile(archivePath))
+    {
+        switch (PdfRenderPage(archivePath, entryPath, buffer))
+        {
+        case PdfStatus::Ok:        return ExtractStatus::Ok;
+        case PdfStatus::Encrypted: return ExtractStatus::Encrypted;
+        default:                   return ExtractStatus::Failed;
+        }
+    }
 
     IInArchive* archive = GetCachedArchive(archivePath);
     if (job.aborted) return ExtractStatus::Cancelled; // 開く途中で譲った
@@ -879,6 +899,31 @@ bool ExtractToMemory(const std::wstring& archivePath, const std::wstring& entryP
 static ExtractStatus ExtractBatchOnce(const std::wstring& archivePath, const std::vector<std::wstring>& entryPaths, ExtractJob& job)
 {
     JobScope scope(job);
+    if (IsPdfFile(archivePath))
+    {
+        // PDF は1ページずつ描く。ページの合間に中断を確かめ、終わった分から入れる
+        for (auto& entry : entryPaths)
+        {
+            const std::wstring fullPath = archivePath + L"!" + entry;
+            if (StreamCacheGet(fullPath)) continue;
+            job.pending.insert(TargetKey(archivePath, entry));
+        }
+        for (auto& entry : entryPaths)
+        {
+            const std::wstring fullPath = archivePath + L"!" + entry;
+            const std::wstring key = TargetKey(archivePath, entry);
+            if (!job.pending.count(key)) continue;
+            if (ExtractAborted()) return ExtractStatus::Cancelled;
+            std::vector<BYTE> buffer;
+            if (PdfRenderPage(archivePath, entry, buffer) == PdfStatus::Ok && !job.aborted)
+            {
+                StreamCachePut(fullPath, std::move(buffer));
+                if (StreamCacheGet(fullPath)) job.delivered.insert(key);
+            }
+            job.pending.erase(key);
+        }
+        return job.aborted ? ExtractStatus::Cancelled : ExtractStatus::Ok;
+    }
     IInArchive* archive = GetCachedArchive(archivePath);
     if (job.aborted) return ExtractStatus::Cancelled;
     if (!archive || !g_currentHandle) return ExtractStatus::Failed;

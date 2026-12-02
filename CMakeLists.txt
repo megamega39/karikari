@@ -21,6 +21,7 @@ add_executable(karikari WIN32
     src/tree.cpp
     src/nav.cpp
     src/archive.cpp
+    src/pdf.cpp
     src/settings.cpp
     src/cache.cpp
     src/stream_cache.cpp
@@ -64,6 +65,7 @@ target_link_libraries(karikari PRIVATE
     uxtheme
     dwmapi
     shcore
+    windowsapp
     delayimp
 )
 

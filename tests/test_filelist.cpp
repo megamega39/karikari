@@ -142,5 +142,6 @@ TEST(IsArchiveFile, CaseInsensitive) {
 
 TEST(IsArchiveFile, NotAnArchive) {
     EXPECT_FALSE(IsArchiveFileCheck(L"image.jpg"));
-    EXPECT_FALSE(IsArchiveFileCheck(L"document.pdf"));
+    EXPECT_FALSE(IsArchiveFileCheck(L"document.txt"));
+    EXPECT_TRUE(IsArchiveFileCheck(L"book.pdf")); // PDF は書庫と同じ「本」として開く
 }

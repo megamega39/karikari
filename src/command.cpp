@@ -67,7 +67,7 @@ static std::wstring ShowFileDialogOnSTA(HWND owner, bool folderMode)
                 COMDLG_FILTERSPEC filters[] = {
                     { media.c_str(),
                       L"*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.avif;*.heic;*.tif;*.tiff;"
-                      L"*.zip;*.7z;*.rar;*.cbz;*.cbr;*.cb7;"
+                      L"*.zip;*.7z;*.rar;*.cbz;*.cbr;*.cb7;*.pdf;"
                       L"*.mp4;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.m4v;*.mp3;*.flac;*.wav" },
                     { all.c_str(), L"*.*" },
                 };

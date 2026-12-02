@@ -3,6 +3,7 @@
 #include "viewer.h"
 #include "splitter.h"
 #include "archive.h"
+#include "pdf.h"
 #include "history.h"
 #include "nav.h"
 #include "cache.h"
@@ -156,6 +157,11 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     g_app.viewer.d3dDevice.Reset();
     g_app.viewer.d2dFactory.Reset();
     CoUninitialize();
+
+    // PDF を描いた後は、Windows の PDF 機能が DLL を外す時の後片付けで終了コードが壊れる。
+    // 保存と解放はすべて済んでいるので、そこを飛ばして終える
+    if (PdfWasRendered())
+        TerminateProcess(GetCurrentProcess(), (UINT)msg.wParam);
 
     return (int)msg.wParam;
 }
