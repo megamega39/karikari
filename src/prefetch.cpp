@@ -1,4 +1,5 @@
 #include "prefetch.h"
+#include <deque>
 #include "task_pool.h"
 #include "decoder.h"
 #include "orientation.h"
@@ -144,10 +145,98 @@ void PrefetchCancel()
     CacheBumpEpoch(); // 実行中の復号の結果も使わない
 }
 
+// === 表示するページを最優先にする（UI スレッドだけが触る） ===
+// 先読みの間だけ、このスレッドの優先度を少し下げる（スレッドプールなので抜ける時に戻す）
+struct BackgroundPriority {
+    BackgroundPriority() { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); }
+    ~BackgroundPriority() { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL); }
+    BackgroundPriority(const BackgroundPriority&) = delete;
+    BackgroundPriority& operator=(const BackgroundPriority&) = delete;
+};
+
+static std::deque<PrefetchDoneMsg*> g_heldDone;   // 取っておいた先読みの結果
+static int g_foregroundGeneration = -1;           // 読み込み中の表示するページ（非同期の世代）
+static constexpr ULONGLONG kFlushSliceMs = 8;      // 1回に GPU へ送る時間の目安
+static constexpr UINT kHoldTimeoutMs = 400;        // 表示が来なくても、この後には送る
+
+static bool HoldingForForeground()
+{
+    return g_foregroundGeneration >= 0 && g_foregroundGeneration == GetAsyncDecodeGeneration();
+}
+
+static void ScheduleFlush()
+{
+    PostMessageW(g_app.wnd.hwndMain, WM_PREFETCH_FLUSH, 0, 0);
+}
+
+static void CALLBACK HoldTimeout(HWND, UINT, UINT_PTR id, DWORD)
+{
+    KillTimer(nullptr, id);
+    g_foregroundGeneration = -1; // 表示が遅れても、先読みを止めたままにしない
+    if (!g_heldDone.empty()) ScheduleFlush();
+}
+
+void PrefetchHoldForForeground(int asyncGeneration)
+{
+    g_foregroundGeneration = asyncGeneration;
+    static UINT_PTR timer = 0;
+    if (timer) KillTimer(nullptr, timer);
+    timer = SetTimer(nullptr, 0, kHoldTimeoutMs, HoldTimeout);
+}
+
+void PrefetchForegroundDone(int asyncGeneration)
+{
+    if (asyncGeneration != g_foregroundGeneration) return; // 古い結果
+    g_foregroundGeneration = -1;
+    if (!g_heldDone.empty()) ScheduleFlush(); // 表示を描いた後に続ける
+}
+
+void PrefetchQueueDone(PrefetchDoneMsg* msg)
+{
+    if (!msg) return;
+    g_heldDone.push_back(msg);
+    if (!HoldingForForeground()) PrefetchFlushDone();
+}
+
+void PrefetchPromoteHeld(const std::wstring& path)
+{
+    for (auto it = g_heldDone.begin(); it != g_heldDone.end(); ++it)
+    {
+        if (_wcsicmp((*it)->path.c_str(), path.c_str()) != 0) continue;
+        std::unique_ptr<PrefetchDoneMsg> m(*it);
+        g_heldDone.erase(it);
+        ComPtr<IWICBitmap> wic;
+        wic.Attach(m->wicBmp);
+        ComPtr<ID2D1Bitmap> bmp;
+        if (wic && g_app.viewer.deviceContext && m->epoch == CacheEpoch() &&
+            SUCCEEDED(WicBitmapToD2D(wic.Get(), g_app.viewer.deviceContext.Get(), bmp.GetAddressOf())))
+            CachePut(m->path, bmp); // 表示するページなので、必ず入れる
+        return;
+    }
+}
+
+void PrefetchFlushDone()
+{
+    const ULONGLONG start = GetTickCount64();
+    while (!g_heldDone.empty() && !HoldingForForeground())
+    {
+        PrefetchDoneMsg* m = g_heldDone.front();
+        g_heldDone.pop_front();
+        StorePrefetched(m);
+        if (GetTickCount64() - start >= kFlushSliceMs && !g_heldDone.empty())
+        {
+            ScheduleFlush(); // 残りは後で（キー操作や描画を待たせない）
+            return;
+        }
+    }
+}
+
 void PrefetchShutdown()
 {
     g_shuttingDown.store(true, std::memory_order_release);
     ++g_prefetchGeneration;
+    for (auto* m : g_heldDone) { if (m->wicBmp) m->wicBmp->Release(); delete m; }
+    g_heldDone.clear();
 }
 
 void StorePrefetched(PrefetchDoneMsg* msg)
@@ -380,6 +469,7 @@ void PrefetchStart(int currentIndex, int direction)
             auto shared = std::make_shared<Shared>();
             shared->ctx = std::move(*ctx);
             auto work = [](const std::shared_ptr<Shared>& s) {
+                const BackgroundPriority low; // 表示するページの読み込みに CPU を譲る
                 for (size_t i; (i = s->next++) < s->ctx.indices.size();) {
                     if (s->ctx.generation != g_prefetchGeneration.load()) break;
                     PrefetchWorker(s->ctx.indices[i], s->ctx.paths[i], s->ctx.generation);
@@ -411,6 +501,7 @@ void PrefetchStart(int currentIndex, int direction)
         auto* item = new WorkItem{ idx, path, gen };
         const bool submitted = TaskSubmit([](void* ctx) {
             auto* wi = (WorkItem*)ctx;
+            const BackgroundPriority low; // 表示するページの読み込みに CPU を譲る
             PrefetchWorker(wi->idx, wi->path, wi->generation);
             delete wi;
         }, item);
@@ -454,6 +545,7 @@ void PrefetchIdleStart(int currentIndex, int direction)
         auto* item = new WorkItem{ idx, path, gen };
         const bool submitted = TaskSubmit([](void* ctx) {
             auto* wi = (WorkItem*)ctx;
+            const BackgroundPriority low; // 表示するページの読み込みに CPU を譲る
             PrefetchWorker(wi->idx, wi->path, wi->generation);
             delete wi;
         }, item);

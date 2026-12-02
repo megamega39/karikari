@@ -17,6 +17,7 @@
 #include "window.h"
 #include "viewer_toolbar.h"
 #include "archive.h"
+#include "prefetch.h"
 #include "settings.h"
 #include "sharp_region.h"
 #include <mutex>
@@ -1331,7 +1332,8 @@ void ViewerLoadImageAsync(const std::wstring& path)
         }
     }
 
-    // キャッシュヒット時は即表示
+    // キャッシュヒット時は即表示（先読みが終わって取っておいたものも使う）
+    PrefetchPromoteHeld(path);
     auto cached = CacheGet(path);
     if (cached)
     {
@@ -1361,6 +1363,7 @@ void ViewerLoadImageAsync(const std::wstring& path)
     };
 
     auto result = std::make_unique<AsyncDecodeResult>(AsyncDecodeResult{ generation, {}, pathCopy, StartSolidWindow(path, generation) });
+    PrefetchHoldForForeground(generation); // 表示するまで、先読みの GPU 転送を後に回す
 
     const bool submitted = TaskSubmit([](void* ctx) {
         // unique_ptr で所有権を再取得（スコープアウト時に自動delete）
@@ -1432,7 +1435,9 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
         return;
     }
 
-    // キャッシュヒット時は即座に見開き表示
+    // キャッシュヒット時は即座に見開き表示（先読みが終わって取っておいたものも使う）
+    PrefetchPromoteHeld(path1);
+    PrefetchPromoteHeld(path2);
     auto cached1 = CacheGet(path1);
     auto cached2 = CacheGet(path2);
     if (cached1 && cached2) {
@@ -1459,6 +1464,7 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
         int leadMs;
     };
     auto* ctx = new SpreadDecodeCtx{ generation, path1, path2, StartSolidWindow(path1, generation) };
+    PrefetchHoldForForeground(generation); // 表示するまで、先読みの GPU 転送を後に回す
 
     const bool submitted = TaskSubmit([](void* param) {
         auto* c = (SpreadDecodeCtx*)param;

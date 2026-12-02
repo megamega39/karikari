@@ -963,16 +963,17 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
         return;
     }
 
-    if (GetTreeMode() != 2) HistoryAdd(result->archivePath);
-    if ((GetTreeMode() == 0 || GetTreeMode() == 1) && result->opts.syncTreeSelection)
-        SelectTreePath(result->archivePath);
-
+    // 表示するページの読み込みを先に始める（ツリーの選択と履歴の保存は、その後）
     if (!g_app.nav.viewableFiles.empty())
     {
         PrefetchSetFirstLoad(); // 初回プリフェッチは少量（表紙表示優先）
         auto it = g_app.nav.viewableFileIndex.find(ToLowerW(startFile));
         GoToFile(it != g_app.nav.viewableFileIndex.end() ? it->second : 0);
     }
+
+    if (GetTreeMode() != 2) HistoryAdd(result->archivePath);
+    if ((GetTreeMode() == 0 || GetTreeMode() == 1) && result->opts.syncTreeSelection)
+        SelectTreePath(result->archivePath);
 }
 
 // === 戻る/進む履歴の永続化 ===

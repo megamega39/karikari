@@ -2193,18 +2193,19 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     {
         // 現在のメッセージ + キューに溜まった同種メッセージをバッチ処理
         // （GPU転送を連続実行して効率化）
-        auto* msg = reinterpret_cast<PrefetchDoneMsg*>(lParam);
-        if (msg) StorePrefetched(msg);
-
-        // キューに溜まった WM_PREFETCH_DONE も連続処理（ループ上限付き）
+        // 受け取ったものを取っておき、表示するページを読み込み中でなければ、短い時間ずつ GPU へ送る
         MSG pendingMsg;
-        for (int batch = 0; batch < 8; batch++)
-        {
-            if (!PeekMessageW(&pendingMsg, hwnd, WM_PREFETCH_DONE, WM_PREFETCH_DONE, PM_REMOVE))
-                break;
-            auto* pm = reinterpret_cast<PrefetchDoneMsg*>(pendingMsg.lParam);
-            if (pm) StorePrefetched(pm);
-        }
+        while (PeekMessageW(&pendingMsg, hwnd, WM_PREFETCH_DONE, WM_PREFETCH_DONE, PM_REMOVE))
+            PrefetchQueueDone(reinterpret_cast<PrefetchDoneMsg*>(pendingMsg.lParam));
+        PrefetchQueueDone(reinterpret_cast<PrefetchDoneMsg*>(lParam));
+        return 0;
+    }
+
+    case WM_PREFETCH_FLUSH:
+    {
+        MSG dup; // 重なった続きの知らせは1つにまとめる
+        while (PeekMessageW(&dup, hwnd, WM_PREFETCH_FLUSH, WM_PREFETCH_FLUSH, PM_REMOVE)) {}
+        PrefetchFlushDone();
         return 0;
     }
 
@@ -2212,6 +2213,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     {
         auto* msg = (AsyncDecodeDoneMsg*)lParam;
         if (!msg) return 0;
+        PrefetchForegroundDone(msg->generation); // 取っておいた先読みは、描いた後に送る
 
         if (msg->generation != GetAsyncDecodeGeneration()) {
             if (msg->wicBmp) msg->wicBmp->Release();
@@ -2232,6 +2234,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 g_app.nav.currentPath = msg->path;
                 ViewerResetView();
                 InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+                UpdateWindow(g_app.wnd.hwndViewer); // 待ち行列に回さず、すぐ描く
 
                 // アニメーション開始（非同期デコード完了後、StreamCacheにデータあり）
                 ViewerStartAnimationIfNeeded(msg->path);
@@ -2253,6 +2256,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     {
         auto* msg = reinterpret_cast<AsyncSpreadDoneMsg*>(lParam);
         if (!msg) return 0;
+        PrefetchForegroundDone(msg->generation); // 取っておいた先読みは、描いた後に送る
         if (msg->generation != GetAsyncDecodeGeneration()) {
             if (msg->wicBmp1) msg->wicBmp1->Release();
             if (msg->wicBmp2) msg->wicBmp2->Release();
@@ -2274,6 +2278,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 g_app.nav.currentPath = msg->path1;
                 ViewerResetView();
                 InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+                UpdateWindow(g_app.wnd.hwndViewer); // 待ち行列に回さず、すぐ描く
 
                 // アニメーション開始（非同期デコード完了後、StreamCacheにデータあり）
                 ViewerStartAnimationIfNeeded(msg->path1, msg->path2);
