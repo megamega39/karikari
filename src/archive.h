@@ -64,6 +64,10 @@ bool ExtractSmart(const std::wstring& archivePath,
 
 void CleanupTempFiles(); // テンポラリファイルの掃除
 
+// PDF のページの一部（0〜1 の割合）を outW×outH で描き、BMP のバイト列で返す（拡大時の描き直し用）
+bool RenderPdfRegion(const std::wstring& pdfPath, const std::wstring& entryPath,
+                     float x, float y, float w, float h, UINT outW, UINT outH, std::vector<BYTE>& out);
+
 bool SplitArchivePath(const std::wstring& fullPath,
                       std::wstring& archivePath,
                       std::wstring& entryPath);

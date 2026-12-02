@@ -98,6 +98,13 @@ void CacheClear()
     g_cache.Clear();
 }
 
+std::wstring CacheFindKey(ID2D1Bitmap* bmp)
+{
+    if (!bmp) return {};
+    std::lock_guard<std::mutex> lock(g_cacheMutex);
+    return g_cache.FindKeyIf([bmp](const ComPtr<ID2D1Bitmap>& v) { return v.Get() == bmp; });
+}
+
 void CachePurgePrefix(const std::wstring& prefix)
 {
     std::lock_guard<std::mutex> lock(g_cacheMutex);

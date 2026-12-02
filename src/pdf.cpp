@@ -135,7 +135,9 @@ PdfStatus PdfGetPages(const std::wstring& path, std::vector<std::pair<std::wstri
     return status;
 }
 
-PdfStatus PdfRenderPage(const std::wstring& path, const std::wstring& entry, std::vector<BYTE>& out)
+// ページ（region なら、その範囲だけ）を描く。region が null ならページ全体を画面の高さで
+static PdfStatus Render(const std::wstring& path, const std::wstring& entry, const PdfRect* region,
+                        UINT outW, UINT outH, std::vector<BYTE>& out)
 {
     out.clear();
     uint32_t index;
@@ -151,9 +153,19 @@ PdfStatus PdfRenderPage(const std::wstring& path, const std::wstring& entry, std
             auto page = g_pdf.doc.GetPage(index);
             const auto size = page.Size(); // 回転を含む大きさ（DIP）
             if (size.Width <= 0 || size.Height <= 0) return;
-            const UINT h = TargetHeight();
-            const UINT w = (std::max)(1u, (UINT)(size.Width * h / size.Height + 0.5f));
+            UINT h = outH, w = outW;
             wdp::PdfPageRenderOptions options;
+            if (region)
+            {
+                options.SourceRect(wf::Rect{ region->x * size.Width, region->y * size.Height,
+                                             region->w * size.Width, region->h * size.Height });
+            }
+            else
+            {
+                h = TargetHeight();
+                w = (std::max)(1u, (UINT)(size.Width * h / size.Height + 0.5f));
+            }
+            if (w == 0 || h == 0) return;
             options.DestinationHeight(h);
             options.DestinationWidth(w);
             options.BitmapEncoderId(winrt::Windows::Graphics::Imaging::BitmapEncoder::BmpEncoderId());
@@ -171,6 +183,18 @@ PdfStatus PdfRenderPage(const std::wstring& path, const std::wstring& entry, std
         });
     } catch (...) { out.clear(); status = PdfStatus::Failed; }
     return status;
+}
+
+PdfStatus PdfRenderPage(const std::wstring& path, const std::wstring& entry, std::vector<BYTE>& out)
+{
+    return Render(path, entry, nullptr, 0, 0, out);
+}
+
+PdfStatus PdfRenderRegion(const std::wstring& path, const std::wstring& entry, const PdfRect& region,
+                          UINT outW, UINT outH, std::vector<BYTE>& out)
+{
+    if (region.w <= 0 || region.h <= 0 || outW == 0 || outH == 0) return PdfStatus::Failed;
+    return Render(path, entry, &region, outW, outH, out);
 }
 
 void PdfCloseAll()

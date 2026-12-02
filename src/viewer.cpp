@@ -17,6 +17,7 @@
 #include "viewer_toolbar.h"
 #include "archive.h"
 #include "settings.h"
+#include "sharp_region.h"
 #include <mutex>
 #include <atomic>
 #include <webp/decode.h>
@@ -52,6 +53,168 @@ static std::atomic<int> g_asyncDecodeGeneration{0};
 static constexpr UINT_PTR kAnimTimerId = 42;
 static bool GifDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int& outDelay);
 static bool WebPDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int& outDelay);
+
+static IWICImagingFactory* GetAsyncWicFactory();
+
+// === PDF の拡大時の描き直し ===
+// PDF のページは画面の高さで描いているので、拡大すると引き伸ばされてぼやける。
+// 拡大している時だけ、見えている部分をその倍率で描き直し、ページの上に重ねる
+static constexpr UINT_PTR kSharpTimerId = 43;
+static constexpr UINT kSharpDelayMs = 150; // ズーム・スクロールが落ち着くまで待つ
+constexpr UINT WM_SHARP_DONE = WM_APP + 70;
+
+struct SharpOverlay { ComPtr<ID2D1Bitmap> base, bmp; SharpRect rect; unsigned outW = 0; };
+struct SharpLayout { ID2D1Bitmap* base = nullptr; D2D1_RECT_F dest{}; int rotation = 0; D2D1_POINT_2F center{}; };
+struct SharpJob { std::wstring pdf, entry; SharpRect rect; unsigned outW, outH; int serial; HWND hwnd; };
+struct SharpDoneMsg { IWICBitmap* wic; int serial; };
+
+static SharpOverlay g_sharp[2];          // 重ねる絵（ページの絵ごと）
+static SharpLayout g_sharpLayout[2];      // 直前の描画での、ページの位置
+static int g_sharpLayoutCount = 0;
+static struct {
+    ComPtr<ID2D1Bitmap> base; SharpRect rect; unsigned outW = 0; bool busy = false;
+} g_sharpPending;                         // 描き直し中（1つずつ）
+static int g_sharpSerial = 0;             // 古い結果を捨てる
+static ComPtr<ID2D1Bitmap> g_sharpSkip[2]; // PDF でない、または描けなかったページの絵
+
+static bool IsShownBitmap(ID2D1Bitmap* b)
+{
+    return b && (b == g_app.viewer.bitmap.Get() || (g_app.viewer.isSpreadActive && b == g_app.viewer.bitmap2.Get()));
+}
+
+static void SharpReset()
+{
+    for (auto& o : g_sharp) o = SharpOverlay{};
+    for (auto& s : g_sharpSkip) s.Reset();
+    g_sharpPending.base.Reset();
+    g_sharpPending.busy = false;
+    ++g_sharpSerial;
+    g_sharpLayoutCount = 0;
+}
+
+// ページの絵を描いた直後に呼ぶ（回転の変換はかかったまま）。位置を覚え、描き直した絵があれば重ねる
+static void SharpDrawOver(ID2D1DeviceContext* rt, ID2D1Bitmap* base, const D2D1_RECT_F& dest, int rotation, D2D1_POINT_2F center)
+{
+    if (!base || g_sharpLayoutCount >= 2) return;
+    g_sharpLayout[g_sharpLayoutCount++] = { base, dest, rotation, center };
+    for (auto& o : g_sharp)
+    {
+        if (o.base.Get() != base || !o.bmp) continue;
+        const float W = dest.right - dest.left, H = dest.bottom - dest.top;
+        const D2D1_RECT_F r = D2D1::RectF(dest.left + o.rect.x * W, dest.top + o.rect.y * H,
+                                          dest.left + (o.rect.x + o.rect.w) * W, dest.top + (o.rect.y + o.rect.h) * H);
+        rt->DrawBitmap(o.bmp.Get(), &r, 1.0f, D2D1_INTERPOLATION_MODE_LINEAR, nullptr);
+    }
+}
+
+static bool SharpComputeNeed(const SharpLayout& l, SharpNeed& need)
+{
+    if (!g_app.viewer.deviceContext) return false;
+    float dpiX = 96, dpiY = 96;
+    g_app.viewer.deviceContext->GetDpi(&dpiX, &dpiY);
+    const D2D1_SIZE_F view = g_app.viewer.deviceContext->GetSize();
+    const D2D1_SIZE_U px = l.base->GetPixelSize();
+    need = ComputeSharpNeed(l.dest.left, l.dest.top, l.dest.right, l.dest.bottom, view.width, view.height,
+                            l.rotation, l.center.x, l.center.y, dpiX / 96.0f, px.width);
+    return need.need;
+}
+
+static SharpOverlay* SharpFind(ID2D1Bitmap* base)
+{
+    for (auto& o : g_sharp) if (o.base.Get() == base) return &o;
+    return nullptr;
+}
+
+static bool SharpSkipped(ID2D1Bitmap* base)
+{
+    for (auto& s : g_sharpSkip) if (s.Get() == base) return true;
+    return false;
+}
+
+// 描画の後: 要らなくなった重ね絵を捨て、描き直しが要るなら少し待ってから要求する
+static void SharpAfterPaint(HWND hwnd)
+{
+    for (auto& o : g_sharp) if (o.base && !IsShownBitmap(o.base.Get())) o = SharpOverlay{};
+    for (auto& s : g_sharpSkip) if (s && !IsShownBitmap(s.Get())) s.Reset();
+    bool want = false;
+    for (int i = 0; i < g_sharpLayoutCount; i++)
+    {
+        const SharpLayout& l = g_sharpLayout[i];
+        if (!IsShownBitmap(l.base) || SharpSkipped(l.base)) continue;
+        SharpNeed need;
+        SharpOverlay* o = SharpFind(l.base);
+        if (!SharpComputeNeed(l, need)) { if (o) *o = SharpOverlay{}; continue; } // 拡大をやめた
+        if (o && o->bmp && SharpCovers(o->rect, o->outW, need.rect, need.outW)) continue;
+        want = true;
+    }
+    if (want) SetTimer(hwnd, kSharpTimerId, kSharpDelayMs, nullptr); // 動いている間は延び続ける
+}
+
+static void SharpWork(void* ctx)
+{
+    std::unique_ptr<SharpJob> job(static_cast<SharpJob*>(ctx));
+    IWICBitmap* wic = nullptr;
+    std::vector<BYTE> bytes;
+    if (RenderPdfRegion(job->pdf, job->entry, job->rect.x, job->rect.y, job->rect.w, job->rect.h,
+                        job->outW, job->outH, bytes))
+    {
+        ComPtr<IWICBitmap> w;
+        IWICImagingFactory* factory = GetAsyncWicFactory();
+        if (factory && SUCCEEDED(DecodeMemoryToWicBitmap(bytes.data(), bytes.size(), factory, w.GetAddressOf())))
+            wic = w.Detach();
+    }
+    auto* msg = new SharpDoneMsg{ wic, job->serial };
+    if (!PostMessageW(job->hwnd, WM_SHARP_DONE, 0, (LPARAM)msg)) { if (wic) wic->Release(); delete msg; }
+}
+
+static void SharpRequest(HWND hwnd)
+{
+    if (g_sharpPending.busy) return; // 終わったら描画からもう一度ここへ来る
+    for (int i = 0; i < g_sharpLayoutCount; i++)
+    {
+        const SharpLayout& l = g_sharpLayout[i];
+        if (!IsShownBitmap(l.base) || SharpSkipped(l.base)) continue;
+        SharpNeed need;
+        if (!SharpComputeNeed(l, need)) continue;
+        SharpOverlay* o = SharpFind(l.base);
+        if (o && o->bmp && SharpCovers(o->rect, o->outW, need.rect, need.outW)) continue;
+
+        // その絵のパス（キャッシュに入れた時の鍵）が PDF のページか
+        std::wstring pdf, entry;
+        const std::wstring key = CacheFindKey(l.base);
+        if (key.empty() || !SplitArchivePath(key, pdf, entry) || _wcsicmp(PathFindExtensionW(pdf.c_str()), L".pdf") != 0)
+        {
+            for (auto& s : g_sharpSkip) if (!s || !IsShownBitmap(s.Get())) { s = l.base; break; }
+            continue;
+        }
+        auto* job = new SharpJob{ pdf, entry, need.rect, need.outW, need.outH, ++g_sharpSerial, hwnd };
+        g_sharpPending.base = l.base;
+        g_sharpPending.rect = need.rect;
+        g_sharpPending.outW = need.outW;
+        g_sharpPending.busy = true;
+        if (!TaskSubmit(SharpWork, job)) { delete job; g_sharpPending.busy = false; g_sharpPending.base.Reset(); }
+        return;
+    }
+}
+
+static void SharpOnDone(HWND hwnd, IWICBitmap* wic, int serial)
+{
+    if (serial != g_sharpSerial || !g_sharpPending.busy) return; // 古い要求
+    g_sharpPending.busy = false;
+    ComPtr<ID2D1Bitmap> base = std::move(g_sharpPending.base);
+    InvalidateRect(hwnd, nullptr, FALSE); // 描画から、次に要るものをまた調べる
+    if (!base || !IsShownBitmap(base.Get())) return; // ページが変わった
+    ComPtr<ID2D1Bitmap> bmp;
+    if (!wic || !g_app.viewer.deviceContext ||
+        FAILED(WicBitmapToD2D(wic, g_app.viewer.deviceContext.Get(), bmp.GetAddressOf())))
+    {
+        for (auto& s : g_sharpSkip) if (!s || !IsShownBitmap(s.Get())) { s = base; break; } // 繰り返さない
+        return;
+    }
+    SharpOverlay* o = SharpFind(base.Get());
+    if (!o) o = &g_sharp[base.Get() == g_app.viewer.bitmap.Get() ? 0 : 1];
+    *o = SharpOverlay{ base, bmp, g_sharpPending.rect, g_sharpPending.outW };
+}
 
 static HRESULT CreateViewerRenderTarget(HWND hwnd)
 {
@@ -182,6 +345,7 @@ static void PaintSingle(ID2D1DeviceContext* rt)
 
     D2D1_RECT_F destRect = D2D1::RectF(x, y, x + origDrawW, y + origDrawH);
     rt->DrawBitmap(g_app.viewer.bitmap.Get(), &destRect, 1.0f, interpMode, nullptr);
+    SharpDrawOver(rt, g_app.viewer.bitmap.Get(), destRect, g_app.viewer.rotation, D2D1::Point2F(cx, cy));
 
     if (g_app.viewer.rotation != 0)
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -254,12 +418,14 @@ static void PaintSpread(ID2D1DeviceContext* rt)
     float ly = baseY + (maxDrawH - drawLH) / 2.0f;
     D2D1_RECT_F leftRect = D2D1::RectF(startX, ly, startX + drawLW, ly + drawLH);
     rt->DrawBitmap(leftBmp, &leftRect, 1.0f, interpMode, nullptr);
+    SharpDrawOver(rt, leftBmp, leftRect, 0, D2D1::Point2F(0, 0));
 
     // 右ページ
     float rx = startX + drawLW;
     float ry = baseY + (maxDrawH - drawRH) / 2.0f;
     D2D1_RECT_F rightRect = D2D1::RectF(rx, ry, rx + drawRW, ry + drawRH);
     rt->DrawBitmap(rightBmp, &rightRect, 1.0f, interpMode, nullptr);
+    SharpDrawOver(rt, rightBmp, rightRect, 0, D2D1::Point2F(0, 0));
 }
 
 static void OnViewerPaint(HWND hwnd)
@@ -268,6 +434,7 @@ static void OnViewerPaint(HWND hwnd)
 
     g_app.viewer.deviceContext->BeginDraw();
     g_app.viewer.deviceContext->Clear(D2D1::ColorF(D2D1::ColorF::Black));
+    g_sharpLayoutCount = 0;
 
     if (g_app.viewer.isSpreadActive && g_app.viewer.bitmap2)
         PaintSpread(g_app.viewer.deviceContext.Get());
@@ -284,6 +451,7 @@ static void OnViewerPaint(HWND hwnd)
         g_app.viewer.d3dDevice.Reset();
         g_app.viewer.bitmap.Reset();
         g_app.viewer.bitmap2.Reset();
+        SharpReset();
         CacheClear(); // キャッシュ内の無効ビットマップを全削除
         if (SUCCEEDED(InitD2D()))
             CreateViewerRenderTarget(hwnd);
@@ -298,6 +466,7 @@ static void OnViewerPaint(HWND hwnd)
             g_app.viewer.swapChain->Present(1, 0);
         else
             g_app.viewer.swapChain->Present(0, 0);
+        SharpAfterPaint(hwnd);
     }
 }
 
@@ -381,8 +550,20 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         return 0;
     }
 
+    case WM_SHARP_DONE:
+    {
+        auto* m = reinterpret_cast<SharpDoneMsg*>(lParam);
+        ComPtr<IWICBitmap> wic;
+        wic.Attach(m->wic);
+        const int serial = m->serial;
+        delete m;
+        SharpOnDone(hwnd, wic.Get(), serial);
+        return 0;
+    }
+
     case WM_TIMER:
     {
+        if (wParam == kSharpTimerId) { KillTimer(hwnd, kSharpTimerId); SharpRequest(hwnd); return 0; }
         if (wParam != kAnimTimerId || !g_app.viewer.isAnimating) return 0;
 
         // 最小化時はアニメーション更新を停止（CPU/メモリ節約）

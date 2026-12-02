@@ -878,6 +878,20 @@ ExtractStatus ExtractPage(const std::wstring& archivePath, const std::wstring& e
     }
 }
 
+bool RenderPdfRegion(const std::wstring& pdfPath, const std::wstring& entryPath,
+                     float x, float y, float w, float h, UINT outW, UINT outH, std::vector<BYTE>& out)
+{
+    out.clear();
+    if (!IsPdfFile(pdfPath)) return false;
+    const ExtractOptions options;
+    std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
+    if (LockArchive(lock, options, 2000, {}, nullptr) != LockResult::Locked) return false;
+    if (g_archiveSuspend.load() > 0 || TaskIsShuttingDown()) return false; // 削除・改名の最中、終了処理中
+    PdfRect region;
+    region.x = x; region.y = y; region.w = w; region.h = h;
+    return PdfRenderRegion(pdfPath, entryPath, region, outW, outH, out) == PdfStatus::Ok;
+}
+
 bool ExtractToMemory(const std::wstring& archivePath, const std::wstring& entryPath, std::vector<BYTE>& buffer)
 {
     const ExtractOptions options;

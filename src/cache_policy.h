@@ -126,6 +126,15 @@ public:
 
     void Clear() { lru_.clear(); map_.clear(); total_ = 0; }
 
+    // 値が一致する項目の鍵（なければ空）
+    template <class Match>
+    std::wstring FindKeyIf(Match match) const
+    {
+        for (auto& e : lru_)
+            if (match(e.value)) return e.key;
+        return {};
+    }
+
     template <class Match>
     void EraseIf(Match match)
     {

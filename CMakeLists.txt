@@ -125,6 +125,7 @@ if(BUILD_TESTS)
         tests/test_theme.cpp
         tests/test_shelf.cpp
         tests/test_cache.cpp
+        tests/test_sharp.cpp
         tests/test_text_format.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
