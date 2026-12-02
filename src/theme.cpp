@@ -1,6 +1,7 @@
 #include "theme.h"
 #include <dwmapi.h>
 #include <uxtheme.h>
+#include <windowsx.h>
 
 static int g_mode = ThemeLight;
 static std::atomic<bool> g_dark{false}; // サムネイルのスレッドからも読む
@@ -266,6 +267,29 @@ void ThemeAttachToolbar(HWND hwnd)
 }
 
 // === 入力欄（1行の EDIT は文字を上下の中央に置けないので、上に余白を作る） ===
+// フィルター欄の右端の「×」（文字がある時だけ出し、押すと中身を消す）
+constexpr int kFilterClearW = 20;
+constexpr LRESULT kFilterClearHit = HTOBJECT; // × の上（DefWindowProc は何もしない値）
+static const wchar_t kFilterHasTextProp[] = L"KarikariFilterHasText";
+
+static bool FilterHasText(HWND hwnd) { return GetWindowTextLengthW(hwnd) > 0; }
+
+// 文字の有無が変わったら × を描き直す
+static void FilterSyncClear(HWND hwnd)
+{
+    const bool has = FilterHasText(hwnd);
+    if (has == (GetPropW(hwnd, kFilterHasTextProp) != nullptr)) return;
+    if (has) SetPropW(hwnd, kFilterHasTextProp, (HANDLE)1);
+    else RemovePropW(hwnd, kFilterHasTextProp);
+    RedrawWindow(hwnd, nullptr, nullptr, RDW_FRAME | RDW_INVALIDATE);
+}
+
+static void FilterClear(HWND hwnd)
+{
+    SetWindowTextW(hwnd, L""); // 変更通知（EN_CHANGE）で一覧の絞り込みも解除される
+    FilterSyncClear(hwnd);
+}
+
 static LRESULT CALLBACK FilterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
     switch (msg)
@@ -282,6 +306,7 @@ static LRESULT CALLBACK FilterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         if (old) SelectObject(hdc, old);
         ReleaseDC(hwnd, hdc);
         InflateRect(&rc, -1, -1); // 枠
+        rc.right -= kFilterClearW; // ×（空の時も幅は取っておき、入力範囲を変えない）
         const int space = (rc.bottom - rc.top) - tm.tmHeight;
         if (space > 1) rc.top += space / 2;
         return r;
@@ -298,11 +323,42 @@ static LRESULT CALLBACK FilterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         ExcludeClipRect(hdc, rc.left, rc.top, rc.right, rc.bottom);
         FillRect(hdc, &rw, g_dark ? ThemeBrush(ThemeRole::Panel) : GetSysColorBrush(COLOR_WINDOW));
         FrameRect(hdc, &rw, g_dark ? ThemeBrush(ThemeRole::DimText) : GetSysColorBrush(COLOR_WINDOWFRAME));
+        if (FilterHasText(hwnd))
+        {
+            RECT x = { rw.right - 1 - kFilterClearW, rw.top + 1, rw.right - 1, rw.bottom - 1 };
+            HFONT font = (HFONT)SendMessageW(hwnd, WM_GETFONT, 0, 0);
+            HGDIOBJ old = font ? SelectObject(hdc, font) : nullptr;
+            SetBkMode(hdc, TRANSPARENT);
+            SetTextColor(hdc, g_dark ? ThemeColor(ThemeRole::DimText) : GetSysColor(COLOR_GRAYTEXT));
+            DrawTextW(hdc, L"\u00D7", 1, &x, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            if (old) SelectObject(hdc, old);
+        }
         ReleaseDC(hwnd, hdc);
         return 0;
     }
-    case WM_NCHITTEST: // 余白を押しても入力できるように
+    case WM_NCHITTEST: // 余白を押しても入力できるように。× の上だけは別
+    {
+        RECT rw;
+        GetWindowRect(hwnd, &rw);
+        const int x = GET_X_LPARAM(lParam);
+        if (FilterHasText(hwnd) && x >= rw.right - 1 - kFilterClearW && x < rw.right) return kFilterClearHit;
         return HTCLIENT;
+    }
+    case WM_NCLBUTTONDOWN:
+    case WM_NCLBUTTONDBLCLK:
+        if (wParam == (WPARAM)kFilterClearHit)
+        {
+            FilterClear(hwnd);
+            SetFocus(hwnd);
+            return 0;
+        }
+        break;
+    case WM_KEYDOWN:
+        if (wParam == VK_ESCAPE && FilterHasText(hwnd)) { FilterClear(hwnd); return 0; }
+        break;
+    case WM_CHAR:
+        if (wParam == 0x1B) return 0; // Esc の文字で鳴らさない
+        break;
     case WM_SETFONT:
     {
         const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
@@ -311,10 +367,20 @@ static LRESULT CALLBACK FilterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         return r;
     }
     case WM_NCDESTROY:
+        RemovePropW(hwnd, kFilterHasTextProp);
         RemoveWindowSubclass(hwnd, FilterProc, id);
         break;
     }
-    return DefSubclassProc(hwnd, msg, wParam, lParam);
+    const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+    switch (msg) // 文字を変える操作の後に、× の表示を合わせる
+    {
+    case WM_CHAR: case WM_KEYDOWN: case WM_KEYUP: case WM_SETTEXT: case WM_PASTE: case WM_CUT:
+    case WM_CLEAR: case WM_UNDO: case EM_UNDO: case EM_REPLACESEL: case WM_IME_CHAR:
+    case WM_IME_COMPOSITION: case WM_IME_ENDCOMPOSITION:
+        FilterSyncClear(hwnd);
+        break;
+    }
+    return r;
 }
 
 void ThemeAttachFilter(HWND hwnd)
