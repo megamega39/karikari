@@ -1,6 +1,7 @@
 #include "theme.h"
 #include <dwmapi.h>
 #include <uxtheme.h>
+#include <vsstyle.h>
 #include <windowsx.h>
 
 static int g_mode = ThemeLight;
@@ -381,6 +382,69 @@ static LRESULT CALLBACK FilterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         break;
     }
     return r;
+}
+
+// === 縦のスクロールバーの場所を、要らない時も帯として残す ===
+// フィルター欄や見出しの右端の四角（スクロールバーの幅）と揃えるため。中身の幅は有無で変わらない
+static void ScrollReserveRect(HWND hwnd, RECT& strip)
+{
+    RECT rw, rc;
+    GetWindowRect(hwnd, &rw);
+    GetClientRect(hwnd, &rc);
+    MapWindowPoints(hwnd, nullptr, (POINT*)&rc, 2);
+    OffsetRect(&rc, -rw.left, -rw.top);
+    strip = { rc.right, rc.top, rc.right + GetSystemMetrics(SM_CXVSCROLL), rc.bottom };
+}
+
+static LRESULT CALLBACK ScrollReserveProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_NCCALCSIZE:
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        if (!(GetWindowLongW(hwnd, GWL_STYLE) & WS_VSCROLL))
+        {
+            RECT& rc = *(RECT*)lParam; // wParam が TRUE でも先頭は新しい中身の矩形
+            const int w = GetSystemMetrics(SM_CXVSCROLL);
+            rc.right = (rc.right - rc.left > w) ? rc.right - w : rc.left;
+        }
+        return r;
+    }
+    case WM_NCPAINT:
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        if (!(GetWindowLongW(hwnd, GWL_STYLE) & WS_VSCROLL))
+        {
+            RECT strip;
+            ScrollReserveRect(hwnd, strip);
+            HDC hdc = GetWindowDC(hwnd);
+            // スクロールバーの地そのものを描く（出ている時と同じ見た目。テーマはその部品のものを使う）
+            HTHEME theme = OpenThemeData(hwnd, L"ScrollBar");
+            if (!theme || FAILED(DrawThemeBackground(theme, hdc, SBP_UPPERTRACKVERT, SCRBS_NORMAL, &strip, nullptr)))
+                FillRect(hdc, &strip, g_dark ? ThemeBrush(ThemeRole::Bar) : GetSysColorBrush(COLOR_3DFACE));
+            if (theme) CloseThemeData(theme);
+            ReleaseDC(hwnd, hdc);
+        }
+        return r;
+    }
+    case WM_THEMECHANGED:
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        RedrawWindow(hwnd, nullptr, nullptr, RDW_FRAME | RDW_INVALIDATE);
+        return r;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(hwnd, ScrollReserveProc, id);
+        break;
+    }
+    return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+void ThemeAttachScrollReserve(HWND hwnd)
+{
+    SetWindowSubclass(hwnd, ScrollReserveProc, 0x744A, 0);
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
 void ThemeAttachFilter(HWND hwnd)

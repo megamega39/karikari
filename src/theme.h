@@ -24,6 +24,7 @@ void ThemeApplyTooltip(HWND hwnd);
 void ThemeAttachToolbar(HWND hwnd); // 上に置いた文字の背景を、ツールバーに合わせる（ライトでも）
 void ThemeApplyToolbar(HWND hwnd);
 void ThemeAttachFilter(HWND hwnd); // 入力欄の文字を上下の中央に置く（枠も描く）
+void ThemeAttachScrollReserve(HWND hwnd); // 縦のスクロールバーが要らない時も、その場所に帯を残す
 void ThemeAttachHeaderLabel(HWND hwnd); // 見出しの文字の左に余白を付ける
 void ThemeApplyStatusBar(HWND hwnd);
 void ThemeApplyDialog(HWND hDlg); // 部品を作り終えてから、表示する前に呼ぶ。開いたまま明暗を変えたときも呼ぶ

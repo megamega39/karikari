@@ -1676,6 +1676,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             0, 0, 100, 100,
             hwnd, (HMENU)(UINT_PTR)IDC_TREEVIEW, hInst, nullptr);
 
+        ThemeAttachScrollReserve(g_app.wnd.hwndTree); // スクロールバーが要らない時も帯を残す
+
         // TreeViewサブクラス: ショートカットキーを親に転送（ListViewサブクラスと同様）
         SetWindowSubclass(g_app.wnd.hwndTree, [](HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
             UINT_PTR, DWORD_PTR) -> LRESULT {
@@ -1753,6 +1755,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
         // Explorer テーマ適用（Windows Vista+ モダンスタイル）— ListViewのみ
         SetWindowTheme(g_app.wnd.hwndList, L"Explorer", nullptr);
+        ThemeAttachScrollReserve(g_app.wnd.hwndList); // スクロールバーが要らない時も帯を残す
 
         // ListView フルロウ選択
         SendMessageW(g_app.wnd.hwndList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
