@@ -65,6 +65,21 @@ static constexpr int kMinPanelSize_96 = 100;
 
 static int DpiScale(int value, UINT dpi) { return MulDiv(value, dpi, 96); }
 
+// 履歴の一覧の列幅: 時刻の列は最も長い形（月/日 時:分）が入る幅を今の文字の大きさで測り、名前の列は残り
+static void FitHistoryColumns(HWND hList)
+{
+    RECT rc;
+    GetClientRect(hList, &rc);
+    int timeColW = (int)SendMessageW(hList, LVM_GETSTRINGWIDTHW, 0, (LPARAM)L"00/00 00:00");
+    timeColW = (timeColW > 0) ? timeColW + 16 : 80;
+    LVCOLUMNW lvc = {};
+    lvc.mask = LVCF_WIDTH;
+    lvc.cx = std::max(50, (int)rc.right - timeColW);
+    SendMessageW(hList, LVM_SETCOLUMNW, 0, (LPARAM)&lvc);
+    lvc.cx = timeColW;
+    SendMessageW(hList, LVM_SETCOLUMNW, 1, (LPARAM)&lvc);
+}
+
 void ApplyFontSize(int fontSize)
 {
     int size = -(fontSize + 3); // fontSize=9 → -12
@@ -719,18 +734,7 @@ void LayoutChildren(HWND hwndParent)
             int histListH = histAreaH - htbH;
             if (histListH < 50) histListH = 50;
             PlaceChild(g_app.wnd.hwndHistoryList, 0, mainY + htbH, leftW, histListH);
-            // 列幅を動的調整
-            RECT lvrc;
-            GetClientRect(g_app.wnd.hwndHistoryList, &lvrc);
-            int timeColW = 60;
-            int nameColW = lvrc.right - timeColW;
-            if (nameColW < 50) nameColW = 50;
-            LVCOLUMNW lvc = {};
-            lvc.mask = LVCF_WIDTH;
-            lvc.cx = nameColW;
-            SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETCOLUMNW, 0, (LPARAM)&lvc);
-            lvc.cx = timeColW;
-            SendMessageW(g_app.wnd.hwndHistoryList, LVM_SETCOLUMNW, 1, (LPARAM)&lvc);
+            FitHistoryColumns(g_app.wnd.hwndHistoryList);
         }
     }
 
@@ -908,16 +912,7 @@ void BuildHistoryList()
         idx++;
     }
 
-    // 列幅を調整（名前=残り幅、時刻=80px）
-    RECT rc;
-    GetClientRect(hList, &rc);
-    int timeColW = 60;
-    LVCOLUMNW lvc = {};
-    lvc.mask = LVCF_WIDTH;
-    lvc.cx = rc.right - timeColW;
-    SendMessageW(hList, LVM_SETCOLUMNW, 0, (LPARAM)&lvc);
-    lvc.cx = timeColW;
-    SendMessageW(hList, LVM_SETCOLUMNW, 1, (LPARAM)&lvc);
+    FitHistoryColumns(hList);
 
     SendMessageW(hList, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hList, nullptr, TRUE);
@@ -1934,6 +1929,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             SendMessageW(g_app.wnd.hwndHistoryList, LVM_INSERTCOLUMNW, 1, (LPARAM)&lvc);
             // グループ有効化
             SendMessageW(g_app.wnd.hwndHistoryList, LVM_ENABLEGROUPVIEW, TRUE, 0);
+            // スクロールバーが要らない時も帯を残す。中身の幅が有無で変わらないので、時刻の列が隠れない
+            ThemeAttachScrollReserve(g_app.wnd.hwndHistoryList);
             // システムイメージリスト
             SHFILEINFOW sfi = {};
             HIMAGELIST hSysImg = (HIMAGELIST)SHGetFileInfoW(L"C:\\", 0, &sfi, sizeof(sfi), SHGFI_SYSICONINDEX | SHGFI_SMALLICON);
