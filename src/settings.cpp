@@ -136,6 +136,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
     JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
     JsonGetString(json, L"latestVersion", s.latestVersion);
+    JsonGetString(json, L"notifiedVersion", s.notifiedVersion);
 
     // 設定値の範囲クランプ
     s.prefetchCount = std::max(1, std::min(s.prefetchCount, 50));
@@ -219,7 +220,8 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
     json += L"  \"lastUpdateCheckDay\": " + std::to_wstring(s.lastUpdateCheckDay) + L",\n";
-    json += L"  \"latestVersion\": \"" + EscapeJsonPath(s.latestVersion) + L"\"\n";
+    json += L"  \"latestVersion\": \"" + EscapeJsonPath(s.latestVersion) + L"\",\n";
+    json += L"  \"notifiedVersion\": \"" + EscapeJsonPath(s.notifiedVersion) + L"\"\n";
 
     json += L"}\n";
 

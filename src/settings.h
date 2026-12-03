@@ -52,6 +52,7 @@ struct AppSettings {
     bool checkUpdate = true;              // 起動時に更新を確認する
     int lastUpdateCheckDay = 0;           // 最後に確認した日（1601年からの日数）
     std::wstring latestVersion;           // 確認できた最新版
+    std::wstring notifiedVersion;         // 小窓で知らせた版（同じ版は二度知らせない）
 };
 
 enum class InputType { Key, Mouse };

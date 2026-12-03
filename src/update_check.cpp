@@ -2,6 +2,8 @@
 #include "app.h"
 #include "menubar.h"
 #include "settings.h"
+#include "i18n.h"
+#include "shell_open.h"
 #include "task_pool.h"
 #include <winhttp.h>
 #include <map>
@@ -136,6 +138,18 @@ void OnStartupUpdateChecked(HWND hwnd)
     LoadSettings(s);
     s.lastUpdateCheckDay = Today();
     s.latestVersion = r.version;
+    // 新しい版を初めて見つけた時は、小窓で知らせる（メニューバーの文字だけでは気づきにくい）。
+    // 同じ版は二度知らせない。全画面で読んでいる時は邪魔をせず、次の起動で知らせる
+    const bool popup = s.checkUpdate && IsNewerVersion(r.version, KARIKARI_VERSION)
+        && r.version != s.notifiedVersion && !g_app.isFullscreen;
+    if (popup) s.notifiedVersion = r.version;
     SaveSettings(s);
     ApplyUpdateNotice(hwnd);
+    if (popup)
+    {
+        wchar_t text[512];
+        swprintf_s(text, I18nGet(L"update.popup").c_str(), StripVersionPrefix(r.version).c_str());
+        if (MessageBoxW(hwnd, text, L"karikari", MB_YESNO | MB_ICONINFORMATION) == IDYES)
+            OpenReleasePage(r.url);
+    }
 }
