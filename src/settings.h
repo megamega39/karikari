@@ -18,6 +18,8 @@ struct AppSettings {
     std::wstring lastPath;
     int lastFileIndex = -1;
     std::wstring lastImagePath;
+    int lastTreeMode = 0;        // 終了時のツリー: 0=通常, 1=本棚, 2=履歴
+    std::wstring lastShelfPlace; // 終了時に本棚画面を出していたら、その場所（"SHELF:" か "SHELF:" + 棚の id）
 
     // ユーザー設定
     int cacheSizeMB = kDefaultCacheMB;

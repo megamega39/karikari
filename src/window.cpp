@@ -2644,7 +2644,10 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 settings.lastFileIndex = idx;
                 settings.lastImagePath = !g_app.nav.shownFile.empty() ? g_app.nav.shownFile : g_app.nav.currentPath;
             }
-            settings.lastPath = path;
+            // 棚の表紙を出している時はビューアーが空で、currentFolder は前の古い場所なので覚えない
+            settings.lastPath = ShelfViewCategory().empty() ? path : L"";
+            settings.lastTreeMode = GetTreeMode();
+            settings.lastShelfPlace = ShelfViewPlace();
         }
         settings.viewMode = g_app.viewer.viewMode;
         settings.isRTL = g_app.viewer.isRTL;
@@ -2760,7 +2763,9 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     DeleteLegacyIconCaches();
     DeleteLegacyEntryCaches();
 
-    // Step 3: 前回の書庫/フォルダを復元（消えていれば空のまま）
+    // Step 3: 前回のツリーのモード（本棚・履歴）に戻してから、前回の書庫/フォルダを復元（消えていれば空のまま）
+    if (hasSettings && settings.lastTreeMode == 1) EnterBookshelfMode();
+    else if (hasSettings && settings.lastTreeMode == 2) HandleCommand(hwnd, IDM_NAV_HISTORY);
     if (hasSettings && !settings.lastPath.empty()
         && GetFileAttributesW(settings.lastPath.c_str()) != INVALID_FILE_ATTRIBUTES)
     {
@@ -2776,6 +2781,15 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
                                          ToLowerW(settings.lastImagePath), settings.lastFileIndex);
             if (idx >= 0) GoToFile(idx);
         }
+        if (GetTreeMode() == 2 && g_app.wnd.hwndHistoryList)
+            SelectOpenHistoryRow(g_app.wnd.hwndHistoryList, true); // 開いた本の行を選ぶ
+    }
+    // 本棚画面を出していたら、その場所を出す（戻る記録には入れない）
+    if (hasSettings && settings.lastTreeMode == 1 && ShelfPlaceExists(settings.lastShelfPlace))
+    {
+        NavigateOptions opts;
+        opts.updateHistory = false;
+        NavigateTo(settings.lastShelfPlace, opts);
     }
 
     ScheduleStartupUpdateCheck(hwnd);

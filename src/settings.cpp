@@ -101,6 +101,9 @@ bool LoadSettings(AppSettings& s)
     JsonGetString(json, L"lastPath", s.lastPath);
     JsonGetInt(json, L"lastFileIndex", s.lastFileIndex);
     JsonGetString(json, L"lastImagePath", s.lastImagePath);
+    JsonGetInt(json, L"lastTreeMode", s.lastTreeMode);
+    if (s.lastTreeMode < 0 || s.lastTreeMode > 2) s.lastTreeMode = 0; // 壊れた値
+    JsonGetString(json, L"lastShelfPlace", s.lastShelfPlace);
     int cacheVersion = 0; // 印がなければ、以前の版が保存した設定
     JsonGetInt(json, L"cacheDefaultVersion", cacheVersion);
     if (JsonGetInt(json, L"cacheSizeMB", s.cacheSizeMB)) s.cacheSizeMB = MigrateCacheMB(s.cacheSizeMB, cacheVersion);
@@ -167,6 +170,8 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"lastPath\": \"" + EscapeJsonPath(s.lastPath) + L"\",\n";
     json += L"  \"lastFileIndex\": " + std::to_wstring(s.lastFileIndex) + L",\n";
     json += L"  \"lastImagePath\": \"" + EscapeJsonPath(s.lastImagePath) + L"\",\n";
+    json += L"  \"lastTreeMode\": " + std::to_wstring(s.lastTreeMode) + L",\n";
+    json += L"  \"lastShelfPlace\": \"" + EscapeJsonPath(s.lastShelfPlace) + L"\",\n";
     json += L"  \"cacheDefaultVersion\": " + std::to_wstring(kCacheDefaultVersion) + L",\n";
     json += L"  \"cacheSizeMB\": " + std::to_wstring(s.cacheSizeMB) + L",\n";
     json += L"  \"prefetchCount\": " + std::to_wstring(s.prefetchCount) + L",\n";
