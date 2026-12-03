@@ -842,6 +842,37 @@ static std::wstring FormatAccessTime(const FILETIME& ft)
 
 std::wstring g_historyFilterText;
 static std::vector<std::wstring> g_historyRows; // 行（lParam）→ パス。名前は別の場所のファイルと重なる
+static bool g_historySelecting = false; // 作り直した後に選択を戻している間（開かない）
+
+static std::wstring HistoryRowPath(LPARAM row);
+
+// 履歴の行の選択を変える。履歴の一覧は選択＝開くなので、その間は開かない
+static void SetHistoryRowSelected(HWND hList, int index, bool selected)
+{
+    g_historySelecting = true;
+    LVITEMW st = {};
+    st.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
+    st.state = selected ? (LVIS_SELECTED | LVIS_FOCUSED) : 0;
+    SendMessageW(hList, LVM_SETITEMSTATE, index, (LPARAM)&st);
+    g_historySelecting = false;
+}
+
+// 今開いている書庫・動画の行を選んだ状態にする（無ければ何もしない）
+static void SelectOpenHistoryRow(HWND hList, bool scrollIntoView)
+{
+    const std::wstring& open = g_app.nav.inArchiveMode ? g_app.nav.currentArchive : g_app.nav.shownFile;
+    const int count = (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0);
+    for (int i = 0; !open.empty() && i < count; i++)
+    {
+        LVITEMW lvi = {};
+        lvi.iItem = i; lvi.mask = LVIF_PARAM;
+        SendMessageW(hList, LVM_GETITEMW, 0, (LPARAM)&lvi);
+        if (_wcsicmp(HistoryRowPath(lvi.lParam).c_str(), open.c_str()) != 0) continue;
+        SetHistoryRowSelected(hList, i, true);
+        if (scrollIntoView) SendMessageW(hList, LVM_ENSUREVISIBLE, i, FALSE);
+        return;
+    }
+}
 
 static std::wstring HistoryRowPath(LPARAM row)
 {
@@ -917,6 +948,7 @@ void BuildHistoryList()
     }
 
     FitHistoryColumns(hList);
+    SelectOpenHistoryRow(hList, true); // 作り直すと選択が消えるため
 
     SendMessageW(hList, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hList, nullptr, TRUE);
@@ -928,6 +960,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
     // 履歴ListView選択変更
     if (pnm->hwndFrom == g_app.wnd.hwndHistoryList && pnm->code == LVN_ITEMCHANGED)
     {
+        if (g_historySelecting) return; // 開いているものの選択を戻しただけ
         auto* pnmv = (LPNMLISTVIEW)pnm;
         if ((pnmv->uNewState & LVIS_SELECTED) && !(pnmv->uOldState & LVIS_SELECTED))
         {
