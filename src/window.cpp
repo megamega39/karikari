@@ -727,7 +727,9 @@ void LayoutChildren(HWND hwndParent)
         if (g_app.wnd.hwndHistoryFilter)
         {
             PlaceHeaderParts(g_histParts, g_histHeader, 1, 22);
-            PlaceChild(g_app.wnd.hwndHistoryFilter, g_histHeader.used + 2, 1, std::max(0, leftW - g_histHeader.used - 12), 22);
+            // 右端はスクロールバーの列の手前で揃える（ツリーの見出しのボタンと同じ）
+            const int filterX = g_histHeader.used + 2;
+            PlaceChild(g_app.wnd.hwndHistoryFilter, filterX, 1, std::max(0, leftW - sbW - filterX), 22);
         }
         if (g_app.wnd.hwndHistoryList)
         {
@@ -1892,9 +1894,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             g_histParts.clear = hClear;
             SendMessageW(hClear, WM_SETFONT, (WPARAM)hHistFont, TRUE);
 
-            g_app.wnd.hwndHistoryFilter = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
-                WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 128, 3, 100, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
+            // ファイル一覧のフィルター欄と同じ作り（平らな枠、文字は上下の中央、右端に ×）
+            g_app.wnd.hwndHistoryFilter = CreateWindowExW(0, L"EDIT", L"",
+                WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 128, 1, 100, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
             SendMessageW(g_app.wnd.hwndHistoryFilter, WM_SETFONT, (WPARAM)hHistFont, TRUE);
+            ThemeAttachFilter(g_app.wnd.hwndHistoryFilter);
             SendMessageW(g_app.wnd.hwndHistoryFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
 
             // STATICの子コントロールのWM_COMMANDをメインウィンドウに転送
@@ -1909,7 +1913,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
 
         // 履歴ListView（初期非表示）
-        g_app.wnd.hwndHistoryList = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
+        g_app.wnd.hwndHistoryList = CreateWindowExW(0, WC_LISTVIEWW, L"",
             WS_CHILD | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOCOLUMNHEADER,
             0, 0, 100, 100, hwnd, nullptr, hInst, nullptr);
         {
@@ -2104,11 +2108,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     {
         if (ThemeIsDark()) return ThemeCtlColor(msg, (HDC)wParam);
         HWND hCtrl = (HWND)lParam;
-        // フォルダラベル、本棚ツールバー内、フィルターパッドはデフォルト（灰色）
+        // フォルダラベル、本棚・履歴の見出し、フィルターパッドはデフォルト（灰色）
         if (hCtrl == g_app.wnd.hwndFolderLabel ||
             hCtrl == g_app.wnd.hwndTreeHeaderPad ||
             hCtrl == g_app.wnd.hwndFilterPad ||
             hCtrl == g_app.wnd.hwndBookshelfToolbar ||
+            hCtrl == g_app.wnd.hwndHistoryToolbar ||
             (g_app.wnd.hwndBookshelfToolbar && GetParent(hCtrl) == g_app.wnd.hwndBookshelfToolbar))
             break;
         // その他のSTATIC（アドレスバー等）は白背景
