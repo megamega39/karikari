@@ -1,15 +1,21 @@
 #pragma once
 #include "app.h"
 
-// 本棚画面: 本棚モードの間、ビューアーの場所に棚の一覧（各棚の1冊目の表紙）か、棚の本の表紙を並べる
+// 本棚画面: ビューアーの場所に絵を並べる。本棚モードでは棚の一覧（各棚の1冊目の表紙）か棚の本の表紙、
+// 通常モードではフォルダの中身（ファイル一覧と同じ並び）。絵は見えている分だけ作る
 constexpr UINT WM_SHELF_COVER_DONE = WM_APP + 65; // 表紙ができた（wParam = 世代、lParam = ShelfCoverResult*）
 
 void ShelfViewOpen(HWND parent, const std::wstring& categoryId); // categoryId が空なら棚の一覧。配置は LayoutChildren
+void ShelfViewOpenFolder(HWND parent, const std::wstring& folder); // 通常モードでフォルダの中身を並べる
+void ShelfViewSyncFolder(); // ファイル一覧を描き直す時に呼ぶ。フォルダの中身を並べていれば合わせる
 void ShelfViewClose(bool relayout = true); // 隠してビューアーに戻す。出ていなければ何もしない
 void ShelfViewRefresh();  // 本棚を作り直した後に呼ぶ。中身が変わっていれば並べ直す（見ていた棚が消えれば一覧へ）
 void ShelfViewGoUp();     // 棚の中を見ているなら、棚の一覧に戻る
+bool ShelfViewReturnToFolder(); // 通常モードでフォルダの画像・動画を見ているなら、そのフォルダの並びに戻って true
 bool ShelfViewReturnToShelf(); // 本棚モードで棚の本を開いているなら、その棚の表紙の並びに戻って true
 bool ShelfViewIsOpen();
+bool ShelfViewIsFolder();   // フォルダの中身を並べているか
+bool ShelfViewShouldShow(); // 今の配置で出すか（本棚は本棚モード、フォルダは通常モードの時だけ）
 // 戻る・進むの記録に入れる本棚画面の場所: "SHELF:"（棚の一覧）か "SHELF:" + 棚の id
 bool IsShelfPlace(const std::wstring& place);
 std::wstring ShelfViewPlace();                         // 出ている本棚画面の場所（出ていなければ空）

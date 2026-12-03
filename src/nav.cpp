@@ -190,9 +190,28 @@ void NavRecordPlace(const std::wstring& to)
     NavUpdateButtons();
 }
 
+std::wstring NavHerePlace()
+{
+    if (ShelfViewIsFolder()) return L"VIEW:" + g_app.nav.currentFolder;
+    if (std::wstring here = NavCurrentPlace(); !here.empty()) return here;
+    if (GetTreeMode() == 0 && !g_app.nav.inArchiveMode && !g_app.nav.currentFolder.empty() && !g_app.nav.shownFile.empty())
+        return g_app.nav.shownFile;
+    return L"";
+}
+
+static bool IsFolderViewPlace(const std::wstring& place) { return place.compare(0, 5, L"VIEW:") == 0; }
+
+bool NavPlaceGone(const std::wstring& place)
+{
+    if (IsShelfPlace(place)) return !ShelfPlaceExists(place);
+    if (IsFolderViewPlace(place)) return GetFileAttributesW(place.c_str() + 5) == INVALID_FILE_ATTRIBUTES;
+    return false;
+}
+
 std::wstring NavPlaceName(const std::wstring& place)
 {
     if (IsShelfPlace(place)) return ShelfPlaceName(place);
+    if (IsFolderViewPlace(place)) return NavPlaceName(place.substr(5));
     auto pos = place.find_last_of(L'\\');
     return pos != std::wstring::npos ? place.substr(pos + 1) : place;
 }
@@ -202,7 +221,7 @@ static void PruneShelfPlaces()
 {
     auto prune = [](std::vector<std::wstring>& v) {
         v.erase(std::remove_if(v.begin(), v.end(), [](const std::wstring& p) {
-            return IsShelfPlace(p) && !ShelfPlaceExists(p);
+            return NavPlaceGone(p);
         }), v.end());
     };
     prune(g_app.nav.historyBack);
@@ -243,6 +262,14 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     if (path.empty()) return;
     const std::wstring from = NavCurrentPlace(); // 本棚画面を閉じる前に
     if (IsShelfPlace(path)) { OpenShelfPlace(path, opts.updateHistory); return; }
+    if (IsFolderViewPlace(path))
+    {
+        // フォルダの並び。そのフォルダの画像を見ているなら並びに戻すだけ、そうでなければフォルダを開く（通常モードなら並びが出る）
+        const std::wstring folder = path.substr(5);
+        if (!g_app.nav.inArchiveMode && _wcsicmp(folder.c_str(), g_app.nav.currentFolder.c_str()) == 0 && ShelfViewReturnToFolder()) return;
+        NavigateTo(folder, { false, opts.syncTreeSelection, opts.rebuildTree });
+        return;
+    }
     ShelfViewClose(); // 本棚画面から本を開く時など。ビューアーに戻す
     path = UpgradeArchivePath(path); // 以前の形（!）の保存データやアドレスバーの入力
 
@@ -312,6 +339,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
             SelectTreePath(path);
 
         SetMainTitle(path);
+        if (GetTreeMode() == 0) ShelfViewOpenFolder(g_app.wnd.hwndMain, path); // 右に中身を並べる
     }
     else if (IsArchiveFile(path))
     {
@@ -480,8 +508,8 @@ void NavigateBack()
     std::wstring path = g_app.nav.historyBack.back();
     g_app.nav.historyBack.pop_back();
 
-    // 書庫か本棚画面の場合のみ現在地を進む履歴に入れる
-    if (const std::wstring here = NavCurrentPlace(); !here.empty())
+    // 書庫・本棚画面・フォルダの並び・その並びから開いたファイルの場合のみ、現在地を進む履歴に入れる
+    if (const std::wstring here = NavHerePlace(); !here.empty())
         g_app.nav.historyForward.push_back(here);
 
     NavUpdateButtons();
@@ -496,8 +524,8 @@ void NavigateForward()
     std::wstring path = g_app.nav.historyForward.back();
     g_app.nav.historyForward.pop_back();
 
-    // 書庫か本棚画面の場合のみ現在地を戻る履歴に入れる
-    if (const std::wstring here = NavCurrentPlace(); !here.empty())
+    // 書庫・本棚画面・フォルダの並び・その並びから開いたファイルの場合のみ、現在地を戻る履歴に入れる
+    if (const std::wstring here = NavHerePlace(); !here.empty())
         g_app.nav.historyBack.push_back(here);
     NavUpdateButtons();
 
@@ -506,8 +534,9 @@ void NavigateForward()
 
 void NavigateUp()
 {
-    if (ShelfViewIsOpen()) { ShelfViewGoUp(); return; } // 本棚画面では棚の一覧へ
+    if (ShelfViewIsOpen() && !ShelfViewIsFolder()) { ShelfViewGoUp(); return; } // 本棚画面では棚の一覧へ
     if (ShelfViewReturnToShelf()) return; // 本棚の本を開いているなら、その棚の表紙の並びへ
+    if (ShelfViewReturnToFolder()) return; // フォルダの画像を見ているなら、そのフォルダの並びへ
     if (g_app.nav.inArchiveMode)
     {
         // 書庫モードから親フォルダへ
@@ -753,6 +782,7 @@ void GoToFile(int index)
     const int requested = index;
     index = ResolveIndex(index, total);
     if (index < 0) return;
+    ShelfViewClose(); // フォルダの中身・本棚の並びを出していたら、ビューアーに戻す
 
     // スクロール速度判定
     ULONGLONG now = GetTickCount64();

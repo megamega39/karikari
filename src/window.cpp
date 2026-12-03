@@ -784,9 +784,9 @@ void LayoutChildren(HWND hwndParent)
             MoveWindow(g_app.wnd.hwndMediaPlayer, rightX, contentY, rightW, contentH, TRUE);
         }
     }
-    else if (ShelfViewIsOpen() && GetTreeMode() == 1)
+    else if (ShelfViewShouldShow())
     {
-        // 本棚画面: ビューアーの場所に表紙を並べる
+        // 本棚画面: ビューアーの場所に表紙（通常モードではフォルダの中身）を並べる
         if (g_app.wnd.hwndMediaPlayer) ShowWindow(g_app.wnd.hwndMediaPlayer, SW_HIDE);
         if (g_app.wnd.hwndViewer) ShowWindow(g_app.wnd.hwndViewer, SW_HIDE);
         if (HWND shelf = ShelfViewWindow())
@@ -1135,7 +1135,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 // 戻る履歴ドロップダウン
                 auto& back = g_app.nav.historyBack;
                 back.erase(std::remove_if(back.begin(), back.end(), [](const std::wstring& p) {
-                    return IsShelfPlace(p) && !ShelfPlaceExists(p); }), back.end()); // 消えた棚
+                    return NavPlaceGone(p); }), back.end()); // 消えた棚・フォルダ
                 int count = std::min((int)back.size(), 20);
                 for (int i = 0; i < count; i++)
                 {
@@ -1156,7 +1156,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                             g_app.nav.historyForward.push_back(back[j]);
                             back.pop_back();
                         }
-                        if (const std::wstring here = NavCurrentPlace(); !here.empty())
+                        if (const std::wstring here = NavHerePlace(); !here.empty())
                             g_app.nav.historyForward.push_back(here);
                         back.pop_back();
                         NavigateTo(path, { false, true });
@@ -1168,7 +1168,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 // 進む履歴ドロップダウン
                 auto& fwd = g_app.nav.historyForward;
                 fwd.erase(std::remove_if(fwd.begin(), fwd.end(), [](const std::wstring& p) {
-                    return IsShelfPlace(p) && !ShelfPlaceExists(p); }), fwd.end()); // 消えた棚
+                    return NavPlaceGone(p); }), fwd.end()); // 消えた棚・フォルダ
                 int count = std::min((int)fwd.size(), 20);
                 for (int i = 0; i < count; i++)
                 {
@@ -1184,7 +1184,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     {
                         int idx = (int)fwd.size() - 1 - (cmd - IDM_HIST_DROPDOWN_FWD);
                         std::wstring path = fwd[idx];
-                        if (const std::wstring here = NavCurrentPlace(); !here.empty())
+                        if (const std::wstring here = NavHerePlace(); !here.empty())
                             g_app.nav.historyBack.push_back(here);
                         for (int j = (int)fwd.size() - 1; j > idx; j--)
                         {
@@ -1253,6 +1253,26 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         g_pendingTreePath = path;
                         SetTimer(g_app.wnd.hwndMain, kTreeNavTimer, 200, nullptr);
                     }
+                }
+            }
+        }
+        else if (pnm->code == NM_CLICK && GetTreeMode() == 0 && !ShelfViewIsOpen())
+        {
+            // 選んであるフォルダをもう一度押した時: そのフォルダの中身の並びに戻る。選択が変わらないので TVN_SELCHANGED は来ない
+            POINT pt; GetCursorPos(&pt);
+            ScreenToClient(g_app.wnd.hwndTree, &pt);
+            TVHITTESTINFO ht = {}; ht.pt = pt;
+            HTREEITEM hit = (HTREEITEM)SendMessageW(g_app.wnd.hwndTree, TVM_HITTEST, 0, (LPARAM)&ht);
+            if (hit && (ht.flags & TVHT_ONITEM) && hit == TreeView_GetSelection(g_app.wnd.hwndTree))
+            {
+                const std::wstring tag = GetTreeItemPath(hit);
+                const DWORD attr = tag.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(tag.c_str());
+                if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+                {
+                    if (!g_app.nav.inArchiveMode && _wcsicmp(tag.c_str(), g_app.nav.currentFolder.c_str()) == 0)
+                        ShelfViewOpenFolder(hwnd, tag);
+                    else
+                        NavigateTo(tag);
                 }
             }
         }

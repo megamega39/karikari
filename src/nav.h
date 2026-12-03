@@ -8,6 +8,10 @@ std::wstring NavCurrentPlace(); // 戻る・進むの記録に入れる今の場
 void NavRecordPlace(const std::wstring& to);
 void EnterBookshelfMode(); // ツリーを本棚モードにする（本棚画面は出さない） // これから to へ行く前に、今の場所を戻る記録に入れる
 std::wstring NavPlaceName(const std::wstring& place); // ▼の一覧に出す名前
+// 戻る・進むで今の場所を記録する時の名前。NavCurrentPlace に加え、フォルダの並び（"VIEW:" + フォルダ）と、
+// 通常モードでフォルダの画像・動画を見ている時はそのファイル。フォルダ間の移動は記録しないので、戻る・進むの時だけ使う
+std::wstring NavHerePlace();
+bool NavPlaceGone(const std::wstring& place); // 消えた棚・フォルダの記録か（戻る・進むで行けない）
 void OpenDroppedFiles(HDROP drop);
 void NavigateForward();
 void NavigateUp();

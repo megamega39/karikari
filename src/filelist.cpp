@@ -1,4 +1,5 @@
 #include "filelist.h"
+#include "shelfview.h"
 #include "file_utils.h"
 #include "orientation.h"
 #include "nav.h"
@@ -363,6 +364,7 @@ void PopulateListView()
 {
     HWND hwnd = g_app.wnd.hwndList;
     if (!hwnd) return;
+    ShelfViewSyncFolder(); // 右にフォルダの中身を並べていれば、同じ並びに合わせる
 
     // グリッドモード中は再構築が必要
     if (g_isGridMode)
