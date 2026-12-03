@@ -730,9 +730,37 @@ HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::a
             // 通常の画像ファイル
             hbmp = CreateThumbnailBitmap(path, cx, cy, factory, nullptr, 0, bk);
         }
-        else
+        else if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
         {
-            // フォルダ・動画・その他 → シェルサムネイルを試行
+            // フォルダ: 中の1枚目の画像、なければ1冊目の書庫の表紙（どちらも並び順の先頭）。
+            // シェルの絵はフォルダのアイコンになりがちで中身が見分けにくいので、無い時だけ使う
+            std::wstring firstImage, firstArchive;
+            WIN32_FIND_DATAW fd;
+            HANDLE hFind = FindFirstFileExW((path + L"\\*").c_str(), FindExInfoBasic, &fd,
+                                             FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+            if (hFind != INVALID_HANDLE_VALUE)
+            {
+                do {
+                    if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+                    if (IsImageFile(fd.cFileName))
+                    {
+                        if (firstImage.empty() || NaturalPathLess(fd.cFileName, firstImage)) firstImage = fd.cFileName;
+                    }
+                    else if (IsArchiveFile(fd.cFileName))
+                    {
+                        if (firstArchive.empty() || NaturalPathLess(fd.cFileName, firstArchive)) firstArchive = fd.cFileName;
+                    }
+                } while (!cancel.load(std::memory_order_relaxed) && FindNextFileW(hFind, &fd));
+                FindClose(hFind);
+            }
+            if (!firstImage.empty())
+                hbmp = CreateThumbnailBitmap(path + L"\\" + firstImage, cx, cy, factory, nullptr, 0, bk);
+            if (!hbmp && !firstArchive.empty() && !cancel.load(std::memory_order_relaxed))
+                hbmp = MakePathThumbnail(path + L"\\" + firstArchive, cx, cy, cancel, bk);
+        }
+        if (!hbmp && !IsImageFile(path))
+        {
+            // 動画・その他・中身から絵を作れなかったフォルダ → シェルの絵
             ComPtr<IShellItem> shellItem;
             if (SUCCEEDED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(shellItem.GetAddressOf()))))
             {
@@ -744,27 +772,6 @@ HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::a
                     if (!hbmp) // THUMBNAILONLY失敗 → アイコンも許可
                         imgFactory->GetImage(sz, SIIGBF_ICONONLY, &hbmp);
                     imgFactory->Release();
-                }
-            }
-
-            // フォルダでシェルサムネイル取得失敗 → 中の最初の画像を探す
-            if (!hbmp && attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
-            {
-                std::wstring search = path + L"\\*";
-                WIN32_FIND_DATAW fd;
-                HANDLE hFind = FindFirstFileExW(search.c_str(), FindExInfoBasic, &fd,
-                                                 FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
-                if (hFind != INVALID_HANDLE_VALUE)
-                {
-                    std::wstring first; // 並び順の先頭
-                    do {
-                        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && IsImageFile(fd.cFileName)
-                            && (first.empty() || NaturalPathLess(fd.cFileName, first)))
-                            first = fd.cFileName;
-                    } while (!cancel.load(std::memory_order_relaxed) && FindNextFileW(hFind, &fd));
-                    FindClose(hFind);
-                    if (!first.empty())
-                        hbmp = CreateThumbnailBitmap(path + L"\\" + first, cx, cy, factory, nullptr, 0, bk);
                 }
             }
         }
