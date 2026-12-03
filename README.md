@@ -12,6 +12,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 
 - **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / PDF as a book in spread view. Right-to-left and left-to-right binding
 - **Folder tree** — Browse folders freely with the tree view on the left, just like a file explorer
+- **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. Archives show their first page, and folders show their first image
 - **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF and more. Animated GIF and WebP playback included
 - **Video & audio player** — Play MP4, MKV, WebM videos and MP3, FLAC, WAV audio inline. Speed control, loop, and volume adjustment
 - **Fast rendering** — GPU-accelerated drawing with Direct2D for smooth display of large images
@@ -21,6 +22,10 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access
 - **Custom keybindings** — Freely assign keys, mouse buttons, the wheel, F13–F24 and media keys
 - **Multilingual** — Japanese, English, Chinese (Simplified/Traditional), Korean, Spanish, Portuguese, French, German, Russian, Vietnamese, and Thai
+
+![Cover view](sample_folder.png)
+
+<sub>Artwork: Utagawa Hiroshige, *One Hundred Famous Views of Edo* and *Fifty-three Stations of the Tokaido*; Katsushika Hokusai, *Thirty-six Views of Mount Fuji* (public domain, via Wikimedia Commons)</sub>
 
 ## Download
 
@@ -100,6 +105,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 
 - **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / PDF を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応
 - **フォルダツリー** — 左側のツリービューでフォルダを自由に行き来。エクスプローラー感覚でファイルを探せる
+- **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示
 - **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF など主要フォーマットに対応。GIF・WebP のアニメーション再生にも対応
 - **動画・音声プレイヤー** — MP4, MKV, WebM などの動画や MP3, FLAC, WAV などの音声もそのまま再生。速度変更・ループ・音量調節付き
 - **高速描画** — Direct2D によるGPU描画で大きな画像もなめらかに表示
@@ -109,6 +115,10 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス
 - **キー・マウス割り当て** — キーボード、マウスボタン、ホイール、F13～F24、メディアキーを自由にカスタマイズ可能
 - **多言語対応** — 日本語・英語・中国語（簡体/繁体）・韓国語・スペイン語・ポルトガル語・フランス語・ドイツ語・ロシア語・ベトナム語・タイ語
+
+![表紙の並び](sample_folder_ja.png)
+
+<sub>絵: 歌川広重「名所江戸百景」「東海道五拾三次」、葛飾北斎「冨嶽三十六景」（パブリックドメイン、Wikimedia Commons より）</sub>
 
 ## ダウンロード
 
