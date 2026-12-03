@@ -8,6 +8,7 @@
 #include "command.h"
 #include "menubar.h"
 #include <windowsx.h>
+#include "shelfview.h"
 #include "context_menu.h"
 #include "hover_preview.h"
 #include "bookshelf.h"
@@ -561,6 +562,7 @@ void LayoutChildren(HWND hwndParent)
     // 全画面時: ビューアー/メディアプレーヤーを全面配置
     if (g_app.isFullscreen)
     {
+        if (HWND shelf = ShelfViewWindow()) ShowWindow(shelf, SW_HIDE);
         if (g_app.nav.isMediaMode)
         {
             if (g_app.wnd.hwndViewer) ShowWindow(g_app.wnd.hwndViewer, SW_HIDE);
@@ -774,6 +776,7 @@ void LayoutChildren(HWND hwndParent)
     if (g_app.nav.isMediaMode)
     {
         // メディアモード: ビューアー非表示、メディアプレーヤー表示（ツールバーの下）
+        if (HWND shelf = ShelfViewWindow()) ShowWindow(shelf, SW_HIDE);
         if (g_app.wnd.hwndViewer) ShowWindow(g_app.wnd.hwndViewer, SW_HIDE);
         if (g_app.wnd.hwndMediaPlayer)
         {
@@ -781,9 +784,21 @@ void LayoutChildren(HWND hwndParent)
             MoveWindow(g_app.wnd.hwndMediaPlayer, rightX, contentY, rightW, contentH, TRUE);
         }
     }
+    else if (ShelfViewIsOpen() && GetTreeMode() == 1)
+    {
+        // 本棚画面: ビューアーの場所に表紙を並べる
+        if (g_app.wnd.hwndMediaPlayer) ShowWindow(g_app.wnd.hwndMediaPlayer, SW_HIDE);
+        if (g_app.wnd.hwndViewer) ShowWindow(g_app.wnd.hwndViewer, SW_HIDE);
+        if (HWND shelf = ShelfViewWindow())
+        {
+            MoveWindow(shelf, rightX, contentY, rightW, contentH, TRUE);
+            ShowWindow(shelf, SW_SHOW);
+        }
+    }
     else
     {
         // 画像モード
+        if (HWND shelf = ShelfViewWindow()) ShowWindow(shelf, SW_HIDE);
         if (g_app.wnd.hwndMediaPlayer) ShowWindow(g_app.wnd.hwndMediaPlayer, SW_HIDE);
         if (g_app.wnd.hwndViewer)
         {
@@ -971,6 +986,62 @@ void RemoveHistoryRow(const std::wstring& path)
 }
 
 
+// 棚の本をファイル一覧の項目にする。サイズと日時は本棚のために裏で調べたもの（まだなら空で、調べ終わったら入れ直す）
+static std::vector<FileItem> ShelfFileItems(const std::wstring& catId)
+{
+    std::vector<FileItem> items;
+    for (auto& cat : BookshelfGetCategories())
+    {
+        if (cat.id != catId) continue;
+        for (auto& item : cat.items)
+        {
+            const PathInfo info = GetPathInfo(item.path);
+            FileItem fi;
+            fi.name = item.name;
+            fi.fullPath = item.path;
+            fi.isDirectory = info.isDir;
+            fi.fileSize = info.isDir ? 0 : info.size;
+            fi.lastWriteTime = info.lastWrite;
+            items.push_back(std::move(fi));
+        }
+        break;
+    }
+    return items;
+}
+
+// 本棚画面の階層を出す。catId が空なら棚の一覧（開いている本はそのまま裏に残す）。
+// 棚なら、ビューアーを空にして、棚の本をファイル一覧と本棚画面（表紙の並び）に出す
+void ShowShelfLevel(const std::wstring& catId, bool updateHistory)
+{
+    HWND hwnd = g_app.wnd.hwndMain;
+    if (updateHistory) NavRecordPlace(L"SHELF:" + catId); // 本を開いた後に ← で戻れるように
+    if (catId.empty())
+    {
+        UpdateAddressBar(I18nGet(L"ui.bookshelf").c_str());
+        ShelfViewOpen(hwnd, L"");
+        LayoutChildren(hwnd);
+        return;
+    }
+    ExitMediaMode();
+    ViewerStopAnimation();
+    g_app.viewer.bitmap.Reset();
+    g_app.viewer.bitmap2.Reset();
+    g_app.viewer.isSpreadActive = false;
+    g_app.nav.currentPath.clear();
+    ClearShownFile();
+    g_app.nav.listIsFolder = false;
+    g_app.nav.inArchiveMode = false;
+    g_app.nav.currentArchive.clear();
+    InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+
+    for (auto& cat : BookshelfGetCategories())
+        if (cat.id == catId) { UpdateAddressBar(cat.name); break; }
+    SetListItems(ShelfFileItems(catId), true);
+    PopulateListView();
+    ShelfViewOpen(hwnd, catId);
+    LayoutChildren(hwnd);
+}
+
 static void HandleNotify(HWND hwnd, LPNMHDR pnm)
 {
     // 履歴ListView選択変更
@@ -1063,13 +1134,13 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
             {
                 // 戻る履歴ドロップダウン
                 auto& back = g_app.nav.historyBack;
+                back.erase(std::remove_if(back.begin(), back.end(), [](const std::wstring& p) {
+                    return IsShelfPlace(p) && !ShelfPlaceExists(p); }), back.end()); // 消えた棚
                 int count = std::min((int)back.size(), 20);
                 for (int i = 0; i < count; i++)
                 {
                     int idx = (int)back.size() - 1 - i;
-                    const auto& p = back[idx];
-                    auto pos = p.find_last_of(L'\\');
-                    std::wstring name = (pos != std::wstring::npos) ? p.substr(pos + 1) : p;
+                    const std::wstring name = NavPlaceName(back[idx]);
                     AppendMenuW(hMenu, MF_STRING, IDM_HIST_DROPDOWN_BACK + i, EscapeMenuText(name).c_str());
                 }
 
@@ -1085,8 +1156,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                             g_app.nav.historyForward.push_back(back[j]);
                             back.pop_back();
                         }
-                        if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
-                            g_app.nav.historyForward.push_back(g_app.nav.currentArchive);
+                        if (const std::wstring here = NavCurrentPlace(); !here.empty())
+                            g_app.nav.historyForward.push_back(here);
                         back.pop_back();
                         NavigateTo(path, { false, true });
                     }
@@ -1096,13 +1167,13 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
             {
                 // 進む履歴ドロップダウン
                 auto& fwd = g_app.nav.historyForward;
+                fwd.erase(std::remove_if(fwd.begin(), fwd.end(), [](const std::wstring& p) {
+                    return IsShelfPlace(p) && !ShelfPlaceExists(p); }), fwd.end()); // 消えた棚
                 int count = std::min((int)fwd.size(), 20);
                 for (int i = 0; i < count; i++)
                 {
                     int idx = (int)fwd.size() - 1 - i;
-                    const auto& p = fwd[idx];
-                    auto pos = p.find_last_of(L'\\');
-                    std::wstring name = (pos != std::wstring::npos) ? p.substr(pos + 1) : p;
+                    const std::wstring name = NavPlaceName(fwd[idx]);
                     AppendMenuW(hMenu, MF_STRING, IDM_HIST_DROPDOWN_FWD + i, EscapeMenuText(name).c_str());
                 }
 
@@ -1113,8 +1184,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     {
                         int idx = (int)fwd.size() - 1 - (cmd - IDM_HIST_DROPDOWN_FWD);
                         std::wstring path = fwd[idx];
-                        if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
-                            g_app.nav.historyBack.push_back(g_app.nav.currentArchive);
+                        if (const std::wstring here = NavCurrentPlace(); !here.empty())
+                            g_app.nav.historyBack.push_back(here);
                         for (int j = (int)fwd.size() - 1; j > idx; j--)
                         {
                             g_app.nav.historyBack.push_back(fwd[j]);
@@ -1152,47 +1223,11 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 {
                     if (path == L"BOOKSHELF_ROOT")
                     {
-                        // ルートノード: 何もしない
+                        ShowShelfLevel(L""); // 棚の一覧
                     }
                     else if (path.size() > 4 && path.substr(0, 4) == L"CAT:")
                     {
-                        // カテゴリ選択: ビューアーをクリアしてアイテムをListViewに表示
-                        ExitMediaMode();
-                        ViewerStopAnimation();
-                        g_app.viewer.bitmap.Reset();
-                        g_app.viewer.bitmap2.Reset();
-                        g_app.viewer.isSpreadActive = false;
-                        g_app.nav.currentPath.clear();
-                        ClearShownFile();
-                        g_app.nav.listIsFolder = false;
-                        g_app.nav.inArchiveMode = false;
-                        g_app.nav.currentArchive.clear();
-                        InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
-                        LayoutChildren(hwnd);
-
-                        std::wstring catId = path.substr(4);
-                        std::vector<FileItem> items;
-                        auto& cats = BookshelfGetCategories();
-                        for (auto& cat : cats)
-                        {
-                            if (cat.id == catId)
-                            {
-                                for (auto& item : cat.items)
-                                {
-                                    FileItem fi;
-                                    fi.name = item.name;
-                                    fi.fullPath = item.path;
-                                    fi.isDirectory = GetPathInfo(item.path).isDir;
-                                    fi.fileSize = 0;
-                                    fi.lastWriteTime = {};
-                                    items.push_back(std::move(fi));
-                                }
-                                UpdateAddressBar(cat.name);
-                                break;
-                            }
-                        }
-                        SetListItems(std::move(items), true);
-                        PopulateListView();
+                        ShowShelfLevel(path.substr(4));
                     }
                     else if (path.size() > 5 && path.substr(0, 5) == L"ITEM:")
                     {
@@ -1219,6 +1254,20 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         SetTimer(g_app.wnd.hwndMain, kTreeNavTimer, 200, nullptr);
                     }
                 }
+            }
+        }
+        else if (pnm->code == NM_CLICK && GetTreeMode() == 1 && !ShelfViewIsOpen())
+        {
+            // 選んである棚か「本棚」をもう一度押した時（本を開いている時）: 表紙の並びに戻る。選択が変わらないので TVN_SELCHANGED は来ない
+            POINT pt; GetCursorPos(&pt);
+            ScreenToClient(g_app.wnd.hwndTree, &pt);
+            TVHITTESTINFO ht = {}; ht.pt = pt;
+            HTREEITEM hit = (HTREEITEM)SendMessageW(g_app.wnd.hwndTree, TVM_HITTEST, 0, (LPARAM)&ht);
+            if (hit && (ht.flags & TVHT_ONITEM) && hit == TreeView_GetSelection(g_app.wnd.hwndTree))
+            {
+                const std::wstring tag = GetTreeItemPath(hit);
+                if (tag == L"BOOKSHELF_ROOT") ShowShelfLevel(L"");
+                else if (tag.size() > 4 && tag.compare(0, 4, L"CAT:") == 0) ShowShelfLevel(tag.substr(4));
             }
         }
         else if (pnm->code == TVN_DELETEITEMW)
@@ -2252,6 +2301,13 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     case WM_NOTIFY:
     {
         LPNMHDR pnm = (LPNMHDR)lParam;
+        if (LRESULT r = 0; ShelfViewNotify(pnm, r)) return r;
+        // 本棚モードの一番上の「本棚」は、いつも開いたまま
+        if (pnm->hwndFrom == g_app.wnd.hwndTree && pnm->code == TVN_ITEMEXPANDINGW && GetTreeMode() == 1)
+        {
+            auto pnmtv = (LPNMTREEVIEWW)pnm;
+            if ((pnmtv->action & 0xF) != TVE_EXPAND && GetTreeItemPath(pnmtv->itemNew.hItem) == L"BOOKSHELF_ROOT") return TRUE;
+        }
         if (ThemeIsDark() && pnm->code == NM_CUSTOMDRAW)
         {
             if (pnm->hwndFrom == g_app.wnd.hwndTree) return ThemeTreeDraw((NMTVCUSTOMDRAW*)pnm);
@@ -2400,6 +2456,10 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         CancelInlineRename();
         return 0;
 
+    case WM_SHELF_COVER_DONE:
+        ShelfViewOnCoverDone(wParam, lParam);
+        return 0;
+
     case WM_APP + 8: // WM_THUMB_DONE
         OnThumbnailDone(wParam, lParam);
         return 0;
@@ -2532,8 +2592,15 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     }
 
     case WM_PATH_INFO:
-        UpdateTreePathInfo(TakePathInfoResults());
+    {
+        const std::vector<std::wstring> done = TakePathInfoResults();
+        UpdateTreePathInfo(done);
+        // 棚の中を見ているなら、ファイル一覧のサイズと日時を入れ直す
+        const std::wstring catId = ShelfViewCategory();
+        if (!catId.empty() && !done.empty())
+            UpdateList([&] { SetListItems(ShelfFileItems(catId), false); }, true);
         return 0;
+    }
 
     case WM_LIBRARY_CHANGED:
         if (GetTreeMode() == 0) RefreshTree();

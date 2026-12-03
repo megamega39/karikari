@@ -233,10 +233,10 @@ void HandleCommand(HWND hwnd, UINT cmd)
         UpdateSortButtonLabels();
         g_app.isRevealing = true; // ツリー再構築中のTVN_SELCHANGED抑制
         ShowBookshelfTree();
-        RevealCurrentPath();
         g_app.isRevealing = false;
-        UpdateAddressBar(I18nGet(L"ui.bookshelf").c_str());
-        LayoutChildren(hwnd);
+        // 本棚画面に棚の一覧を出す（そこから棚に入る）
+        SelectBookshelfNode(L"BOOKSHELF_ROOT");
+        ShowShelfLevel(L"");
         break;
     }
 

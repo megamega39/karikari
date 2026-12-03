@@ -534,7 +534,8 @@ static HRESULT CreateDecoderFromMemory(IWICImagingFactory* wic, const BYTE* data
 
 static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
                                      IWICImagingFactory* factory = nullptr,
-                                     const BYTE* memData = nullptr, size_t memSize = 0)
+                                     const BYTE* memData = nullptr, size_t memSize = 0,
+                                     COLORREF bk = CLR_INVALID) // 余白の色。CLR_INVALID なら一覧の地の色
 {
     IWICImagingFactory* wic = factory ? factory : g_app.viewer.wicFactory.Get();
     if (!wic) return nullptr;
@@ -633,9 +634,9 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
     HBITMAP hbmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
     if (!hbmp) return nullptr;
 
-    if (ThemeIsDark()) // 余白を一覧の背景に合わせる
+    if (bk != CLR_INVALID || ThemeIsDark()) // 余白を一覧の背景（か、指定の色）に合わせる
     {
-        const COLORREF c = ThemeColor(ThemeRole::Panel);
+        const COLORREF c = bk != CLR_INVALID ? bk : ThemeColor(ThemeRole::Panel);
         std::fill_n((DWORD*)pBits, cx * cy, 0xFF000000u | (GetRValue(c) << 16) | (GetGValue(c) << 8) | GetBValue(c));
     }
     else
@@ -681,37 +682,31 @@ static IWICImagingFactory* GetThumbWicFactory() {
 // 個別サムネイル生成ワーカー（スレッドプールで並行実行）
 struct ThumbWorkItem { int idx; std::wstring path; HWND hwndMain; };
 
-static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
+HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::atomic<bool>& cancel, COLORREF bk)
 {
-    auto* wi = (ThumbWorkItem*)ctx;
-    if (g_thumbCancelFlag.load(std::memory_order_relaxed) || TaskIsShuttingDown())
-    { delete wi; return; }
-
     IWICImagingFactory* factory = GetThumbWicFactory();
-    if (!factory) { delete wi; return; }
+    if (!factory) return nullptr;
 
     HBITMAP hbmp = nullptr;
     std::wstring arcPath, entryPath;
-    if (SplitArchivePath(wi->path, arcPath, entryPath))
+    if (SplitArchivePath(path, arcPath, entryPath))
     {
         // 書庫内画像: StreamCacheを先にチェック（プリフェッチ済みなら再展開不要）
-        auto cached = StreamCacheGet(wi->path);
+        auto cached = StreamCacheGet(path);
         if (cached)
-            hbmp = CreateThumbnailBitmap(wi->path, g_thumbSize, g_thumbSize, factory,
-                                         cached->data(), cached->size());
+            hbmp = CreateThumbnailBitmap(path, cx, cy, factory, cached->data(), cached->size(), bk);
         else
         {
             std::vector<BYTE> buffer;
             if (ExtractToMemory(arcPath, entryPath, buffer) && !buffer.empty())
-                hbmp = CreateThumbnailBitmap(wi->path, g_thumbSize, g_thumbSize, factory,
-                                             buffer.data(), buffer.size());
+                hbmp = CreateThumbnailBitmap(path, cx, cy, factory, buffer.data(), buffer.size(), bk);
         }
     }
-    else if (IsArchiveFile(wi->path))
+    else if (IsArchiveFile(path))
     {
         // 書庫ファイル → 中の最初の画像をサムネイルに
         std::vector<ArchiveEntryRef> entries;
-        if (OpenArchiveAndGetEntries(wi->path, entries))
+        if (OpenArchiveAndGetEntries(path, entries))
         {
             // 格納順ではなく並び順の先頭（＝表紙）を使う
             const ArchiveEntryRef* first = nullptr;
@@ -720,30 +715,29 @@ static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
             if (first)
             {
                 std::vector<BYTE> buffer;
-                if (ExtractToMemory(wi->path, first->path, buffer) && !buffer.empty())
-                    hbmp = CreateThumbnailBitmap(wi->path, g_thumbSize, g_thumbSize,
-                                                 factory, buffer.data(), buffer.size());
+                if (ExtractToMemory(path, first->path, buffer) && !buffer.empty())
+                    hbmp = CreateThumbnailBitmap(path, cx, cy, factory, buffer.data(), buffer.size(), bk);
             }
         }
     }
     else
     {
-        DWORD attr = GetFileAttributesW(wi->path.c_str());
-        if (IsImageFile(wi->path))
+        DWORD attr = GetFileAttributesW(path.c_str());
+        if (IsImageFile(path))
         {
             // 通常の画像ファイル
-            hbmp = CreateThumbnailBitmap(wi->path, g_thumbSize, g_thumbSize, factory);
+            hbmp = CreateThumbnailBitmap(path, cx, cy, factory, nullptr, 0, bk);
         }
         else
         {
             // フォルダ・動画・その他 → シェルサムネイルを試行
             ComPtr<IShellItem> shellItem;
-            if (SUCCEEDED(SHCreateItemFromParsingName(wi->path.c_str(), nullptr, IID_PPV_ARGS(shellItem.GetAddressOf()))))
+            if (SUCCEEDED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(shellItem.GetAddressOf()))))
             {
                 IShellItemImageFactory* imgFactory = nullptr;
                 if (SUCCEEDED(shellItem->QueryInterface(IID_PPV_ARGS(&imgFactory))))
                 {
-                    SIZE sz = { g_thumbSize, g_thumbSize };
+                    SIZE sz = { cx, cy };
                     imgFactory->GetImage(sz, SIIGBF_THUMBNAILONLY, &hbmp);
                     if (!hbmp) // THUMBNAILONLY失敗 → アイコンも許可
                         imgFactory->GetImage(sz, SIIGBF_ICONONLY, &hbmp);
@@ -754,7 +748,7 @@ static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
             // フォルダでシェルサムネイル取得失敗 → 中の最初の画像を探す
             if (!hbmp && attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
             {
-                std::wstring search = wi->path + L"\\*";
+                std::wstring search = path + L"\\*";
                 WIN32_FIND_DATAW fd;
                 HANDLE hFind = FindFirstFileExW(search.c_str(), FindExInfoBasic, &fd,
                                                  FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
@@ -765,14 +759,24 @@ static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
                         if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && IsImageFile(fd.cFileName)
                             && (first.empty() || NaturalPathLess(fd.cFileName, first)))
                             first = fd.cFileName;
-                    } while (!g_thumbCancelFlag.load(std::memory_order_relaxed) && FindNextFileW(hFind, &fd));
+                    } while (!cancel.load(std::memory_order_relaxed) && FindNextFileW(hFind, &fd));
                     FindClose(hFind);
                     if (!first.empty())
-                        hbmp = CreateThumbnailBitmap(wi->path + L"\\" + first, g_thumbSize, g_thumbSize, factory);
+                        hbmp = CreateThumbnailBitmap(path + L"\\" + first, cx, cy, factory, nullptr, 0, bk);
                 }
             }
         }
     }
+    return hbmp;
+}
+
+static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
+{
+    auto* wi = (ThumbWorkItem*)ctx;
+    if (g_thumbCancelFlag.load(std::memory_order_relaxed) || TaskIsShuttingDown())
+    { delete wi; return; }
+
+    HBITMAP hbmp = MakePathThumbnail(wi->path, g_thumbSize, g_thumbSize, g_thumbCancelFlag);
 
     if (hbmp && !g_thumbCancelFlag.load(std::memory_order_relaxed))
     {

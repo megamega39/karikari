@@ -4,6 +4,7 @@
 bool RegisterMainWindow(HINSTANCE hInst);
 HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow);
 void LayoutChildren(HWND hwndParent);
+void ShowShelfLevel(const std::wstring& catId, bool updateHistory = true); // 本棚画面に棚の一覧（空）か棚の本を出す。今の場所を戻る記録に入れる
 void RemoveHistoryRow(const std::wstring& path); // 履歴から1件消して保存し、一覧を同じ位置のまま作り直す
 void AttachRedrawGuard(HWND hwnd); // 隠れている間の WM_SETREDRAW で表示されるのを防ぐ
 void ToggleFullscreen(HWND hwnd);

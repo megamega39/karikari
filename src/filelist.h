@@ -1,6 +1,7 @@
 #pragma once
 #include "app.h"
 #include <functional>
+#include <atomic>
 
 bool IsImageFile(const std::wstring& path);
 bool IsViewableFile(const std::wstring& name);
@@ -35,3 +36,6 @@ void OnThumbnailDone(WPARAM wParam, LPARAM lParam); // WM_THUMB_DONE ハンド�
 bool ThumbShutdown(DWORD timeoutMs); // 終了時: サムネイル生成の完了を待つ
 void ApplyFileListTheme(); // 明暗を一覧に反映する
 void RebuildGridForTheme(); // グリッド表示なら作り直す
+// パス（画像・書庫・書庫内画像・フォルダ・動画）から cx×cy の縮小画像を作る。作業スレッドから呼ぶ
+// （書庫は並び順の先頭の画像＝表紙）。余白は bk（CLR_INVALID なら一覧の地の色）。cancel が立てば途中でやめることがある
+HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::atomic<bool>& cancel, COLORREF bk = CLR_INVALID);

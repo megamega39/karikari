@@ -18,6 +18,7 @@ add_executable(karikari WIN32
     src/statusbar.cpp
     src/splitter.cpp
     src/filelist.cpp
+    src/shelfview.cpp
     src/tree.cpp
     src/nav.cpp
     src/archive.cpp

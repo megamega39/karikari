@@ -11,6 +11,7 @@
 #include "history.h"
 #include "utils.h"
 #include "i18n.h"
+#include "shelfview.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 
@@ -877,11 +878,30 @@ void ShowBookshelfTree()
             SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hCat);
     }
 
-    // 本棚ルートは常に展開（子ノード追加後に実行）
+    // 本棚ルートは常に展開（子ノード追加後に実行）。閉じる操作は WM_NOTIFY で止める
     SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hRoot);
 
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
+    ShelfViewRefresh(); // 本棚画面を出していれば、棚や本の増減を反映する
+}
+
+void SelectBookshelfNode(const std::wstring& tag)
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (g_treeMode != 1 || !hwnd) return;
+    auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
+    HTREEITEM root = next(TVGN_ROOT, nullptr);
+    HTREEITEM found = nullptr;
+    if (root && tag == L"BOOKSHELF_ROOT") found = root;
+    for (HTREEITEM cat = root ? next(TVGN_CHILD, root) : nullptr; cat && !found; cat = next(TVGN_NEXT, cat))
+        if (GetTreeItemPath(cat) == tag) found = cat;
+    if (!found || found == TreeView_GetSelection(hwnd)) return;
+    const bool was = g_app.isRevealing;
+    g_app.isRevealing = true; // 選択の変化で画面を切り替えない
+    TreeView_SelectItem(hwnd, found);
+    TreeView_EnsureVisible(hwnd, found);
+    g_app.isRevealing = was;
 }
 
 // 裏で調べ終わったものを、ツリーに反映する
@@ -952,6 +972,7 @@ void ShowHistoryTree()
     // 本棚モードから離れる前に展開状態を保存
     if (g_treeMode == 1)
         SaveBookshelfExpandState();
+    ShelfViewClose(false); // 本棚画面は本棚モードの間だけ
 
     g_treeMode = 2;
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
@@ -1058,6 +1079,7 @@ void ShowNormalTree()
     // 本棚モードから離れる前に展開状態を保存
     if (g_treeMode == 1)
         SaveBookshelfExpandState();
+    ShelfViewClose(false); // 本棚画面は本棚モードの間だけ
 
     g_treeMode = 0;
     InitFolderTree();

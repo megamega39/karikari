@@ -26,6 +26,7 @@
 #include "window.h"
 #include "viewer_toolbar.h"
 #include "i18n.h"
+#include "shelfview.h"
 #include <shlwapi.h>
 
 static std::atomic<int> g_archiveLoadGeneration{0};
@@ -173,9 +174,76 @@ static void ShowArchiveImage(const std::wstring& archivePath, const std::wstring
     }
 }
 
+std::wstring NavCurrentPlace()
+{
+    if (ShelfViewIsOpen()) return ShelfViewPlace();
+    if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty()) return g_app.nav.currentArchive;
+    return L"";
+}
+
+void NavRecordPlace(const std::wstring& to)
+{
+    const std::wstring from = NavCurrentPlace();
+    if (from.empty() || _wcsicmp(from.c_str(), to.c_str()) == 0) return;
+    g_app.nav.historyBack.push_back(from);
+    g_app.nav.historyForward.clear();
+    NavUpdateButtons();
+}
+
+std::wstring NavPlaceName(const std::wstring& place)
+{
+    if (IsShelfPlace(place)) return ShelfPlaceName(place);
+    auto pos = place.find_last_of(L'\\');
+    return pos != std::wstring::npos ? place.substr(pos + 1) : place;
+}
+
+// 消えた棚の記録を捨てる（戻る・進むで行けないので）
+static void PruneShelfPlaces()
+{
+    auto prune = [](std::vector<std::wstring>& v) {
+        v.erase(std::remove_if(v.begin(), v.end(), [](const std::wstring& p) {
+            return IsShelfPlace(p) && !ShelfPlaceExists(p);
+        }), v.end());
+    };
+    prune(g_app.nav.historyBack);
+    prune(g_app.nav.historyForward);
+}
+
+// 本棚画面の場所へ行く。本棚モードでなければ切り替える
+void EnterBookshelfMode()
+{
+    if (GetTreeMode() != 1)
+    {
+        if (GetTreeMode() == 0) SaveNormalTreeState();
+        UpdateSortButtonLabels();
+        const bool was = g_app.isRevealing;
+        g_app.isRevealing = true;
+        ShowBookshelfTree();
+        g_app.isRevealing = was;
+        if (g_app.wnd.hwndNavBar)
+        {
+            SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(TRUE, 0));
+            SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(FALSE, 0));
+        }
+        LayoutChildren(g_app.wnd.hwndMain); // ツリーの見出し（本棚・全削除）を出す
+    }
+}
+
+static void OpenShelfPlace(const std::wstring& place, bool updateHistory)
+{
+    if (!ShelfPlaceExists(place)) return;
+    EnterBookshelfMode();
+    const std::wstring id = place.substr(6);
+    SelectBookshelfNode(id.empty() ? L"BOOKSHELF_ROOT" : L"CAT:" + id);
+    ShowShelfLevel(id, updateHistory);
+}
+
 void NavigateTo(std::wstring path, NavigateOptions opts)
 {
     if (path.empty()) return;
+    const std::wstring from = NavCurrentPlace(); // 本棚画面を閉じる前に
+    if (IsShelfPlace(path)) { OpenShelfPlace(path, opts.updateHistory); return; }
+    ShelfViewClose(); // 本棚画面から本を開く時など。ビューアーに戻す
     path = UpgradeArchivePath(path); // 以前の形（!）の保存データやアドレスバーの入力
 
     // 書庫内パス判定（| を含む）
@@ -212,10 +280,10 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     {
         if (opts.updateHistory)
         {
-            // 書庫モードから来た場合のみ書庫パスを履歴に入れる（フォルダは入れない）
-            if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
+            // 書庫か本棚画面から来た場合のみ、その場所を履歴に入れる（フォルダは入れない）
+            if (!from.empty())
             {
-                g_app.nav.historyBack.push_back(g_app.nav.currentArchive);
+                g_app.nav.historyBack.push_back(from);
                 g_app.nav.historyForward.clear();
                 NavUpdateButtons();
             }
@@ -253,9 +321,9 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
 
         if (opts.updateHistory)
         {
-            if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
+            if (!from.empty())
             {
-                g_app.nav.historyBack.push_back(g_app.nav.currentArchive);
+                g_app.nav.historyBack.push_back(from);
                 g_app.nav.historyForward.clear();
                 NavUpdateButtons();
             }
@@ -406,14 +474,15 @@ void OpenDroppedFiles(HDROP drop)
 
 void NavigateBack()
 {
-    if (g_app.nav.historyBack.empty()) return;
+    PruneShelfPlaces();
+    if (g_app.nav.historyBack.empty()) { NavUpdateButtons(); return; }
 
     std::wstring path = g_app.nav.historyBack.back();
     g_app.nav.historyBack.pop_back();
 
-    // 書庫モードの場合のみ現在地を進む履歴に入れる
-    if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
-        g_app.nav.historyForward.push_back(g_app.nav.currentArchive);
+    // 書庫か本棚画面の場合のみ現在地を進む履歴に入れる
+    if (const std::wstring here = NavCurrentPlace(); !here.empty())
+        g_app.nav.historyForward.push_back(here);
 
     NavUpdateButtons();
     NavigateTo(path, { false, true });
@@ -421,14 +490,15 @@ void NavigateBack()
 
 void NavigateForward()
 {
-    if (g_app.nav.historyForward.empty()) return;
+    PruneShelfPlaces();
+    if (g_app.nav.historyForward.empty()) { NavUpdateButtons(); return; }
 
     std::wstring path = g_app.nav.historyForward.back();
     g_app.nav.historyForward.pop_back();
 
-    // 書庫モードの場合のみ現在地を戻る履歴に入れる
-    if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
-        g_app.nav.historyBack.push_back(g_app.nav.currentArchive);
+    // 書庫か本棚画面の場合のみ現在地を戻る履歴に入れる
+    if (const std::wstring here = NavCurrentPlace(); !here.empty())
+        g_app.nav.historyBack.push_back(here);
     NavUpdateButtons();
 
     NavigateTo(path, { false, true });
@@ -436,6 +506,8 @@ void NavigateForward()
 
 void NavigateUp()
 {
+    if (ShelfViewIsOpen()) { ShelfViewGoUp(); return; } // 本棚画面では棚の一覧へ
+    if (ShelfViewReturnToShelf()) return; // 本棚の本を開いているなら、その棚の表紙の並びへ
     if (g_app.nav.inArchiveMode)
     {
         // 書庫モードから親フォルダへ

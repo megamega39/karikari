@@ -24,3 +24,4 @@ bool GetTreeSortDescending();
 void UpdateTreePathInfo(const std::vector<std::wstring>& paths);
 void ReloadBookshelfTree();
 std::wstring ShelfIdOfTreeItem(HTREEITEM hItem);
+void SelectBookshelfNode(const std::wstring& tag); // 本棚モードで "BOOKSHELF_ROOT" か "CAT:" + id の行を選ぶ（画面は切り替えない）

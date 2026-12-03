@@ -22,6 +22,7 @@
 #include "utils.h"
 #include "command.h"
 #include "startup_check.h"
+#include "shelfview.h"
 #include <shellscalingapi.h>
 
 AppState g_app;
@@ -140,9 +141,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     //    時間内に終わらなければ（応答しないネットワークドライブ等）解放せずに終了する
     constexpr DWORD kShutdownTimeoutMs = 3000;
     const bool thumbsDone = ThumbShutdown(kShutdownTimeoutMs);
+    const bool shelfDone = ShelfViewShutdown(kShutdownTimeoutMs);
     const bool tasksDone = TaskWaitAll(kShutdownTimeoutMs);
     CleanupTempFiles();
-    if (!thumbsDone || !tasksDone)
+    if (!thumbsDone || !shelfDone || !tasksDone)
         TerminateProcess(GetCurrentProcess(), 0);
 
     // 4. 資源の解放
