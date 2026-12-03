@@ -5,17 +5,19 @@
 // 画像拡張子リスト
 inline const wchar_t* const kImageExts[] = {
     L".jpg", L".jpeg", L".png", L".bmp", L".gif",
-    L".webp", L".avif", L".tiff", L".tif", L".ico"
+    L".webp", L".avif", L".tiff", L".tif", L".ico",
+    L".jfif", L".jxl", L".heic", L".heif" // JPEG XL・HEIC は Windows の画像拡張機能が入っていれば読める
 };
 
 // 書庫拡張子リスト
 inline const wchar_t* const kArchiveExts[] = {
-    L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7", L".pdf",
+    L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7", L".pdf", L".tar", L".cbt",
 };
 
 // 動画・音声の拡張子リスト
 inline const wchar_t* const kVideoExts[] = {
-    L".mp4", L".mkv", L".avi", L".mov", L".wmv", L".webm", L".flv", L".m4v", L".ts", L".mpg"
+    L".mp4", L".mkv", L".avi", L".mov", L".wmv", L".webm", L".flv", L".m4v", L".ts", L".mpg",
+    L".mpeg", L".m2ts", L".3gp"
 };
 inline const wchar_t* const kAudioExts[] = {
     L".mp3", L".wav", L".ogg", L".flac", L".m4a", L".aac", L".wma", L".opus"

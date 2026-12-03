@@ -48,10 +48,12 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 
 | Type | Formats |
 |------|---------|
-| Image | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO |
-| Video | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, MPG |
+| Image | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO, JFIF, JPEG XL\*, HEIC/HEIF\* |
+| Video | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, M2TS, MPG, MPEG, 3GP |
 | Audio | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
-| Archive | ZIP, 7z, RAR (v4/v5), CBZ, CBR, CB7, PDF |
+| Archive | ZIP, 7z, RAR (v4/v5), TAR, CBZ, CBR, CB7, CBT, PDF |
+
+\* JPEG XL and HEIC/HEIF need the matching Windows image extension (JPEG XL is built into recent Windows 11; HEIC needs "HEIF Image Extensions").
 
 ## Keyboard Shortcuts
 
@@ -141,10 +143,12 @@ winget install megamega39.karikari
 
 | 種類 | フォーマット |
 |------|------------|
-| 画像 | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO |
-| 動画 | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, MPG |
+| 画像 | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO, JFIF, JPEG XL\*, HEIC/HEIF\* |
+| 動画 | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, M2TS, MPG, MPEG, 3GP |
 | 音声 | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
-| 書庫 | ZIP, 7z, RAR (v4/v5), CBZ, CBR, CB7, PDF |
+| 書庫 | ZIP, 7z, RAR (v4/v5), TAR, CBZ, CBR, CB7, CBT, PDF |
+
+\* JPEG XL と HEIC/HEIF は Windows の画像拡張機能が必要です（JPEG XL は新しい Windows 11 に標準、HEIC は「HEIF 画像拡張機能」）。
 
 ## 操作方法
 

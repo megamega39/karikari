@@ -81,6 +81,8 @@ static const GUID CLSID_CFormatRar =
     { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0x03,0x00,0x00} };
 static const GUID CLSID_CFormatRar5 =
     { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0xCC,0x00,0x00} };
+static const GUID CLSID_CFormatTar =
+    { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0xEE,0x00,0x00} };
 
 // IInArchive の IID — __uuidof(IInArchive) を使用
 
@@ -494,6 +496,7 @@ static const GUID* GetFormatGUID(const std::wstring& path)
     if (_wcsicmp(ext, L".7z") == 0 || _wcsicmp(ext, L".cb7") == 0) return &CLSID_CFormat7z;
     if (_wcsicmp(ext, L".rar") == 0 || _wcsicmp(ext, L".cbr") == 0)
         return IsRar5File(path) ? &CLSID_CFormatRar5 : &CLSID_CFormatRar;
+    if (_wcsicmp(ext, L".tar") == 0 || _wcsicmp(ext, L".cbt") == 0) return &CLSID_CFormatTar;
     return &CLSID_CFormatZip; // zip, cbz
 }
 
@@ -552,7 +555,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
 
     // 試行するフォーマットGUIDリスト: 拡張子判定を最初に、失敗したら全形式を試す
     const GUID* allFormats[] = {
-        &CLSID_CFormatZip, &CLSID_CFormat7z, &CLSID_CFormatRar, &CLSID_CFormatRar5
+        &CLSID_CFormatZip, &CLSID_CFormat7z, &CLSID_CFormatRar, &CLSID_CFormatRar5, &CLSID_CFormatTar
     };
     const GUID* primaryGuid = GetFormatGUID(archivePath);
 

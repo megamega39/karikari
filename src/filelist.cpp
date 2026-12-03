@@ -314,6 +314,7 @@ std::wstring GetFileType(const std::wstring& name, bool isDir)
         { L".bmp",  L"type.bmp" },  { L".webp", L"type.webp" },
         { L".avif", L"type.avif" }, { L".tiff", L"type.tiff" },
         { L".tif",  L"type.tiff" }, { L".ico",  L"type.ico" },
+        { L".jfif", L"type.jpeg" },
         { L".zip",  L"type.zip" },  { L".cbz",  L"type.zip" },
         { L".7z",   L"type.7z" },   { L".cb7",  L"type.7z" },
         { L".rar",  L"type.rar" },  { L".cbr",  L"type.rar" },

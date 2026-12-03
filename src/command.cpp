@@ -19,6 +19,7 @@
 #include "help.h"
 #include "menubar.h"
 #include "i18n.h"
+#include "file_utils.h"
 #include <shellapi.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
@@ -65,11 +66,14 @@ static std::wstring ShowFileDialogOnSTA(HWND owner, bool folderMode)
             {
                 pDlg->SetOptions(flags | FOS_PATHMUSTEXIST | FOS_FILEMUSTEXIST);
                 const std::wstring media = td->mediaLabel, all = td->allLabel;
+                // 一覧に出る拡張子と同じものを並べる（*.jpg;*.png;...）
+                std::wstring spec;
+                auto addExts = [&spec](auto& exts) {
+                    for (auto e : exts) { if (!spec.empty()) spec += L';'; spec += L'*'; spec += e; }
+                };
+                addExts(kImageExts); addExts(kArchiveExts); addExts(kVideoExts); addExts(kAudioExts);
                 COMDLG_FILTERSPEC filters[] = {
-                    { media.c_str(),
-                      L"*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.avif;*.heic;*.tif;*.tiff;"
-                      L"*.zip;*.7z;*.rar;*.cbz;*.cbr;*.cb7;*.pdf;"
-                      L"*.mp4;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.m4v;*.mp3;*.flac;*.wav" },
+                    { media.c_str(), spec.c_str() },
                     { all.c_str(), L"*.*" },
                 };
                 pDlg->SetFileTypes(_countof(filters), filters);

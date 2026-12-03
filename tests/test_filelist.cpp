@@ -65,6 +65,18 @@ TEST(IsImageFile, AvifExtension) {
     EXPECT_TRUE(IsImageFileCheck(L"image.avif"));
 }
 
+TEST(IsImageFile, NewImageExtensions) {
+    EXPECT_TRUE(IsImageFileCheck(L"photo.heic"));
+    EXPECT_TRUE(IsImageFileCheck(L"photo.HEIF"));
+    EXPECT_TRUE(IsImageFileCheck(L"image.jxl"));
+    EXPECT_TRUE(IsImageFileCheck(L"saved.jfif"));
+}
+
+TEST(IsArchiveFile, TarExtensions) {
+    EXPECT_TRUE(IsArchiveFileCheck(L"book.tar"));
+    EXPECT_TRUE(IsArchiveFileCheck(L"book.cbt"));
+}
+
 TEST(IsImageFile, GifExtension) {
     EXPECT_TRUE(IsImageFileCheck(L"animation.gif"));
 }
