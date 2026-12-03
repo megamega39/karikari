@@ -7,6 +7,8 @@
 #include "text_format.h"
 #include <uxtheme.h>
 #include <commctrl.h>
+#include <richedit.h>
+#include <vector>
 #include <string>
 
 // タブのi18nキー
@@ -59,6 +61,107 @@ static HWND MkButton(HWND hParent, int x, int y, int w, int h, UINT id, const wc
         x, y, w, h, hParent, (HMENU)(INT_PTR)id, g_app.hInstance, nullptr);
     SendMessageW(hw, WM_SETFONT, (WPARAM)g_helpFont, TRUE);
     return hw;
+}
+
+// === 説明の文章 ===
+// 訳文は「■ 見出し」「  ・項目」「    続きの行」の形で書いてある。これを読み取り、
+// 見出しは太く大きく、項目は行頭の点と、折り返した行が点の右にそろう字下げで出す
+struct HelpPara { bool heading; std::wstring text; };
+
+static std::vector<HelpPara> ParseHelpText(const std::wstring& text)
+{
+    std::vector<HelpPara> paras;
+    size_t pos = 0;
+    while (pos <= text.size())
+    {
+        size_t end = text.find(L'\n', pos);
+        if (end == std::wstring::npos) end = text.size();
+        std::wstring line = text.substr(pos, end - pos);
+        pos = end + 1;
+        if (!line.empty() && line.back() == L'\r') line.pop_back();
+        const size_t first = line.find_first_not_of(L" \t　");
+        if (first == std::wstring::npos) continue; // 空行（見出しの上の間は書式で空ける）
+        const std::wstring body = line.substr(first);
+        // 行頭の印（■ / ・）と、その後の空白を外す
+        auto afterMark = [&body]() {
+            const size_t p = body.find_first_not_of(L" 　", 1);
+            return p == std::wstring::npos ? std::wstring() : body.substr(p);
+        };
+        if (body[0] == L'■') // ■
+            paras.push_back({ true, afterMark() });
+        else if (body[0] == L'・') // ・
+            paras.push_back({ false, afterMark() });
+        else if (!paras.empty() && !paras.back().heading)
+            paras.back().text += L"\v" + body; // 続きの行: 同じ項目の中で改行する
+        else
+            paras.push_back({ false, body });
+    }
+    return paras;
+}
+
+static void FillHelpText(HWND re, const std::wstring& text, int dpi)
+{
+    const bool dark = ThemeIsDark();
+    const COLORREF fg = dark ? ThemeColor(ThemeRole::Text) : GetSysColor(COLOR_WINDOWTEXT);
+    const COLORREF bk = dark ? ThemeColor(ThemeRole::Panel) : GetSysColor(COLOR_WINDOW);
+    SendMessageW(re, EM_SETBKGNDCOLOR, 0, bk);
+    const int margin = MulDiv(16, dpi, 96);
+    SendMessageW(re, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(margin, margin));
+
+    const std::vector<HelpPara> paras = ParseHelpText(text);
+    std::wstring all;
+    for (size_t i = 0; i < paras.size(); i++)
+    {
+        if (i) all += L'\r';
+        all += paras[i].text;
+    }
+    SetWindowTextW(re, all.c_str());
+
+    // 全体: 文字の色と大きさ
+    CHARFORMAT2W cf = {};
+    cf.cbSize = sizeof(cf);
+    cf.dwMask = CFM_COLOR | CFM_SIZE | CFM_FACE | CFM_BOLD;
+    cf.crTextColor = fg;
+    cf.yHeight = 10 * 20; // 10pt
+    wcscpy_s(cf.szFaceName, L"Segoe UI");
+    SendMessageW(re, EM_SETCHARFORMAT, SCF_ALL, (LPARAM)&cf);
+
+    LONG start = 0;
+    for (size_t i = 0; i < paras.size(); i++)
+    {
+        const LONG len = (LONG)paras[i].text.size();
+        CHARRANGE cr = { start, start + len };
+        SendMessageW(re, EM_EXSETSEL, 0, (LPARAM)&cr);
+
+        PARAFORMAT2 pf = {};
+        pf.cbSize = sizeof(pf);
+        pf.dwMask = PFM_SPACEBEFORE | PFM_SPACEAFTER | PFM_LINESPACING | PFM_NUMBERING | PFM_STARTINDENT | PFM_OFFSET;
+        pf.bLineSpacingRule = 0; // 1 行（間を足さない）
+        pf.dyLineSpacing = 0;
+        if (paras[i].heading)
+        {
+            pf.dySpaceBefore = i ? 12 * 20 : 0;
+            pf.dySpaceAfter = 3 * 20;
+            SendMessageW(re, EM_SETPARAFORMAT, 0, (LPARAM)&pf);
+            CHARFORMAT2W hf = {};
+            hf.cbSize = sizeof(hf);
+            hf.dwMask = CFM_BOLD | CFM_SIZE;
+            hf.dwEffects = CFE_BOLD;
+            hf.yHeight = 12 * 20; // 12pt
+            SendMessageW(re, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&hf);
+        }
+        else
+        {
+            pf.wNumbering = PFN_BULLET;
+            pf.dxStartIndent = 12 * 20; // 点の位置
+            pf.dxOffset = 14 * 20;      // 折り返した行を点の右にそろえる
+            pf.dySpaceAfter = 1 * 20;
+            SendMessageW(re, EM_SETPARAFORMAT, 0, (LPARAM)&pf);
+        }
+        start += len + 1; // 段落の区切り（CR）
+    }
+    CHARRANGE top = { 0, 0 };
+    SendMessageW(re, EM_EXSETSEL, 0, (LPARAM)&top);
 }
 
 // タブ切替
@@ -211,11 +314,12 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
     // テキストタブ: 読み取り専用のマルチラインEditコントロール
     for (int i = 0; i < TEXT_TAB_COUNT; i++)
     {
-        HWND hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+        static HMODULE richEdit = LoadLibraryW(L"Msftedit.dll");
+        (void)richEdit;
+        HWND hEdit = CreateWindowExW(0, MSFTEDIT_CLASS, L"",
             WS_CHILD | ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL,
             tx, ty, contentW, contentH, hDlg, nullptr, g_app.hInstance, nullptr);
-        SetWindowTextW(hEdit, ExpandTextKeys(I18nGet(g_helpTextKeys[i]), I18nGet).c_str());
-        SendMessageW(hEdit, WM_SETFONT, (WPARAM)g_helpFont, TRUE);
+        FillHelpText(hEdit, ExpandTextKeys(I18nGet(g_helpTextKeys[i]), I18nGet), dpi);
         g_helpTabControls[i].push_back(hEdit);
     }
 

@@ -1012,10 +1012,6 @@ void ShowSettingsDialog(HWND hwndParent)
     SetWindowTextW(hDlg, I18nGet(L"ui.settings").c_str());
     EnableThemeDialogTexture(hDlg, ETDT_ENABLETAB);
 
-    // ピクセルサイズに補正（非クライアント領域を加算）
-    RECT rc = { 0, 0, DW, DH };
-    AdjustWindowRectEx(&rc, GetWindowLong(hDlg, GWL_STYLE), FALSE, GetWindowLong(hDlg, GWL_EXSTYLE));
-    SetWindowPos(hDlg, nullptr, px, py, rc.right - rc.left, rc.bottom - rc.top, SWP_NOZORDER);
 
     g_dlgFont = CreateFontW(-S(13), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     g_dlgFontBold = CreateFontW(-S(13), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
@@ -1029,14 +1025,12 @@ void ShowSettingsDialog(HWND hwndParent)
     g_shortcutControls.clear();
 
     int W = DW - S(10);
-    int editX = S(240);
-    int editW = S(80);
     int lh = S(18);   // ラベル高さ
-    int ch = S(18);   // チェックボックス高さ
+    int ch = S(20);   // チェックボックス高さ
     int eh = S(24);   // エディット高さ
-    int pad = S(8);   // インデント
+    int pad = S(12);  // 見出しの下の字下げ
 
-    // タブコントロール
+    // タブコントロール（高さは中身を並べ終えてから合わせる）
     g_hTab = CreateWindowExW(0, WC_TABCONTROLW, L"",
         WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
         S(4), S(4), W, DH - S(44), hDlg, (HMENU)(INT_PTR)IDC_TAB, g_app.hInstance, nullptr);
@@ -1049,62 +1043,87 @@ void ShowSettingsDialog(HWND hwndParent)
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 1, (LPARAM)&tci);
 
-    int tx = S(14), ty = S(32);
+    int tx = S(16), ty = S(36);
     auto GL = [&](HWND h) { g_generalControls.push_back(h); return h; };
     auto TX = [](HWND h, const wchar_t* key) { g_settingsTexts.push_back({ h, key }); return h; };
 
     // === 一般タブ ===
-    GL(MkLabel(hDlg, tx, ty + 2, S(120), lh, L"Language"));
-    GL(MkCombo(hDlg, editX, ty, S(180), S(300), IDC_LANG_COMBO));
-    ty += S(30);
-    GL(TX(MkLabel(hDlg, tx, ty + 2, S(200), lh, I18nGet(L"settings.theme").c_str()), L"settings.theme"));
-    GL(MkCombo(hDlg, editX, ty, S(180), S(200), IDC_THEME_COMBO));
-    ty += S(30);
+    // 見出しの下に、左に名前・右端に入力欄をそろえて並べる
+    const int right = S(4) + W - S(18);           // 入力欄の右端
+    const int comboW = S(180), editW = S(90);
+    const int itemX = tx + pad;
+    const int labelW = right - editW - itemX - S(12);
+    bool firstSection = true;
+    auto Section = [&](const wchar_t* key) {
+        if (!firstSection) ty += S(14);
+        firstSection = false;
+        GL(TX(MkLabel(hDlg, tx, ty, right - tx, lh, I18nGet(key).c_str(), true), key));
+        ty += S(26);
+    };
+    auto Check = [&](int id, const wchar_t* key) {
+        GL(TX(MkCheck(hDlg, itemX, ty, right - itemX, ch, id, I18nGet(key).c_str()), key));
+        ty += S(26);
+    };
+    auto Label = [&](const wchar_t* key, int w) {
+        GL(TX(MkLabel(hDlg, itemX, ty + S(3), w, lh, I18nGet(key).c_str()), key));
+    };
+    auto Number = [&](int id, const wchar_t* key, bool updown, int lo, int hi, int def) {
+        Label(key, labelW);
+        HWND h = MkEdit(hDlg, right - editW, ty, editW, eh, id, updown ? ES_NUMBER : 0);
+        GL(h);
+        if (updown) GL(MkUpDown(hDlg, h, 0, lo, hi, def));
+        ty += S(32);
+    };
 
-    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.nav").c_str(), true), L"settings.nav"));
-    ty += S(20);
-    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_WRAP_NAV, I18nGet(L"settings.wrap").c_str()), L"settings.wrap"));
-    ty += S(20);
-    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_SPREAD_FIRST, I18nGet(L"settings.spreadfirst").c_str()), L"settings.spreadfirst"));
-    ty += S(20);
-    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_REVERSE_PAGE, I18nGet(L"settings.reversepage").c_str()), L"settings.reversepage"));
-    ty += S(24);
+    Section(L"settings.tab.general");
+    {
+        // 今の言語が読めなくても見つけられるように、英語の名前も添える
+        std::wstring langLabel = I18nGet(L"settings.language");
+        if (langLabel != L"Language") langLabel += L" (Language)";
+        GL(MkLabel(hDlg, itemX, ty + S(3), right - comboW - itemX - S(12), lh, langLabel.c_str()));
+        GL(MkCombo(hDlg, right - comboW, ty, comboW, S(300), IDC_LANG_COMBO));
+        ty += S(32);
+    }
+    Label(L"settings.theme", right - comboW - itemX - S(12));
+    GL(MkCombo(hDlg, right - comboW, ty, comboW, S(200), IDC_THEME_COMBO));
+    ty += S(32);
 
-    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.fileload").c_str(), true), L"settings.fileload"));
-    ty += S(20);
-    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_RECURSIVE, I18nGet(L"settings.recursive").c_str()), L"settings.recursive"));
-    ty += S(24);
+    Section(L"settings.nav");
+    Check(IDC_WRAP_NAV, L"settings.wrap");
+    Check(IDC_SPREAD_FIRST, L"settings.spreadfirst");
+    Check(IDC_REVERSE_PAGE, L"settings.reversepage");
 
-    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.media").c_str(), true), L"settings.media"));
-    ty += S(20);
-    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_AUTOPLAY, I18nGet(L"settings.autoplay").c_str()), L"settings.autoplay"));
-    ty += S(24);
+    Section(L"settings.fileload");
+    Check(IDC_RECURSIVE, L"settings.recursive");
 
-    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.perf").c_str(), true), L"settings.perf"));
-    ty += S(22);
-    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.cache").c_str()), L"settings.cache"));
-    { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_CACHE_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 50, 2000, 256)); }
-    ty += S(28);
+    Section(L"settings.media");
+    Check(IDC_AUTOPLAY, L"settings.autoplay");
 
-    GL(TX(MkLabel(hDlg, tx, ty, S(200), lh, I18nGet(L"settings.display").c_str(), true), L"settings.display"));
-    ty += S(22);
-    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_ENLARGE, I18nGet(L"settings.enlarge").c_str()), L"settings.enlarge"));
-    ty += S(20);
-    GL(TX(MkCheck(hDlg, tx + pad, ty, W - S(30), ch, IDC_KEEP_ZOOM, I18nGet(L"settings.keepzoom").c_str()), L"settings.keepzoom"));
-    ty += S(24);
-    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, editX - tx - pad - S(4), lh, I18nGet(L"settings.threshold").c_str()), L"settings.threshold"));
-    GL(MkEdit(hDlg, editX, ty, editW, eh, IDC_THRESH_EDIT, 0));
-    ty += S(26);
-    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.thumbsize").c_str()), L"settings.thumbsize"));
-    { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_THUMB_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 64, 384, 192)); }
-    ty += S(26);
-    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.previewsize").c_str()), L"settings.previewsize"));
-    { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_PREVIEW_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 64, 1024, 320)); }
-    ty += S(26);
-    GL(TX(MkLabel(hDlg, tx + pad, ty + 2, S(200), lh, I18nGet(L"settings.fontsize").c_str()), L"settings.fontsize"));
-    { HWND h = MkEdit(hDlg, editX, ty, editW, eh, IDC_FONT_EDIT); GL(h); GL(MkUpDown(hDlg, h, 0, 6, 24, 9)); }
-    ty += S(30);
-    GL(TX(MkCheck(hDlg, tx, ty, W - S(30), ch, IDC_CHECK_UPDATE_ON_START, I18nGet(L"settings.checkupdate").c_str()), L"settings.checkupdate"));
+    Section(L"settings.perf");
+    Number(IDC_CACHE_EDIT, L"settings.cache", true, 50, 2000, 256);
+
+    Section(L"settings.display");
+    Check(IDC_ENLARGE, L"settings.enlarge");
+    Check(IDC_KEEP_ZOOM, L"settings.keepzoom");
+    Number(IDC_THRESH_EDIT, L"settings.threshold", false, 0, 0, 0);
+    Number(IDC_THUMB_EDIT, L"settings.thumbsize", true, 64, 384, 192);
+    Number(IDC_PREVIEW_EDIT, L"settings.previewsize", true, 64, 1024, 320);
+    Number(IDC_FONT_EDIT, L"settings.fontsize", true, 6, 24, 9);
+
+    Section(L"settings.updates");
+    Check(IDC_CHECK_UPDATE_ON_START, L"settings.checkupdate");
+
+    // 高さを中身に合わせる（下に大きな空きを残さない）
+    DH = ty + S(12) + S(44);
+    SetWindowPos(g_hTab, nullptr, 0, 0, W, DH - S(44), SWP_NOMOVE | SWP_NOZORDER);
+    {
+        px = parentRc.left + (parentRc.right - parentRc.left - DW) / 2;
+        py = parentRc.top + (parentRc.bottom - parentRc.top - DH) / 2;
+        RECT rc = { 0, 0, DW, DH };
+        AdjustWindowRectEx(&rc, GetWindowLong(hDlg, GWL_STYLE), FALSE, GetWindowLong(hDlg, GWL_EXSTYLE));
+        SetWindowPos(hDlg, nullptr, px, py, rc.right - rc.left, rc.bottom - rc.top, SWP_NOZORDER);
+    }
+    tx = S(14);
 
     // === ショートカットタブ ===
     auto SL = [&](HWND h) { g_shortcutControls.push_back(h); return h; };
