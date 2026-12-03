@@ -9,6 +9,7 @@
 #include <commctrl.h>
 #include <richedit.h>
 #include <vector>
+#include <algorithm>
 #include <string>
 
 // タブのi18nキー
@@ -323,37 +324,61 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
         g_helpTabControls[i].push_back(hEdit);
     }
 
-    // 「このアプリについて」タブ
+    // 「このアプリについて」タブ: 名前と一行説明を大きく出し、その下に「作者」「説明」を左に名前・右に中身の2列で並べる
     {
-        int ay = ty + S(20);
+        int ay = ty + S(24);
+        const int ax = tx + S(12);
+        const int aw = contentW - S(24);
         auto AL = [&](HWND h) { g_helpTabControls[TAB_ABOUT].push_back(h); return h; };
 
         HWND hTitle = CreateWindowExW(0, L"STATIC", L"karikari",
-            WS_CHILD | SS_LEFT, tx, ay, contentW, S(28), hDlg, nullptr, g_app.hInstance, nullptr);
+            WS_CHILD | SS_LEFT, ax, ay, aw, S(32), hDlg, nullptr, g_app.hInstance, nullptr);
         SendMessageW(hTitle, WM_SETFONT, (WPARAM)g_helpTitleFont, TRUE);
         AL(hTitle);
-        ay += S(32);
+        ay += S(36);
+        AL(MkLabel(hDlg, ax, ay, aw, S(18), I18nGet(L"help.subtitle").c_str()));
+        ay += S(22);
 
-        // バージョン表示（動的生成）
+        // バージョン表示（訳文の数字を今の版に置き換える）
         std::wstring verText = I18nGet(L"help.version");
         {
             size_t lastSpace = verText.rfind(L' ');
             if (lastSpace != std::wstring::npos)
                 verText = verText.substr(0, lastSpace + 1) + KARIKARI_VERSION;
         }
-        AL(MkLabel(hDlg, tx, ay, contentW, S(16), verText.c_str()));
-        ay += S(24);
-        AL(MkLabel(hDlg, tx, ay, contentW, S(16), I18nGet(L"help.subtitle").c_str()));
-        ay += S(36);
-        AL(MkLabel(hDlg, tx, ay, contentW, S(16), I18nGet(L"help.authorlabel").c_str(), true));
-        ay += S(20);
-        AL(MkLabel(hDlg, tx + S(8), ay, contentW, S(16), I18nGet(L"help.authorname").c_str()));
-        ay += S(32);
-        AL(MkLabel(hDlg, tx, ay, contentW, S(16), I18nGet(L"help.desclabel").c_str(), true));
-        ay += S(20);
-        AL(MkLabel(hDlg, tx + S(8), ay, contentW, S(32),
-            I18nGet(L"help.desc1").c_str()));
+        AL(MkLabel(hDlg, ax, ay, aw, S(18), verText.c_str()));
         ay += S(40);
+
+        // 見出しの末尾の「:」は外し、いちばん長い見出しに合わせて中身の左端をそろえる
+        auto Bare = [](std::wstring t) {
+            while (!t.empty() && (t.back() == L':' || t.back() == L'\uFF1A' || t.back() == L' ')) t.pop_back();
+            return t;
+        };
+        const std::wstring authorLabel = Bare(I18nGet(L"help.authorlabel"));
+        const std::wstring descLabel = Bare(I18nGet(L"help.desclabel"));
+        int labelW = S(60);
+        {
+            HDC dc = GetDC(hDlg);
+            HGDIOBJ old = SelectObject(dc, g_helpFontBold);
+            for (const std::wstring* t : { &authorLabel, &descLabel })
+            {
+                SIZE sz = {};
+                GetTextExtentPoint32W(dc, t->c_str(), (int)t->size(), &sz);
+                labelW = (std::max)(labelW, (int)sz.cx);
+            }
+            SelectObject(dc, old);
+            ReleaseDC(hDlg, dc);
+        }
+        const int vx = ax + labelW + S(20);
+        const int vw = ax + aw - vx;
+        AL(MkLabel(hDlg, ax, ay, labelW, S(18), authorLabel.c_str(), true));
+        AL(MkLabel(hDlg, vx, ay, vw, S(18), I18nGet(L"help.authorname").c_str()));
+        ay += S(28);
+        AL(MkLabel(hDlg, ax, ay, labelW, S(18), descLabel.c_str(), true));
+        AL(MkLabel(hDlg, vx, ay, vw, S(40), I18nGet(L"help.desc1").c_str()));
+        ay += S(64);
+
+        const int tx = ax; // 下の更新確認の並びも同じ左端にそろえる
 
         // 更新確認ボタン
         g_updateBtn = MkButton(hDlg, tx, ay, S(160), S(28), IDC_CHECK_UPDATE,
@@ -362,7 +387,7 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
 
         // 結果表示（SysLink — 更新ありの場合クリックでリリースページを開く）
         g_updateLabel = CreateWindowExW(0, WC_LINK, L"",
-            WS_CHILD, tx + S(170), ay + S(4), contentW - S(170), S(20),
+            WS_CHILD, tx + S(170), ay + S(4), aw - S(170), S(20),
             hDlg, nullptr, g_app.hInstance, nullptr);
         SendMessageW(g_updateLabel, WM_SETFONT, (WPARAM)g_helpFont, TRUE);
         AL(g_updateLabel);
