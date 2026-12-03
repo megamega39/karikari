@@ -1,5 +1,9 @@
 # 開発進捗メモ
 
+## 2026-12-04: 1.4.2 を公開する
+
+- 拡張子を足した変更（HEIC・JPEG XL・JFIF・TAR・CBT・動画）の公開。README の表紙の並びの画像もこの版から main に入っている。手順は 1.4.1 と同じ
+
 ## 2026-12-04: 対応する拡張子を足す（HEIC / JPEG XL / JFIF / TAR / CBT / 動画）
 
 - 画像に .heic .heif .jxl .jfif、書庫に .tar .cbt、動画に .mpeg .m2ts .3gp を足した（src/file_utils.h）
