@@ -53,6 +53,7 @@ constexpr int kMaxRetries = 2;
 constexpr UINT_PTR kRetryTimer = 0x5352;
 static unsigned g_tick = 0;
 static int g_coverW = 0, g_coverH = 0;
+static int g_minSpacingX = 0, g_spacingY = 0, g_spacingX = 0; // 表紙の間隔（横は幅に合わせて広げる）
 
 // === 表紙を作る作業スレッド ===
 struct ShelfCoverJob { unsigned gen; int row; std::wstring path; int cx, cy; COLORREF bk; };
@@ -181,6 +182,23 @@ constexpr COLORREF kShelfText = RGB(255, 255, 255);
 constexpr COLORREF kShelfDimText = RGB(150, 150, 150);
 constexpr BYTE kPlaceholderGray = 0x38;
 
+// 1行に入る数は変えずに、余った幅を表紙の間に配る（左に寄せず、横いっぱいに均等に並べる）
+static void FitSpacing()
+{
+    if (!g_list || g_minSpacingX <= 0) return;
+    RECT rc;
+    GetClientRect(g_list, &rc);
+    const int w = rc.right - rc.left;
+    if (w <= 0) return;
+    // 1行に満たない時は、その数で幅を分ける（棚の一覧が3つだけの時なども左に寄らない）
+    const int cols = std::max(1, std::min(w / g_minSpacingX, (int)g_rows.size()));
+    const int sx = std::max(g_minSpacingX, w / cols);
+    if (sx == g_spacingX) return;
+    g_spacingX = sx;
+    ListView_SetIconSpacing(g_list, sx, g_spacingY);
+    ListView_Arrange(g_list, LVA_DEFAULT);
+}
+
 // 中身が無い時の案内を自分で描く（黒い地では標準の案内の文字が見えないことがある）
 static LRESULT CALLBACK ShelfListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
@@ -210,6 +228,12 @@ static LRESULT CALLBACK ShelfListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         KillTimer(hwnd, kRetryTimer);
         InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
+    }
+    if (msg == WM_SIZE)
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        FitSpacing(); // 縦のスクロールバーが出入りした時も、ここで合わせ直す
+        return r;
     }
     if (msg == WM_NCDESTROY) RemoveWindowSubclass(hwnd, ShelfListProc, id);
     return DefSubclassProc(hwnd, msg, wParam, lParam);
@@ -344,7 +368,10 @@ static void Rebuild(bool resetScroll)
         if (old) ImageList_Destroy(old);
     }
     const int padX = MulDiv(32, dpi, 96), textH = lineH * 2 + MulDiv(16, dpi, 96); // 名前は2行まで
-    ListView_SetIconSpacing(g_list, g_coverW + padX, g_coverH + textH);
+    g_minSpacingX = g_coverW + padX;
+    g_spacingY = g_coverH + textH;
+    g_spacingX = 0;
+    ListView_SetIconSpacing(g_list, g_minSpacingX, g_spacingY);
 
     if (resetScroll)
     {
@@ -354,6 +381,7 @@ static void Rebuild(bool resetScroll)
     }
     else
         ListView_SetItemCountEx(g_list, (int)g_rows.size(), LVSICF_NOSCROLL);
+    FitSpacing();
     InvalidateRect(g_list, nullptr, TRUE);
 }
 

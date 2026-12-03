@@ -896,6 +896,38 @@ static HWND RecreateListView(HWND parent, DWORD style)
     return hwnd;
 }
 
+// グリッドの間隔: 1行に入る数は変えずに、余った幅を絵の間に配る（左に寄せず、横いっぱいに均等に並べる）
+static int g_gridMinSpacingX = 0, g_gridSpacingY = 0, g_gridSpacingX = 0;
+
+static void FitGridSpacing(HWND hwnd)
+{
+    if (!hwnd || g_gridMinSpacingX <= 0) return;
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    const int w = rc.right - rc.left;
+    if (w <= 0) return;
+    // 1行に満たない時は、その数で幅を分ける
+    const int count = (int)SendMessageW(hwnd, LVM_GETITEMCOUNT, 0, 0);
+    const int cols = std::max(1, std::min(w / g_gridMinSpacingX, count));
+    const int sx = std::max(g_gridMinSpacingX, w / cols);
+    if (sx == g_gridSpacingX) return;
+    g_gridSpacingX = sx;
+    SendMessageW(hwnd, LVM_SETICONSPACING, 0, MAKELPARAM(sx, g_gridSpacingY));
+    SendMessageW(hwnd, LVM_ARRANGE, LVA_DEFAULT, 0);
+}
+
+static LRESULT CALLBACK GridSpacingProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
+{
+    if (msg == WM_SIZE)
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        FitGridSpacing(hwnd); // 窓の幅や縦のスクロールバーの出入りに付いていく
+        return r;
+    }
+    if (msg == WM_NCDESTROY) RemoveWindowSubclass(hwnd, GridSpacingProc, id);
+    return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
 void SwitchToGridView()
 {
     if (!g_app.wnd.hwndList) return;
@@ -931,7 +963,11 @@ void SwitchToGridView()
 
     // アイコン間隔を設定（サムネイルサイズ + テキスト余白）
     int spacing = g_thumbSize + 20;
+    g_gridMinSpacingX = spacing;
+    g_gridSpacingY = spacing + 24;
+    g_gridSpacingX = 0;
     SendMessageW(hwnd, LVM_SETICONSPACING, 0, MAKELPARAM(spacing, spacing + 24));
+    SetWindowSubclass(hwnd, GridSpacingProc, 0x4753, 0);
 
     // 全アイテムをデフォルトアイコンで即座に挿入
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
@@ -952,6 +988,7 @@ void SwitchToGridView()
         // 全ファイル種別でサムネイル生成を試行
         thumbItems.push_back({ actualIdx, item.fullPath });
     }
+    FitGridSpacing(hwnd);
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
 
