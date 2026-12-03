@@ -59,7 +59,8 @@ bool g_treeEditAllowed = false; // プログラムからのラベル編集のみ
 
 static constexpr int kNavBarH_96 = 52;
 static constexpr int kAddrBarH_96 = 28;
-static constexpr int kSplitterW_96 = 6;
+static constexpr int kSplitterW_96 = 6;      // ツリーとファイル一覧の間
+static constexpr int kMainSplitterW_96 = 4;  // サイドバーとビューアーの間
 static constexpr int kViewerToolbarH_96 = 36;
 static constexpr int kMinPanelSize_96 = 100;
 
@@ -530,7 +531,7 @@ void LayoutChildren(HWND hwndParent)
 
     // DPI スケール値をキャッシュ（DPI変更時のみ再計算）
     static UINT cachedDpi = 0;
-    static int kNavBarH = 0, kAddrBarH = 0, kSplitterW = 0, kViewerToolbarH = 0, kMinPanelSize = 0;
+    static int kNavBarH = 0, kAddrBarH = 0, kSplitterW = 0, kMainSplitterW = 0, kViewerToolbarH = 0, kMinPanelSize = 0;
     UINT dpi = GetDpiForWindow(hwndParent);
     if (dpi != cachedDpi)
     {
@@ -538,12 +539,13 @@ void LayoutChildren(HWND hwndParent)
         kNavBarH = DpiScale(kNavBarH_96, dpi);
         kAddrBarH = DpiScale(kAddrBarH_96, dpi);
         kSplitterW = DpiScale(kSplitterW_96, dpi);
+        kMainSplitterW = DpiScale(kMainSplitterW_96, dpi);
         kViewerToolbarH = DpiScale(kViewerToolbarH_96, dpi);
         kMinPanelSize = DpiScale(kMinPanelSize_96, dpi);
     }
 
     {
-        const int w = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kSplitterW);
+        const int w = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kMainSplitterW);
         const int hw = w - GetSystemMetrics(SM_CXVSCROLL); // ボタンは、ツリーのスクロールバーの上に出さない
         g_sortNameW = TreeSortNameW(SortTextWidth(g_sortLabel), hw);
         auto labelW = [](HWND h) { return std::max(28, LabelTextWidth(h) + 4); };
@@ -633,19 +635,19 @@ void LayoutChildren(HWND hwndParent)
     int mainY = y;
 
     // サイドバーの配置は隠れている間も行う（出した瞬間に古い大きさが見えないように）
-    const int mainSplit = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kSplitterW);
+    const int mainSplit = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kMainSplitterW);
     const int sidebarSplit = ClampSplit(g_app.sidebarSplitPos, mainH, kMinPanelSize, kSplitterW);
     g_layoutMainSplit = mainSplit;
     g_layoutSidebarSplit = sidebarSplit;
     g_layoutMainY = mainY;
 
     const int leftW = mainSplit;
-    const int rightX = vis.sidebar ? leftW + kSplitterW : 0; // 非表示ならビューアーを全幅に
+    const int rightX = vis.sidebar ? leftW + kMainSplitterW : 0; // 非表示ならビューアーを全幅に
     const int rightW = clientW - rightX;
 
     // メインスプリッター（垂直バー）
     if (g_app.wnd.hwndMainSplitter)
-        PlaceChild(g_app.wnd.hwndMainSplitter, leftW, mainY, kSplitterW, mainH);
+        PlaceChild(g_app.wnd.hwndMainSplitter, leftW, mainY, kMainSplitterW, mainH);
 
     // --- 左サイドバー ---
     constexpr int headerH = 24; // 全モード統一（通常/本棚/履歴）
