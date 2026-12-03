@@ -1,6 +1,6 @@
 #pragma once
 
-#define KARIKARI_VERSION L"1.3.1"
+#define KARIKARI_VERSION L"1.4.0"
 
 #ifndef UNICODE
 #define UNICODE
