@@ -7,6 +7,7 @@
 #include "viewer_toolbar.h"
 #include "command.h"
 #include "menubar.h"
+#include <windowsx.h>
 #include "context_menu.h"
 #include "hover_preview.h"
 #include "bookshelf.h"
@@ -952,6 +953,21 @@ void BuildHistoryList()
 
     SendMessageW(hList, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hList, nullptr, TRUE);
+}
+
+void RemoveHistoryRow(const std::wstring& path)
+{
+    HWND hList = g_app.wnd.hwndHistoryList;
+    // 作り直すと先頭に戻るので、縦の位置（グループ表示ではピクセル）を控えて戻す
+    const int oldPos = hList ? GetScrollPos(hList, SB_VERT) : 0;
+    HistoryRemoveEntry(path);
+    HistorySave();
+    BuildHistoryList();
+    if (hList)
+    {
+        const int dy = oldPos - GetScrollPos(hList, SB_VERT);
+        if (dy) SendMessageW(hList, LVM_SCROLL, 0, dy);
+    }
 }
 
 
@@ -1998,6 +2014,43 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 }
                 if (msg == WM_CHAR && (wParam == L'\r' || wParam == L'\n' || wParam == L'\t' || wParam == L'\x1b'))
                     return 0;
+                // 右クリック: 標準の動きだと行が選ばれ、選択＝開くなので開いてしまう。選択は変えずにメニューだけ出す
+                if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONDBLCLK)
+                {
+                    LVHITTESTINFO ht = {};
+                    ht.pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+                    const int idx = (int)SendMessageW(hwnd, LVM_HITTEST, 0, (LPARAM)&ht);
+                    if (idx >= 0)
+                    {
+                        LVITEMW lvi = {};
+                        lvi.iItem = idx; lvi.mask = LVIF_PARAM;
+                        SendMessageW(hwnd, LVM_GETITEMW, 0, (LPARAM)&lvi);
+                        const std::wstring path = HistoryRowPath(lvi.lParam);
+                        if (!path.empty())
+                        {
+                            KillTimer(GetParent(hwnd), kHoverTimerId);
+                            HideHoverPreview();
+                            POINT pt = ht.pt;
+                            ClientToScreen(hwnd, &pt);
+                            // メニューを出している間、どの行かわかるように目印を付ける（選ぶと開くので選ばない）。
+                            // 開いている行の選択の色と紛れないよう、その間は選択を外しておく
+                            const int sel = (int)SendMessageW(hwnd, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
+                            if (sel >= 0 && sel != idx) SetHistoryRowSelected(hwnd, sel, false);
+                            LVITEMW mark = {};
+                            mark.stateMask = mark.state = LVIS_DROPHILITED;
+                            SendMessageW(hwnd, LVM_SETITEMSTATE, idx, (LPARAM)&mark);
+                            UpdateWindow(hwnd);
+                            ShowFileContextMenu(GetParent(hwnd), path, pt, L"", true);
+                            mark.state = 0; // 削除で作り直していても、全部の行から外す
+                            SendMessageW(hwnd, LVM_SETITEMSTATE, (WPARAM)-1, (LPARAM)&mark);
+                            // 選択を戻す（削除で作り直した時は戻してあるので何もしない）。スクロールはしない
+                            if (SendMessageW(hwnd, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED) < 0)
+                                SelectOpenHistoryRow(hwnd, false);
+                        }
+                    }
+                    return 0;
+                }
+                if (msg == WM_RBUTTONUP) return 0; // 対の WM_CONTEXTMENU を出さない
                 if (msg == WM_MOUSEMOVE && g_app.hoverPreviewEnabled)
                 {
                     LVHITTESTINFO ht = {};

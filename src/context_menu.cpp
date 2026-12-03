@@ -275,7 +275,7 @@ void CopyImageToClipboard(HWND hwnd)
 }
 
 // ファイル/フォルダ用コンテキストメニュー共通ヘルパー
-void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const std::wstring& shelfId)
+void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const std::wstring& shelfId, bool fromHistory)
 {
     // 書庫内ファイルではメニューを出さない
     {
@@ -284,6 +284,13 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     }
 
     HMENU hMenu = CreatePopupMenu();
+
+    // 履歴の一覧で押した時は、先頭に「履歴から削除」
+    if (fromHistory)
+    {
+        AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_HISTORY, I18nGet(L"ctx.removehistory").c_str());
+        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
+    }
 
     // 関連付けで開く（ファイルのみ、フォルダは非表示）
     {
@@ -458,6 +465,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     }
     else if (cmd == CTX_OPEN_EXPLORER && !path.empty()) ShowInExplorer(path);
     else if (cmd == CTX_COPY_PATH && !path.empty()) CopyToClipboard(hwnd, path);
+    else if (cmd == CTX_REMOVE_HISTORY && !path.empty()) RemoveHistoryRow(path);
     else if (cmd == CTX_ADD_FAV) { FavoritesAdd(path); RefreshFavoritesInTree(); }
     else if (cmd == CTX_REMOVE_FAV) { FavoritesRemove(path); RefreshFavoritesInTree(); }
     else if (cmd >= CTX_SHELF_REMOVE_BASE && cmd < CTX_SHELF_REMOVE_BASE + inShelves.size())

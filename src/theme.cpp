@@ -715,8 +715,9 @@ LRESULT ThemeListDraw(NMLVCUSTOMDRAW* cd)
     HWND list = cd->nmcd.hdr.hwndFrom;
     if ((GetWindowLongW(list, GWL_STYLE) & LVS_TYPEMASK) != LVS_REPORT) return CDRF_DODEFAULT;
     if (cd->nmcd.dwDrawStage == CDDS_PREPAINT) return CDRF_NOTIFYITEMDRAW;
-    if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT &&
-        (ListView_GetItemState(list, cd->nmcd.dwItemSpec, LVIS_SELECTED) & LVIS_SELECTED))
+    if (cd->nmcd.dwDrawStage != CDDS_ITEMPREPAINT) return CDRF_DODEFAULT;
+    // 目印（右クリックしたメニューの行）も選択と同じ色
+    if (ListView_GetItemState(list, cd->nmcd.dwItemSpec, LVIS_SELECTED | LVIS_DROPHILITED) & (LVIS_SELECTED | LVIS_DROPHILITED))
     {
         cd->nmcd.uItemState &= ~(CDIS_SELECTED | CDIS_FOCUS | CDIS_HOT);
         cd->clrTextBk = ThemeColor(ThemeRole::Select);
