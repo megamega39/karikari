@@ -89,6 +89,7 @@ enum ViewerCommand : UINT {
     IDM_VIEW_ZOOM_RESET,
     IDM_VIEW_ROTATE_CW,
     IDM_VIEW_FULLSCREEN,
+    IDM_VIEW_KEEP_ZOOM, // ページを替えても拡大率を保つ（切り替え）
 };
 
 // 履歴ドロップダウンメニューID

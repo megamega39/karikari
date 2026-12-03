@@ -3,6 +3,7 @@
 #include "icon_font.h"
 #include "viewer.h"
 #include "navbar.h"
+#include "settings.h"
 #include <algorithm>
 
 // navbar.cpp のキャッシュ関数を再利用
@@ -32,6 +33,7 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uE72A", true  },  // 13: Binding LTR (→)
     { L"\uE72B", true  },  // 14: Binding RTL (←)
     { L"\uE7AD", true  },  // 15: Rotate CW (Rotate)
+    { L"\uE72E", true  },  // 16: Keep zoom (Lock)
 };
 
 // 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
@@ -198,6 +200,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_ZOOMIN,      8, 0 },
         { 2, 0,                    0, 60 },  // ズーム率
         { 0, IDM_VIEW_ZOOMOUT,     9, 0 },
+        { 0, IDM_VIEW_KEEP_ZOOM,  16, 0 },
         { 1, 0,                    0, 8 },
         { 0, IDM_VIEW_AUTO,       10, 0 },
         { 0, IDM_VIEW_SINGLE,     11, 0 },
@@ -218,6 +221,8 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         UINT_PTR, DWORD_PTR) -> LRESULT {
         if (msg == WM_LBUTTONUP)
             SendMessageW(g_app.wnd.hwndMain, WM_COMMAND, IDM_VIEW_ZOOM_RESET, 0);
+        else if (msg == WM_RBUTTONUP) // 右クリックで拡大率の固定を切り替える（鍵のボタンと同じ）
+            SendMessageW(g_app.wnd.hwndMain, WM_COMMAND, IDM_VIEW_KEEP_ZOOM, 0);
         return DefSubclassProc(hwnd, msg, wParam, lParam);
     }, 0, 0);
 
@@ -226,7 +231,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     // チェック可能ボタンに変更（スケールモード/表示モード/綴じ方向）
     UINT checkCmds[] = {
         IDM_VIEW_FIT_WINDOW, IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL,
-        IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD
+        IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, IDM_VIEW_KEEP_ZOOM
     };
     for (UINT cmd : checkCmds)
     {
@@ -321,6 +326,9 @@ void UpdateViewerToolbarState()
     SetChecked(IDM_VIEW_AUTO,   g_app.viewer.viewMode == 0);
     SetChecked(IDM_VIEW_SINGLE, g_app.viewer.viewMode == 1);
     SetChecked(IDM_VIEW_SPREAD, g_app.viewer.viewMode == 2);
+
+    // ページを替えても拡大率を保つ
+    SetChecked(IDM_VIEW_KEEP_ZOOM, GetCachedSettings().keepZoom);
 
     // 綴じ方向: アイコンを切り替え（→=LTR, ←=RTL）
     TBBUTTONINFOW tbi = {};

@@ -267,6 +267,16 @@ void HandleCommand(HWND hwnd, UINT cmd)
     case IDM_VIEW_SPREAD:  ViewerSetViewMode(2); break;
     case IDM_VIEW_BINDING: ViewerToggleBinding(); break;
     case IDM_VIEW_ROTATE_CW: ViewerRotateCW(); break;
+    case IDM_VIEW_KEEP_ZOOM:
+    {
+        // 設定画面の「ページを替えても拡大率を保つ」と同じ値を切り替えて保存する
+        AppSettings s;
+        LoadSettings(s);
+        s.keepZoom = !s.keepZoom;
+        SaveSettings(s);
+        InvalidateSettingsCache();
+        break;
+    }
 
     // ホバープレビュー ON/OFF
     case IDM_NAV_HOVER:

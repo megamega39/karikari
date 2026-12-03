@@ -294,7 +294,7 @@ enum {
     IDC_ENLARGE = 211,
     IDC_THEME_COMBO = 212,
     IDC_REVERSE_PAGE = 213,
-    IDC_KEEP_ZOOM = 214,
+    // 214 は「拡大率を保つ」に使っていた（今はビューアーのツールバーの鍵のボタン）
     IDC_CHECK_UPDATE_ON_START = 219,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
@@ -808,7 +808,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         CheckDlgButton(hDlg, IDC_SPREAD_FIRST, s.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_REVERSE_PAGE, s.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_ENLARGE, s.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_KEEP_ZOOM, s.keepZoom ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_RECURSIVE, s.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_AUTOPLAY, s.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, s.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
@@ -885,7 +884,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_REVERSE_PAGE, def.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_ENLARGE, def.enlargeSmallImages ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_KEEP_ZOOM, def.keepZoom ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_RECURSIVE, def.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_AUTOPLAY, def.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, def.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
@@ -918,7 +916,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.spreadFirstSingle = (IsDlgButtonChecked(hDlg, IDC_SPREAD_FIRST) == BST_CHECKED);
             s.reversePageButtons = (IsDlgButtonChecked(hDlg, IDC_REVERSE_PAGE) == BST_CHECKED);
             s.enlargeSmallImages = (IsDlgButtonChecked(hDlg, IDC_ENLARGE) == BST_CHECKED);
-            s.keepZoom = (IsDlgButtonChecked(hDlg, IDC_KEEP_ZOOM) == BST_CHECKED);
             s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
             s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
@@ -1104,7 +1101,6 @@ void ShowSettingsDialog(HWND hwndParent)
 
     Section(L"settings.display");
     Check(IDC_ENLARGE, L"settings.enlarge");
-    Check(IDC_KEEP_ZOOM, L"settings.keepzoom");
     Number(IDC_THRESH_EDIT, L"settings.threshold", false, 0, 0, 0);
     Number(IDC_THUMB_EDIT, L"settings.thumbsize", true, 64, 384, 192);
     Number(IDC_PREVIEW_EDIT, L"settings.previewsize", true, 64, 1024, 320);
