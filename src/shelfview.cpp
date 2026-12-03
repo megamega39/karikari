@@ -297,14 +297,20 @@ static void EnsureWindow(HWND parent)
     SetWindowSubclass(g_list, ShelfListProc, 0x5348, 0);
 }
 
-// 今並べるもの。棚の一覧はツリーと同じ名前順、本は登録順、フォルダはファイル一覧と同じ並びと絞り込み
+// 今並べるもの。並び順は左のツリーの並び替えに合わせる（棚の一覧は名前順で向きだけ、本とフォルダの中身は
+// ツリーと同じ比べ方）。フォルダの中身はファイル一覧と同じ絞り込み
 static std::vector<ShelfRow> CollectRows()
 {
     std::vector<ShelfRow> rows;
     if (g_folderMode)
     {
-        rows.reserve(g_app.nav.fileItems.size());
-        for (auto& item : g_app.nav.fileItems) rows.push_back({ item.name, item.fullPath, item.fullPath });
+        std::vector<TreeSortItem> keys;
+        keys.reserve(g_app.nav.fileItems.size());
+        for (auto& item : g_app.nav.fileItems)
+            keys.push_back({ item.name, item.fullPath, item.isDirectory, item.lastWriteTime, item.fileSize });
+        std::stable_sort(keys.begin(), keys.end(), TreeSortLess);
+        rows.reserve(keys.size());
+        for (auto& k : keys) rows.push_back({ k.name, k.path, k.path });
     }
     else if (g_categoryId.empty())
     {
@@ -325,7 +331,12 @@ static std::vector<ShelfRow> CollectRows()
     }
     else if (const BookshelfCategory* cat = FindCategory(g_categoryId))
     {
-        for (auto& item : cat->items) rows.push_back({ DisplayName(item), item.path, item.path });
+        std::vector<std::pair<TreeSortItem, std::wstring>> keys; // 並べる鍵と、出す名前
+        keys.reserve(cat->items.size());
+        for (auto& item : cat->items) keys.emplace_back(MakeTreeSortItem(item.name, item.path), DisplayName(item));
+        std::stable_sort(keys.begin(), keys.end(), [](auto& a, auto& b) { return TreeShelfItemLess(a.first, b.first); });
+        rows.reserve(keys.size());
+        for (auto& k : keys) rows.push_back({ k.second, k.first.path, k.first.path });
     }
     return rows;
 }
@@ -520,6 +531,12 @@ void ShelfViewOpenFolder(HWND parent, const std::wstring& folder)
     g_open = true;
     if (!same || SignatureOf(CollectRows()) != g_signature) Rebuild(!same);
     if (!wasOpen || !same) LayoutChildren(parent);
+}
+
+void ShelfViewResort()
+{
+    // 左のツリーの並び替えが変わった。中身が同じ並びなら作り直さない
+    if (g_open && SignatureOf(CollectRows()) != g_signature) Rebuild(false);
 }
 
 void ShelfViewSyncFolder()

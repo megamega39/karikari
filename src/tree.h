@@ -21,6 +21,18 @@ enum TreeSortMode { SortByName, SortByDate, SortBySize, SortByType };
 void SetTreeSortMode(TreeSortMode mode, bool descending);
 TreeSortMode GetTreeSortMode();
 bool GetTreeSortDescending();
+
+// ツリーと同じ並び順で並べるための比べ方（右の画面もツリーに合わせる）
+struct TreeSortItem {
+    std::wstring name;
+    std::wstring path;
+    bool isDir;
+    FILETIME lastWrite;
+    ULONGLONG size;
+};
+TreeSortItem MakeTreeSortItem(const std::wstring& name, const std::wstring& path); // 日時・大きさを調べる
+bool TreeSortLess(const TreeSortItem& a, const TreeSortItem& b);      // フォルダの中身
+bool TreeShelfItemLess(const TreeSortItem& a, const TreeSortItem& b); // 棚の中の本
 void UpdateTreePathInfo(const std::vector<std::wstring>& paths);
 void ReloadBookshelfTree();
 std::wstring ShelfIdOfTreeItem(HTREEITEM hItem);

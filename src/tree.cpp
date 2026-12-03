@@ -435,14 +435,6 @@ static int g_treeMode = 0; // 0=通常, 1=本棚, 2=履歴
 static TreeSortMode g_treeSortMode = SortByName;
 static bool g_treeSortDescending = false;
 
-struct TreeSortItem {
-    std::wstring name;
-    std::wstring path;
-    bool isDir;
-    FILETIME lastWrite;
-    ULONGLONG size;
-};
-
 static int CompareTreeItems(const TreeSortItem& a, const TreeSortItem& b)
 {
     if (g_treeSortMode == SortByName || g_treeSortMode == SortByType)
@@ -678,6 +670,10 @@ static void ResortBookshelf(HWND hwnd)
         return g_treeSortDescending ? cmp > 0 : cmp < 0;
     });
 }
+
+TreeSortItem MakeTreeSortItem(const std::wstring& name, const std::wstring& path) { return MakeSortItem(name, path); }
+bool TreeSortLess(const TreeSortItem& a, const TreeSortItem& b) { return CompareTreeItems(a, b) < 0; }
+bool TreeShelfItemLess(const TreeSortItem& a, const TreeSortItem& b) { return ShelfItemLess(a, b); }
 
 // 開いてある項目を、上から順に集める（画面の行の順）
 static void CollectOpenItems(HWND hwnd, HTREEITEM h, std::vector<HTREEITEM>& out)

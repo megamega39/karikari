@@ -7,6 +7,7 @@
 #include "navbar.h"
 #include "addressbar.h"
 #include "tree.h"
+#include "shelfview.h"
 #include "filelist.h"
 #include "nav.h"
 #include "settings.h"
@@ -160,6 +161,7 @@ static void ApplyTreeSort(TreeSortMode mode, bool descending)
 {
     if (mode == GetTreeSortMode() && descending == GetTreeSortDescending()) return;
     SetTreeSortMode(mode, descending);
+    ShelfViewResort(); // 右の画面もツリーと同じ並びに
     AppSettings s;
     LoadSettings(s);
     const wchar_t* modeNames[] = { L"Name", L"Date", L"Size", L"Type" };
