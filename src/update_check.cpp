@@ -5,6 +5,7 @@
 #include "i18n.h"
 #include "shell_open.h"
 #include "task_pool.h"
+#include "utils.h"
 #include <winhttp.h>
 #include <map>
 #include <mutex>
@@ -111,7 +112,7 @@ static int Today()
 void ApplyUpdateNotice(HWND hwnd)
 {
     const AppSettings& s = GetCachedSettings();
-    const bool show = s.checkUpdate && IsNewerVersion(s.latestVersion, KARIKARI_VERSION);
+    const bool show = !IsPackagedApp() && s.checkUpdate && IsNewerVersion(s.latestVersion, KARIKARI_VERSION);
     SetMenuUpdateNotice(hwnd, show ? StripVersionPrefix(s.latestVersion) : std::wstring());
 }
 
@@ -119,7 +120,7 @@ void ScheduleStartupUpdateCheck(HWND hwnd)
 {
     ApplyUpdateNotice(hwnd); // 前回までに見つけた分
     const AppSettings& s = GetCachedSettings();
-    if (s.checkUpdate && IsUpdateCheckDue(s.lastUpdateCheckDay, Today()))
+    if (!IsPackagedApp() && s.checkUpdate && IsUpdateCheckDue(s.lastUpdateCheckDay, Today()))
         SetTimer(hwnd, kUpdateCheckTimer, 3000, nullptr); // 起動の邪魔をしない
 }
 

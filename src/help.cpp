@@ -2,6 +2,7 @@
 #include "theme.h"
 #include "shell_open.h"
 #include "update_check.h"
+#include "utils.h"
 #include "app.h"
 #include "i18n.h"
 #include "text_format.h"
@@ -380,7 +381,9 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
 
         const int tx = ax; // 下の更新確認の並びも同じ左端にそろえる
 
-        // 更新確認ボタン
+        // 更新確認ボタン（ストア版は更新をストアが配るので出さない）
+        if (!IsPackagedApp())
+        {
         g_updateBtn = MkButton(hDlg, tx, ay, S(160), S(28), IDC_CHECK_UPDATE,
             I18nGet(L"help.checkupdate").c_str());
         AL(g_updateBtn);
@@ -391,6 +394,7 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
             hDlg, nullptr, g_app.hInstance, nullptr);
         SendMessageW(g_updateLabel, WM_SETFONT, (WPARAM)g_helpFont, TRUE);
         AL(g_updateLabel);
+        }
     }
 
     // 閉じるボタン

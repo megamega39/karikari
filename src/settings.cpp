@@ -920,7 +920,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.enlargeSmallImages = (IsDlgButtonChecked(hDlg, IDC_ENLARGE) == BST_CHECKED);
             s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
-            s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
+            if (!IsPackagedApp())
+                s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
 
             s.cacheSizeMB = GetDlgItemInt(hDlg, IDC_CACHE_EDIT, nullptr, FALSE);
             if (s.cacheSizeMB < 50) s.cacheSizeMB = 50;
@@ -1108,8 +1109,11 @@ void ShowSettingsDialog(HWND hwndParent)
     Number(IDC_PREVIEW_EDIT, L"settings.previewsize", true, 64, 1024, 320);
     Number(IDC_FONT_EDIT, L"settings.fontsize", true, 6, 24, 9);
 
-    Section(L"settings.updates");
-    Check(IDC_CHECK_UPDATE_ON_START, L"settings.checkupdate");
+    if (!IsPackagedApp()) // ストア版は更新をストアが配る
+    {
+        Section(L"settings.updates");
+        Check(IDC_CHECK_UPDATE_ON_START, L"settings.checkupdate");
+    }
 
     // 高さを中身に合わせる（下に大きな空きを残さない）
     DH = ty + S(12) + S(44);

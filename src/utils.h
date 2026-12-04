@@ -4,6 +4,18 @@
 #include <shlobj.h>
 #include <mutex>
 #include <set>
+#include <appmodel.h>
+
+// Microsoft Store（MSIX）から入れたものとして動いているか。ストア版は更新をストアが配るので、
+// 自前の更新確認や案内を出さない（ストアの決まり）
+inline bool IsPackagedApp()
+{
+    static const bool packaged = []() {
+        UINT32 len = 0;
+        return GetCurrentPackageFullName(&len, nullptr) != APPMODEL_ERROR_NO_PACKAGE;
+    }();
+    return packaged;
+}
 
 // === データ保存先 ===
 
