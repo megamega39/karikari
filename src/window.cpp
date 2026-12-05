@@ -55,6 +55,7 @@ int g_restoreIndex = -1;
 
 // ツリー選択デバウンス用
 static constexpr UINT_PTR kTreeNavTimer = 98;
+static constexpr UINT_PTR kTreeFilterTimer = 0x5446; // ツリーのフィルター（打ち終わりを待つ）
 static std::wstring g_pendingTreePath;
 HTREEITEM g_treeRClickItem = nullptr; // 右クリックしたツリーアイテム
 bool g_treeEditAllowed = false; // プログラムからのラベル編集のみ許可
@@ -99,6 +100,7 @@ void ApplyFontSize(int fontSize)
     set(g_app.wnd.hwndList, g_uiFont);
     set(g_app.wnd.hwndStatusBar, g_uiFont);
     set(g_app.wnd.hwndFilterBox, g_uiFont);
+    set(g_app.wnd.hwndTreeFilter, g_uiFont);
     set(g_app.wnd.hwndHistoryList, g_uiFont);
     set(g_app.wnd.hwndHistoryFilter, g_uiFont);
     set(g_app.wnd.hwndHistoryToolbar, g_uiFont);
@@ -216,6 +218,7 @@ static void ApplyThemeToChildren()
     ThemeApplyTree(w.hwndTree);
     ThemeApplyList(w.hwndHistoryList, nullptr, RGB(235, 244, 255));
     ThemeApplyEdit(w.hwndFilterBox);
+    ThemeApplyEdit(w.hwndTreeFilter);
     ThemeApplyEdit(w.hwndHistoryFilter);
     ThemeApplyControl(w.hwndTreeSortBtn);
     ThemeApplyControl(w.hwndBookshelfSortBtn);
@@ -319,6 +322,8 @@ void RebuildUI()
         SendMessageW(g_app.wnd.hwndFilterBox, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
     if (g_app.wnd.hwndHistoryFilter)
         SendMessageW(g_app.wnd.hwndHistoryFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
+    if (g_app.wnd.hwndTreeFilter)
+        SendMessageW(g_app.wnd.hwndTreeFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
 
     // ツリー再構築（展開状態とスクロール位置を保持）
     RefreshTree();
@@ -407,6 +412,9 @@ static void SetShown(HWND h, bool show)
 }
 
 static int g_treeButtons[2] = {}; // 出すボタンの数。通常・本棚（配置のときに決める）
+// ツリーのフィルター欄の位置（見出しの行の中。配置のときに決める）。幅が 24 未満なら隠す
+static int g_treeFilterX = 0, g_treeFilterW = 0;
+constexpr int kTreeFilterMinW = 80; // 一番上へ・一番下へのボタンより先に、欄にこれだけ残す
 
 // 本棚・履歴の見出しの部品
 struct HeaderParts { HWND icon = nullptr, label = nullptr, clear = nullptr; };
@@ -484,6 +492,7 @@ static void ApplyUiVisibility(bool show)
     set(w.hwndFilterPad, v.sidebar);
     set(w.hwndList, v.sidebar);
     set(w.hwndTree, v.tree);
+    set(w.hwndTreeFilter, v.tree && g_treeFilterW >= 24);
     set(w.hwndFolderLabel, v.folderHeader);
     set(w.hwndTreeSortBtn, v.folderHeader);
     set(w.hwndTreeSortDirBtn, v.folderHeader);
@@ -552,10 +561,16 @@ void LayoutChildren(HWND hwndParent)
         g_sortNameW = TreeSortNameW(SortTextWidth(g_sortLabel), hw);
         auto labelW = [](HWND h) { return std::max(28, LabelTextWidth(h) + 4); };
         auto clearW = [](HWND h) { return std::max(48, LabelTextWidth(h) + 10); };
-        g_shelfHeader = ComputeHeader(hw, labelW(g_shelfParts.label), clearW(g_shelfParts.clear), g_sortNameW + kTreeSortDirW, true);
+        g_shelfHeader = ComputeHeader(hw, labelW(g_shelfParts.label), clearW(g_shelfParts.clear), g_sortNameW + kTreeSortDirW + kTreeFilterMinW, true);
         g_histHeader = ComputeHeader(w, labelW(g_histParts.label), clearW(g_histParts.clear), 60, false); // 60: フィルターに残す幅
-        g_treeButtons[0] = TreeButtonsFit(hw - g_sortNameW - kTreeSortDirW - std::max(60, LabelTextWidth(g_app.wnd.hwndFolderLabel) + 8));
+        const int folderTextW = std::max(28, LabelTextWidth(g_app.wnd.hwndFolderLabel) + 8);
+        g_treeButtons[0] = TreeButtonsFit(hw - g_sortNameW - kTreeSortDirW - folderTextW - kTreeFilterMinW);
         g_treeButtons[1] = g_shelfHeader.buttons;
+        // フィルター欄: 見出しの文字の右から、一番上へ…のボタンの左まで
+        const bool shelf = GetTreeMode() == 1;
+        g_treeFilterX = shelf ? g_shelfHeader.used : folderTextW;
+        const int right = hw - g_sortNameW - kTreeSortDirW - g_treeButtons[shelf ? 1 : 0] * kTreeScrollBtnW - 2;
+        g_treeFilterW = std::max(0, right - g_treeFilterX);
     }
     ApplyUiVisibility(false);
 
@@ -700,6 +715,10 @@ void LayoutChildren(HWND hwndParent)
             PlaceChild(g_app.wnd.hwndBookshelfSortDirBtn, headerW - kTreeSortDirW, sortBtnPad, kTreeSortDirW, sortBtnH);
         }
     }
+
+    // ツリーのフィルター（見出しの行の中）。履歴モードは履歴の見出しに欄があるので出さない
+    if (g_app.wnd.hwndTreeFilter)
+        PlaceChild(g_app.wnd.hwndTreeFilter, g_treeFilterX, mainY + 1, g_treeFilterW, headerH - 2);
 
     if (g_app.wnd.hwndTree)
         PlaceChild(g_app.wnd.hwndTree, 0, mainY + headerH, leftW, treeH);
@@ -1964,6 +1983,21 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             0, 0, 20, 24,
             hwnd, nullptr, hInst, nullptr);
 
+        // ツリーのフィルター（ファイル一覧の欄と同じ作り）
+        g_app.wnd.hwndTreeFilter = CreateWindowExW(
+            0, L"EDIT", L"",
+            WS_CHILD | ES_AUTOHSCROLL,
+            0, 0, 100, 24,
+            hwnd, nullptr, hInst, nullptr);
+        SendMessageW(g_app.wnd.hwndTreeFilter, WM_SETFONT, SendMessageW(g_app.wnd.hwndFilterBox, WM_GETFONT, 0, 0), TRUE);
+        ThemeAttachFilter(g_app.wnd.hwndTreeFilter);
+        SendMessageW(g_app.wnd.hwndTreeFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
+        // 欄は見出しの行（フォルダの文字・本棚の見出し）の上に重ねる。見出しが欄を塗りつぶさないように、
+        // 欄を前面に出し、見出しは重なった兄弟を避けて描くようにする
+        SetWindowPos(g_app.wnd.hwndTreeFilter, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        for (HWND h : { g_app.wnd.hwndFolderLabel, g_app.wnd.hwndBookshelfToolbar })
+            if (h) SetWindowLongPtrW(h, GWL_STYLE, GetWindowLongPtrW(h, GWL_STYLE) | WS_CLIPSIBLINGS);
+
         // ListViewカラム
         LVCOLUMNW lvc = {};
         lvc.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -2297,6 +2331,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             SetFileListFilter(buf);
             return 0;
         }
+        // ツリーのフィルター: 打ち終わるのを少し待ってから絞り込む
+        if (HIWORD(wParam) == EN_CHANGE && (HWND)lParam == g_app.wnd.hwndTreeFilter)
+        {
+            SetTimer(hwnd, kTreeFilterTimer, 250, nullptr);
+            return 0;
+        }
         // 履歴フィルター
         if (HIWORD(wParam) == EN_CHANGE && (HWND)lParam == g_app.wnd.hwndHistoryFilter)
         {
@@ -2589,6 +2629,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 GetCursorPos(&pt);
                 ShowHoverPreview(g_hoverPath, pt);
             }
+            return 0;
+        }
+        if (wParam == kTreeFilterTimer)
+        {
+            KillTimer(hwnd, kTreeFilterTimer);
+            SetTreeFilter(WindowText(g_app.wnd.hwndTreeFilter));
             return 0;
         }
         if (wParam == kTreeNavTimer)

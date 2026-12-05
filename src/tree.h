@@ -14,6 +14,11 @@ void SaveNormalTreeState(); // 通常ツリーの展開状態を保存（モー�
 void RefreshTree();         // ツリーを再構築（展開状態+スクロール位置を保���）
 void RemoveTreeItemByPath(const std::wstring& path); // パス一致するツリーノードを削除
 int GetTreeMode();         // 0=通常, 1=本棚, 2=履歴
+
+// ツリーのフィルター（通常・本棚）。名前に text を含む項目だけ残す。空なら元に戻す
+// モードを切り替えると空に戻る
+void SetTreeFilter(const std::wstring& text);
+bool IsTreeFilterActive();
 bool IsFavoritesChild(HTREEITEM hItem); // お気に入り直下の子ノードか判定
 
 // ツリーソート

@@ -139,6 +139,7 @@ struct WindowHandles {
     HWND hwndList = nullptr;
     HWND hwndFilterBox = nullptr;
     HWND hwndFilterPad = nullptr;     // フィルター右横パッド
+    HWND hwndTreeFilter = nullptr;    // ツリーのフィルター（通常・本棚。見出しの行の中）
     HWND hwndViewerTbLeft = nullptr;   // ビューアーツールバー左（ページナビ）
     HWND hwndViewerTbRight = nullptr;  // ビューアーツールバー右（表示設定）
     HWND hwndViewer = nullptr;

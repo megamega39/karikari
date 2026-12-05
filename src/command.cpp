@@ -593,6 +593,7 @@ void HandleKeyDown(HWND hwnd, WPARAM vk)
     // テキスト入力中はEsc以外スキップ
     if (focused == g_app.wnd.hwndAddressEdit ||
         focused == g_app.wnd.hwndFilterBox ||
+        focused == g_app.wnd.hwndTreeFilter ||
         focused == g_app.wnd.hwndHistoryFilter)
     {
         if (vk == VK_ESCAPE) SetFocus(g_app.wnd.hwndMain);

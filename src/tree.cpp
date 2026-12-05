@@ -747,11 +747,67 @@ static std::unordered_map<std::wstring, bool> g_catExpandState;
 // 通常ツリー展開状態の記憶（セッション中のみ）
 static std::unordered_set<std::wstring> g_normalExpandedPaths;
 
+// --- ツリーのフィルター ---
+// 小文字にした絞り込みの文字。空なら絞り込まない
+static std::wstring g_treeFilterLower;
+// 本棚を絞り込んだ形で作ったか。絞り込みで開いた棚は、開き方として記録しない
+static bool g_shelfBuiltFiltered = false;
+
+static bool TreeFilterMatches(const std::wstring& name)
+{
+    return ToLowerW(name).find(g_treeFilterLower) != std::wstring::npos;
+}
+
+static std::wstring TreeItemText(HWND hwnd, HTREEITEM hItem)
+{
+    wchar_t buf[MAX_PATH * 2] = {};
+    TVITEMW tvi = {};
+    tvi.mask = TVIF_TEXT;
+    tvi.hItem = hItem;
+    tvi.pszText = buf;
+    tvi.cchTextMax = _countof(buf);
+    SendMessageW(hwnd, TVM_GETITEMW, 0, (LPARAM)&tvi);
+    return buf;
+}
+
+// 絞り込みに合った項目は太字にする
+static void SetTreeItemBold(HWND hwnd, HTREEITEM hItem)
+{
+    TVITEMW tvi = {};
+    tvi.mask = TVIF_STATE;
+    tvi.hItem = hItem;
+    tvi.stateMask = TVIS_BOLD;
+    tvi.state = TVIS_BOLD;
+    SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+}
+
+// 通常ツリーの形（開き方・選択・スクロール位置）。作り直した後に戻すために覚えておく
+struct NormalTreeShape {
+    std::unordered_set<std::wstring> expanded;
+    std::wstring selPath;
+    bool selInFavorites = false;
+    int scrollPos = 0;
+};
+
+// 通常ツリーを絞り込む前の形。絞り込んでいる間は、毎回これから作り直して刈る
+static NormalTreeShape g_preFilterShape;
+static bool g_preFilterShapeValid = false;
+
+// モードを切り替えるとき、絞り込みをやめて欄を空にする（ツリーは呼び出し側が作り直す）
+static void ResetTreeFilterForModeChange()
+{
+    g_treeFilterLower.clear();
+    g_preFilterShapeValid = false;
+    g_preFilterShape = {};
+    if (g_app.wnd.hwndTreeFilter && GetWindowTextLengthW(g_app.wnd.hwndTreeFilter) > 0)
+        SetWindowTextW(g_app.wnd.hwndTreeFilter, L""); // 打ち終わり待ちのタイマーが来ても、空なので何もしない
+}
+
 // 本棚カテゴリの展開状態を保存
 static void SaveBookshelfExpandState()
 {
     HWND hwnd = g_app.wnd.hwndTree;
-    if (!hwnd) return;
+    if (!hwnd || g_shelfBuiltFiltered) return;
     HTREEITEM hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
     if (!hRoot) return;
     HTREEITEM hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hRoot);
@@ -791,7 +847,13 @@ static void RestoreExpandedPaths(HWND hwnd, HTREEITEM hItem, const std::unordere
     while (hItem)
     {
         std::wstring path = GetTreeItemPath(hItem);
-        if (!path.empty() && paths.count(path))
+        if (hItem == g_hFavoritesRoot)
+        {
+            // お気に入りの見出しはパスが無い（いつも開いている）。中の開き方は戻す
+            HTREEITEM hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hItem);
+            if (hChild) RestoreExpandedPaths(hwnd, hChild, paths, depth + 1);
+        }
+        else if (!path.empty() && paths.count(path))
         {
             SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hItem);
             HTREEITEM hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hItem);
@@ -806,11 +868,14 @@ void ShowBookshelfTree()
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
 
-    // 現在の展開状態を保存（再構築前に）
+    // 現在の展開状態を保存（再構築前に。絞り込んだ形のときは記録しない）
     if (g_treeMode == 1)
         SaveBookshelfExpandState();
 
+    if (g_treeMode != 1) ResetTreeFilterForModeChange();
     g_treeMode = 1;
+    const bool filtering = !g_treeFilterLower.empty();
+    g_shelfBuiltFiltered = filtering;
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
     SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)TVI_ROOT);
     g_hFavoritesRoot = nullptr;
@@ -840,8 +905,17 @@ void ShowBookshelfTree()
     for (size_t ci : catOrder)
     {
         auto& cat = cats[ci];
+        // 絞り込み: 棚の名前が合えば本は全部、合わなければ名前の合う本だけ。何も出ない棚は出さない
+        const bool catHit = filtering && TreeFilterMatches(cat.name);
+        auto itemShown = [&](const BookshelfItem& item) {
+            return !filtering || catHit || TreeFilterMatches(item.name);
+        };
+        const bool anyShown = std::any_of(cat.items.begin(), cat.items.end(), itemShown);
+        if (filtering && !catHit && !anyShown) continue;
+
         std::wstring catTag = L"CAT:" + cat.id;
-        HTREEITEM hCat = InsertTreeItemWithIcon(hwnd, hRoot, cat.name, catTag, !cat.items.empty(), folderIcon, folderIconOpen);
+        HTREEITEM hCat = InsertTreeItemWithIcon(hwnd, hRoot, cat.name, catTag, anyShown, folderIcon, folderIconOpen);
+        if (catHit) SetTreeItemBold(hwnd, hCat);
 
         // アイテムをソート順にコピー
         std::vector<size_t> itemOrder(cat.items.size());
@@ -860,14 +934,22 @@ void ShowBookshelfTree()
         for (size_t ii : itemOrder)
         {
             auto& item = cat.items[ii];
+            if (!itemShown(item)) continue;
             std::wstring itemTag = L"ITEM:" + item.path;
             const bool isDir = infos[ii].isDir;
             int itemIcon = isDir ? folderIcon : GetIconIndex(item.path, false, true);
             int itemIconOpen = isDir ? folderIconOpen : itemIcon;
             HTREEITEM hItem = InsertTreeItemWithIcon(hwnd, hCat, item.name, itemTag, isDir, itemIcon, itemIconOpen);
             if (!infos[ii].exists) SetTreeItemMissing(hwnd, hItem, true);
+            if (filtering && TreeFilterMatches(item.name)) SetTreeItemBold(hwnd, hItem);
         }
 
+        if (filtering)
+        {
+            // 絞り込み中は、出した棚を開いて見せる
+            if (anyShown) SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hCat);
+            continue;
+        }
         // ユーザーが展開した状態を復元（記録がなければ未展開）
         auto it = g_catExpandState.find(cat.id);
         if (it != g_catExpandState.end() && it->second)
@@ -970,6 +1052,7 @@ void ShowHistoryTree()
         SaveBookshelfExpandState();
     ShelfViewClose(false); // 本棚画面は本棚モードの間だけ
 
+    ResetTreeFilterForModeChange();
     g_treeMode = 2;
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
     SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)TVI_ROOT);
@@ -996,6 +1079,12 @@ void SaveNormalTreeState()
 {
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd || g_treeMode != 0) return;
+    // 絞り込み中は、刈った形ではなく絞り込む前の開き方を覚える
+    if (g_preFilterShapeValid && !g_treeFilterLower.empty())
+    {
+        g_normalExpandedPaths = g_preFilterShape.expanded;
+        return;
+    }
     g_normalExpandedPaths.clear();
     HTREEITEM hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
     if (hRoot) CollectExpandedPaths(hwnd, hRoot, g_normalExpandedPaths);
@@ -1013,6 +1102,93 @@ static HTREEITEM FindOpenItem(HWND hwnd, HTREEITEM hItem, const std::wstring& pa
     return nullptr;
 }
 
+static NormalTreeShape CaptureNormalTree(HWND hwnd)
+{
+    NormalTreeShape s;
+    SCROLLINFO si = {}; si.cbSize = sizeof(si); si.fMask = SIF_POS;
+    GetScrollInfo(hwnd, SB_VERT, &si);
+    s.scrollPos = si.nPos;
+
+    HTREEITEM hSel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
+    s.selPath = hSel ? GetTreeItemPath(hSel) : std::wstring();
+    s.selInFavorites = IsFavoritesChild(hSel);
+
+    HTREEITEM hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+    if (hRoot) CollectExpandedPaths(hwnd, hRoot, s.expanded);
+    return s;
+}
+
+static void DeleteTreeItem(HWND hwnd, HTREEITEM hItem)
+{
+    if (hItem == g_hFavoritesRoot) g_hFavoritesRoot = nullptr;
+    SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)hItem);
+}
+
+// 絞り込み: 名前が合う項目は太字にして、その下はそのまま残す。合わない項目は、
+// 合う子孫が残れば開いて残し、残らなければ消す。返り値は残したかどうか
+static bool PruneTreeItem(HWND hwnd, HTREEITEM hItem)
+{
+    if (TreeFilterMatches(TreeItemText(hwnd, hItem)))
+    {
+        SetTreeItemBold(hwnd, hItem);
+        return true;
+    }
+    bool keep = false;
+    HTREEITEM hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hItem);
+    while (hChild)
+    {
+        HTREEITEM hNext = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)hChild);
+        if (PruneTreeItem(hwnd, hChild)) keep = true;
+        else DeleteTreeItem(hwnd, hChild);
+        hChild = hNext;
+    }
+    // 子は読み込み済みなので、開いても読み直さない（ExpandTreeNode は何もしない）
+    if (keep) SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hItem);
+    return keep;
+}
+
+// 通常ツリーを作り直して shape の形に戻す。prune なら、そのあと絞り込みで刈る
+static void RebuildNormalTree(HWND hwnd, const NormalTreeShape& shape, bool prune)
+{
+    const bool wasRevealing = g_app.isRevealing;
+    g_app.isRevealing = true; // 展開/選択によるTVN_SELCHANGEDを無視
+
+    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+    InitFolderTree();
+    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0); // InitFolderTree が描画を戻すので、もう一度止める
+
+    HTREEITEM hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+    if (hRoot && !shape.expanded.empty())
+        RestoreExpandedPaths(hwnd, hRoot, shape.expanded);
+
+    if (prune)
+    {
+        HTREEITEM h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+        while (h)
+        {
+            HTREEITEM hNext = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h);
+            if (!PruneTreeItem(hwnd, h)) DeleteTreeItem(hwnd, h);
+            h = hNext;
+        }
+    }
+
+    // 選択を復元（isRevealing の間なので、画像は切り替わらない）
+    hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+    if (HTREEITEM h = shape.selPath.empty() ? nullptr : FindOpenItem(hwnd, hRoot, shape.selPath, shape.selInFavorites))
+        SendMessageW(hwnd, TVM_SELECTITEM, TVGN_CARET, (LPARAM)h);
+
+    // スクロール位置を復元（絞り込んだときは一番上から）
+    const int scrollPos = prune ? 0 : shape.scrollPos;
+    SCROLLINFO si = {}; si.cbSize = sizeof(si); si.fMask = SIF_POS;
+    si.nPos = scrollPos;
+    SetScrollInfo(hwnd, SB_VERT, &si, FALSE);
+    SendMessageW(hwnd, WM_VSCROLL, MAKEWPARAM(SB_THUMBPOSITION, scrollPos), 0);
+
+    SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(hwnd, nullptr, TRUE);
+    g_app.isRevealing = wasRevealing;
+}
+
 void RefreshTree()
 {
     HWND hwnd = g_app.wnd.hwndTree;
@@ -1027,46 +1203,60 @@ void RefreshTree()
     if (g_treeMode == 2) return; // 履歴モードはツリー不使用
 
     // 通常モード: 展開状態+スクロール位置を保持して再構築
-    g_app.isRevealing = true; // 展開/選択によるTVN_SELCHANGEDを無視
-
-    // 1. スクロール位置を保存
-    SCROLLINFO si = {}; si.cbSize = sizeof(si); si.fMask = SIF_POS;
-    GetScrollInfo(hwnd, SB_VERT, &si);
-    int scrollPos = si.nPos;
-
-    HTREEITEM hSel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
-    const std::wstring selPath = hSel ? GetTreeItemPath(hSel) : std::wstring();
-    const bool selInFavorites = IsFavoritesChild(hSel);
-
-    // 2. 展開パスを保存
-    std::unordered_set<std::wstring> expandedPaths;
-    HTREEITEM hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
-    if (hRoot) CollectExpandedPaths(hwnd, hRoot, expandedPaths);
-
-    // 3. ツリーを再構築
-    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
-    InitFolderTree();
-
-    // 4. 展開パスを復元
-    hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
-    if (hRoot && !expandedPaths.empty())
-        RestoreExpandedPaths(hwnd, hRoot, expandedPaths);
-
-    // 選択を復元（isRevealing の間なので、画像は切り替わらない）
-    hRoot = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
-    if (HTREEITEM h = selPath.empty() ? nullptr : FindOpenItem(hwnd, hRoot, selPath, selInFavorites))
-        SendMessageW(hwnd, TVM_SELECTITEM, TVGN_CARET, (LPARAM)h);
-
-    // 5. スクロール位置を復元
-    si.fMask = SIF_POS;
-    si.nPos = scrollPos;
-    SetScrollInfo(hwnd, SB_VERT, &si, FALSE);
-    SendMessageW(hwnd, WM_VSCROLL, MAKEWPARAM(SB_THUMBPOSITION, scrollPos), 0);
-
-    SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
-    InvalidateRect(hwnd, nullptr, TRUE);
+    if (g_preFilterShapeValid && !g_treeFilterLower.empty())
+        RebuildNormalTree(hwnd, g_preFilterShape, true);
+    else
+        RebuildNormalTree(hwnd, CaptureNormalTree(hwnd), false);
     g_app.isRevealing = false;
 }
+
+void SetTreeFilter(const std::wstring& text)
+{
+    const std::wstring lower = ToLowerW(text);
+    if (lower == g_treeFilterLower) return;
+    HWND hwnd = g_app.wnd.hwndTree;
+
+    if (g_treeMode == 1)
+    {
+        g_treeFilterLower = lower;
+        ReloadBookshelfTree();
+        return;
+    }
+    if (g_treeMode != 0 || !hwnd)
+    {
+        g_treeFilterLower = lower;
+        return;
+    }
+
+    if (lower.empty())
+    {
+        // 絞り込む前の形に戻し、今開いている場所を選ぶ
+        g_treeFilterLower.clear();
+        if (g_preFilterShapeValid)
+        {
+            RebuildNormalTree(hwnd, g_preFilterShape, false);
+            g_preFilterShapeValid = false;
+            g_preFilterShape = {};
+            const std::wstring& open = g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty()
+                ? g_app.nav.currentArchive : g_app.nav.currentFolder;
+            const bool wasRevealing = g_app.isRevealing;
+            SelectTreePath(open);
+            g_app.isRevealing = wasRevealing;
+        }
+        return;
+    }
+
+    if (!g_preFilterShapeValid)
+    {
+        g_preFilterShape = CaptureNormalTree(hwnd);
+        g_preFilterShapeValid = true;
+    }
+    g_treeFilterLower = lower;
+    RebuildNormalTree(hwnd, g_preFilterShape, true);
+}
+
+bool IsTreeFilterActive() { return !g_treeFilterLower.empty(); }
+
 
 void ShowNormalTree()
 {
@@ -1077,6 +1267,7 @@ void ShowNormalTree()
         SaveBookshelfExpandState();
     ShelfViewClose(false); // 本棚画面は本棚モードの間だけ
 
+    ResetTreeFilterForModeChange();
     g_treeMode = 0;
     InitFolderTree();
 
