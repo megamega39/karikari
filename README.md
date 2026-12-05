@@ -20,6 +20,11 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Dark mode** — Switch between light and dark themes
 - **Prefetch** — Background preloading of upcoming pages for instant page turns
 - **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access
+- **Filters** — Type part of a name to narrow down the folder tree, the bookshelf, the file list or the history
+- **List & grid view** — Switch the file list between a list and thumbnails. Hover preview shows an image or archive when you point at it
+- **Simple mode & fullscreen** — Hide the bars, show only the sidebar and the image, or go fullscreen
+- **File operations** — Rename (F2), delete to the Recycle Bin, copy the path, and show in Explorer
+- **Drag & drop** — Drop a file, folder or archive on the window to open it
 - **Custom keybindings** — Freely assign keys, mouse buttons, the wheel, F13–F24 and media keys
 - **Multilingual** — Japanese, English, Chinese (Simplified/Traditional), Korean, Spanish, Portuguese, French, German, Russian, Vietnamese, and Thai
 
@@ -76,6 +81,19 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 | `Space` | Play / pause |
 | `Ctrl+C` | Copy image |
 | `Ctrl+R` | Rotate |
+| `Ctrl+Shift+R` | Rotate counterclockwise |
+| `Ctrl+0` | Reset zoom |
+| `F2` | Rename |
+| `Delete` | Delete (to the Recycle Bin) |
+| `F5` | Refresh |
+| `Esc` | Exit fullscreen |
+| `C` | Bookshelf |
+| `H` | History |
+| `G` | Grid view |
+| `P` | Hover preview |
+| `X` | Simple mode |
+| `Ctrl+O` | Open a file |
+| `F1` | Help |
 
 Keys and mouse actions can be changed in Settings (left/right click only with a modifier key). For mice with extra buttons, assign F13–F24 or similar in the mouse software.
 
@@ -115,6 +133,11 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **ダークモード** — ライトとダークを切り替え
 - **先読み** — 次のページをバックグラウンドで先読み。ページ送りで待たされない
 - **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス
+- **絞り込み** — 名前の一部を打つと、フォルダツリー・本棚・ファイル一覧・履歴を絞り込める
+- **リスト・グリッド表示** — ファイル一覧をリストとサムネイルで切り替え。ホバープレビューで、マウスを乗せた画像や書庫の中身をその場で表示
+- **シンプルモード・全画面** — バーを隠して、サイドバーと画像だけにしたり、全画面で見たりできる
+- **ファイル操作** — 名前の変更（F2）、ごみ箱への削除、パスのコピー、エクスプローラーで表示
+- **ドラッグ＆ドロップ** — ファイル・フォルダ・書庫をウィンドウに落とすと開く
 - **キー・マウス割り当て** — キーボード、マウスボタン、ホイール、F13～F24、メディアキーを自由にカスタマイズ可能
 - **多言語対応** — 日本語・英語・中国語（簡体/繁体）・韓国語・スペイン語・ポルトガル語・フランス語・ドイツ語・ロシア語・ベトナム語・タイ語
 
@@ -171,6 +194,19 @@ winget install megamega39.karikari
 | `Space` | 再生 / 一時停止 |
 | `Ctrl+C` | 画像コピー |
 | `Ctrl+R` | 回転 |
+| `Ctrl+Shift+R` | 反時計回りに回転 |
+| `Ctrl+0` | ズームを戻す |
+| `F2` | 名前の変更 |
+| `Delete` | 削除（ごみ箱へ） |
+| `F5` | 更新 |
+| `Esc` | 全画面を解除 |
+| `C` | 本棚 |
+| `H` | 履歴 |
+| `G` | グリッド表示 |
+| `P` | ホバープレビュー |
+| `X` | シンプルモード |
+| `Ctrl+O` | ファイルを開く |
+| `F1` | ヘルプ |
 
 キーとマウス操作は設定から変更できます（左/右クリックは修飾キー併用時のみ）。多ボタンマウスは、付属ソフトで F13～F24 などを割り当てると使えます。
 

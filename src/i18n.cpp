@@ -299,7 +299,14 @@ static void LoadJa()
             L"■ 本棚\r\n"
             L"  ・右クリック→「{ctx.addshelf}」で、選んだ本棚に登録できます\r\n"
             L"  ・フォルダを右クリック→「{ctx.shelfascat}」で、\r\n"
-            L"    中のフォルダ・書庫・画像をまとめて登録できます\r\n"},
+            L"    中のフォルダ・書庫・画像をまとめて登録できます\r\n"
+            L"\r\n"
+            L"■ ツリーを絞り込む\r\n"
+            L"  ・見出しの行の入力欄に文字を打つと、名前にその文字を含むものだけが残ります\r\n"
+            L"  ・通常モード: 開いているフォルダの中から探します（閉じているフォルダの中は探しません）\r\n"
+            L"  ・本棚モード: 登録しているすべての本棚と本から探します\r\n"
+            L"  ・合ったものは太字になります。欄を空にすると元に戻ります\r\n"
+            L"  ・モードを切り替えると、欄は空に戻ります\r\n"},
         {L"help.text.file",
             L"■ ファイル一覧の表示方法\r\n"
             L"  ・上部のボタンでリスト表示とグリッド（サムネイル）表示を切り替えられます\r\n"
@@ -608,7 +615,14 @@ static void LoadEn()
             L"■ Bookshelf\r\n"
             L"  ・Right-click and select \"{ctx.addshelf}\" to add an item to a shelf\r\n"
             L"  ・Right-click a folder and select \"{ctx.shelfascat}\" to add\r\n"
-            L"    the folders, archives and images inside at once\r\n"},
+            L"    the folders, archives and images inside at once\r\n"
+            L"\r\n"
+            L"■ Filtering the Tree\r\n"
+            L"  ・Type in the box in the header row to keep only items whose names contain the text\r\n"
+            L"  ・Normal Mode: Searches inside open folders (not inside closed folders)\r\n"
+            L"  ・Bookshelf Mode: Searches all your shelves and the books in them\r\n"
+            L"  ・Matches are shown in bold. Clear the box to go back\r\n"
+            L"  ・Switching modes clears the box\r\n"},
         {L"help.text.file",
             L"■ File List Display\r\n"
             L"  ・Use the buttons at the top to switch between List view and Grid (thumbnail) view\r\n"
@@ -917,7 +931,14 @@ static void LoadZhCN()
             L"■ 书架\r\n"
             L"  ・右键选择「{ctx.addshelf}」，将项目添加到所选书架\r\n"
             L"  ・右键点击文件夹，选择「{ctx.shelfascat}」，\r\n"
-            L"    可一次性添加其中的文件夹、压缩包和图片\r\n"},
+            L"    可一次性添加其中的文件夹、压缩包和图片\r\n"
+            L"\r\n"
+            L"■ 筛选树\r\n"
+            L"  ・在标题行的输入框中输入文字，只保留名称中包含该文字的项目\r\n"
+            L"  ・普通模式: 在已展开的文件夹中查找（不查找未展开的文件夹）\r\n"
+            L"  ・书架模式: 在所有书架及其中的书中查找\r\n"
+            L"  ・匹配的项目以粗体显示。清空输入框即可恢复\r\n"
+            L"  ・切换模式时，输入框会被清空\r\n"},
         {L"help.text.file",
             L"■ 文件列表显示\r\n"
             L"  ・使用顶部按钮在列表视图和网格（缩略图）视图之间切换\r\n"
@@ -1226,7 +1247,14 @@ static void LoadZhTW()
             L"■ 書架\r\n"
             L"  ・右鍵選擇「{ctx.addshelf}」，將項目加入所選書架\r\n"
             L"  ・右鍵點擊資料夾，選擇「{ctx.shelfascat}」，\r\n"
-            L"    可一次加入其中的資料夾、壓縮檔和圖片\r\n"},
+            L"    可一次加入其中的資料夾、壓縮檔和圖片\r\n"
+            L"\r\n"
+            L"■ 篩選樹狀目錄\r\n"
+            L"  ・在標題列的輸入框中輸入文字，只保留名稱中包含該文字的項目\r\n"
+            L"  ・一般模式: 在已展開的資料夾中尋找（不尋找未展開的資料夾）\r\n"
+            L"  ・書架模式: 在所有書架及其中的書中尋找\r\n"
+            L"  ・符合的項目以粗體顯示。清空輸入框即可恢復\r\n"
+            L"  ・切換模式時，輸入框會被清空\r\n"},
         {L"help.text.file",
             L"■ 檔案清單顯示\r\n"
             L"  ・使用頂部按鈕在清單檢視和格狀（縮圖）檢視之間切換\r\n"
@@ -1535,7 +1563,14 @@ static void LoadKo()
             L"■ 서재\r\n"
             L"  ・오른쪽 클릭하여 「{ctx.addshelf}」를 선택하면 원하는 서재에 등록합니다\r\n"
             L"  ・폴더를 오른쪽 클릭하고 「{ctx.shelfascat}」를 선택하면\r\n"
-            L"    안의 폴더, 압축 파일, 이미지를 한꺼번에 등록합니다\r\n"},
+            L"    안의 폴더, 압축 파일, 이미지를 한꺼번에 등록합니다\r\n"
+            L"\r\n"
+            L"■ 트리 필터\r\n"
+            L"  ・제목 줄의 입력란에 글자를 입력하면 이름에 그 글자가 들어간 항목만 남습니다\r\n"
+            L"  ・일반 모드: 열려 있는 폴더 안에서 찾습니다 (닫힌 폴더 안은 찾지 않습니다)\r\n"
+            L"  ・서재 모드: 등록한 모든 서재와 그 안의 책에서 찾습니다\r\n"
+            L"  ・일치하는 항목은 굵게 표시됩니다. 입력란을 비우면 원래대로 돌아갑니다\r\n"
+            L"  ・모드를 바꾸면 입력란이 비워집니다\r\n"},
         {L"help.text.file",
             L"■ 파일 목록 표시\r\n"
             L"  ・상단의 버튼으로 목록 보기와 그리드(썸네일) 보기를 전환합니다\r\n"
@@ -1844,7 +1879,14 @@ static void LoadEs()
             L"■ Estantería\r\n"
             L"  ・Clic derecho y \"{ctx.addshelf}\" para añadir a una estantería\r\n"
             L"  ・Clic derecho en una carpeta y \"{ctx.shelfascat}\" para añadir\r\n"
-            L"    a la vez las carpetas, comprimidos e imágenes que contiene\r\n"},
+            L"    a la vez las carpetas, comprimidos e imágenes que contiene\r\n"
+            L"\r\n"
+            L"■ Filtrar el árbol\r\n"
+            L"  ・Escriba en el cuadro de la fila del encabezado para dejar solo los elementos cuyo nombre contiene el texto\r\n"
+            L"  ・Modo normal: Busca dentro de las carpetas abiertas (no dentro de las cerradas)\r\n"
+            L"  ・Modo estantería: Busca en todas sus estanterías y en los libros que contienen\r\n"
+            L"  ・Las coincidencias aparecen en negrita. Vacíe el cuadro para volver\r\n"
+            L"  ・Al cambiar de modo, el cuadro se vacía\r\n"},
         {L"help.text.file",
             L"■ Lista de archivos\r\n"
             L"  ・Use los botones superiores para cambiar entre vista de lista y cuadrícula (miniaturas)\r\n"
@@ -2153,7 +2195,14 @@ static void LoadPtBR()
             L"■ Estante\r\n"
             L"  ・Clique direito e \"{ctx.addshelf}\" para adicionar a uma estante\r\n"
             L"  ・Clique direito em uma pasta e \"{ctx.shelfascat}\" para adicionar\r\n"
-            L"    de uma vez as pastas, compactados e imagens que ela contém\r\n"},
+            L"    de uma vez as pastas, compactados e imagens que ela contém\r\n"
+            L"\r\n"
+            L"■ Filtrar a árvore\r\n"
+            L"  ・Digite na caixa da linha do cabeçalho para manter só os itens cujo nome contém o texto\r\n"
+            L"  ・Modo normal: Procura dentro das pastas abertas (não dentro das fechadas)\r\n"
+            L"  ・Modo estante: Procura em todas as suas estantes e nos livros delas\r\n"
+            L"  ・Os resultados aparecem em negrito. Esvazie a caixa para voltar\r\n"
+            L"  ・Ao trocar de modo, a caixa é esvaziada\r\n"},
         {L"help.text.file",
             L"■ Lista de arquivos\r\n"
             L"  ・Use os botões superiores para alternar entre lista e grade (miniaturas)\r\n"
@@ -2462,7 +2511,14 @@ static void LoadFr()
             L"■ Bibliothèque\r\n"
             L"  ・Clic droit, « {ctx.addshelf} » pour ajouter à une étagère\r\n"
             L"  ・Clic droit sur un dossier, « {ctx.shelfascat} » pour ajouter\r\n"
-            L"    ses dossiers, archives et images en une fois\r\n"},
+            L"    ses dossiers, archives et images en une fois\r\n"
+            L"\r\n"
+            L"■ Filtrer l'arborescence\r\n"
+            L"  ・Tapez dans la case de la ligne d'en-tête pour ne garder que les éléments dont le nom contient le texte\r\n"
+            L"  ・Mode normal : Cherche dans les dossiers ouverts (pas dans les dossiers fermés)\r\n"
+            L"  ・Mode bibliothèque : Cherche dans toutes vos étagères et leurs livres\r\n"
+            L"  ・Les correspondances sont en gras. Videz la case pour revenir\r\n"
+            L"  ・Changer de mode vide la case\r\n"},
         {L"help.text.file",
             L"■ Liste de fichiers\r\n"
             L"  ・Utilisez les boutons en haut pour basculer entre vue liste et grille (miniatures)\r\n"
@@ -2771,7 +2827,14 @@ static void LoadDe()
             L"■ Regal\r\n"
             L"  ・Rechtsklick, \"{ctx.addshelf}\", um ein Element in ein Regal aufzunehmen\r\n"
             L"  ・Rechtsklick auf einen Ordner, \"{ctx.shelfascat}\", um\r\n"
-            L"    enthaltene Ordner, Archive und Bilder auf einmal aufzunehmen\r\n"},
+            L"    enthaltene Ordner, Archive und Bilder auf einmal aufzunehmen\r\n"
+            L"\r\n"
+            L"■ Baum filtern\r\n"
+            L"  ・Geben Sie Text in das Feld in der Kopfzeile ein, um nur Einträge zu behalten, deren Name ihn enthält\r\n"
+            L"  ・Normalmodus: Sucht in geöffneten Ordnern (nicht in geschlossenen)\r\n"
+            L"  ・Regalmodus: Sucht in allen Regalen und den Büchern darin\r\n"
+            L"  ・Treffer werden fett angezeigt. Leeren Sie das Feld, um zurückzukehren\r\n"
+            L"  ・Beim Wechsel des Modus wird das Feld geleert\r\n"},
         {L"help.text.file",
             L"■ Dateiliste\r\n"
             L"  ・Verwenden Sie die oberen Schaltflächen, um zwischen Listen- und Rasteransicht (Miniaturbilder) zu wechseln\r\n"
@@ -3080,7 +3143,14 @@ static void LoadRu()
             L"■ Полка\r\n"
             L"  ・Правый щелчок, «{ctx.addshelf}», чтобы добавить на выбранную полку\r\n"
             L"  ・Правый щелчок по папке, «{ctx.shelfascat}», чтобы добавить\r\n"
-            L"    сразу все вложенные папки, архивы и изображения\r\n"},
+            L"    сразу все вложенные папки, архивы и изображения\r\n"
+            L"\r\n"
+            L"■ Фильтр дерева\r\n"
+            L"  ・Введите текст в поле в строке заголовка — останутся только элементы, в имени которых он есть\r\n"
+            L"  ・Обычный режим: Ищет в открытых папках (не в закрытых)\r\n"
+            L"  ・Режим полки: Ищет на всех полках и в книгах на них\r\n"
+            L"  ・Совпадения выделяются жирным. Очистите поле, чтобы вернуться\r\n"
+            L"  ・При смене режима поле очищается\r\n"},
         {L"help.text.file",
             L"■ Список файлов\r\n"
             L"  ・Используйте верхние кнопки для переключения между списком и сеткой (миниатюры)\r\n"
@@ -3389,7 +3459,14 @@ static void LoadVi()
             L"■ Kệ sách\r\n"
             L"  ・Nhấp chuột phải và chọn \"{ctx.addshelf}\" để thêm vào một tủ sách\r\n"
             L"  ・Nhấp chuột phải vào thư mục và chọn \"{ctx.shelfascat}\" để thêm\r\n"
-            L"    cùng lúc các thư mục, tệp nén và ảnh bên trong\r\n"},
+            L"    cùng lúc các thư mục, tệp nén và ảnh bên trong\r\n"
+            L"\r\n"
+            L"■ Lọc cây thư mục\r\n"
+            L"  ・Gõ vào ô ở hàng tiêu đề để chỉ giữ lại các mục có tên chứa chữ đó\r\n"
+            L"  ・Chế độ bình thường: Tìm trong các thư mục đang mở (không tìm trong thư mục đã đóng)\r\n"
+            L"  ・Chế độ kệ sách: Tìm trong tất cả tủ sách và sách bên trong\r\n"
+            L"  ・Mục khớp được in đậm. Xóa trống ô để quay lại\r\n"
+            L"  ・Khi đổi chế độ, ô sẽ được xóa trống\r\n"},
         {L"help.text.file",
             L"■ Danh sách tệp\r\n"
             L"  ・Sử dụng nút phía trên để chuyển giữa dạng danh sách và lưới (hình thu nhỏ)\r\n"
@@ -3698,7 +3775,14 @@ static void LoadTh()
             L"■ ชั้นหนังสือ\r\n"
             L"  ・คลิกขวาแล้วเลือก \"{ctx.addshelf}\" เพื่อเพิ่มลงในชั้นที่เลือก\r\n"
             L"  ・คลิกขวาที่โฟลเดอร์แล้วเลือก \"{ctx.shelfascat}\" เพื่อเพิ่ม\r\n"
-            L"    โฟลเดอร์ ไฟล์บีบอัด และภาพภายในพร้อมกัน\r\n"},
+            L"    โฟลเดอร์ ไฟล์บีบอัด และภาพภายในพร้อมกัน\r\n"
+            L"\r\n"
+            L"■ กรองแผนผังโฟลเดอร์\r\n"
+            L"  ・พิมพ์ในช่องที่แถวหัวเรื่อง จะเหลือเฉพาะรายการที่ชื่อมีข้อความนั้น\r\n"
+            L"  ・โหมดปกติ: ค้นหาในโฟลเดอร์ที่เปิดอยู่ (ไม่ค้นหาในโฟลเดอร์ที่ปิดอยู่)\r\n"
+            L"  ・โหมดชั้นหนังสือ: ค้นหาในชั้นหนังสือทั้งหมดและหนังสือในชั้น\r\n"
+            L"  ・รายการที่ตรงจะแสดงเป็นตัวหนา ลบข้อความในช่องเพื่อกลับเหมือนเดิม\r\n"
+            L"  ・เมื่อสลับโหมด ช่องจะว่างเปล่า\r\n"},
         {L"help.text.file",
             L"■ รายการไฟล์\r\n"
             L"  ・ใช้ปุ่มด้านบนเพื่อสลับระหว่างมุมมองรายการและตาราง (ภาพย่อ)\r\n"
