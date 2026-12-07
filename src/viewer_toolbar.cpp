@@ -34,6 +34,7 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uE72B", true  },  // 14: Binding RTL (←)
     { L"\uE7AD", true  },  // 15: Rotate CW (Rotate)
     { L"\uE72E", true  },  // 16: Keep zoom (Lock)
+    { L"\uE9A6", true  },  // 17: Enlarge small images (FitPage)
 };
 
 // 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
@@ -193,6 +194,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_FIT_WIDTH,   5, 0 },
         { 0, IDM_VIEW_FIT_HEIGHT,  6, 0 },
         { 0, IDM_VIEW_ORIGINAL,    7, 0 },
+        { 0, IDM_VIEW_ENLARGE,    17, 0 },
         { 1, 0,                    0, 8 },
         { 0, IDM_VIEW_BINDING,    13, 0 },
         { 0, IDM_VIEW_ROTATE_CW,  15, 0 },
@@ -231,7 +233,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     // チェック可能ボタンに変更（スケールモード/表示モード/綴じ方向）
     UINT checkCmds[] = {
         IDM_VIEW_FIT_WINDOW, IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL,
-        IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, IDM_VIEW_KEEP_ZOOM
+        IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, IDM_VIEW_KEEP_ZOOM, IDM_VIEW_ENLARGE
     };
     for (UINT cmd : checkCmds)
     {
@@ -321,6 +323,10 @@ void UpdateViewerToolbarState()
     SetChecked(IDM_VIEW_FIT_WIDTH,  g_app.viewer.scaleMode == FitWidth);
     SetChecked(IDM_VIEW_FIT_HEIGHT, g_app.viewer.scaleMode == FitHeight);
     SetChecked(IDM_VIEW_ORIGINAL,   g_app.viewer.scaleMode == Original);
+
+    // 小さい画像も拡大（効くのは「ウィンドウに合わせる」の時だけなので、それ以外は灰色）
+    SetChecked(IDM_VIEW_ENLARGE, GetCachedSettings().enlargeSmallImages);
+    SendMessageW(tb, TB_ENABLEBUTTON, IDM_VIEW_ENLARGE, MAKELONG(g_app.viewer.scaleMode == FitWindow, 0));
 
     // 表示モード
     SetChecked(IDM_VIEW_AUTO,   g_app.viewer.viewMode == 0);

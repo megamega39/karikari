@@ -283,6 +283,17 @@ void HandleCommand(HWND hwnd, UINT cmd)
         InvalidateSettingsCache();
         break;
     }
+    case IDM_VIEW_ENLARGE:
+    {
+        // 「ウィンドウに合わせる」で小さい画像も拡大するか。設定に保存し、次の起動でも引き継ぐ
+        AppSettings s;
+        LoadSettings(s);
+        s.enlargeSmallImages = !s.enlargeSmallImages;
+        SaveSettings(s);
+        InvalidateSettingsCache();
+        InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+        break;
+    }
 
     // ホバープレビュー ON/OFF
     case IDM_NAV_HOVER:
@@ -521,6 +532,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"fit_width")      ViewerSetScaleMode(FitWidth);
     else if (action == L"fit_height")     ViewerSetScaleMode(FitHeight);
     else if (action == L"original_size")  ViewerSetScaleMode(Original);
+    else if (action == L"toggle_enlarge") HandleCommand(hwnd, IDM_VIEW_ENLARGE);
     else if (action == L"view_single")    ViewerSetViewMode(1);
     else if (action == L"view_spread")    ViewerSetViewMode(2);
     else if (action == L"view_auto")      ViewerSetViewMode(0);

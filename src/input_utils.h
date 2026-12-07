@@ -192,6 +192,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"fit_width",      L"幅に合わせる",      {});
     Add(L"fit_height",     L"高さに合わせる",    {});
     Add(L"original_size",  L"等倍表示",          {});
+    Add(L"toggle_enlarge", L"小さい画像も拡大",  {});
     Add(L"view_single",    L"単ページ表示",      { K('1') });
     Add(L"view_spread",    L"見開き表示",        { K('2') });
     Add(L"view_auto",      L"自動判定",          { K('3') });

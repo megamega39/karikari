@@ -48,6 +48,9 @@ HMENU BuildMainMenu()
     AppendMenuW(hView, MF_STRING, IDM_VIEW_FIT_WIDTH, I18nGet(L"kb.fit_width").c_str());
     AppendMenuW(hView, MF_STRING, IDM_VIEW_FIT_HEIGHT, I18nGet(L"kb.fit_height").c_str());
     AppendMenuW(hView, MF_STRING, IDM_VIEW_ORIGINAL, I18nGet(L"kb.original").c_str());
+    // ウィンドウに合わせる〜等倍は CheckMenuRadioItem の並びなので、その間には挟まない
+    AppendMenuW(hView, MF_STRING, IDM_VIEW_ENLARGE,
+                LabelWithKey(I18nGet(L"settings.enlarge"), L"toggle_enlarge").c_str());
     AppendMenuW(hView, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(hView, MF_STRING, IDM_VIEW_ROTATE_CW,
                 LabelWithKey(I18nGet(L"kb.rotate"), L"rotate_cw").c_str());
@@ -125,6 +128,9 @@ void UpdateMenuCheckStates(HMENU hMenu)
     auto setCheck = [hMenu](UINT id, bool state) {
         CheckMenuItem(hMenu, id, MF_BYCOMMAND | (state ? MF_CHECKED : MF_UNCHECKED));
     };
+    setCheck(IDM_VIEW_ENLARGE,         GetCachedSettings().enlargeSmallImages);
+    EnableMenuItem(hMenu, IDM_VIEW_ENLARGE,
+                   MF_BYCOMMAND | (g_app.viewer.scaleMode == FitWindow ? MF_ENABLED : MF_GRAYED));
     setCheck(IDM_VIEW_FULLSCREEN,      g_app.isFullscreen);
     setCheck(IDM_NAV_SIMPLE_MODE,      g_app.simpleMode);
     setCheck(IDM_NAV_TOGGLE_SIDEBAR,   !g_app.showSidebar); // 「サイドバー非表示」なので隠れている時にチェック
