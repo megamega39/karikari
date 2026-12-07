@@ -774,17 +774,28 @@ void LayoutChildren(HWND hwndParent)
         return rc.right + 4;
     };
 
+    // ツールバーはボタンを上詰めで並べるので、ボタンが帯の上下の中央に来るように窓を下げて置く
+    auto PlaceViewerToolbar = [&](HWND tb, int x, int w) {
+        int y = mainY, h = kViewerToolbarH;
+        RECT rc = {};
+        if (SendMessageW(tb, TB_GETITEMRECT, 0, (LPARAM)&rc))
+        {
+            const int offset = kViewerToolbarH / 2 - (rc.top + rc.bottom) / 2;
+            if (offset > 0) { y += offset; h -= 2 * offset; }
+        }
+        PlaceChild(tb, x, y, w, h);
+    };
     if (vis.viewerToolbar)
     {
         if (g_app.wnd.hwndViewerTbLeft)
         {
             int lbW = GetToolbarWidth(g_app.wnd.hwndViewerTbLeft);
-            PlaceChild(g_app.wnd.hwndViewerTbLeft, rightX, mainY, lbW, kViewerToolbarH);
+            PlaceViewerToolbar(g_app.wnd.hwndViewerTbLeft, rightX, lbW);
         }
         if (g_app.wnd.hwndViewerTbRight)
         {
             int rbW = GetToolbarWidth(g_app.wnd.hwndViewerTbRight);
-            PlaceChild(g_app.wnd.hwndViewerTbRight, rightX + rightW - rbW, mainY, rbW, kViewerToolbarH);
+            PlaceViewerToolbar(g_app.wnd.hwndViewerTbRight, rightX + rightW - rbW, rbW);
         }
     }
 
