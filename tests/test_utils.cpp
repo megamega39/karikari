@@ -167,6 +167,38 @@ TEST(ViewScale, UseSharpPixels) {
     EXPECT_TRUE(UseSharpPixels(5.0f, 1.25f, true)); // ズーム操作時は従来どおり
 }
 
+TEST(ViewScale, SpreadFitWindow) {
+    float l, r;
+    SpreadPageScales(0, 1000, 800, 500, 1000, 500, 1000, false, l, r); // 高さに合わせて収まる
+    EXPECT_FLOAT_EQ(l, 0.8f); EXPECT_FLOAT_EQ(r, 0.8f);
+    SpreadPageScales(0, 1000, 800, 1000, 1000, 1000, 1000, false, l, r); // 幅がはみ出すので縮める
+    EXPECT_FLOAT_EQ(l, 0.5f); EXPECT_FLOAT_EQ(r, 0.5f);
+    SpreadPageScales(0, 2000, 1000, 400, 500, 400, 500, false, l, r); // 拡大しない
+    EXPECT_FLOAT_EQ(l, 1.0f); EXPECT_FLOAT_EQ(r, 1.0f);
+    SpreadPageScales(0, 2000, 1000, 400, 500, 400, 500, true, l, r);  // 拡大する
+    EXPECT_FLOAT_EQ(l, 2.0f); EXPECT_FLOAT_EQ(r, 2.0f);
+}
+
+TEST(ViewScale, SpreadFitWidth) {
+    float l, r;
+    SpreadPageScales(1, 1000, 800, 500, 1000, 300, 600, false, l, r);
+    EXPECT_FLOAT_EQ(500 * l + 300 * r, 1000.0f);      // 2ページ合計が画面の幅
+    EXPECT_FLOAT_EQ(1000 * l, 600 * r);               // 高さはそろう
+}
+
+TEST(ViewScale, SpreadFitHeight) {
+    float l, r;
+    SpreadPageScales(2, 1000, 800, 1000, 1000, 500, 500, false, l, r); // 幅がはみ出しても縮めない
+    EXPECT_FLOAT_EQ(1000 * l, 800.0f);
+    EXPECT_FLOAT_EQ(500 * r, 800.0f);
+}
+
+TEST(ViewScale, SpreadOriginal) {
+    float l, r;
+    SpreadPageScales(3, 1000, 800, 3000, 4000, 500, 600, false, l, r);
+    EXPECT_FLOAT_EQ(l, 1.0f); EXPECT_FLOAT_EQ(r, 1.0f);
+}
+
 // === アニメーションの切り取り範囲 ===
 
 TEST(GifBlit, NeverExceedsCanvas) {

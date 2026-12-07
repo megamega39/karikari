@@ -372,39 +372,16 @@ static void PaintSpread(ID2D1DeviceContext* rt)
     const D2D1_SIZE_F rightSize = rightBmp->GetSize();
 
     // 高さ基準でス���ール合わせ
-    float scaleL = rtSize.height / leftSize.height;
-    float scaleR = rtSize.height / rightSize.height;
+    float scaleL, scaleR;
+    SpreadPageScales((int)g_app.viewer.scaleMode, rtSize.width, rtSize.height,
+                     leftSize.width, leftSize.height, rightSize.width, rightSize.height,
+                     IsAutoEnlarge(), scaleL, scaleR);
 
     float drawLW = leftSize.width * scaleL;
     float drawLH = leftSize.height * scaleL;
     float drawRW = rightSize.width * scaleR;
     float drawRH = rightSize.height * scaleR;
-
     float totalW = drawLW + drawRW;
-
-    // 合計幅がビューアーを超える場合は縮小
-    if (totalW > rtSize.width)
-    {
-        float shrink = rtSize.width / totalW;
-        drawLW *= shrink;
-        drawLH *= shrink;
-        drawRW *= shrink;
-        drawRH *= shrink;
-        totalW = rtSize.width;
-    }
-
-    // FitWindowで等倍超え防止（拡大設定がオフのとき）
-    if (g_app.viewer.scaleMode == FitWindow && !IsAutoEnlarge())
-    {
-        float maxScale = std::max(drawLW / leftSize.width, drawRW / rightSize.width);
-        if (maxScale > 1.0f)
-        {
-            float fix = 1.0f / maxScale;
-            drawLW *= fix; drawLH *= fix;
-            drawRW *= fix; drawRH *= fix;
-            totalW = drawLW + drawRW;
-        }
-    }
 
     // ズーム適用
     drawLW *= g_app.viewer.zoom; drawLH *= g_app.viewer.zoom;
@@ -482,13 +459,31 @@ static bool IsImageOverflowing()
 {
     if (!g_app.viewer.bitmap || !g_app.viewer.deviceContext) return false;
 
-    auto rtSize = g_app.viewer.deviceContext->GetSize();
-    const D2D1_SIZE_F bmpSize = g_app.viewer.bitmap->GetSize();
-    float baseScale = CalcBaseScale(rtSize, bmpSize);
-    float scale = baseScale * g_app.viewer.zoom;
-
-    return (bmpSize.width * scale > rtSize.width) ||
-           (bmpSize.height * scale > rtSize.height);
+    const D2D1_SIZE_F rtSize = g_app.viewer.deviceContext->GetSize();
+    const float zoom = g_app.viewer.zoom;
+    float w, h;
+    if (g_app.viewer.isSpreadActive && g_app.viewer.bitmap2)
+    {
+        // 見開き: 2ページ合計の幅と、高い方の高さ（PaintSpread と同じ計算）
+        const D2D1_SIZE_F a = g_app.viewer.bitmap->GetSize(), b = g_app.viewer.bitmap2->GetSize();
+        float sA, sB;
+        SpreadPageScales((int)g_app.viewer.scaleMode, rtSize.width, rtSize.height,
+                         a.width, a.height, b.width, b.height, IsAutoEnlarge(), sA, sB);
+        w = (a.width * sA + b.width * sB) * zoom;
+        h = std::max(a.height * sA, b.height * sB) * zoom;
+    }
+    else
+    {
+        // 1枚: 回転後の大きさで（PaintSingle と同じ計算）
+        const D2D1_SIZE_F bmpSize = g_app.viewer.bitmap->GetSize();
+        const bool rotated = (g_app.viewer.rotation == 90 || g_app.viewer.rotation == 270);
+        const D2D1_SIZE_F logical = rotated ? D2D1::SizeF(bmpSize.height, bmpSize.width) : bmpSize;
+        const float scale = CalcBaseScale(rtSize, logical) * zoom;
+        w = logical.width * scale;
+        h = logical.height * scale;
+    }
+    // 端数の誤差で動かせるようにならないよう、少し余裕を見る
+    return w > rtSize.width + 0.5f || h > rtSize.height + 0.5f;
 }
 
 static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)

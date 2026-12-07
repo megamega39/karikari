@@ -584,6 +584,9 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"simple_mode")    HandleCommand(hwnd, IDM_NAV_SIMPLE_MODE);
     else if (action == L"file_open")      HandleCommand(hwnd, IDM_FILE_OPEN);
     else if (action == L"file_open_folder") HandleCommand(hwnd, IDM_FILE_OPEN_FOLDER);
+
+    // キーで表示方法・綴じ方向を変えた時も、ツールバーのボタンの押下状態を合わせる
+    UpdateViewerToolbarState();
 }
 
 void HandleKeyDown(HWND hwnd, WPARAM vk)
