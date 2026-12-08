@@ -304,7 +304,7 @@ static void LoadJa()
             L"\r\n"
             L"■ マウスジェスチャー\r\n"
             L"  ・ビューアーと右のサムネイル一覧の上で、右ボタンを押したまま動かして離すと操作できます\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・途中で Esc か左クリックを押すと取り消せます\r\n"
             L"  ・設定の「{settings.tab.gesture}」タブで割り当てを変えたり、左ボタンでも描けるようにしたりできます\r\n"},
         {L"help.text.view",
@@ -672,7 +672,7 @@ static void LoadEn()
             L"\r\n"
             L"■ Mouse gestures\r\n"
             L"  ・Over the viewer and the thumbnail list on the right, hold the right button, move, and release\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・Press Esc or left-click while drawing to cancel\r\n"
             L"  ・In the \"{settings.tab.gesture}\" tab of Settings, you can change gestures or draw with the left button too\r\n"},
         {L"help.text.view",
@@ -1040,7 +1040,7 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 鼠标手势\r\n"
             L"  ・在查看器和右侧缩略图列表上，按住右键移动后松开即可操作\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・绘制途中按 Esc 或左键可取消\r\n"
             L"  ・在设置的「{settings.tab.gesture}」选项卡中可更改手势，或改为也能用左键绘制\r\n"},
         {L"help.text.view",
@@ -1408,7 +1408,7 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 滑鼠手勢\r\n"
             L"  ・在檢視器和右側縮圖清單上，按住右鍵移動後放開即可操作\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・繪製途中按 Esc 或左鍵可取消\r\n"
             L"  ・在設定的「{settings.tab.gesture}」分頁中可變更手勢，或改為也能用左鍵繪製\r\n"},
         {L"help.text.view",
@@ -1776,7 +1776,7 @@ static void LoadKo()
             L"\r\n"
             L"■ 마우스 제스처\r\n"
             L"  ・뷰어와 오른쪽 썸네일 목록 위에서 오른쪽 버튼을 누른 채 움직인 뒤 놓으면 조작할 수 있습니다\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・그리는 도중에 Esc나 왼쪽 클릭을 누르면 취소됩니다\r\n"
             L"  ・설정의 「{settings.tab.gesture}」 탭에서 제스처를 바꾸거나 왼쪽 버튼으로도 그릴 수 있게 할 수 있습니다\r\n"},
         {L"help.text.view",
@@ -2144,7 +2144,7 @@ static void LoadEs()
             L"\r\n"
             L"■ Gestos del ratón\r\n"
             L"  ・Sobre el visor y la lista de miniaturas de la derecha, mantenga pulsado el botón derecho, mueva el ratón y suéltelo\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・Pulse Esc o haga clic izquierdo mientras dibuja para cancelar\r\n"
             L"  ・En la pestaña \"{settings.tab.gesture}\" de la configuración puede cambiar los gestos o dibujar también con el botón izquierdo\r\n"},
         {L"help.text.view",
@@ -2512,7 +2512,7 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Gestos do mouse\r\n"
             L"  ・Sobre o visualizador e a lista de miniaturas à direita, segure o botão direito, mova e solte\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・Pressione Esc ou clique com o botão esquerdo durante o desenho para cancelar\r\n"
             L"  ・Na aba \"{settings.tab.gesture}\" das configurações, você pode mudar os gestos ou desenhar também com o botão esquerdo\r\n"},
         {L"help.text.view",
@@ -2880,7 +2880,7 @@ static void LoadFr()
             L"\r\n"
             L"■ Gestes de la souris\r\n"
             L"  ・Sur la visionneuse et la liste de miniatures à droite, maintenez le bouton droit, déplacez la souris puis relâchez\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・Appuyez sur Échap ou faites un clic gauche pendant le tracé pour annuler\r\n"
             L"  ・Dans l'onglet « {settings.tab.gesture} » des paramètres, vous pouvez modifier les gestes ou tracer aussi avec le bouton gauche\r\n"},
         {L"help.text.view",
@@ -3248,7 +3248,7 @@ static void LoadDe()
             L"\r\n"
             L"■ Mausgesten\r\n"
             L"  ・Über dem Betrachter und der Miniaturliste rechts die rechte Taste gedrückt halten, bewegen und loslassen\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・Esc oder ein Linksklick während des Zeichnens bricht ab\r\n"
             L"  ・Im Tab „{settings.tab.gesture}\" der Einstellungen lassen sich Gesten ändern oder auch mit der linken Taste zeichnen\r\n"},
         {L"help.text.view",
@@ -3616,7 +3616,7 @@ static void LoadRu()
             L"\r\n"
             L"■ Жесты мышью\r\n"
             L"  ・Над областью просмотра и списком миниатюр справа зажмите правую кнопку, проведите и отпустите\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・Нажмите Esc или щёлкните левой кнопкой во время рисования, чтобы отменить\r\n"
             L"  ・На вкладке «{settings.tab.gesture}» в настройках можно изменить жесты или рисовать и левой кнопкой\r\n"},
         {L"help.text.view",
@@ -3984,7 +3984,7 @@ static void LoadVi()
             L"\r\n"
             L"■ Cử chỉ chuột\r\n"
             L"  ・Trên trình xem và danh sách hình thu nhỏ bên phải, giữ nút phải, di chuyển rồi thả ra\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・Nhấn Esc hoặc nhấp chuột trái khi đang vẽ để hủy\r\n"
             L"  ・Trong thẻ \"{settings.tab.gesture}\" của Cài đặt, bạn có thể đổi cử chỉ hoặc vẽ bằng cả nút trái\r\n"},
         {L"help.text.view",
@@ -4352,7 +4352,7 @@ static void LoadTh()
             L"\r\n"
             L"■ ท่าทางเมาส์\r\n"
             L"  ・บนตัวแสดงภาพและรายการภาพย่อทางขวา กดปุ่มขวาค้างไว้ ลาก แล้วปล่อย\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
             L"  ・กด Esc หรือคลิกซ้ายระหว่างวาดเพื่อยกเลิก\r\n"
             L"  ・ในแท็บ \"{settings.tab.gesture}\" ของการตั้งค่า เปลี่ยนท่าทางหรือให้วาดด้วยปุ่มซ้ายได้ด้วย\r\n"},
         {L"help.text.view",

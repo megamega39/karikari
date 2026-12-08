@@ -4,7 +4,7 @@
 #include "utils.h"
 #include <algorithm>
 
-constexpr int kKeyBindingsVersion = 6; // 2: マウス割り当て追加 3: 中ボタン+ホイールで拡大・縮小 4: マウスジェスチャー 5: ジェスチャーの初期値を見直し 6: 最初・最後のページのジェスチャー
+constexpr int kKeyBindingsVersion = 7; // 2: マウス割り当て追加 3: 中ボタン+ホイールで拡大・縮小 4: マウスジェスチャー 5: ジェスチャーの初期値を見直し 6: 最初・最後のページのジェスチャー 7: それを ↓← ↓→ に
 
 struct MouseCodeName { MouseCode code; const wchar_t* id; const wchar_t* fallback; };
 
@@ -278,8 +278,8 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     // ナビゲーション
     Add(L"prev_page",      L"前のページ",        { K(VK_LEFT), M(MouseCode::WheelUp) });
     Add(L"next_page",      L"次のページ",        { K(VK_RIGHT), M(MouseCode::WheelDown) });
-    Add(L"first_page",     L"最初のページ",      { K(VK_HOME), G(L"UL") });
-    Add(L"last_page",      L"最後のページ",      { K(VK_END), G(L"UR") });
+    Add(L"first_page",     L"最初のページ",      { K(VK_HOME), G(L"DL") });
+    Add(L"last_page",      L"最後のページ",      { K(VK_END), G(L"DR") });
     Add(L"prev_archive",   L"前の書庫",          { K(VK_UP), G(L"U") });
     Add(L"next_archive",   L"次の書庫",          { K(VK_DOWN), G(L"D") });
     Add(L"nav_back",       L"戻る",              { K(VK_LEFT, false, false, true), M(MouseCode::X1), G(L"L") });
@@ -404,14 +404,19 @@ inline std::vector<KeyBinding> ParseKeyBindings(const std::wstring& json)
                 if (!used) result[bi].keys.push_back(def);
             }
     }
-    // v4（開発中だけの版）の初期ジェスチャーが元の操作に付いたままなら外し、下で新しい初期値に入れ替える
-    if (version == 4)
+    // v4・v6（開発中だけの版）の初期ジェスチャーが元の操作に付いたままなら外し、下で新しい初期値に入れ替える
+    if (version == 4 || version == 6)
     {
-        static const struct { const wchar_t* action; const wchar_t* dirs; } kOldDefaults[] = {
+        struct OldDefault { const wchar_t* action; const wchar_t* dirs; };
+        static const OldDefault kOldDefaultsV4[] = {
             { L"fullscreen", L"D" }, { L"nav_up", L"U" }, { L"next_archive", L"DR" },
             { L"prev_archive", L"DL" }, { L"refresh", L"UD" },
         };
-        for (auto& old : kOldDefaults)
+        static const OldDefault kOldDefaultsV6[] = { { L"first_page", L"UL" }, { L"last_page", L"UR" } };
+        std::vector<OldDefault> olds;
+        if (version == 4) olds.assign(std::begin(kOldDefaultsV4), std::end(kOldDefaultsV4));
+        else olds.assign(std::begin(kOldDefaultsV6), std::end(kOldDefaultsV6));
+        for (auto& old : olds)
         {
             const KeyCombo g = MakeGestureCombo(GestureFromString(old.dirs));
             for (auto& kb : result)
@@ -420,20 +425,20 @@ inline std::vector<KeyBinding> ParseKeyBindings(const std::wstring& json)
                         [&g](const KeyCombo& k) { return SameCombo(k, g); }), kb.keys.end());
         }
     }
-    // v5 まではジェスチャーの初期値が違う（v3 までは無い）ので補う（別の動作に同じジェスチャーを付けていれば足さない）
-    if (version < 6)
+    // v6 まではジェスチャーの初期値が違う（v3 までは無い）ので補う（別の動作に同じジェスチャーを付けていれば足さない）
+    if (version < 7)
     {
         const std::vector<KeyBinding> defs = DefaultKeyBindings();
         for (size_t bi = 0; bi < result.size() && bi < defs.size(); bi++)
             for (auto& def : defs[bi].keys)
             {
                 if (def.type != InputType::Mouse || def.mouse != MouseCode::Gesture) continue;
-                // v4・v5 は前からある初期値をもう持っている（自分で外していたら戻さない）。その版の後で変わった所だけ足す
+                // v4〜v6 は前からある初期値をもう持っている（自分で外していたら戻さない）。その版の後で変わった所だけ足す
                 const std::wstring& a = defs[bi].action;
-                const bool newIn6 = a == L"first_page" || a == L"last_page";
+                const bool pageEnds = a == L"first_page" || a == L"last_page"; // v6 で足し、v7 で ↓← ↓→ に
                 const bool newIn5 = a == L"prev_archive" || a == L"next_archive" || a == L"nav_up";
-                if (version == 5 && !newIn6) continue;
-                if (version == 4 && !newIn5 && !newIn6) continue;
+                if ((version == 5 || version == 6) && !pageEnds) continue;
+                if (version == 4 && !newIn5 && !pageEnds) continue;
                 bool used = false;
                 for (auto& other : result)
                     for (auto& k : other.keys) used = used || SameCombo(k, def);
