@@ -8,7 +8,6 @@
 #include <unordered_set>
 #include <algorithm>
 #include "favorites.h"
-#include "history.h"
 #include "utils.h"
 #include "i18n.h"
 #include "shelfview.h"
@@ -432,6 +431,9 @@ bool IsFavoritesChild(HTREEITEM hItem)
 // --- ツリーソート（前方定義：ExpandTreeNodeで使用） ---
 
 static int g_treeMode = 0; // 0=通常, 1=本棚, 2=履歴
+// 履歴モードの間、隠れたツリーが通常ツリーのまま残っていて、戻る時に作り直さなくてよいか
+// （作り直しは全ドライブの確認と開いていたフォルダの読み直しで、ドライブによっては待たされる）
+static bool g_normalTreeKept = false;
 static TreeSortMode g_treeSortMode = SortByName;
 static bool g_treeSortDescending = false;
 
@@ -693,7 +695,8 @@ void SetTreeSortMode(TreeSortMode mode, bool descending)
     g_treeSortDescending = descending;
 
     HWND hwnd = g_app.wnd.hwndTree;
-    if (!hwnd || g_treeMode == 2) return; // 履歴はツリーを使わない
+    if (!hwnd) return;
+    if (g_treeMode == 2) { g_normalTreeKept = false; return; } // 履歴はツリーを使わない。戻る時に新しい並びで作り直す
 
     const bool wasRevealing = g_app.isRevealing;
     g_app.isRevealing = true; // 並べ替えで画像が切り替わらないようにする
@@ -874,6 +877,7 @@ void ShowBookshelfTree()
 
     if (g_treeMode != 1) ResetTreeFilterForModeChange();
     g_treeMode = 1;
+    g_normalTreeKept = false; // ツリーを本棚で作り直すので、通常ツリーは残らない
     const bool filtering = !g_treeFilterLower.empty();
     g_shelfBuiltFiltered = filtering;
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
@@ -1052,24 +1056,17 @@ void ShowHistoryTree()
         SaveBookshelfExpandState();
     if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
+    // 履歴は別の一覧（ListView）に出し、ツリーは隠れる。通常ツリーはそのまま残し、戻る時に作り直さない。
+    // 絞り込んで刈った形や本棚の中身なら、残しても使えないので空にする
+    const bool keep = g_treeMode == 0 && g_treeFilterLower.empty();
     ResetTreeFilterForModeChange();
     g_treeMode = 2;
+    g_normalTreeKept = keep;
+    if (keep) return;
+
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
     SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)TVI_ROOT);
     g_hFavoritesRoot = nullptr;
-
-    // 履歴をルートレベルに追加（新しい順）
-    auto& hist = HistoryGetAll();
-    for (auto it = hist.rbegin(); it != hist.rend(); ++it)
-    {
-        auto pos = it->path.find_last_of(L'\\');
-        std::wstring name = (pos != std::wstring::npos) ? it->path.substr(pos + 1) : it->path;
-        DWORD attr = GetFileAttributesW(it->path.c_str());
-        bool isDir = (attr != INVALID_FILE_ATTRIBUTES) && (attr & FILE_ATTRIBUTE_DIRECTORY);
-        bool isArc = !isDir && IsArchiveFile(it->path);
-        InsertTreeItem(hwnd, TVI_ROOT, name, it->path, isDir || isArc, true);
-    }
-
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
 }
@@ -1200,7 +1197,7 @@ void RefreshTree()
         ShowBookshelfTree();
         return;
     }
-    if (g_treeMode == 2) return; // 履歴モードはツリー不使用
+    if (g_treeMode == 2) { g_normalTreeKept = false; return; } // 履歴モードはツリー不使用。戻る時に作り直す
 
     // 通常モード: 展開状態+スクロール位置を保持して再構築
     if (g_preFilterShapeValid && !g_treeFilterLower.empty())
@@ -1268,7 +1265,10 @@ void ShowNormalTree()
     if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
     ResetTreeFilterForModeChange();
+    const bool kept = g_treeMode == 2 && g_normalTreeKept;
     g_treeMode = 0;
+    g_normalTreeKept = false;
+    if (kept) return; // 履歴に入る前の通常ツリーが隠れて残っている（開き方もそのまま）
     InitFolderTree();
 
     // 展開状態を復元
