@@ -2694,6 +2694,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             OnUpdateCheckTimer(hwnd);
             return 0;
         }
+        if (wParam == kMediaPreloadTimer)
+        {
+            OnMediaPreloadTimer(hwnd);
+            return 0;
+        }
         if (wParam == kHoverTimerId)
         {
             KillTimer(hwnd, kHoverTimerId);
@@ -2931,6 +2936,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     }
 
     ScheduleStartupUpdateCheck(hwnd);
+    ScheduleMediaPreload(hwnd);
     return hwnd;
 }
 

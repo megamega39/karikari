@@ -8,6 +8,7 @@
 #include "window.h"
 #include "settings.h"
 #include "i18n.h"
+#include "task_pool.h"
 #include <cmath>
 #include <mfapi.h>
 #include <mfidl.h>
@@ -56,27 +57,40 @@ static pfn_mpv_set_property_string fn_set_property_string = nullptr;
 static pfn_mpv_get_property fn_get_property = nullptr;
 static pfn_mpv_terminate_destroy fn_terminate_destroy = nullptr;
 
-static bool LoadMpvDll()
+// exe と同じディレクトリの libmpv-2.dll (shinchiro build) または mpv-2.dll を読み込む。どのスレッドからでも呼べる
+// フォールバック: カレントディレクトリ検索は DLL インジェクションの危険があるため廃止
+// exe 同ディレクトリになければ libmpv は使用しない
+static HMODULE LoadMpvModule()
 {
-    if (g_mpvDll) return true;
-
-    // exe と同じディレクトリ
     wchar_t dllPath[MAX_PATH];
     GetModuleFileNameW(nullptr, dllPath, MAX_PATH);
     PathRemoveFileSpecW(dllPath);
-    // libmpv-2.dll (shinchiro build) または mpv-2.dll を探す
     PathAppendW(dllPath, L"libmpv-2.dll");
-    g_mpvDll = LoadLibraryW(dllPath);
-
-    if (!g_mpvDll) {
+    HMODULE h = LoadLibraryW(dllPath);
+    if (!h) {
         PathRemoveFileSpecW(dllPath);
         PathAppendW(dllPath, L"mpv-2.dll");
-        g_mpvDll = LoadLibraryW(dllPath);
+        h = LoadLibraryW(dllPath);
     }
+    return h;
+}
 
-    // フォールバック: カレントディレクトリ検索は DLL インジェクションの危険があるため廃止
-    // exe 同ディレクトリになければ libmpv は使用しない
+void ScheduleMediaPreload(HWND hwnd)
+{
+    SetTimer(hwnd, kMediaPreloadTimer, 5000, nullptr); // 起動の邪魔をしない
+}
 
+void OnMediaPreloadTimer(HWND hwnd)
+{
+    KillTimer(hwnd, kMediaPreloadTimer);
+    // 読み込んだ物は手放さない（参照を持つだけ）。後で UI の LoadMpvDll の LoadLibraryW は読み込み済みなので一瞬で済む
+    TaskSubmit([](void*) { LoadMpvModule(); }, nullptr);
+}
+
+static bool LoadMpvDll()
+{
+    if (g_mpvDll) return true;
+    g_mpvDll = LoadMpvModule();
     if (!g_mpvDll) return false;
 
     fn_create = (pfn_mpv_create)GetProcAddress(g_mpvDll, "mpv_create");

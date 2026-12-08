@@ -6,6 +6,10 @@ bool IsAudioFile(const std::wstring& path);
 bool IsMediaFile(const std::wstring& path);
 
 bool MediaInit(HINSTANCE hInst);
+// 起動の後、初めて動画を開く時に待たないよう、libmpv を裏で読み込んでおく（ウィンドウ作成後に呼ぶ。数秒後に始める）
+constexpr UINT_PTR kMediaPreloadTimer = 9702;
+void ScheduleMediaPreload(HWND hwnd);
+void OnMediaPreloadTimer(HWND hwnd);
 void MediaShutdown();
 bool RegisterMediaPlayerClass(HINSTANCE hInst);
 HWND CreateMediaPlayer(HWND parent, HINSTANCE hInst);
