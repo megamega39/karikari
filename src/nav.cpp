@@ -1003,6 +1003,35 @@ static bool EnumParentItems(const std::wstring& parentDir, std::vector<NavSortIt
     return !items.empty();
 }
 
+// EnumParentItems の結果を1つだけ覚える。↑↓ を押すたびに親フォルダを読み直さないため。
+// 中の物が増える・消える・名前が変わるとフォルダの更新日時が変わるので、それが同じ間だけ使う
+// （書庫の中身の書き換えだけではフォルダの日時は変わらないので、日付・サイズ順はその時だけ古いことがある）
+static bool CachedParentItems(const std::wstring& parentDir, std::vector<NavSortItem>& items, bool archivesOnly)
+{
+    static std::wstring s_dir;
+    static bool s_archivesOnly = false;
+    static FILETIME s_dirTime = {};
+    static std::vector<NavSortItem> s_items;
+
+    std::wstring query = parentDir;
+    if (query.size() == 2 && query[1] == L':') query += L'\\'; // "E:" だけだとそのドライブの今のフォルダになる
+    WIN32_FILE_ATTRIBUTE_DATA fad = {};
+    if (!GetFileAttributesExW(query.c_str(), GetFileExInfoStandard, &fad)) return false;
+    if (s_archivesOnly == archivesOnly && _wcsicmp(s_dir.c_str(), parentDir.c_str()) == 0
+        && CompareFileTime(&s_dirTime, &fad.ftLastWriteTime) == 0)
+    {
+        items = s_items;
+        return !items.empty();
+    }
+    items.clear();
+    const bool any = EnumParentItems(parentDir, items, archivesOnly);
+    s_dir = parentDir;
+    s_archivesOnly = archivesOnly;
+    s_dirTime = fad.ftLastWriteTime;
+    s_items = items;
+    return any;
+}
+
 static int FindCurrentIndex(const std::vector<NavSortItem>& items, const std::wstring& currentPath)
 {
     for (int i = 0; i < (int)items.size(); i++)
@@ -1017,7 +1046,7 @@ void NavigateToSiblingArchive(int direction)
     const std::wstring parentDir = ParentPath(g_app.nav.currentArchive);
 
     std::vector<NavSortItem> items;
-    if (!EnumParentItems(parentDir, items, true)) return;
+    if (!CachedParentItems(parentDir, items, true)) return;
     SortNavItems(items);
 
     int curIdx = FindCurrentIndex(items, g_app.nav.currentArchive);
@@ -1037,7 +1066,7 @@ void NavigateToSiblingFolder(int direction)
     if (parentDir.empty()) return;
 
     std::vector<NavSortItem> items;
-    if (!EnumParentItems(parentDir, items, false)) return;
+    if (!CachedParentItems(parentDir, items, false)) return;
     SortNavItems(items);
 
     int curIdx = FindCurrentIndex(items, g_app.nav.currentFolder);
