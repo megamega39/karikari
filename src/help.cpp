@@ -6,6 +6,7 @@
 #include "app.h"
 #include "i18n.h"
 #include "text_format.h"
+#include "modal_loop.h"
 #include <uxtheme.h>
 #include <commctrl.h>
 #include <richedit.h>
@@ -412,21 +413,16 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
     ShowWindow(hDlg, SW_SHOW);
     EnableWindow(hwndParent, FALSE);
 
-    MSG msg;
-    BOOL bRet;
-    while (IsWindow(hDlg) && (bRet = GetMessageW(&msg, nullptr, 0, 0)) != 0)
-    {
-        if (bRet == -1) break;
-        if (IsDialogMessageW(hDlg, &msg)) continue;
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
+    RunModalLoop(hDlg, true); // アプリの終了を受けたら本体へ渡し直す
 
     EnableWindow(hwndParent, TRUE);
     SetForegroundWindow(hwndParent);
 
-    // フォント解放
-    if (g_helpFont) { DeleteObject(g_helpFont); g_helpFont = nullptr; }
-    if (g_helpFontBold) { DeleteObject(g_helpFontBold); g_helpFontBold = nullptr; }
-    if (g_helpTitleFont) { DeleteObject(g_helpTitleFont); g_helpTitleFont = nullptr; }
+    // フォント解放。アプリの終了で抜けた時は画面が残っていて、まだ使っている
+    if (!IsWindow(hDlg))
+    {
+        if (g_helpFont) { DeleteObject(g_helpFont); g_helpFont = nullptr; }
+        if (g_helpFontBold) { DeleteObject(g_helpFontBold); g_helpFontBold = nullptr; }
+        if (g_helpTitleFont) { DeleteObject(g_helpTitleFont); g_helpTitleFont = nullptr; }
+    }
 }

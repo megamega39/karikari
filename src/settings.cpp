@@ -14,6 +14,7 @@
 #include "viewer_toolbar.h"
 #include "update_check.h"
 #include "gesture_overlay.h"
+#include "modal_loop.h"
 #include <shlwapi.h>
 #include <windowsx.h>
 #include <commctrl.h>
@@ -702,20 +703,9 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
     EnableWindow(hParent, FALSE);
     SetFocus(hDlg);
 
-    MSG msg;
     g_captureWnd = hDlg;
     HHOOK hook = SetWindowsHookExW(WH_MOUSE_LL, CaptureMouseHook, g_app.hInstance, 0);
-    while (IsWindow(hDlg))
-    {
-        if (GetMessageW(&msg, nullptr, 0, 0) <= 0)
-        {
-            PostQuitMessage((int)msg.wParam);
-            break;
-        }
-        // IsDialogMessageWを使わない（キー入力を食わないように）
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
+    RunModalLoop(hDlg, false); // IsDialogMessageWを使わない（キー入力を食わないように）
     if (hook) UnhookWindowsHookEx(hook);
     g_captureWnd = nullptr;
 
@@ -1080,18 +1070,7 @@ static bool ShowGestureEditDialog(HWND hParent, UINT& code, int& action)
     EnableWindow(hParent, FALSE);
     SetFocus(combo);
 
-    MSG msg;
-    while (IsWindow(hDlg))
-    {
-        if (GetMessageW(&msg, nullptr, 0, 0) <= 0)
-        {
-            PostQuitMessage((int)msg.wParam);
-            break;
-        }
-        if (IsDialogMessageW(hDlg, &msg)) continue; // Tab・Enter・Esc
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
+    RunModalLoop(hDlg, true); // Tab・Enter・Esc
     if (IsWindow(hParent))
     {
         EnableWindow(hParent, TRUE);
@@ -1760,18 +1739,7 @@ void ShowSettingsDialog(HWND hwndParent)
     ShowWindow(hDlg, SW_SHOW);
     EnableWindow(hwndParent, FALSE);
 
-    MSG msg;
-    while (IsWindow(hDlg))
-    {
-        if (GetMessageW(&msg, nullptr, 0, 0) <= 0)
-        {
-            PostQuitMessage((int)msg.wParam); // WM_QUIT をメインループへ渡す
-            break;
-        }
-        if (IsDialogMessageW(hDlg, &msg)) continue;
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
+    RunModalLoop(hDlg, true);
 
     EnableWindow(hwndParent, TRUE);
     SetForegroundWindow(hwndParent);

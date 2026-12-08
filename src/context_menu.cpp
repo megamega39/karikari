@@ -18,6 +18,7 @@
 #include "theme.h"
 #include "menubar.h"
 #include "text_format.h"
+#include "modal_loop.h"
 #include <algorithm>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -87,16 +88,11 @@ bool ShowInputDialog(HWND hwndParent, const wchar_t* title, const wchar_t* promp
     SetFocus(hEdit);
     EnableWindow(hwndParent, FALSE);
 
-    MSG msg;
-    while (IsWindow(hDlg) && GetMessageW(&msg, nullptr, 0, 0))
-    {
-        if (IsDialogMessageW(hDlg, &msg)) continue;
-        TranslateMessage(&msg); DispatchMessageW(&msg);
-    }
+    const bool closed = RunModalLoop(hDlg, true); // アプリの終了を受けたら本体へ渡し直す
     EnableWindow(hwndParent, TRUE);
     SetForegroundWindow(hwndParent);
 
-    return buf[0] != L'\0';
+    return closed && buf[0] != L'\0'; // 終了で抜けた時は入力を使わない
 }
 
 void CopyToClipboard(HWND hwnd, const std::wstring& text)
