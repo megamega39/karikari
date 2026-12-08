@@ -2,6 +2,7 @@
 #include "i18n.h"
 #include "settings.h"
 #include "text_format.h"
+#include "window.h"
 
 static HMENU g_hMainMenu = nullptr;
 static std::wstring g_updateVersion; // 案内する新しい版（なければ空）
@@ -90,7 +91,13 @@ void SetMenuUpdateNotice(HWND hwnd, const std::wstring& version)
     g_updateVersion = version;
     DeleteMenu(g_hMainMenu, IDM_HELP_UPDATE, MF_BYCOMMAND);
     AppendUpdateNotice(g_hMainMenu);
+    ApplyMenuBarVisibility(hwnd); // 案内はメニューバーに出すので、隠していても案内がある間は出す
     if (GetMenu(hwnd)) DrawMenuBar(hwnd); // 全画面中は外してあり、戻すときに出る
+}
+
+bool MenuHasUpdateNotice()
+{
+    return !g_updateVersion.empty();
 }
 
 HMENU GetMainMenu()
@@ -100,9 +107,9 @@ HMENU GetMainMenu()
 
 void RebuildMainMenu(HWND hwnd)
 {
-    HMENU hNew = BuildMainMenu();
-    SetMenu(hwnd, hNew);
-    DrawMenuBar(hwnd);
+    BuildMainMenu();
+    ApplyMenuBarVisibility(hwnd); // 隠している時は出さない
+    if (GetMenu(hwnd)) DrawMenuBar(hwnd);
 }
 
 void UpdateMenuCheckStates(HMENU hMenu)

@@ -230,6 +230,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"toggle_bars",    L"バーを隠して広く表示", { K('T') });
     Add(L"toggle_sidebar", L"サイドバー表示切替", { K('S') });
     Add(L"toggle_navbar",  L"ナビバー非表示",     { K('N') });
+    Add(L"toggle_addressbar", L"アドレスバー表示切替", {});
     Add(L"simple_mode",    L"シンプルモード",    { K('X') });
     Add(L"file_open",      L"ファイルを開く",    { K('O', true) });
     Add(L"file_open_folder", L"フォルダを開く",  { K('O', true, true) });

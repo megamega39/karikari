@@ -350,14 +350,15 @@ TEST(NaturalSort, TotalOrder) {
 // === 部品の表示/非表示 ===
 
 TEST(UiVisibility, AllCombinations) {
-    for (int m = 0; m < 32; m++)
+    for (int m = 0; m < 64; m++)
         for (int tree = 0; tree < 3; tree++) {
             UiState s;
             s.fullscreen = m & 1; s.simple = m & 2; s.sidebar = m & 4; s.bars = m & 8; s.navBar = m & 16; s.treeMode = tree;
+            s.addressBar = m & 32;
             const UiVisibility v = ComputeUiVisibility(s);
             const bool chrome = !s.fullscreen && !s.simple;
             EXPECT_EQ(v.navBar, chrome && s.navBar);
-            EXPECT_EQ(v.addressBar, chrome && s.bars);
+            EXPECT_EQ(v.addressBar, chrome && s.bars && s.addressBar); // アドレスバーだけ隠せる（ほかのバーは残る）
             EXPECT_EQ(v.statusBar, chrome && s.bars);
             EXPECT_EQ(v.viewerToolbar, chrome && s.bars);
             const bool side = !s.fullscreen && s.sidebar; // シンプルモードでも残る

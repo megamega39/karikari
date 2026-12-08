@@ -7,6 +7,7 @@ struct UiState {
     bool sidebar = true;   // サイドバー（ツリー + ファイルリスト）
     bool bars = true;      // アドレス/ツール/ステータスバー
     bool navBar = true;
+    bool addressBar = true; // アドレスバーだけを隠す設定（bars・simple とは別）
     int treeMode = 0;      // 0=通常, 1=本棚, 2=履歴
 };
 
@@ -26,6 +27,7 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     UiVisibility v = {};
     v.navBar = chrome && s.navBar;
     v.addressBar = v.statusBar = v.viewerToolbar = chrome && s.bars;
+    v.addressBar = v.addressBar && s.addressBar;
     v.sidebar = side;
     v.tree = side && s.treeMode != 2;
     v.folderHeader = side && s.treeMode == 0;

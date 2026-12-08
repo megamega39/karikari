@@ -91,6 +91,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         g_app.showBars = startupSettings.showBars;
         g_app.showSidebar = startupSettings.showSidebar;
         g_app.showNavBar = startupSettings.showNavBar;
+        g_app.showAddressBar = startupSettings.showAddressBar;
+        g_app.showMenuBar = startupSettings.showMenuBar;
         g_app.simpleMode = startupSettings.simpleMode;
     }
 

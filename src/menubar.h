@@ -16,6 +16,7 @@ void RebuildMainMenu(HWND hwnd);
 
 // 新しい版の案内をメニューバーに出す（空なら消す）
 void SetMenuUpdateNotice(HWND hwnd, const std::wstring& version);
+bool MenuHasUpdateNotice(); // 新しい版の案内を出しているか（出している間はメニューバーを隠さない）
 
 // 現在の app state に基づいてメニュー項目のチェック状態を更新
 // WM_INITMENUPOPUP から呼ぶ

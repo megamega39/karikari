@@ -55,6 +55,7 @@ enum NavCommand : UINT {
     IDM_NAV_TOGGLE_BARS,
     IDM_NAV_TOGGLE_SIDEBAR,
     IDM_NAV_TOGGLE_NAVBAR,
+    IDM_NAV_TOGGLE_ADDRESSBAR,
     IDM_NAV_SIMPLE_MODE,
     IDM_FILE_OPEN,
     IDM_FILE_OPEN_FOLDER,
@@ -269,6 +270,9 @@ struct AppState {
     bool showBars = true;             // アドレス/ツール/ステータス 3 バー一括表示
     bool showSidebar = true;          // 左サイドバー（ツリー + ファイルリスト）表示
     bool showNavBar = true;           // ナビゲーションバー（戻る/進む等）表示
+    bool showAddressBar = true;       // アドレスバー表示
+    bool showMenuBar = true;          // メニューバー表示（設定）
+    bool menuPeek = false;            // メニューを隠している時に Alt で一時的に出している
     bool simpleMode = false;          // シンプルモード（バーを隠す。サイドバーは残す）
     bool isFullscreen = false;
     LONG savedStyle = 0;

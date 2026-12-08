@@ -133,6 +133,8 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showBars", s.showBars);
     JsonGetBool(json, L"showSidebar", s.showSidebar);
     JsonGetBool(json, L"showNavBar", s.showNavBar);
+    JsonGetBool(json, L"showAddressBar", s.showAddressBar);
+    JsonGetBool(json, L"showMenuBar", s.showMenuBar);
     JsonGetBool(json, L"simpleMode", s.simpleMode);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
@@ -221,6 +223,8 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L",\n";
     json += L"  \"showSidebar\": " + std::wstring(s.showSidebar ? L"true" : L"false") + L",\n";
     json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
+    json += L"  \"showAddressBar\": " + std::wstring(s.showAddressBar ? L"true" : L"false") + L",\n";
+    json += L"  \"showMenuBar\": " + std::wstring(s.showMenuBar ? L"true" : L"false") + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
@@ -302,6 +306,8 @@ enum {
     IDC_THEME_COMBO = 212,
     IDC_REVERSE_PAGE = 213,
     // 214 は「拡大率を保つ」に使っていた（今はビューアーのツールバーの鍵のボタン）
+    IDC_SHOW_ADDRESS = 215,
+    IDC_SHOW_MENU = 216,
     IDC_CHECK_UPDATE_ON_START = 219,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
@@ -382,6 +388,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
     if (action == L"toggle_sidebar")  return L"nav.toggle_sidebar";
     if (action == L"toggle_navbar")   return L"nav.toggle_navbar";
+    if (action == L"toggle_addressbar") return L"nav.toggle_addressbar";
     if (action == L"simple_mode")     return L"menu.simple_mode";
     if (action == L"file_open")       return L"menu.open";
     if (action == L"file_open_folder") return L"menu.open_folder";
@@ -819,6 +826,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         CheckDlgButton(hDlg, IDC_RECURSIVE, s.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_AUTOPLAY, s.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, s.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_SHOW_ADDRESS, s.showAddressBar ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_SHOW_MENU, s.showMenuBar ? BST_CHECKED : BST_UNCHECKED);
 
         SetDlgItemInt(hDlg, IDC_CACHE_EDIT, s.cacheSizeMB, FALSE);
 
@@ -894,6 +903,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 CheckDlgButton(hDlg, IDC_RECURSIVE, def.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_AUTOPLAY, def.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, def.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_SHOW_ADDRESS, def.showAddressBar ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_SHOW_MENU, def.showMenuBar ? BST_CHECKED : BST_UNCHECKED);
                 SetDlgItemInt(hDlg, IDC_CACHE_EDIT, def.cacheSizeMB, FALSE);
                 wchar_t threshBuf[32];
                 swprintf_s(threshBuf, L"%.2f", def.spreadThreshold);
@@ -924,6 +935,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.reversePageButtons = (IsDlgButtonChecked(hDlg, IDC_REVERSE_PAGE) == BST_CHECKED);
             s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
+            s.showAddressBar = (IsDlgButtonChecked(hDlg, IDC_SHOW_ADDRESS) == BST_CHECKED);
+            s.showMenuBar = (IsDlgButtonChecked(hDlg, IDC_SHOW_MENU) == BST_CHECKED);
             if (!IsPackagedApp())
                 s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
 
@@ -955,6 +968,16 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             ApplyFontSize(s.fontSize);
             ApplyThumbnailSize(s.thumbnailSize);
             ApplyPreviewSize(s.previewSize);
+            if (g_app.showAddressBar != s.showAddressBar)
+            {
+                g_app.showAddressBar = s.showAddressBar;
+                LayoutChildren(g_app.wnd.hwndMain);
+            }
+            if (g_app.showMenuBar != s.showMenuBar)
+            {
+                g_app.showMenuBar = s.showMenuBar;
+                ApplyMenuBarVisibility(g_app.wnd.hwndMain); // 出し入れで WM_SIZE が来て並べ直される
+            }
             CacheInit((size_t)s.cacheSizeMB * 1024 * 1024);
             PrefetchResetSettings();
             NavResetSettings();
@@ -1111,6 +1134,8 @@ void ShowSettingsDialog(HWND hwndParent)
     Number(IDC_THUMB_EDIT, L"settings.thumbsize", true, 64, 384, 192);
     Number(IDC_PREVIEW_EDIT, L"settings.previewsize", true, 64, 1024, 320);
     Number(IDC_FONT_EDIT, L"settings.fontsize", true, 6, 24, 9);
+    Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
+    Check(IDC_SHOW_MENU, L"settings.showmenu");
 
     if (!IsPackagedApp()) // ストア版は更新をストアが配る
     {

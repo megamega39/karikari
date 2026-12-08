@@ -343,6 +343,19 @@ void HandleCommand(HWND hwnd, UINT cmd)
         break;
     }
 
+    // アドレスバーだけの表示切替
+    case IDM_NAV_TOGGLE_ADDRESSBAR:
+    {
+        g_app.showAddressBar = !g_app.showAddressBar;
+        LayoutChildren(g_app.wnd.hwndMain);
+        AppSettings ss;
+        LoadSettings(ss);
+        ss.showAddressBar = g_app.showAddressBar;
+        SaveSettings(ss);
+        InvalidateSettingsCache();
+        break;
+    }
+
     // サイドバー（ツリー + ファイルリスト）表示切替
     case IDM_NAV_TOGGLE_SIDEBAR:
     {
@@ -391,6 +404,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
         g_app.simpleMode = !g_app.simpleMode;
         // 全画面モード中なら先に解除
         if (g_app.simpleMode && g_app.isFullscreen) ToggleFullscreen(hwnd);
+        ApplyMenuBarVisibility(hwnd); // メニューはシンプルモードの時だけ
         LayoutChildren(hwnd);
         // 全画面への出入りでは一時的に外れるだけなので、ここでだけ保存する
         AppSettings ss;
@@ -604,6 +618,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"toggle_bars")    HandleCommand(hwnd, IDM_NAV_TOGGLE_BARS);
     else if (action == L"toggle_sidebar") HandleCommand(hwnd, IDM_NAV_TOGGLE_SIDEBAR);
     else if (action == L"toggle_navbar")  HandleCommand(hwnd, IDM_NAV_TOGGLE_NAVBAR);
+    else if (action == L"toggle_addressbar") HandleCommand(hwnd, IDM_NAV_TOGGLE_ADDRESSBAR);
     else if (action == L"simple_mode")    HandleCommand(hwnd, IDM_NAV_SIMPLE_MODE);
     else if (action == L"file_open")      HandleCommand(hwnd, IDM_FILE_OPEN);
     else if (action == L"file_open_folder") HandleCommand(hwnd, IDM_FILE_OPEN_FOLDER);
@@ -639,6 +654,7 @@ void HandleKeyDown(HWND hwnd, WPARAM vk)
 
 static bool g_swallowUp[(int)MouseCode::DoubleClick + 1] = {}; // 対応する UP を消費するボタン
 static bool g_suppressAltUp = false; // Alt 併用の実行後、Alt 解放でメニューを開かない
+static bool g_altWithOtherKey = false; // Alt を押している間にほかのキーを押した（隠したメニューを出さない）
 
 static bool IsWindowClass(HWND hwnd, const wchar_t* name)
 {
@@ -844,15 +860,25 @@ bool PreDispatchInput(const MSG& msg)
     case WM_SYSKEYDOWN:
         if (msg.wParam == VK_MENU)
         {
-            if (!(msg.lParam & (1 << 30))) g_suppressAltUp = false; // 新しい押下
+            if (!(msg.lParam & (1 << 30))) g_suppressAltUp = g_altWithOtherKey = false; // 新しい押下
             return false;
         }
+        if (GetKeyState(VK_MENU) < 0) g_altWithOtherKey = true; // Alt+何か（Alt だけを押して離したのではない）
         return HandleBoundKey((UINT)msg.wParam);
     case WM_KEYUP:
     case WM_SYSKEYUP:
         if (msg.wParam == VK_MENU && g_suppressAltUp)
         {
             g_suppressAltUp = false;
+            return true;
+        }
+        if (msg.wParam == VK_MENU && msg.message == WM_SYSKEYUP && !g_altWithOtherKey
+            && !GetMenu(main) && !g_app.isFullscreen)
+        {
+            // メニューを隠している時は、Alt だけを押して離すと一時的に出して選べる状態にする（閉じたら隠す）
+            g_app.menuPeek = true;
+            ApplyMenuBarVisibility(main);
+            PostMessageW(main, WM_SYSCOMMAND, SC_KEYMENU, 0);
             return true;
         }
         return false;

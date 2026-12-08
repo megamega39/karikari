@@ -69,6 +69,17 @@ static constexpr int kMinPanelSize_96 = 100;
 
 static int DpiScale(int value, UINT dpi) { return MulDiv(value, dpi, 96); }
 
+// アドレスバーだけ隠している時に、ナビバーの下に引く境界線の場所（引かない時は空）。WM_ERASEBKGND で塗る
+static RECT g_topLine = {};
+
+static void SetTopLine(HWND hwnd, const RECT& rc)
+{
+    if (EqualRect(&rc, &g_topLine)) return;
+    if (!IsRectEmpty(&g_topLine)) InvalidateRect(hwnd, &g_topLine, TRUE);
+    g_topLine = rc;
+    if (!IsRectEmpty(&g_topLine)) InvalidateRect(hwnd, &g_topLine, TRUE);
+}
+
 // 履歴の一覧の列幅: 時刻の列は最も長い形（月/日 時:分）が入る幅を今の文字の大きさで測り、名前の列は残り
 static void FitHistoryColumns(HWND hList)
 {
@@ -371,6 +382,7 @@ static UiVisibility CurrentUiVisibility()
     s.sidebar = g_app.showSidebar;
     s.bars = g_app.showBars;
     s.navBar = g_app.showNavBar;
+    s.addressBar = g_app.showAddressBar;
     s.treeMode = GetTreeMode();
     return ComputeUiVisibility(s);
 }
@@ -577,6 +589,7 @@ void LayoutChildren(HWND hwndParent)
     // 全画面時: ビューアー/メディアプレーヤーを全面配置
     if (g_app.isFullscreen)
     {
+        SetTopLine(hwndParent, {});
         if (HWND shelf = ShelfViewWindow()) ShowWindow(shelf, SW_HIDE);
         if (g_app.nav.isMediaMode)
         {
@@ -631,6 +644,16 @@ void LayoutChildren(HWND hwndParent)
             y += kAddrBarH;
         }
     }
+
+    // アドレスバーだけ隠している時は、ナビバーと下の見出し・ツールバーが同じ地の色でつながるので境界線を引く
+    if (vis.navBar && !vis.addressBar)
+    {
+        const int lineH = std::max(1, DpiScale(1, dpi));
+        SetTopLine(hwndParent, { 0, y, clientW, y + lineH });
+        y += lineH;
+    }
+    else
+        SetTopLine(hwndParent, {});
 
     // ステータスバー
     int statusBarH = 0;
@@ -1679,6 +1702,16 @@ void SetMainTitle(const std::wstring& path)
     SetWindowTextW(g_app.wnd.hwndMain, title.c_str());
 }
 
+void ApplyMenuBarVisibility(HWND hwnd)
+{
+    // メニューは設定で出すか選べる。外していても、シンプルモード（ナビバーが無く、設定・ヘルプへの入口になる）、
+    // Alt で一時的に出している間、新しい版の案内がある間（案内はメニューバーにしか出ない）は出す。全画面では出さない
+    const bool want = !g_app.isFullscreen
+        && (g_app.showMenuBar || g_app.simpleMode || g_app.menuPeek || MenuHasUpdateNotice());
+    HMENU target = want ? GetMainMenu() : nullptr;
+    if (GetMenu(hwnd) != target) SetMenu(hwnd, target);
+}
+
 void ToggleFullscreen(HWND hwnd)
 {
     // 全画面に入る前にシンプルモード状態を記憶（表示の切り替えは下の LayoutChildren が行う）
@@ -1705,7 +1738,8 @@ void ToggleFullscreen(HWND hwnd)
         g_app.isFullscreen = true;
         LayoutChildren(hwnd);
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle & ~(WS_CAPTION | WS_THICKFRAME));
-        SetMenu(hwnd, nullptr); // メニューバーも非表示
+        g_app.menuPeek = false;
+        ApplyMenuBarVisibility(hwnd); // メニューバーも非表示
         SetWindowPos(hwnd, HWND_TOP,
                      mi.rcMonitor.left, mi.rcMonitor.top,
                      mi.rcMonitor.right - mi.rcMonitor.left,
@@ -1720,7 +1754,7 @@ void ToggleFullscreen(HWND hwnd)
         if (s_wasSimpleMode) g_app.simpleMode = true;
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle);
         SetWindowLongW(hwnd, GWL_EXSTYLE, g_app.savedExStyle);
-        SetMenu(hwnd, GetMainMenu());
+        ApplyMenuBarVisibility(hwnd); // シンプルモードに戻ったなら出す
         SetWindowPos(hwnd, nullptr,
                      g_app.savedRect.left, g_app.savedRect.top,
                      g_app.savedRect.right - g_app.savedRect.left,
@@ -2258,14 +2292,19 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     }
 
     case WM_ERASEBKGND:
+    {
+        LRESULT r = 1;
         if (ThemeIsDark())
         {
             RECT rc;
             GetClientRect(hwnd, &rc);
             FillRect((HDC)wParam, &rc, ThemeBrush(ThemeRole::Bar));
-            return 1;
         }
-        break;
+        else
+            r = DefWindowProcW(hwnd, msg, wParam, lParam);
+        if (!IsRectEmpty(&g_topLine)) FillRect((HDC)wParam, &g_topLine, ThemeBrush(ThemeRole::Border)); // ナビバーの下の境界線
+        return r;
+    }
 
     case 0x0091: // WM_UAHDRAWMENU（メニューバーの描画）
     case 0x0092: // WM_UAHDRAWMENUITEM
@@ -2556,6 +2595,15 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         ToggleFullscreen(hwnd);
         return 0;
 
+    case WM_EXITMENULOOP:
+        // Alt で一時的に出したメニューを閉じたら、また隠す（wParam が TRUE なら右クリックのメニュー）
+        if (!wParam && g_app.menuPeek)
+        {
+            g_app.menuPeek = false;
+            ApplyMenuBarVisibility(hwnd);
+        }
+        break;
+
     case WM_FOLDER_CHANGED:
     {
         CacheBumpEpoch(); // 書き換わったファイルの、古い復号結果を入れない
@@ -2819,7 +2867,8 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     DragAcceptFiles(hwnd, TRUE);
 
     // メニューバー（ファイル/表示/ヘルプ）
-    SetMenu(hwnd, BuildMainMenu());
+    BuildMainMenu();
+    ApplyMenuBarVisibility(hwnd);
 
     // Step 1: ウィンドウ表示
     if (hasSettings && settings.maximized)
