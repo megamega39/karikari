@@ -19,6 +19,8 @@ struct PathInfo {
 PathInfo GetPathInfo(const std::wstring& path, bool waitLocal = false);
 // 置き場所のドライブが HDD か。分からない時（ネットワークなど）は false。ドライブごとに覚えておく（UI スレッドだけ）
 bool IsSeekPenaltyDrive(const std::wstring& path);
+// 応答を待つと画面が固まりうる場所か（ネットワーク上か HDD 上）。UI スレッドだけ
+bool IsSlowPath(const std::wstring& path);
 std::vector<std::wstring> TakePathInfoResults(); // WM_PATH_INFO を受けたら呼ぶ。調べ終わったパス
 
 // 改名に成功したら呼ぶ。お気に入りと本棚のパスを更新する（フォルダなら、その中のものも）

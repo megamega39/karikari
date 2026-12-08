@@ -27,7 +27,9 @@
 #include "viewer_toolbar.h"
 #include "i18n.h"
 #include "shelfview.h"
+#include "path_info.h"
 #include <shlwapi.h>
+#include <memory>
 
 static std::atomic<int> g_archiveLoadGeneration{0};
 
@@ -260,6 +262,71 @@ static void OpenShelfPlace(const std::wstring& place, bool updateHistory)
     ShowShelfLevel(id, updateHistory);
 }
 
+// 下見（種類の確認と中身の読み取り）を裏で行う時の結果
+struct NavProbeResult {
+    int generation = 0;
+    std::wstring path;
+    NavigateOptions opts;
+    std::wstring from;
+    DWORD attr = INVALID_FILE_ATTRIBUTES;
+    bool listed = false;            // items を読んだか（フォルダならその中身、画像・動画なら親フォルダの中身）
+    std::vector<FileItem> items;
+};
+
+// NavigateTo に入るたびに進める。下見の途中で別の場所へ行ったら、古い下見の結果は捨てる
+static std::atomic<int> g_navGeneration{0};
+
+static void NavigateResolved(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from,
+                             DWORD attr, std::vector<FileItem>* listed);
+
+static void StartNavProbe(int gen, const std::wstring& path, const NavigateOptions& opts, const std::wstring& from)
+{
+    // 待つ間は今の表示のまま。無かった時に今まで通り何も変わらないように
+    UpdateStatusBar(path, 0, 0, I18nGet(L"status.loading").c_str());
+    auto* probe = new NavProbeResult{ gen, path, opts, from };
+    const bool submitted = TaskSubmit([](void* ctx) {
+        std::unique_ptr<NavProbeResult> r(static_cast<NavProbeResult*>(ctx));
+        if (r->generation != g_navGeneration.load()) return;
+        r->attr = GetFileAttributesW(r->path.c_str()); // 止まった HDD はここで回り出すのを待つ
+        if (r->attr != INVALID_FILE_ATTRIBUTES)
+        {
+            // 読めなくても空の一覧として使う（LoadFolder と同じ扱い）
+            if (r->attr & FILE_ATTRIBUTE_DIRECTORY)
+            {
+                ListFolderItems(r->path, r->items);
+                r->listed = true;
+            }
+            else if ((IsImageFile(r->path) || IsMediaFile(r->path)) && r->generation == g_navGeneration.load())
+            {
+                ListFolderItems(ParentPath(r->path), r->items);
+                r->listed = true;
+            }
+        }
+        if (r->generation != g_navGeneration.load()) return;
+        auto* raw = r.release();
+        if (!PostMessageW(g_app.wnd.hwndMain, WM_NAV_PROBED, 0, (LPARAM)raw)) delete raw;
+    }, probe);
+    if (!submitted)
+    {
+        delete probe;
+        NavigateResolved(path, opts, from, GetFileAttributesW(path.c_str()), nullptr); // 裏に回せなければ、その場で
+    }
+}
+
+void OnNavProbed(LPARAM lParam)
+{
+    std::unique_ptr<NavProbeResult> r(reinterpret_cast<NavProbeResult*>(lParam));
+    if (!r || r->generation != g_navGeneration.load()) return; // 待つ間に別の場所へ行った
+    if (r->attr == INVALID_FILE_ATTRIBUTES)
+    {
+        UpdateStatusBar(r->path, 0, 0, I18nGet(L"status.cantopen").c_str());
+        return;
+    }
+    UpdateStatusBar(r->path, 0, 0, L""); // 「読み込み中」を消す（書庫・画像はこの後それぞれが出し直す）
+    NavigateResolved(r->path, r->opts, r->from, r->attr, r->listed ? &r->items : nullptr);
+    SelectOpenHistoryRowIfShown(); // その場で開いた時は呼び出し側（起動時など）が選ぶ
+}
+
 void NavigateTo(std::wstring path, NavigateOptions opts)
 {
     if (path.empty()) return;
@@ -288,6 +355,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     std::wstring arcPath, entryPath;
     if (SplitArchivePath(path, arcPath, entryPath))
     {
+        ++g_navGeneration; // 待っている下見があれば捨てる（こちらを開く）
         // 書庫がまだ開かれていなければ開く
         if (g_app.nav.currentArchive.empty() || _wcsicmp(g_app.nav.currentArchive.c_str(), arcPath.c_str()) != 0)
         {
@@ -311,7 +379,24 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         return;
     }
 
-    DWORD attr = GetFileAttributesW(path.c_str());
+    // 下見の途中で別の場所へ行ったら、古い下見を捨てる。本棚画面の場所（上で return）では進めない
+    // （起動時に本の読み込みと本棚画面を続けて開くため。書庫の読み込みも本棚画面では取り消さない）
+    const int navGen = ++g_navGeneration;
+
+    // HDD・ネットワーク上なら、種類の確認と中身の読み取りを裏で行う（止まった HDD の回り出しで画面を止めない）。
+    // SSD は今まで通りその場で
+    if (IsSlowPath(path))
+    {
+        StartNavProbe(navGen, path, opts, from);
+        return;
+    }
+    NavigateResolved(path, opts, from, GetFileAttributesW(path.c_str()), nullptr);
+}
+
+// 種類（attr）が分かった後の処理。listed は下見で読んだ中身（フォルダならその中身、画像・動画なら親フォルダの中身）
+static void NavigateResolved(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from,
+                             DWORD attr, std::vector<FileItem>* listed)
+{
     if (attr == INVALID_FILE_ATTRIBUTES) return;
 
     if (attr & FILE_ATTRIBUTE_DIRECTORY)
@@ -342,7 +427,8 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
 
         if (opts.rebuildTree && GetTreeMode() == 0)
             ShowNormalTree(); // 通常モード時のみ（本棚/履歴モードはそのまま）
-        LoadFolder(path);
+        if (listed) SetFolderItems(path, std::move(*listed));
+        else LoadFolder(path);
         PopulateListView();
         UpdateAddressBar(path);
         FsWatcherStart(path); // フォルダ変更監視開始
@@ -351,6 +437,14 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
 
         SetMainTitle(path);
         if (GetTreeMode() == 0) ShelfViewOpenFolder(g_app.wnd.hwndMain, path); // 右に中身を並べる
+
+        // 起動時の再開位置（書庫は読み込み完了時に同じことをする）。裏で読んだ時もここで行う
+        if (!opts.resumePath.empty() || opts.resumeIndex >= 0)
+        {
+            const int idx = ResolveResumeIndex(g_app.nav.viewableFileIndex, (int)g_app.nav.viewableFiles.size(),
+                                               ToLowerW(opts.resumePath), opts.resumeIndex);
+            if (idx >= 0) GoToFile(idx);
+        }
     }
     else if (IsArchiveFile(path))
     {
@@ -483,7 +577,8 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         // 書庫モードから来た場合は強制的にフォルダを再読み込み（viewableFilesが書庫内エントリのため）
         if (wasArchive || !g_app.nav.listIsFolder || g_app.nav.currentFolder.empty() || _wcsicmp(g_app.nav.currentFolder.c_str(), folderStr.c_str()) != 0)
         {
-            LoadFolder(folderStr);
+            if (listed) SetFolderItems(folderStr, std::move(*listed));
+            else LoadFolder(folderStr);
             PopulateListView();
             UpdateAddressBar(folderStr);
         }

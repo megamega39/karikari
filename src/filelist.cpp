@@ -141,13 +141,23 @@ void SetListItems(std::vector<FileItem> items, bool newPlace)
     ApplyListFilter();
 }
 
+DWORD ListFolderItems(const std::wstring& folderPath, std::vector<FileItem>& out)
+{
+    return EnumFolder(folderPath, out);
+}
+
+void SetFolderItems(const std::wstring& folderPath, std::vector<FileItem> items)
+{
+    g_app.nav.currentFolder = folderPath;
+    g_app.nav.listIsFolder = true;
+    SetListItems(std::move(items), true);
+}
+
 void LoadFolder(const std::wstring& folderPath)
 {
     std::vector<FileItem> items;
     EnumFolder(folderPath, items);
-    g_app.nav.currentFolder = folderPath;
-    g_app.nav.listIsFolder = true;
-    SetListItems(std::move(items), true);
+    SetFolderItems(folderPath, std::move(items));
 }
 
 static int SelectedRow()

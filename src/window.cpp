@@ -943,6 +943,12 @@ static void SelectOpenHistoryRow(HWND hList, bool scrollIntoView)
     }
 }
 
+void SelectOpenHistoryRowIfShown()
+{
+    if (GetTreeMode() == 2 && g_app.wnd.hwndHistoryList)
+        SelectOpenHistoryRow(g_app.wnd.hwndHistoryList, true);
+}
+
 static std::wstring HistoryRowPath(LPARAM row)
 {
     return (row >= 0 && row < (LPARAM)g_historyRows.size()) ? g_historyRows[row] : std::wstring();
@@ -2577,6 +2583,10 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         OnThumbnailDone(wParam, lParam);
         return 0;
 
+    case WM_NAV_PROBED: // HDD・ネットワーク上の場所の下見が終わった
+        OnNavProbed(lParam);
+        return 0;
+
     case WM_ARCHIVE_LOADED:
     {
         int generation = (int)wParam;
@@ -2897,21 +2907,16 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     // Step 3: 前回のツリーのモード（本棚・履歴）に戻してから、前回の書庫/フォルダを復元（消えていれば空のまま）
     if (hasSettings && settings.lastTreeMode == 1) EnterBookshelfMode();
     else if (hasSettings && settings.lastTreeMode == 2) HandleCommand(hwnd, IDM_NAV_HISTORY);
+    // HDD・ネットワーク上なら有無を確かめない（回り出すまで起動が止まる）。無ければ NavigateTo が何もしない
     if (hasSettings && !settings.lastPath.empty()
-        && GetFileAttributesW(settings.lastPath.c_str()) != INVALID_FILE_ATTRIBUTES)
+        && (IsSlowPath(settings.lastPath) || GetFileAttributesW(settings.lastPath.c_str()) != INVALID_FILE_ATTRIBUTES))
     {
         NavigateOptions opts;
         opts.resumePath = UpgradeArchivePath(settings.lastImagePath); // 以前の形（!）も読む
         opts.resumeIndex = settings.lastFileIndex;
+        // 再開位置への移動は、書庫・フォルダとも読み終わった時に NavigateTo の側で行う
         NavigateTo(settings.lastPath, opts);
 
-        // 書庫は非同期で開くため、読み込み完了時に再開位置へ移動する。フォルダはここで移動
-        if (!g_app.nav.inArchiveMode)
-        {
-            int idx = ResolveResumeIndex(g_app.nav.viewableFileIndex, (int)g_app.nav.viewableFiles.size(),
-                                         ToLowerW(settings.lastImagePath), settings.lastFileIndex);
-            if (idx >= 0) GoToFile(idx);
-        }
         if (GetTreeMode() == 2 && g_app.wnd.hwndHistoryList)
             SelectOpenHistoryRow(g_app.wnd.hwndHistoryList, true); // 開いた本の行を選ぶ
     }

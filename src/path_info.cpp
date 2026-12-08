@@ -123,6 +123,11 @@ static void Worker(void*)
     }
 }
 
+bool IsSlowPath(const std::wstring& path)
+{
+    return IsRemote(path) || IsSeekPenaltyDrive(path);
+}
+
 PathInfo GetPathInfo(const std::wstring& path, bool waitLocal)
 {
     const bool remote = IsRemote(path);

@@ -43,3 +43,7 @@ struct ArchiveLoadResult {
 
 int GetArchiveLoadGeneration();
 void ApplyArchiveLoadResult(ArchiveLoadResult* result);
+
+// HDD・ネットワーク上の場所は、種類の確認と中身の読み取りを裏で行い、終わったら知らせる（lParam = 結果。受けた側が OnNavProbed に渡す）
+constexpr UINT WM_NAV_PROBED = WM_APP + 66;
+void OnNavProbed(LPARAM lParam);

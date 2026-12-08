@@ -7,6 +7,10 @@ bool IsImageFile(const std::wstring& path);
 bool IsViewableFile(const std::wstring& name);
 void InitListView();
 void LoadFolder(const std::wstring& folderPath);
+// フォルダの中身（表示する物だけ、名前順）を読む。UI に触らないので作業スレッドからも呼べる。戻り値はエラーコード（0 = 成功）
+DWORD ListFolderItems(const std::wstring& folderPath, std::vector<FileItem>& out);
+// 読んだ中身をそのフォルダの一覧として入れる（LoadFolder の読み取り以外の部分）
+void SetFolderItems(const std::wstring& folderPath, std::vector<FileItem> items);
 void PopulateListView();
 void SortFileList(int column);
 void RebuildViewableFiles();
