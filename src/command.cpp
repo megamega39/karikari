@@ -784,11 +784,11 @@ static void StartHold(const KeyCombo& kc)
 }
 
 // 左ボタンは押しただけではジェスチャーにしない（クリック・ダブルクリック・動画の再生/停止に使う）。
-// 押した入力はそのままビューアーへ流し、1画目が決まった時にジェスチャーへ切り替える
+// 押した入力はそのままビューアーへ流し、1画目が決まった時にジェスチャーへ切り替える。
+// 保留するのは修飾キーなしの時だけで、修飾なしの左クリックには割り当てがない（IsAssignable）ので、クリックを待たせる必要はない
 static struct
 {
     bool active = false;
-    bool deferredClick = false; // 左クリックの割り当てを、動かさずに離した時まで延ばした
     HWND hwnd = nullptr;
     GestureTracker tracker;
     std::vector<POINT> trail;
@@ -802,11 +802,6 @@ static bool HandleButtonDown(const MSG& msg, MouseCode code)
     if (!IsAssignable(kc)) return false;
     if ((code == MouseCode::Left || code == MouseCode::Right) && !IsViewerSurface(msg.hwnd)) return false;
     if (FindAction(kc).empty()) return false;
-    if (code == MouseCode::Left && g_leftPending.active)
-    {
-        g_leftPending.deferredClick = true; // 左のジェスチャーになるかもしれないので、動かさずに離すまで待つ
-        return false;
-    }
     // アクションがモーダル表示する場合に備え、実行前に立てる
     g_swallowUp[(int)code] = true;
     StartHold(kc);
@@ -883,8 +878,11 @@ static std::wstring GestureLabel(const GestureTracker& t)
     return arrows + L"  " + (action.empty() ? I18nGet(L"gesture.none") : ActionDisplayName(action));
 }
 
+static UINT_PTR g_gestureWatch = 0;
+
 static void EndGesture()
 {
+    if (g_gestureWatch) { KillTimer(nullptr, g_gestureWatch); g_gestureWatch = 0; }
     g_gesture.active = false;
     g_gesture.trail.clear();
     if (g_gesture.capture && GetCapture() == g_gesture.capture) ReleaseCapture();
@@ -897,6 +895,21 @@ static void ShowGestureOverlay(POINT pt)
     const bool trail = GetCachedSettings().gestureTrail;
     GestureOverlayShow(g_app.wnd.hwndMain, trail ? g_gesture.trail : std::vector<POINT>{},
                        pt, GestureLabel(g_gesture.tracker));
+}
+
+// 描いている間に Alt+Tab などで捕捉を失うと、次の入力が来るまで線が残るので、見張って消す。
+// ボタンの状態は見ない（離した直後、UP を処理する前に取り消してしまわないように）。
+// 捕捉したまま離せば UP は必ずこちらへ来る
+static void CALLBACK GestureWatchProc(HWND, UINT, UINT_PTR, DWORD)
+{
+    if (g_gesture.active && GetCapture() == g_gesture.capture) return;
+    g_gesture.cancelled = true;
+    EndGesture();
+}
+
+static void WatchGesture()
+{
+    if (!g_gestureWatch) g_gestureWatch = SetTimer(nullptr, 0, 100, GestureWatchProc);
 }
 
 static int GestureThreshold() { return MulDiv(20, (int)GetDpiForWindow(g_app.wnd.hwndMain), 96); }
@@ -919,6 +932,7 @@ static bool StartGesture(const MSG& msg)
     g_gesture.trail.assign(1, msg.pt);
     g_gesture.capture = msg.hwnd;
     SetCapture(msg.hwnd); // 一覧の右ドラッグ・ビューアーのパンに入らないよう、離すまでこちらで受ける
+    WatchGesture();
     return true;
 }
 
@@ -933,7 +947,6 @@ static void StartLeftPending(const MSG& msg)
     const bool onViewer = g_app.wnd.hwndViewer && (msg.hwnd == g_app.wnd.hwndViewer || IsChild(g_app.wnd.hwndViewer, msg.hwnd));
     if (onViewer && ViewerCanPan()) return; // 拡大中などは今まで通り画像を動かす
     g_leftPending.active = true;
-    g_leftPending.deferredClick = false;
     g_leftPending.hwnd = msg.hwnd;
     g_leftPending.tracker.Start(msg.pt);
     g_leftPending.trail.assign(1, msg.pt);
@@ -964,18 +977,10 @@ static bool HandleLeftPending(const MSG& msg)
         g_gesture.trail = GetCachedSettings().gestureTrail ? g_leftPending.trail : std::vector<POINT>{};
         g_gesture.capture = g_leftPending.hwnd;
         if (GetCapture() != g_gesture.capture) SetCapture(g_gesture.capture);
+        WatchGesture();
         ShowGestureOverlay(msg.pt);
         return true;
-    case WM_LBUTTONUP:
-    {
-        g_leftPending.active = false;
-        if (!g_leftPending.deferredClick || g_app.viewer.isPanning) return false;
-        // 動かさずに離した: 延ばしておいた左クリックの割り当てを実行
-        g_swallowUp[(int)MouseCode::Left] = false;
-        if (!RunCombo(WithModifiers(MakeMouseCombo(MouseCode::Left)))) return false;
-        if (GetCapture() == g_leftPending.hwnd) ReleaseCapture(); // UP を飲むので、ビューアーの代わりに放す
-        return true;
-    }
+    case WM_LBUTTONUP: // 動かさずに離した: ただのクリック
     case WM_RBUTTONDOWN:
     case WM_RBUTTONDBLCLK:
     case WM_KEYDOWN:
