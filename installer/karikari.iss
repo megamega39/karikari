@@ -1,8 +1,8 @@
 ; karikari Inno Setup Script
-; v1.5.1
+; v1.6.0
 
 #define MyAppName "karikari"
-#define MyAppVersion "1.5.1"
+#define MyAppVersion "1.6.0"
 #define MyAppPublisher "megamega39"
 #define MyAppURL "https://github.com/megamega39/karikari"
 #define MyAppExeName "karikari.exe"
