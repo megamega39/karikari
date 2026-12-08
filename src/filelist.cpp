@@ -20,9 +20,11 @@
 #include <uxtheme.h>
 #include "theme.h"
 #include "path_info.h"
+#include "thumb_cache.h"
 #include <unordered_map>
 #include <thread>
 #include <atomic>
+#include <memory>
 
 constexpr UINT WM_THUMB_DONE = WM_APP + 8;
 
@@ -660,9 +662,41 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
     return hbmp;
 }
 
-// サムネイル生成スレッド管理
-static std::atomic<bool> g_thumbCancelFlag{false};
+// サムネイル生成スレッド管理。
+// 一覧を作り直すたびに新しい「回」を始める。前の回は取り消しを立てるだけで待たない（画面を止めない）。
+// 前の回のスレッドは引退の列に置き、終わった物から片付ける。終了時は全部を時間内で待つ
+struct ThumbRun {
+    std::atomic<bool> cancel{false};
+    UINT gen = 0;
+    int size = 0;
+    COLORREF bk = CLR_INVALID;
+};
+static std::shared_ptr<ThumbRun> g_thumbRun;
+static UINT g_thumbGen = 0;
 static std::thread g_thumbThread;
+static std::vector<std::thread> g_retiredThumbThreads;
+static std::vector<std::wstring> g_thumbRowKeys; // 今の回の行 → 覚える時の鍵
+
+// 作ったサムネイルを覚えておく（同じフォルダに戻った時・一覧の作り直しで作り直さない）
+static LruByteCache<HBITMAP> g_thumbCache(128ull * 1024 * 1024, [](HBITMAP& b) { if (b) DeleteObject(b); });
+
+static void ReapRetiredThumbThreads()
+{
+    for (auto it = g_retiredThumbThreads.begin(); it != g_retiredThumbThreads.end();)
+    {
+        if (WaitForSingleObject(it->native_handle(), 0) == WAIT_OBJECT_0) { it->join(); it = g_retiredThumbThreads.erase(it); }
+        else ++it;
+    }
+}
+
+// 今の回をやめる（待たない）
+static void StopThumbRun()
+{
+    if (g_thumbRun) g_thumbRun->cancel.store(true, std::memory_order_release);
+    g_thumbRun.reset();
+    if (g_thumbThread.joinable()) g_retiredThumbThreads.push_back(std::move(g_thumbThread));
+    ReapRetiredThumbThreads();
+}
 
 // サムネイル用 thread_local COM/WICFactory（スレッド再利用で高速化）
 struct ThumbComGuard {
@@ -683,7 +717,7 @@ static IWICImagingFactory* GetThumbWicFactory() {
 }
 
 // 個別サムネイル生成ワーカー（スレッドプールで並行実行）
-struct ThumbWorkItem { int idx; std::wstring path; HWND hwndMain; };
+struct ThumbWorkItem { int idx; std::wstring path; HWND hwndMain; std::shared_ptr<ThumbRun> run; };
 
 HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::atomic<bool>& cancel, COLORREF bk)
 {
@@ -783,14 +817,17 @@ HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::a
 static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
 {
     auto* wi = (ThumbWorkItem*)ctx;
-    if (g_thumbCancelFlag.load(std::memory_order_relaxed) || TaskIsShuttingDown())
+    const ThumbRun& run = *wi->run;
+    if (run.cancel.load(std::memory_order_relaxed) || TaskIsShuttingDown())
     { delete wi; return; }
 
-    HBITMAP hbmp = MakePathThumbnail(wi->path, g_thumbSize, g_thumbSize, g_thumbCancelFlag);
+    HBITMAP hbmp = MakePathThumbnail(wi->path, run.size, run.size, run.cancel, run.bk);
 
-    if (hbmp && !g_thumbCancelFlag.load(std::memory_order_relaxed))
+    if (hbmp && !run.cancel.load(std::memory_order_relaxed))
     {
-        if (!PostMessageW(wi->hwndMain, WM_THUMB_DONE, (WPARAM)wi->idx, (LPARAM)hbmp))
+        // 上位32ビットに回の番号。作り直した後に届いた前の回の絵を、別の行に入れないため
+        const WPARAM wp = ((WPARAM)run.gen << 32) | (WPARAM)(UINT)wi->idx;
+        if (!PostMessageW(wi->hwndMain, WM_THUMB_DONE, wp, (LPARAM)hbmp))
             DeleteObject(hbmp);
     }
     else if (hbmp)
@@ -803,26 +840,32 @@ static void ThumbWorkerFunc(PTP_CALLBACK_INSTANCE, PVOID ctx, PTP_WORK)
 // （join されない std::thread は破棄時にプロセスを強制終了させる）
 bool ThumbShutdown(DWORD timeoutMs)
 {
-    g_thumbCancelFlag.store(true, std::memory_order_release);
-    if (!g_thumbThread.joinable()) return true;
-    if (WaitForSingleObject(g_thumbThread.native_handle(), timeoutMs) != WAIT_OBJECT_0) return false;
-    g_thumbThread.join();
+    StopThumbRun();
+    const ULONGLONG start = GetTickCount64();
+    for (auto& t : g_retiredThumbThreads)
+    {
+        const ULONGLONG used = GetTickCount64() - start;
+        if (used >= timeoutMs || WaitForSingleObject(t.native_handle(), (DWORD)(timeoutMs - used)) != WAIT_OBJECT_0)
+            return false;
+        t.join();
+    }
+    g_retiredThumbThreads.clear();
     return true;
 }
 
-static void ThumbGeneratorThread(std::vector<std::pair<int, std::wstring>> items, HWND hwndMain)
+static void ThumbGeneratorThread(std::vector<std::pair<int, std::wstring>> items, HWND hwndMain, std::shared_ptr<ThumbRun> run)
 {
     // バッチ単位（12個ずつ）でスレッドプール投入→完了待ち→次バッチ
     constexpr int kBatchSize = 12;
     size_t i = 0;
     while (i < items.size())
     {
-        if (g_thumbCancelFlag.load(std::memory_order_relaxed) || TaskIsShuttingDown()) break;
+        if (run->cancel.load(std::memory_order_relaxed) || TaskIsShuttingDown()) break;
         std::vector<PTP_WORK> batch;
         for (int b = 0; b < kBatchSize && i < items.size(); b++, i++)
         {
-            if (g_thumbCancelFlag.load(std::memory_order_relaxed)) break;
-            auto* wi = new ThumbWorkItem{ items[i].first, items[i].second, hwndMain };
+            if (run->cancel.load(std::memory_order_relaxed)) break;
+            auto* wi = new ThumbWorkItem{ items[i].first, items[i].second, hwndMain, run };
             PTP_WORK work = CreateThreadpoolWork(ThumbWorkerFunc, wi, nullptr);
             if (work) { SubmitThreadpoolWork(work); batch.push_back(work); }
             else delete wi;
@@ -830,7 +873,7 @@ static void ThumbGeneratorThread(std::vector<std::pair<int, std::wstring>> items
         // バッチ完了待ち
         for (auto* w : batch)
         {
-            WaitForThreadpoolWorkCallbacks(w, g_thumbCancelFlag.load(std::memory_order_relaxed) ? TRUE : FALSE);
+            WaitForThreadpoolWorkCallbacks(w, run->cancel.load(std::memory_order_relaxed) ? TRUE : FALSE);
             CloseThreadpoolWork(w);
         }
     }
@@ -839,15 +882,21 @@ static void ThumbGeneratorThread(std::vector<std::pair<int, std::wstring>> items
 // UIスレッドから呼ばれる: WM_THUMB_DONE ハンドラ
 void OnThumbnailDone(WPARAM wParam, LPARAM lParam)
 {
-    int itemIndex = (int)wParam;
+    const UINT gen = (UINT)((ULONGLONG)wParam >> 32);
+    const int itemIndex = (int)(UINT)(wParam & 0xFFFFFFFFu);
     HBITMAP hbmp = (HBITMAP)lParam;
-    if (!hbmp || !g_thumbImageList || !g_isGridMode) { if (hbmp) DeleteObject(hbmp); return; }
+    if (!hbmp) return;
+    // 前の回の絵（一覧を作り直した後に届いた）は捨てる
+    if (!g_thumbImageList || !g_isGridMode || !g_thumbRun || gen != g_thumbRun->gen) { DeleteObject(hbmp); return; }
 
     HWND hwnd = g_app.wnd.hwndList;
     if (!hwnd) { DeleteObject(hbmp); return; }
 
-    int imgIdx = ImageList_Add(g_thumbImageList, hbmp, nullptr);
-    DeleteObject(hbmp);
+    int imgIdx = ImageList_Add(g_thumbImageList, hbmp, nullptr); // 写しを取る。元の絵は覚えておく
+    if (itemIndex >= 0 && itemIndex < (int)g_thumbRowKeys.size())
+        g_thumbCache.Put(g_thumbRowKeys[itemIndex], hbmp, (size_t)g_thumbRun->size * g_thumbRun->size * 4);
+    else
+        DeleteObject(hbmp);
 
     if (imgIdx >= 0)
     {
@@ -940,10 +989,14 @@ void SwitchToGridView()
 {
     if (!g_app.wnd.hwndList) return;
 
-    // 前回のサムネイルスレッドをキャンセル
-    g_thumbCancelFlag.store(true, std::memory_order_release);
-    if (g_thumbThread.joinable()) g_thumbThread.join();
-    g_thumbCancelFlag.store(false, std::memory_order_release);
+    // 前回のサムネイル作りをやめる（終わるのを待たない）。新しい回を始める
+    StopThumbRun();
+    auto run = std::make_shared<ThumbRun>();
+    run->gen = ++g_thumbGen;
+    run->size = g_thumbSize;
+    // 余白の色（CreateThumbnailBitmap が地の色で塗る。白は 0xFF 埋めと同じ）。覚える時の鍵にも使う
+    run->bk = ThemeIsDark() ? ThemeColor(ThemeRole::Panel) : RGB(255, 255, 255);
+    g_thumbRun = run;
 
     g_isGridMode = true;
 
@@ -977,24 +1030,35 @@ void SwitchToGridView()
     SendMessageW(hwnd, LVM_SETICONSPACING, 0, MAKELPARAM(spacing, spacing + 24));
     SetWindowSubclass(hwnd, GridSpacingProc, 0x4753, 0);
 
-    // 全アイテムをデフォルトアイコンで即座に挿入
+    // 全アイテムを即座に挿入。覚えているサムネイルはその場で入れ、無い物だけ裏で作る
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
     int count = (int)g_app.nav.fileItems.size();
     std::vector<std::pair<int, std::wstring>> thumbItems;
+    g_thumbRowKeys.assign(count, std::wstring());
     for (int i = 0; i < count; i++)
     {
         auto& item = g_app.nav.fileItems[i];
+        const ULONGLONG mtime = ((ULONGLONG)item.lastWriteTime.dwHighDateTime << 32) | item.lastWriteTime.dwLowDateTime;
+        std::wstring key = ThumbCacheKey(item.fullPath, item.fileSize, mtime, run->size, run->bk);
+
+        int image = 0;
+        if (const HBITMAP* cached = g_thumbCache.Get(key))
+        {
+            const int added = ImageList_Add(g_thumbImageList, *cached, nullptr);
+            if (added >= 0) image = added;
+        }
 
         LVITEMW lvi = {};
         lvi.mask = LVIF_TEXT | LVIF_IMAGE;
         lvi.iItem = i;
         lvi.iSubItem = 0;
         lvi.pszText = (LPWSTR)item.name.c_str();
-        lvi.iImage = 0;
+        lvi.iImage = image;
         int actualIdx = (int)SendMessageW(hwnd, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
+        if (actualIdx >= 0 && actualIdx < count) g_thumbRowKeys[actualIdx] = key;
 
-        // 全ファイル種別でサムネイル生成を試行
-        thumbItems.push_back({ actualIdx, item.fullPath });
+        // 全ファイル種別でサムネイル生成を試行（覚えていない物だけ）
+        if (image == 0) thumbItems.push_back({ actualIdx, item.fullPath });
     }
     FitGridSpacing(hwnd);
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
@@ -1002,7 +1066,7 @@ void SwitchToGridView()
 
     // バックグラウンドでサムネイル生成開始
     if (!thumbItems.empty())
-        g_thumbThread = std::thread(ThumbGeneratorThread, std::move(thumbItems), g_app.wnd.hwndMain);
+        g_thumbThread = std::thread(ThumbGeneratorThread, std::move(thumbItems), g_app.wnd.hwndMain, run);
 }
 
 void RebuildGridForTheme()
@@ -1014,10 +1078,9 @@ void SwitchToListView()
 {
     if (!g_app.wnd.hwndList) return;
 
-    // サムネイルスレッドをキャンセル
-    g_thumbCancelFlag.store(true, std::memory_order_release);
-    if (g_thumbThread.joinable()) g_thumbThread.join();
-    g_thumbCancelFlag.store(false, std::memory_order_release);
+    // サムネイル作りをやめる（終わるのを待たない）
+    StopThumbRun();
+    g_thumbRowKeys.clear();
 
     g_isGridMode = false;
 
@@ -1068,6 +1131,7 @@ void SwitchToListView()
 
 void ApplyThumbnailSize(int size)
 {
+    if (size != g_thumbSize) g_thumbCache.Clear(); // 別の大きさの絵はもう使わない
     g_thumbSize = size;
     if (g_isGridMode) SwitchToGridView(); // グリッド再構築
 }
