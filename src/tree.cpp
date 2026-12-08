@@ -38,7 +38,14 @@ static int g_genericFolderIconOpen = -1;
 // ルートレベルのドライブ・特殊フォルダは false、子フォルダ/書庫は true で呼ぶ
 static int GetIconIndex(const std::wstring& path, bool open = false, bool useFileAttrs = false)
 {
-    std::wstring key = path + (open ? L"|O" : L"|C");
+    // 属性だけで決める時は、アイコンは拡張子（フォルダかどうか）だけで決まる。パスごとに問い合わせない
+    const bool isArchive = useFileAttrs && IsArchiveFile(path);
+    std::wstring key;
+    if (useFileAttrs)
+        key = L"*attr:" + (isArchive ? ToLowerW(PathFindExtensionW(path.c_str())) : std::wstring(L"<dir>"));
+    else
+        key = path;
+    key += open ? L"|O" : L"|C";
     auto it = g_iconIndexCache.find(key);
     if (it != g_iconIndexCache.end()) return it->second;
 
@@ -50,7 +57,7 @@ static int GetIconIndex(const std::wstring& path, bool open = false, bool useFil
     {
         // ファイルシステムにアクセスせず、拡張子/属性だけでアイコンを推定（高速）
         DWORD fileAttr = FILE_ATTRIBUTE_DIRECTORY;
-        if (IsArchiveFile(path)) fileAttr = FILE_ATTRIBUTE_NORMAL;
+        if (isArchive) fileAttr = FILE_ATTRIBUTE_NORMAL;
         flags |= SHGFI_USEFILEATTRIBUTES;
         SHGetFileInfoW(path.c_str(), fileAttr, &sfi, sizeof(sfi), flags);
     }
