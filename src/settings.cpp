@@ -1556,7 +1556,8 @@ void ShowSettingsDialog(HWND hwndParent)
 
 
     g_dlgFont = CreateFontW(-S(13), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    g_dlgFontBold = CreateFontW(-S(13), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+    // 太字（700）はくどいので一段細い Semibold にする
+    g_dlgFontBold = CreateFontW(-S(13), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
 
     g_keyBindingsBackup = GetKeyBindings();
     g_themeOnOpen = GetCachedSettings().theme;

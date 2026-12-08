@@ -148,8 +148,8 @@ static void FillHelpText(HWND re, const std::wstring& text, int dpi)
             SendMessageW(re, EM_SETPARAFORMAT, 0, (LPARAM)&pf);
             CHARFORMAT2W hf = {};
             hf.cbSize = sizeof(hf);
-            hf.dwMask = CFM_BOLD | CFM_SIZE;
-            hf.dwEffects = CFE_BOLD;
+            hf.dwMask = CFM_WEIGHT | CFM_SIZE;
+            hf.wWeight = FW_SEMIBOLD; // 太字（700）はくどいので一段細く
             hf.yHeight = 12 * 20; // 12pt
             SendMessageW(re, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&hf);
         }
@@ -281,9 +281,10 @@ void ShowHelpDialog(HWND hwndParent, int initialTab)
     // フォント作成（毎回DPIに合わせて作成、終了時に解放）
     g_helpFont = CreateFontW(-S(13), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET,
         0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    g_helpFontBold = CreateFontW(-S(13), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET,
+    // 太字（700）はくどいので一段細い Semibold にする
+    g_helpFontBold = CreateFontW(-S(13), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET,
         0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    g_helpTitleFont = CreateFontW(-S(20), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET,
+    g_helpTitleFont = CreateFontW(-S(20), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET,
         0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
 
     for (int i = 0; i < TAB_COUNT; i++)
