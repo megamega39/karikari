@@ -187,7 +187,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
     case IDM_NAV_REFRESH:
         if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
         {
-            LoadArchiveToList(g_app.nav.currentArchive);
+            ReloadArchiveAsync(); // 裏で開き直す（大きい書庫・HDD 上の書庫で画面を止めない）
         }
         else if (!g_app.nav.currentFolder.empty())
         {

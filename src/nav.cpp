@@ -262,6 +262,105 @@ static void OpenShelfPlace(const std::wstring& place, bool updateHistory)
     ShowShelfLevel(id, updateHistory);
 }
 
+// 書庫を裏で開いて中身の一覧を作り、WM_ARCHIVE_LOADED で知らせる（開く時と F5 で使う）。結果は受けた側が持つ
+static void SubmitArchiveLoad(ArchiveLoadResult* resultPtr)
+{
+    const bool submitted = TaskSubmit([](void* ctx) {
+        // ワーカースレッドでCOM初期化（7z.dll使用のため必須）
+        struct ComGuard { bool ok; ComGuard() : ok(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) {} ~ComGuard() { if (ok) CoUninitialize(); } } comGuard;
+
+        std::unique_ptr<ArchiveLoadResult> result(static_cast<ArchiveLoadResult*>(ctx));
+
+        // 世代チェック
+        if (result->generation != g_archiveLoadGeneration.load()) {
+            return;
+        }
+
+        // OpenArchiveAndGetEntries（重い処理）
+        std::vector<ArchiveEntryRef> entryRefs;
+        if (!OpenArchiveAndGetEntries(result->archivePath, entryRefs)) {
+            // 失敗でもUIに通知
+            auto* raw = result.release();
+            if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
+                delete raw;
+            return;
+        }
+
+        // 世代チェック
+        if (result->generation != g_archiveLoadGeneration.load()) {
+            return;
+        }
+
+        // fileItems構築
+        FILETIME archiveTime = {};
+        WIN32_FILE_ATTRIBUTE_DATA fad;
+        if (GetFileAttributesExW(result->archivePath.c_str(), GetFileExInfoStandard, &fad))
+            archiveTime = fad.ftLastWriteTime;
+
+        std::unordered_set<std::wstring> seenNames;
+        result->fileItems.reserve(entryRefs.size());
+        for (auto& e : entryRefs) {
+            if (!IsImageFile(e.path) && !IsMediaFile(e.path)) continue;
+            std::wstring lower = ToLowerW(e.path);
+            if (!seenNames.insert(lower).second) continue;
+            FileItem item;
+            item.name = e.path;
+            item.fullPath = result->archivePath + kArchiveSep + e.path;
+            item.isDirectory = false;
+            item.fileSize = e.size;
+            item.lastWriteTime = archiveTime;
+            result->fileItems.push_back(std::move(item));
+        }
+
+        std::sort(result->fileItems.begin(), result->fileItems.end(),
+            [](const FileItem& a, const FileItem& b) {
+                return NaturalPathCompare(a.name, b.name) < 0;
+            });
+
+        for (int i = 0; i < (int)result->fileItems.size(); i++) {
+            auto& item = result->fileItems[i];
+            int idx = (int)result->viewableFiles.size();
+            result->viewableFiles.push_back(item.fullPath);
+            std::wstring key = ToLowerW(item.fullPath);
+            result->viewableFileIndex[key] = idx;
+            result->fileItemIndex[key] = i;
+        }
+
+        // 最初に表示するページ（再開位置、なければ表紙）
+        const int total = (int)result->viewableFiles.size();
+        result->startIndex = (std::max)(0, ResolveResumeIndex(result->viewableFileIndex, total,
+            ToLowerW(result->opts.resumePath), result->opts.resumeIndex));
+
+        // 見開き判定用に、表示するページから2枚の画像サイズをワーカースレッドで先行取得
+        // （UIスレッドをブロックしない）
+        // 1枚表示なら見開きの判定は要らないので、ページを取り出してまで調べない
+        // F5 の読み直し（reload）は表示中のページを保つので要らない
+        if (!result->reload && total >= 1 && g_app.viewer.viewMode != 1 && result->generation == g_archiveLoadGeneration.load())
+        {
+            std::vector<std::wstring> first2;
+            for (int i = result->startIndex; i < total && i < result->startIndex + 2; i++)
+                first2.push_back(result->viewableFiles[i]);
+            PreloadImageSizes(first2);
+        }
+
+        auto* raw = result.release();
+        if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
+            delete raw;
+    }, resultPtr);
+
+    if (!submitted) delete resultPtr;
+}
+
+void ReloadArchiveAsync()
+{
+    if (!g_app.nav.inArchiveMode || g_app.nav.currentArchive.empty()) return;
+    UpdateStatusBar(g_app.nav.currentArchive, 0, 0, I18nGet(L"status.loading").c_str());
+    auto* r = new ArchiveLoadResult{ ++g_archiveLoadGeneration, g_app.nav.currentArchive };
+    r->opts.updateHistory = false;
+    r->reload = true;
+    SubmitArchiveLoad(r);
+}
+
 // 下見（種類の確認と中身の読み取り）を裏で行う時の結果
 struct NavProbeResult {
     int generation = 0;
@@ -482,89 +581,7 @@ static void NavigateResolved(const std::wstring& path, const NavigateOptions& op
 
         auto* resultPtr = new ArchiveLoadResult{ gen, path, {}, {}, {}, {}, capturedOpts };
 
-        const bool submitted = TaskSubmit([](void* ctx) {
-            // ワーカースレッドでCOM初期化（7z.dll使用のため必須）
-            struct ComGuard { bool ok; ComGuard() : ok(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) {} ~ComGuard() { if (ok) CoUninitialize(); } } comGuard;
-
-            std::unique_ptr<ArchiveLoadResult> result(static_cast<ArchiveLoadResult*>(ctx));
-
-            // 世代チェック
-            if (result->generation != g_archiveLoadGeneration.load()) {
-                return;
-            }
-
-            // OpenArchiveAndGetEntries（重い処理）
-            std::vector<ArchiveEntryRef> entryRefs;
-            if (!OpenArchiveAndGetEntries(result->archivePath, entryRefs)) {
-                // 失敗でもUIに通知
-                auto* raw = result.release();
-                if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
-                    delete raw;
-                return;
-            }
-
-            // 世代チェック
-            if (result->generation != g_archiveLoadGeneration.load()) {
-                return;
-            }
-
-            // fileItems構築
-            FILETIME archiveTime = {};
-            WIN32_FILE_ATTRIBUTE_DATA fad;
-            if (GetFileAttributesExW(result->archivePath.c_str(), GetFileExInfoStandard, &fad))
-                archiveTime = fad.ftLastWriteTime;
-
-            std::unordered_set<std::wstring> seenNames;
-            result->fileItems.reserve(entryRefs.size());
-            for (auto& e : entryRefs) {
-                if (!IsImageFile(e.path) && !IsMediaFile(e.path)) continue;
-                std::wstring lower = ToLowerW(e.path);
-                if (!seenNames.insert(lower).second) continue;
-                FileItem item;
-                item.name = e.path;
-                item.fullPath = result->archivePath + kArchiveSep + e.path;
-                item.isDirectory = false;
-                item.fileSize = e.size;
-                item.lastWriteTime = archiveTime;
-                result->fileItems.push_back(std::move(item));
-            }
-
-            std::sort(result->fileItems.begin(), result->fileItems.end(),
-                [](const FileItem& a, const FileItem& b) {
-                    return NaturalPathCompare(a.name, b.name) < 0;
-                });
-
-            for (int i = 0; i < (int)result->fileItems.size(); i++) {
-                auto& item = result->fileItems[i];
-                int idx = (int)result->viewableFiles.size();
-                result->viewableFiles.push_back(item.fullPath);
-                std::wstring key = ToLowerW(item.fullPath);
-                result->viewableFileIndex[key] = idx;
-                result->fileItemIndex[key] = i;
-            }
-
-            // 最初に表示するページ（再開位置、なければ表紙）
-            const int total = (int)result->viewableFiles.size();
-            result->startIndex = (std::max)(0, ResolveResumeIndex(result->viewableFileIndex, total,
-                ToLowerW(result->opts.resumePath), result->opts.resumeIndex));
-
-            // 見開き判定用に、表示するページから2枚の画像サイズをワーカースレッドで先行取得
-            // （UIスレッドをブロックしない）
-            // 1枚表示なら見開きの判定は要らないので、ページを取り出してまで調べない
-            if (total >= 1 && g_app.viewer.viewMode != 1 && result->generation == g_archiveLoadGeneration.load())
-            {
-                std::vector<std::wstring> first2;
-                for (int i = result->startIndex; i < total && i < result->startIndex + 2; i++)
-                    first2.push_back(result->viewableFiles[i]);
-                PreloadImageSizes(first2);
-            }
-
-            auto* raw = result.release();
-            if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
-                delete raw;
-        }, resultPtr);
-
-        if (!submitted) delete resultPtr;
+        SubmitArchiveLoad(resultPtr);
     }
     else if (IsImageFile(path) || IsMediaFile(path))
     {
@@ -1180,6 +1197,20 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
     // 書庫パスが変わっていたら適用しない（別の書庫に移動済み）
     if (_wcsicmp(g_app.nav.currentArchive.c_str(), result->archivePath.c_str()) != 0)
         return;
+
+    if (result->reload)
+    {
+        // F5: その場で開き直していた時（LoadArchiveToList）と同じく、一覧だけ差し替える。表示中のページは保つ
+        if (!g_app.nav.inArchiveMode) return; // 待つ間に書庫から出た
+        if (result->fileItems.empty())
+        {
+            LoadArchiveToList(result->archivePath); // 開けなくなった。その場で開く時と同じ扱い（「開けません」と空の一覧）
+            return;
+        }
+        UpdateStatusBar(result->archivePath, 0, 0, L"");
+        UpdateList([&] { SetListItems(std::move(result->fileItems), false); });
+        return;
+    }
 
     ClearSpreadCache(); // 書庫切替時に見開き判定キャッシュをクリア
     const bool failed = result->fileItems.empty();

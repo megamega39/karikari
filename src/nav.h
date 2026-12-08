@@ -39,7 +39,10 @@ struct ArchiveLoadResult {
     std::unordered_map<std::wstring, int> fileItemIndex;
     NavigateOptions opts;
     int startIndex = 0; // 最初に表示するページ
+    bool reload = false; // F5 の読み直し（一覧だけ差し替え、表示中のページは保つ）
 };
+
+void ReloadArchiveAsync(); // 開いている書庫を裏で読み直す（F5）
 
 int GetArchiveLoadGeneration();
 void ApplyArchiveLoadResult(ArchiveLoadResult* result);
