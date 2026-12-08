@@ -117,6 +117,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"loopMedia", s.loopMedia);
     JsonGetFloat(json, L"spreadThreshold", s.spreadThreshold);
     JsonGetInt(json, L"thumbnailSize", s.thumbnailSize);
+    JsonGetInt(json, L"shelfCoverWidth", s.shelfCoverWidth);
     JsonGetInt(json, L"previewSize", s.previewSize);
     JsonGetInt(json, L"fontSize", s.fontSize);
     JsonGetInt(json, L"theme", s.theme);
@@ -142,6 +143,7 @@ bool LoadSettings(AppSettings& s)
     // 設定値の範囲クランプ
     s.prefetchCount = std::max(1, std::min(s.prefetchCount, 50));
     s.thumbnailSize = std::max(64, std::min(s.thumbnailSize, 384));
+    s.shelfCoverWidth = std::max(kShelfCoverMin, std::min(s.shelfCoverWidth, kShelfCoverMax));
     s.previewSize = std::max(100, std::min(s.previewSize, 1024));
     s.fontSize = std::max(6, std::min(s.fontSize, 24));
     s.cacheSizeMB = std::max(50, std::min(s.cacheSizeMB, 2000));
@@ -186,6 +188,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"loopMedia\": " + std::wstring(s.loopMedia ? L"true" : L"false") + L",\n";
     json += L"  \"spreadThreshold\": " + std::wstring(threshBuf) + L",\n";
     json += L"  \"thumbnailSize\": " + std::to_wstring(s.thumbnailSize) + L",\n";
+    json += L"  \"shelfCoverWidth\": " + std::to_wstring(s.shelfCoverWidth) + L",\n";
     json += L"  \"previewSize\": " + std::to_wstring(s.previewSize) + L",\n";
     json += L"  \"fontSize\": " + std::to_wstring(s.fontSize) + L",\n";
     json += L"  \"theme\": " + std::to_wstring(s.theme) + L",\n";

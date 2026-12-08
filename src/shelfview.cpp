@@ -55,6 +55,8 @@ static std::unordered_set<int> g_requested;    // 作るよう頼んである行
 static std::unordered_map<int, int> g_failures; // 行 → 作れなかった回数（書庫を他が使っていて諦めた時など。少し後に頼み直す）
 constexpr int kMaxRetries = 2;
 constexpr UINT_PTR kRetryTimer = 0x5352;
+constexpr UINT_PTR kSaveSizeTimer = 0x5353; // 大きさを変え終えてから設定に書く
+static int g_coverBase = 0; // サムネイルの幅（96 DPI で）。0 ならまだ設定から読んでいない
 static unsigned g_tick = 0;
 static int g_coverW = 0, g_coverH = 0;
 static int g_minSpacingX = 0, g_spacingY = 0, g_spacingX = 0; // 表紙の間隔（横は幅に合わせて広げる）
@@ -275,6 +277,19 @@ static LRESULT CALLBACK ShelfListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
     }
+    if (msg == WM_TIMER && wParam == kSaveSizeTimer)
+    {
+        KillTimer(hwnd, kSaveSizeTimer);
+        AppSettings s;
+        LoadSettings(s);
+        if (s.shelfCoverWidth != g_coverBase)
+        {
+            s.shelfCoverWidth = g_coverBase;
+            SaveSettings(s);
+            InvalidateSettingsCache();
+        }
+        return 0;
+    }
     if (msg == WM_SIZE)
     {
         const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
@@ -386,7 +401,8 @@ static void Rebuild(bool resetScroll)
     DropCovers();
 
     const UINT dpi = GetDpiForWindow(g_list);
-    const int coverW = MulDiv(260, dpi, 96), coverH = MulDiv(364, dpi, 96);
+    if (g_coverBase <= 0) g_coverBase = GetCachedSettings().shelfCoverWidth;
+    const int coverW = MulDiv(g_coverBase, dpi, 96), coverH = MulDiv(g_coverBase * 7 / 5, dpi, 96);
 
     // 名前の文字: ファイル一覧の文字を太字で 1.25 倍に（文字の大きさの設定に付いていく）
     int lineH = MulDiv(20, dpi, 96);
@@ -605,6 +621,29 @@ bool ShelfViewShouldShow()
 
 bool ShelfViewIsFolder() { return g_open && g_folderMode; }
 bool ShelfViewIsArchive() { return g_open && g_archiveMode; }
+int ShelfViewCoverWidth() { return g_coverBase; }
+
+void ShelfViewZoom(int steps, POINT screenPt)
+{
+    if (!g_open || !g_list || steps == 0) return;
+    if (g_coverBase <= 0) g_coverBase = GetCachedSettings().shelfCoverWidth;
+    double w = g_coverBase;
+    for (int i = 0; i < std::abs(steps); i++) w = steps > 0 ? w * 1.1 : w / 1.1;
+    const int next = std::clamp((int)(w + 0.5), kShelfCoverMin, kShelfCoverMax);
+    if (next == g_coverBase) return;
+
+    // マウスの下のサムネイル（なければ選んでいるもの）を、変えた後も見える所に置く
+    LVHITTESTINFO ht = {};
+    ht.pt = screenPt;
+    ScreenToClient(g_list, &ht.pt);
+    int keep = ListView_HitTest(g_list, &ht);
+    if (keep < 0) keep = ListView_GetNextItem(g_list, -1, LVNI_FOCUSED);
+
+    g_coverBase = next;
+    Rebuild(false);
+    if (keep >= 0) ListView_EnsureVisible(g_list, keep, FALSE);
+    SetTimer(g_list, kSaveSizeTimer, 500, nullptr);
+}
 std::wstring ShelfViewListPath() { return g_open && g_folderMode ? g_folder : L""; }
 
 void ShelfViewRefresh()

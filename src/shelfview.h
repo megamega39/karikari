@@ -18,6 +18,9 @@ bool ShelfViewReturnToShelf(); // 本棚モードで棚の本を開いている�
 bool ShelfViewIsOpen();
 bool ShelfViewIsFolder();   // フォルダの中身を並べているか（書庫の中身も含む）
 bool ShelfViewIsArchive();  // 書庫の中身を並べているか
+// 右の一覧のサムネイルの大きさを steps 段（正で大きく）変える。screenPt の下のサムネイルが見える所に残る
+void ShelfViewZoom(int steps, POINT screenPt);
+int ShelfViewCoverWidth();  // 今のサムネイルの幅（96 DPI で）。一度も並べていなければ 0
 std::wstring ShelfViewListPath(); // 中身を並べているフォルダか書庫のパス（並べていなければ空）
 // 書庫のページを見ているなら、その書庫の並びに戻って true（すでに並んでいても true）。
 // force でなければ「書庫を開いたらサムネイル一覧」が ON の時だけ

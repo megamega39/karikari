@@ -3,6 +3,7 @@
 
 constexpr int kDefaultCacheMB = 1024;
 constexpr int kCacheDefaultVersion = 1; // 既定値を変えた回数
+constexpr int kShelfCoverMin = 120, kShelfCoverMax = 520; // 右の一覧のサムネイルの幅の範囲（96 DPI で）
 
 // 以前の既定値（512）のままの設定を、一度だけ新しい既定値にする。印が保存された後に選んだ 512 は変えない
 inline int MigrateCacheMB(int saved, int savedVersion)
@@ -33,6 +34,7 @@ struct AppSettings {
     bool loopMedia = false;            // 動画ループ再生
     float spreadThreshold = 1.0f;     // 見開き判定閾値
     int thumbnailSize = 192;          // サムネイルサイズ
+    int shelfCoverWidth = 260;        // 右の一覧（書庫・フォルダ・本棚）のサムネイルの幅（96 DPI で。高さは ×1.4）
     int previewSize = 320;            // プレビューサイズ
     int theme = 0;                    // 0=ライト, 1=ダーク
     int fontSize = 9;                 // フォントサイズ

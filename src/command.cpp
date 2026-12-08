@@ -796,7 +796,9 @@ static bool HandleWheel(const MSG& msg)
 
     POINT pt = { GET_X_LPARAM(msg.lParam), GET_Y_LPARAM(msg.lParam) };
     HWND target = WindowFromPoint(pt);
-    if (!IsViewerSurface(target)) { accum = 0; return false; }
+    HWND shelf = ShelfViewWindow();
+    const bool onShelf = shelf && IsWindowVisible(shelf) && (target == shelf || IsChild(shelf, target));
+    if (!onShelf && !IsViewerSurface(target)) { accum = 0; return false; }
 
     int delta = GET_WHEEL_DELTA_WPARAM(msg.wParam);
     bool tilt = (msg.message == WM_MOUSEHWHEEL);
@@ -809,7 +811,18 @@ static bool HandleWheel(const MSG& msg)
     last = kc;
     lastTarget = target;
 
-    if (FindAction(kc).empty()) return false;
+    const std::wstring action = FindAction(kc);
+    if (onShelf)
+    {
+        // 右の一覧の上: 拡大・縮小の操作でサムネイルの大きさを変える。ほかは一覧のスクロールなどに任せる
+        const int dir = (action == L"zoom_in_smooth" || action == L"zoom_in") ? 1
+                      : (action == L"zoom_out_smooth" || action == L"zoom_out") ? -1 : 0;
+        if (dir == 0) { accum = 0; return false; }
+        const int steps = TakeWheelSteps(accum, delta);
+        if (steps != 0) ShelfViewZoom(dir * (steps < 0 ? -steps : steps), pt);
+        return true;
+    }
+    if (action.empty()) return false;
     int steps = TakeWheelSteps(accum, delta);
     if (steps != 0) RunCombo(kc, steps < 0 ? -steps : steps);
     return true;
