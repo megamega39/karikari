@@ -10,6 +10,8 @@
 #include <deque>
 #include <mutex>
 #include <shlwapi.h>
+#include <winioctl.h>
+#include <cwctype>
 #include <unordered_set>
 
 namespace {
@@ -34,6 +36,38 @@ static bool IsRemote(const std::wstring& path)
     if (path.size() < 2 || path[1] != L':') return false;
     const wchar_t root[] = { path[0], L':', L'\\', 0 };
     return GetDriveTypeW(root) == DRIVE_REMOTE;
+}
+
+bool IsSeekPenaltyDrive(const std::wstring& path)
+{
+    static std::unordered_map<std::wstring, bool> known;
+    std::wstring key;
+    if (path.size() >= 2 && path[1] == L':')
+        key = path.substr(0, 2); // ドライブ文字から決める（GetVolumePathNameW はディスクに触ることがある）
+    else
+    {
+        wchar_t root[MAX_PATH] = {};
+        if (!GetVolumePathNameW(path.c_str(), root, MAX_PATH) || wcslen(root) < 2 || root[1] != L':') return false;
+        key.assign(root, 2);
+    }
+    key[0] = towupper(key[0]);
+    if (auto it = known.find(key); it != known.end()) return it->second;
+    bool seek = false;
+    const std::wstring dev = L"\\\\.\\" + key;
+    HANDLE h = CreateFileW(dev.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h != INVALID_HANDLE_VALUE)
+    {
+        STORAGE_PROPERTY_QUERY q = {};
+        q.PropertyId = StorageDeviceSeekPenaltyProperty;
+        q.QueryType = PropertyStandardQuery;
+        DEVICE_SEEK_PENALTY_DESCRIPTOR d = {};
+        DWORD got = 0;
+        if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &q, sizeof(q), &d, sizeof(d), &got, nullptr) && got >= sizeof(d))
+            seek = d.IncursSeekPenalty != FALSE;
+        CloseHandle(h);
+    }
+    known[key] = seek;
+    return seek;
 }
 
 // \\server\share または X:\ まで
@@ -89,9 +123,10 @@ static void Worker(void*)
     }
 }
 
-PathInfo GetPathInfo(const std::wstring& path)
+PathInfo GetPathInfo(const std::wstring& path, bool waitLocal)
 {
-    if (!IsRemote(path)) return Query(path);
+    const bool remote = IsRemote(path);
+    if (!remote && (waitLocal || !IsSeekPenaltyDrive(path))) return Query(path);
 
     const std::wstring key = ToLowerW(path);
     auto it = g_cache.find(key);

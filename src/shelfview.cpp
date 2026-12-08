@@ -14,6 +14,7 @@
 #include "natural_sort.h"
 #include "media.h"
 #include "utils.h"
+#include "path_info.h"
 #include <uxtheme.h>
 #include <algorithm>
 #include <commctrl.h>
@@ -80,32 +81,6 @@ static std::mutex g_seekDiskGate;
 
 // 今見えている行の範囲（UI スレッドが描くたびに書く）。作る前に見て、通り過ぎた行は作らない
 static std::atomic<int> g_visFirst{0}, g_visLast{INT_MAX};
-
-// 置き場所のドライブが HDD か。分からない時（ネットワークなど）は false。ドライブごとに覚えておく（UI スレッドだけ）
-static bool IsSeekPenaltyDrive(const std::wstring& path)
-{
-    static std::unordered_map<std::wstring, bool> known;
-    wchar_t root[MAX_PATH] = {};
-    if (!GetVolumePathNameW(path.c_str(), root, MAX_PATH) || wcslen(root) < 2 || root[1] != L':') return false;
-    const std::wstring key(root, 2);
-    if (auto it = known.find(key); it != known.end()) return it->second;
-    bool seek = false;
-    const std::wstring dev = L"\\\\.\\" + key;
-    HANDLE h = CreateFileW(dev.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (h != INVALID_HANDLE_VALUE)
-    {
-        STORAGE_PROPERTY_QUERY q = {};
-        q.PropertyId = StorageDeviceSeekPenaltyProperty;
-        q.QueryType = PropertyStandardQuery;
-        DEVICE_SEEK_PENALTY_DESCRIPTOR d = {};
-        DWORD got = 0;
-        if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &q, sizeof(q), &d, sizeof(d), &got, nullptr) && got >= sizeof(d))
-            seek = d.IncursSeekPenalty != FALSE;
-        CloseHandle(h);
-    }
-    known[key] = seek;
-    return seek;
-}
 
 // シェルの縮小画像は大きさが揃わないので、cx×cy の地に中央寄せで置き直す
 static HBITMAP FitToCover(HBITMAP src, int cx, int cy, COLORREF bk)

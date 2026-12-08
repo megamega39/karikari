@@ -569,9 +569,10 @@ void SaveTreeCaches()
 TreeSortMode GetTreeSortMode() { return g_treeSortMode; }
 bool GetTreeSortDescending() { return g_treeSortDescending; }
 
-static TreeSortItem MakeSortItem(const std::wstring& name, const std::wstring& path)
+// waitLocal: HDD 上でもその場で調べる（開いたフォルダの中身。裏の結果で並べ直す処理が無く、ディスクも回っている）
+static TreeSortItem MakeSortItem(const std::wstring& name, const std::wstring& path, bool waitLocal = false)
 {
-    const PathInfo info = GetPathInfo(path); // 応答しないネットワークを待たない
+    const PathInfo info = GetPathInfo(path, waitLocal); // 応答しないネットワーク・止まった HDD を待たない
     return { name, path, info.exists ? info.isDir : !IsArchiveFile(path), info.lastWrite, info.size };
 }
 
@@ -609,7 +610,7 @@ static void ResortNodeRecursive(HWND hwnd, HTREEITEM hParent)
         const LPARAM data = TreeItemData(hwnd, h);
         if (!data) continue; // ダミーノード
         const std::wstring path = (const wchar_t*)data;
-        items.emplace_back(MakeSortItem(PathFindFileNameW(path.c_str()), path), data);
+        items.emplace_back(MakeSortItem(PathFindFileNameW(path.c_str()), path, true), data);
     }
     if (items.size() >= 2)
     {
