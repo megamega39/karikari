@@ -11,6 +11,8 @@
 #include "utils.h"
 #include "i18n.h"
 #include "shelfview.h"
+#include "task_pool.h"
+#include <memory>
 #include <shlobj.h>
 #include <shlwapi.h>
 
@@ -516,17 +518,9 @@ static std::unordered_map<std::wstring, std::vector<TreeSortItem>> g_filterListi
 
 static void ForgetFilterListing() { g_filterListing.clear(); }
 
-// ツリーに出すフォルダの中身（フォルダと書庫）を読む。読めなければ false
-static bool ReadTreeChildren(const std::wstring& parentPath, std::vector<TreeSortItem>& out)
+// ディスクからフォルダの中身（フォルダと書庫）を読む。グローバルに触らないので作業スレッドからも呼べる。読めなければ false
+static bool ListTreeChildren(const std::wstring& parentPath, std::vector<TreeSortItem>& out)
 {
-    const bool remember = g_preFilterShapeValid;
-    const std::wstring key = ToLowerW(parentPath);
-    if (remember)
-    {
-        auto it = g_filterListing.find(key);
-        if (it != g_filterListing.end()) { out = it->second; return true; }
-    }
-
     std::wstring search = parentPath;
     if (!search.empty() && search.back() != L'\\') search += L'\\';
     search += L'*';
@@ -559,8 +553,32 @@ static bool ReadTreeChildren(const std::wstring& parentPath, std::vector<TreeSor
     } while (FindNextFileW(hFind, &fd));
 
     FindClose(hFind);
+    return true;
+}
+
+// ツリーに出すフォルダの中身を読む。絞り込みの間は覚えた物を使う。読めなければ false
+static bool ReadTreeChildren(const std::wstring& parentPath, std::vector<TreeSortItem>& out)
+{
+    const bool remember = g_preFilterShapeValid;
+    const std::wstring key = ToLowerW(parentPath);
+    if (remember)
+    {
+        auto it = g_filterListing.find(key);
+        if (it != g_filterListing.end()) { out = it->second; return true; }
+    }
+    if (!ListTreeChildren(parentPath, out)) return false;
     if (remember) g_filterListing[key] = out;
     return true;
+}
+
+// 読んだ中身を並べて hItem の子として入れる
+static void FillTreeChildren(HWND hwnd, HTREEITEM hItem, std::vector<TreeSortItem>& sortItems)
+{
+    std::sort(sortItems.begin(), sortItems.end(), [](const TreeSortItem& a, const TreeSortItem& b) {
+        return CompareTreeItems(a, b) < 0;
+    });
+    for (auto& si : sortItems)
+        InsertTreeItem(hwnd, hItem, si.name, si.path, si.isDir, true);
 }
 
 void ExpandTreeNode(HTREEITEM hItem)
@@ -612,15 +630,131 @@ void ExpandTreeNode(HTREEITEM hItem)
     // 列挙結果を一旦収集してからソート
     std::vector<TreeSortItem> sortItems;
     if (!ReadTreeChildren(parentPath, sortItems)) return;
+    FillTreeChildren(hwnd, hItem, sortItems);
+}
 
-    // ソート
-    std::sort(sortItems.begin(), sortItems.end(), [](const TreeSortItem& a, const TreeSortItem& b) {
-        return CompareTreeItems(a, b) < 0;
-    });
+static LPARAM TreeItemData(HWND hwnd, HTREEITEM hItem);
 
-    // ソート済みの順序で挿入
-    for (auto& si : sortItems)
-        InsertTreeItem(hwnd, hItem, si.name, si.path, si.isDir, true);
+// 中の処理が開く間（作り直しで開き方を戻すなど）は、▶ の知らせが来てもその場で読む
+static int g_syncTreeExpand = 0;
+struct SyncTreeExpandScope {
+    SyncTreeExpandScope() { ++g_syncTreeExpand; }
+    ~SyncTreeExpandScope() { --g_syncTreeExpand; }
+};
+
+// 裏で読んでいるフォルダ（小文字のパス）。同じ所を重ねて読まない
+static std::unordered_set<std::wstring> g_treeListing;
+
+struct TreeListed { std::wstring path; bool ok = false; std::vector<TreeSortItem> items; };
+
+static HTREEITEM FirstTreeChild(HWND hwnd, HTREEITEM h)
+{
+    return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)h);
+}
+
+void ExpandTreeNodeAsync(HTREEITEM hItem)
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (!hwnd || !hItem || hItem == g_hFavoritesRoot) return;
+
+    const std::wstring nodePath = GetTreeItemPath(hItem);
+    const bool isItemTag = nodePath.size() > 5 && nodePath.compare(0, 5, L"ITEM:") == 0;
+    const std::wstring realPath = isItemTag ? nodePath.substr(5) : nodePath;
+    // 本棚の棚・絞り込みの間・速いドライブは今まで通りその場で（絞り込みは覚えた中身を使う）
+    if (realPath.size() < 2 || nodePath.compare(0, 4, L"CAT:") == 0 || nodePath == L"BOOKSHELF_ROOT"
+        || g_preFilterShapeValid || g_syncTreeExpand > 0 || !IsSlowPath(realPath))
+    {
+        ExpandTreeNode(hItem);
+        return;
+    }
+
+    // 既に中身があれば何もしない（仮の子はデータ 0）
+    HTREEITEM hChild = FirstTreeChild(hwnd, hItem);
+    if (hChild && TreeItemData(hwnd, hChild) != 0) return;
+
+    if (isItemTag)
+    {
+        // 本棚の ITEM: は実パスに書き換える（ExpandTreeNode と同じ）。フォルダかどうかは確かめない
+        // （止まった HDD を待たない。フォルダでなければ読み取りが失敗し、仮の子が消えるだけ）
+        TVITEMW tvi = {};
+        tvi.mask = TVIF_PARAM;
+        tvi.hItem = hItem;
+        SendMessageW(hwnd, TVM_GETITEMW, 0, (LPARAM)&tvi);
+        delete[] (wchar_t*)tvi.lParam;
+        tvi.lParam = (LPARAM)AllocPathStr(realPath);
+        SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+    }
+
+    if (!hChild)
+    {
+        // 仮の子（データ 0）。ExpandTreeNode はこれを消してから読むので、その場で読む所とも混ざらない
+        const std::wstring loading = I18nGet(L"status.loading");
+        TVINSERTSTRUCTW tvis = {};
+        tvis.hParent = hItem;
+        tvis.hInsertAfter = TVI_LAST;
+        tvis.item.mask = TVIF_TEXT | TVIF_PARAM | TVIF_CHILDREN | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
+        tvis.item.pszText = (LPWSTR)loading.c_str();
+        tvis.item.lParam = 0;
+        tvis.item.cChildren = 0;
+        tvis.item.iImage = tvis.item.iSelectedImage = I_IMAGENONE;
+        SendMessageW(hwnd, TVM_INSERTITEMW, 0, (LPARAM)&tvis);
+    }
+
+    const std::wstring key = ToLowerW(realPath);
+    if (!g_treeListing.insert(key).second) return; // 読んでいる途中
+    auto* r = new TreeListed{ realPath };
+    const bool submitted = TaskSubmit([](void* ctx) {
+        std::unique_ptr<TreeListed> r(static_cast<TreeListed*>(ctx));
+        r->ok = ListTreeChildren(r->path, r->items); // 止まった HDD はここで回り出すのを待つ
+        auto* raw = r.release();
+        if (!PostMessageW(g_app.wnd.hwndMain, WM_TREE_LISTED, 0, (LPARAM)raw)) delete raw;
+    }, r);
+    if (!submitted)
+    {
+        delete r;
+        g_treeListing.erase(key);
+        ExpandTreeNode(hItem); // 裏に回せなければ、その場で（仮の子を消して読む）
+    }
+}
+
+// そのパスの項目で、最初の子が仮の子（データ 0）の物を集める。ツリーは開いた所の子しか持たないので小さい
+static void FindPendingTreeItems(HWND hwnd, HTREEITEM hParent, const std::wstring& path, std::vector<HTREEITEM>& out)
+{
+    for (HTREEITEM h = FirstTreeChild(hwnd, hParent); h;
+         h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h))
+    {
+        const LPARAM data = TreeItemData(hwnd, h);
+        if (!data) continue; // 仮の子
+        if (_wcsicmp((const wchar_t*)data, path.c_str()) == 0)
+        {
+            HTREEITEM c = FirstTreeChild(hwnd, h);
+            if (c && TreeItemData(hwnd, c) == 0) out.push_back(h);
+        }
+        FindPendingTreeItems(hwnd, h, path, out);
+    }
+}
+
+void OnTreeListed(LPARAM lParam)
+{
+    std::unique_ptr<TreeListed> r(reinterpret_cast<TreeListed*>(lParam));
+    if (!r) return;
+    g_treeListing.erase(ToLowerW(r->path));
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (!hwnd) return;
+    // 待つ間にツリーを作り直した・その場で読んだ時は、仮の子が無いので何もしない（消えた項目に触らない）
+    std::vector<HTREEITEM> targets;
+    FindPendingTreeItems(hwnd, TVI_ROOT, r->path, targets);
+    if (targets.empty()) return;
+    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+    for (HTREEITEM h : targets)
+    {
+        SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)FirstTreeChild(hwnd, h)); // 仮の子
+        if (!r->ok) continue; // 読めなかった（その場で読んだ時と同じく、子なし）
+        std::vector<TreeSortItem> items = r->items;
+        FillTreeChildren(hwnd, h, items);
+    }
+    SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(hwnd, nullptr, TRUE);
 }
 
 void SaveTreeCaches()
@@ -910,6 +1044,8 @@ static void RestoreExpandedPaths(HWND hwnd, HTREEITEM hItem, const std::unordere
         }
         else if (!path.empty() && paths.count(path))
         {
+            // 子を見てさらに深く戻すので、その場で読む（裏に回すと、まだ子が無い）
+            SyncTreeExpandScope sync;
             SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hItem);
             HTREEITEM hChild = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)hItem);
             if (hChild) RestoreExpandedPaths(hwnd, hChild, paths, depth + 1);
@@ -1496,7 +1632,11 @@ bookshelf_found:
         {
             // 親カテゴリを展開
             HTREEITEM hParent = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_PARENT, (LPARAM)hBestMatch);
-            if (hParent) SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hParent);
+            if (hParent)
+            {
+                SyncTreeExpandScope sync; // この後すぐ子を辿るので、その場で読む
+                SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hParent);
+            }
 
             // ITEM:フォルダから展開して深く辿る
             SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);

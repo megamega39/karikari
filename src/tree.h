@@ -3,6 +3,10 @@
 
 void InitFolderTree();
 void ExpandTreeNode(HTREEITEM hItem);
+// 人が ▶ を押した時。HDD・ネットワーク上なら「読み込み中」の仮の子を出して中身を裏で読み、WM_TREE_LISTED で戻す
+constexpr UINT WM_TREE_LISTED = WM_APP + 69;
+void ExpandTreeNodeAsync(HTREEITEM hItem);
+void OnTreeListed(LPARAM lParam); // WM_TREE_LISTED を受けた時
 std::wstring GetTreeItemPath(HTREEITEM hItem);
 void SelectTreePath(const std::wstring& path);
 void RefreshFavoritesInTree();

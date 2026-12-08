@@ -9,6 +9,8 @@
 - **書庫での F5 を裏で行う**（nav.cpp・command.cpp）: 書庫を開く時の裏の処理を SubmitArchiveLoad に分け、F5 は ReloadArchiveAsync（ArchiveLoadResult.reload）で使う。届いたら、書庫モードのままで同じ書庫なら一覧だけ差し替える（その場で開き直していた時と同じく、表示中のページは保つ。ページ移動・履歴・ツリー選択はしない）。開けなくなっていたら今まで通り LoadArchiveToList の扱い。書庫の中のパスを直接開く時は今まで通りその場で
 - **フォルダの変化での読み直しを裏で行う**（filelist.cpp）: WM_FOLDER_CHANGED は ReloadFolderOnChange へ。遅いパスなら ListFolderItems を裏で行い WM_FOLDER_LISTED で戻す。読んだ後の処理は ApplyReloadedItems にまとめ、その場でも裏でも同じ。まだ同じフォルダを出している時だけ使う。読んでいる途中に次の変化が来たら、終わった後に1回だけ読み直す。改名と F5 は今まで通りその場で
 - **見開きの自動判定で画像の頭をその場で読まない**（viewer.cpp・nav.cpp）: 遅いパスのフォルダの画像は、ShouldShowSpread で覚えている大きさだけを見る。DisplayImageFile の頭で、大きさの分からないページがあれば（SpreadSizesUnknown）裏で PreloadImageSizes を行い、WM_SPREAD_SIZES で戻ったら、まだ同じページなら出し直す（OnSpreadSizes）。待つ間は前の絵のまま。調べても分からなかったページは二度調べない（g_sizeProbed）。GoToPrevView の戻る枚数の判定も覚えている大きさだけになる
+- **ツリーの ▶ で HDD 上のフォルダの中身を裏で読む**（tree.cpp）: 人が ▶ を押した時（TVN_ITEMEXPANDING）だけ ExpandTreeNodeAsync。遅いパスなら「読み込み中」の仮の子（データ 0）を入れて開き、ListTreeChildren を裏で行い WM_TREE_LISTED で戻す。届いたら、ツリーの中からそのパスで最初の子が仮の子の項目を探して入れる（HTREEITEM を持ち越さないので、待つ間にツリーを作り直しても消えた項目に触らない）。中の処理が開く時（作り直しで開き方を戻す RestoreExpandedPaths・本棚で辿る SelectTreePath）は SyncTreeExpandScope でその場で読む。本棚の ITEM: はフォルダかどうかを確かめずに実パスへ書き換える（フォルダでなければ読み取りが失敗し、仮の子が消えるだけ）。絞り込みの間は今まで通りその場で
+- 試験: 290 件通過。起動して閉じるまでの確認のみ。動きはユーザーの実機確認
 
 ## 2026-12-09: 性能の弱い所6つ（ユーザーの「他にも性能的に弱い所無いかな」→「全部したい」）
 

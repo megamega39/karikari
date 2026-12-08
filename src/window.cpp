@@ -1269,7 +1269,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
             auto pnmtv = (LPNMTREEVIEWW)pnm;
             if (pnmtv->action == TVE_EXPAND)
             {
-                ExpandTreeNode(pnmtv->itemNew.hItem);
+                ExpandTreeNodeAsync(pnmtv->itemNew.hItem); // HDD・ネットワーク上なら裏で読む
                 // 展開後、展開したアイテムが見えるようにする（スクロール位置は変えない）
             }
         }
@@ -2630,6 +2630,10 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_SPREAD_SIZES: // 見開きの判定に使う大きさが分かった
         OnSpreadSizes(wParam, lParam);
+        return 0;
+
+    case WM_TREE_LISTED: // ツリーの ▶ で開いたフォルダの中身を読み終えた
+        OnTreeListed(lParam);
         return 0;
 
     // WM_DEFERRED_INIT は廃止（WM_CREATE 内で同期実行に統合）
