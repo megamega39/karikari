@@ -1328,8 +1328,10 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
             if (hit && (ht.flags & TVHT_ONITEM) && hit == TreeView_GetSelection(g_app.wnd.hwndTree))
             {
                 const std::wstring tag = GetTreeItemPath(hit);
-                const DWORD attr = tag.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(tag.c_str());
-                if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+                // ツリーの項目はフォルダか書庫だけなので、ディスクに触らずに形で決める（止まった HDD を待たない）。
+                // 無いフォルダは NavigateTo の側で何も起こらない
+                const bool isPath = tag.size() >= 2 && (tag[1] == L':' || (tag[0] == L'\\' && tag[1] == L'\\'));
+                if (isPath && !IsArchiveFile(tag))
                 {
                     if (!g_app.nav.inArchiveMode && _wcsicmp(tag.c_str(), g_app.nav.currentFolder.c_str()) == 0)
                         ShelfViewOpenFolder(hwnd, tag);

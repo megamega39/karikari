@@ -795,9 +795,9 @@ static void Activate(const std::wstring& key)
             GoToFile(it->second);
             return;
         }
-        const DWORD attr = GetFileAttributesW(key.c_str());
-        if (attr == INVALID_FILE_ATTRIBUTES) return;
-        if (!(attr & FILE_ATTRIBUTE_DIRECTORY) && !IsArchiveFile(key)) return; // 開けない種類
+        // 並びに無い画像・動画はここからは開かない。書庫はそのまま、それ以外はフォルダとして NavigateTo に任せる
+        // （ディスクに触って種類を確かめると、止まった HDD を待つ。無ければ NavigateTo で何も起こらない）
+        if (!IsArchiveFile(key) && (IsImageFile(key) || IsMediaFile(key))) return;
     }
     NavigateTo(key);
 }
