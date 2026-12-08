@@ -294,6 +294,16 @@ void HandleCommand(HWND hwnd, UINT cmd)
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
         break;
     }
+    case IDM_VIEW_ARCHIVE_LIST:
+    {
+        // 書庫を開いたら、まずサムネイル一覧を出すか。次に書庫を開いた時から効く
+        AppSettings s;
+        LoadSettings(s);
+        s.archiveOpenList = !s.archiveOpenList;
+        SaveSettings(s);
+        InvalidateSettingsCache();
+        break;
+    }
 
     // ホバープレビュー ON/OFF
     case IDM_NAV_HOVER:
@@ -533,6 +543,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"fit_height")     ViewerSetScaleMode(FitHeight);
     else if (action == L"original_size")  ViewerSetScaleMode(Original);
     else if (action == L"toggle_enlarge") HandleCommand(hwnd, IDM_VIEW_ENLARGE);
+    else if (action == L"toggle_archive_list") HandleCommand(hwnd, IDM_VIEW_ARCHIVE_LIST);
     else if (action == L"view_single")    ViewerSetViewMode(1);
     else if (action == L"view_spread")    ViewerSetViewMode(2);
     else if (action == L"view_auto")      ViewerSetViewMode(0);

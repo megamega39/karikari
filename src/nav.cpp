@@ -176,7 +176,7 @@ static void ShowArchiveImage(const std::wstring& archivePath, const std::wstring
 
 std::wstring NavCurrentPlace()
 {
-    if (ShelfViewIsOpen()) return ShelfViewPlace();
+    if (ShelfViewIsOpen() && !ShelfViewIsArchive()) return ShelfViewPlace(); // 書庫の中身の並びは書庫として記録する
     if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty()) return g_app.nav.currentArchive;
     return L"";
 }
@@ -192,7 +192,10 @@ void NavRecordPlace(const std::wstring& to)
 
 std::wstring NavHerePlace()
 {
-    if (ShelfViewIsFolder()) return L"VIEW:" + g_app.nav.currentFolder;
+    if (ShelfViewIsFolder()) return L"VIEW:" + ShelfViewListPath();
+    // 書庫を一覧から開く時は、見ているページを記録する（進むで一覧からそのページへ戻れるように）
+    if (g_app.nav.inArchiveMode && !ShelfViewIsOpen() && !g_app.nav.shownFile.empty() && GetCachedSettings().archiveOpenList)
+        return g_app.nav.shownFile;
     if (std::wstring here = NavCurrentPlace(); !here.empty()) return here;
     if (GetTreeMode() == 0 && !g_app.nav.inArchiveMode && !g_app.nav.currentFolder.empty() && !g_app.nav.shownFile.empty())
         return g_app.nav.shownFile;
@@ -266,6 +269,14 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     {
         // フォルダの並び。そのフォルダの画像を見ているなら並びに戻すだけ、そうでなければフォルダを開く（通常モードなら並びが出る）
         const std::wstring folder = path.substr(5);
+        if (IsArchiveFile(folder))
+        {
+            // 書庫の中身の並び。その書庫を開いているなら並びに戻すだけ
+            if (g_app.nav.inArchiveMode && _wcsicmp(folder.c_str(), g_app.nav.currentArchive.c_str()) == 0
+                && ShelfViewReturnToArchive(true)) return;
+            NavigateTo(folder, { false, opts.syncTreeSelection, opts.rebuildTree });
+            return;
+        }
         if (!g_app.nav.inArchiveMode && _wcsicmp(folder.c_str(), g_app.nav.currentFolder.c_str()) == 0 && ShelfViewReturnToFolder()) return;
         NavigateTo(folder, { false, opts.syncTreeSelection, opts.rebuildTree });
         return;
@@ -535,6 +546,7 @@ void NavigateForward()
 void NavigateUp()
 {
     if (ShelfViewIsOpen() && !ShelfViewIsFolder()) { ShelfViewGoUp(); return; } // 本棚画面では棚の一覧へ
+    if (!ShelfViewIsOpen() && ShelfViewReturnToArchive()) return; // 書庫のページを見ているなら、その書庫の並びへ
     if (ShelfViewReturnToShelf()) return; // 本棚の本を開いているなら、その棚の表紙の並びへ
     if (ShelfViewReturnToFolder()) return; // フォルダの画像を見ているなら、そのフォルダの並びへ
     if (g_app.nav.inArchiveMode)
@@ -1066,8 +1078,21 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
         return;
     }
 
-    // 表示するページの読み込みを先に始める（ツリーの選択と履歴の保存は、その後）
-    if (!g_app.nav.viewableFiles.empty())
+    // 表示するページの読み込みを先に始める（ツリーの選択と履歴の保存は、その後）。
+    // 「書庫を開いたらサムネイル一覧」なら、ページの指定（起動時の再開）が無い時は一覧を出す
+    const bool resume = !result->opts.resumePath.empty() || result->opts.resumeIndex >= 0;
+    if (GetCachedSettings().archiveOpenList && !resume)
+    {
+        // 前の書庫の画像を残さない（一覧を閉じた時に見えないように）
+        ViewerStopAnimation();
+        g_app.viewer.bitmap.Reset();
+        g_app.viewer.bitmap2.Reset();
+        g_app.viewer.isSpreadActive = false;
+        g_app.nav.currentPath.clear();
+        ShelfViewOpenArchive(g_app.wnd.hwndMain, result->archivePath);
+        UpdateStatusBar(result->archivePath, 0, 0, L"");
+    }
+    else if (!g_app.nav.viewableFiles.empty())
     {
         PrefetchSetFirstLoad(); // 初回プリフェッチは少量（表紙表示優先）
         auto it = g_app.nav.viewableFileIndex.find(ToLowerW(startFile));

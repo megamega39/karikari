@@ -126,6 +126,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"isRTL", s.isRTL);
     JsonGetInt(json, L"scaleMode", s.scaleMode);
     JsonGetBool(json, L"enlargeSmallImages", s.enlargeSmallImages);
+    JsonGetBool(json, L"archiveOpenList", s.archiveOpenList);
     JsonGetIntArray(json, L"columnOrder", s.columnOrder);
     JsonGetIntArray(json, L"columnWidths", s.columnWidths);
     JsonGetBool(json, L"showBars", s.showBars);
@@ -193,6 +194,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"viewMode\": " + std::to_wstring(s.viewMode) + L",\n";
     json += L"  \"isRTL\": " + std::wstring(s.isRTL ? L"true" : L"false") + L",\n";
     json += L"  \"enlargeSmallImages\": " + std::wstring(s.enlargeSmallImages ? L"true" : L"false") + L",\n";
+    json += L"  \"archiveOpenList\": " + std::wstring(s.archiveOpenList ? L"true" : L"false") + L",\n";
     json += L"  \"scaleMode\": " + std::to_wstring(s.scaleMode) + L",\n";
 
     // 列順序
@@ -371,6 +373,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     // 既存 i18n キーが action 名と不一致の分を調整
     if (action == L"original_size")   return L"kb.original";
     if (action == L"toggle_enlarge")  return L"settings.enlarge";
+    if (action == L"toggle_archive_list") return L"settings.archivelist";
     if (action == L"toggle_binding")  return L"kb.binding";
     if (action == L"rotate_cw")       return L"kb.rotate";
     if (action == L"toggle_bars")     return L"nav.toggle_bars";

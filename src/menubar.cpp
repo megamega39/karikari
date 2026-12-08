@@ -56,6 +56,8 @@ HMENU BuildMainMenu()
                 LabelWithKey(I18nGet(L"kb.rotate"), L"rotate_cw").c_str());
     AppendMenuW(hView, MF_STRING, IDM_VIEW_BINDING,
                 LabelWithKey(I18nGet(L"kb.binding"), L"toggle_binding").c_str());
+    AppendMenuW(hView, MF_STRING, IDM_VIEW_ARCHIVE_LIST,
+                LabelWithKey(I18nGet(L"settings.archivelist"), L"toggle_archive_list").c_str());
     AppendMenuW(hView, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(hView, MF_STRING, IDM_VIEW_FULLSCREEN,
                 LabelWithKey(I18nGet(L"kb.fullscreen"), L"fullscreen").c_str());
@@ -129,6 +131,7 @@ void UpdateMenuCheckStates(HMENU hMenu)
         CheckMenuItem(hMenu, id, MF_BYCOMMAND | (state ? MF_CHECKED : MF_UNCHECKED));
     };
     setCheck(IDM_VIEW_ENLARGE,         GetCachedSettings().enlargeSmallImages);
+    setCheck(IDM_VIEW_ARCHIVE_LIST,    GetCachedSettings().archiveOpenList);
     EnableMenuItem(hMenu, IDM_VIEW_ENLARGE,
                    MF_BYCOMMAND | (g_app.viewer.scaleMode == FitWindow ? MF_ENABLED : MF_GRAYED));
     setCheck(IDM_VIEW_FULLSCREEN,      g_app.isFullscreen);

@@ -41,6 +41,7 @@ struct AppSettings {
     int viewMode = 0;                     // 0=自動, 1=単独, 2=見開き
     bool isRTL = true;                    // 綴じ方向（右綴じ＝日本漫画方式）
     bool enlargeSmallImages = false;      // ウィンドウに合わせるとき、小さい画像も拡大する
+    bool archiveOpenList = true;          // 書庫を開いたら、まず中の画像のサムネイル一覧を出す
     int scaleMode = 0;                    // 0=FitWindow, 1=FitWidth, 2=FitHeight, 3=Original
     std::vector<int> columnOrder;         // ファイルリスト列順序（空=デフォルト）
     std::vector<int> columnWidths;        // ファイルリスト列幅（空=デフォルト）

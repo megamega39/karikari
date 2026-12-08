@@ -1050,7 +1050,7 @@ void ShowHistoryTree()
     // 本棚モードから離れる前に展開状態を保存
     if (g_treeMode == 1)
         SaveBookshelfExpandState();
-    ShelfViewClose(false); // 本棚画面は本棚モードの間だけ
+    if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
     ResetTreeFilterForModeChange();
     g_treeMode = 2;
@@ -1265,7 +1265,7 @@ void ShowNormalTree()
     // 本棚モードから離れる前に展開状態を保存
     if (g_treeMode == 1)
         SaveBookshelfExpandState();
-    ShelfViewClose(false); // 本棚画面は本棚モードの間だけ
+    if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
     ResetTreeFilterForModeChange();
     g_treeMode = 0;

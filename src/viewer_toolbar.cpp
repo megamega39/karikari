@@ -35,6 +35,7 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uE7AD", true  },  // 15: Rotate CW (Rotate)
     { L"\uE72E", true  },  // 16: Keep zoom (Lock)
     { L"\uE9A6", true  },  // 17: Enlarge small images (FitPage)
+    { L"\uF0E2", true  },  // 18: Open archives as thumbnails (GridView)
 };
 
 // 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
@@ -207,6 +208,8 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_AUTO,       10, 0 },
         { 0, IDM_VIEW_SINGLE,     11, 0 },
         { 0, IDM_VIEW_SPREAD,     12, 0 },
+        { 1, 0,                    0, 8 },
+        { 0, IDM_VIEW_ARCHIVE_LIST, 18, 0 },
     };
     g_zoomLabelSepIndex = -1;
     HWND hRight = CreateToolbarBase(parent, hInst, IDC_VIEWER_TOOLBAR + 1, hil);
@@ -233,7 +236,8 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     // チェック可能ボタンに変更（スケールモード/表示モード/綴じ方向）
     UINT checkCmds[] = {
         IDM_VIEW_FIT_WINDOW, IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL,
-        IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, IDM_VIEW_KEEP_ZOOM, IDM_VIEW_ENLARGE
+        IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, IDM_VIEW_KEEP_ZOOM, IDM_VIEW_ENLARGE,
+        IDM_VIEW_ARCHIVE_LIST
     };
     for (UINT cmd : checkCmds)
     {
@@ -335,6 +339,9 @@ void UpdateViewerToolbarState()
 
     // ページを替えても拡大率を保つ
     SetChecked(IDM_VIEW_KEEP_ZOOM, GetCachedSettings().keepZoom);
+
+    // 書庫を開いたらサムネイル一覧を出す
+    SetChecked(IDM_VIEW_ARCHIVE_LIST, GetCachedSettings().archiveOpenList);
 
     // 綴じ方向: アイコンを切り替え（→=LTR, ←=RTL）
     TBBUTTONINFOW tbi = {};

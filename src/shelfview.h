@@ -7,6 +7,7 @@ constexpr UINT WM_SHELF_COVER_DONE = WM_APP + 65; // 表紙ができた（wParam
 
 void ShelfViewOpen(HWND parent, const std::wstring& categoryId); // categoryId が空なら棚の一覧。配置は LayoutChildren
 void ShelfViewOpenFolder(HWND parent, const std::wstring& folder); // 通常モードでフォルダの中身を並べる
+void ShelfViewOpenArchive(HWND parent, const std::wstring& archive); // 書庫の中の画像を並べる（ツリーのモードによらず出す）
 void ShelfViewSyncFolder();
 void ShelfViewResort(); // 左のツリーの並び替えが変わった時に呼ぶ（右の並びも合わせる） // ファイル一覧を描き直す時に呼ぶ。フォルダの中身を並べていれば合わせる
 void ShelfViewClose(bool relayout = true); // 隠してビューアーに戻す。出ていなければ何もしない
@@ -15,7 +16,12 @@ void ShelfViewGoUp();     // 棚の中を見ているなら、棚の一覧に戻
 bool ShelfViewReturnToFolder(); // 通常モードでフォルダの画像・動画を見ているなら、そのフォルダの並びに戻って true
 bool ShelfViewReturnToShelf(); // 本棚モードで棚の本を開いているなら、その棚の表紙の並びに戻って true
 bool ShelfViewIsOpen();
-bool ShelfViewIsFolder();   // フォルダの中身を並べているか
+bool ShelfViewIsFolder();   // フォルダの中身を並べているか（書庫の中身も含む）
+bool ShelfViewIsArchive();  // 書庫の中身を並べているか
+std::wstring ShelfViewListPath(); // 中身を並べているフォルダか書庫のパス（並べていなければ空）
+// 書庫のページを見ているなら、その書庫の並びに戻って true（すでに並んでいても true）。
+// force でなければ「書庫を開いたらサムネイル一覧」が ON の時だけ
+bool ShelfViewReturnToArchive(bool force = false);
 bool ShelfViewShouldShow(); // 今の配置で出すか（本棚は本棚モード、フォルダは通常モードの時だけ）
 // 戻る・進むの記録に入れる本棚画面の場所: "SHELF:"（棚の一覧）か "SHELF:" + 棚の id
 bool IsShelfPlace(const std::wstring& place);

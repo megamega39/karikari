@@ -3,6 +3,8 @@
 #include "context_menu.h"
 #include "filelist.h"
 #include "archive.h"
+#include "archive_utils.h"
+#include "settings.h"
 #include "i18n.h"
 #include "nav.h"
 #include "theme.h"
@@ -31,8 +33,9 @@
 static HWND g_list = nullptr;
 static HIMAGELIST g_images = nullptr;
 static bool g_open = false;
-static bool g_folderMode = false; // true: 通常モードのフォルダの中身。false: 本棚
-static std::wstring g_folder;     // フォルダの中身を並べている時の、そのフォルダ
+static bool g_folderMode = false; // true: 通常モードのフォルダの中身（か書庫の中身）。false: 本棚
+static bool g_archiveMode = false; // true: 書庫の中の画像を並べている（g_folderMode も true）
+static std::wstring g_folder;     // フォルダの中身を並べている時の、そのフォルダ（書庫なら書庫のパス）
 static std::wstring g_categoryId; // 本棚: 空なら棚の一覧
 static std::wstring g_lastCategory; // 最後に中を見た棚（↑で本から戻る先を選ぶ）
 static HFONT g_font = nullptr; // 名前の文字（一覧の文字を太く大きく）
@@ -302,7 +305,17 @@ static void EnsureWindow(HWND parent)
 static std::vector<ShelfRow> CollectRows()
 {
     std::vector<ShelfRow> rows;
-    if (g_folderMode)
+    if (g_archiveMode)
+    {
+        // 書庫の中身はページの順（ビューアーで送る順）に並べる。名前は書庫の中のパス
+        rows.reserve(g_app.nav.viewableFiles.size());
+        for (auto& path : g_app.nav.viewableFiles)
+        {
+            const size_t sep = path.find(kArchiveSep);
+            rows.push_back({ sep != std::wstring::npos ? path.substr(sep + 1) : path, path, path });
+        }
+    }
+    else if (g_folderMode)
     {
         std::vector<TreeSortItem> keys;
         keys.reserve(g_app.nav.fileItems.size());
@@ -463,9 +476,12 @@ static void RequestCover(int row)
     if (row < 0 || row >= (int)g_rows.size() || g_rows[row].coverPath.empty()) return;
     if (!g_requested.insert(row).second) return;
     {
+        // 書庫の中のファイル（書庫|中）は、書庫の置き場所で HDD かを見る
+        const std::wstring& cover = g_rows[row].coverPath;
+        const std::wstring onDisk = cover.substr(0, cover.find(kArchiveSep));
         std::lock_guard<std::mutex> lock(g_mutex);
-        g_jobs.push_back({ g_generation.load(), row, g_rows[row].coverPath, g_coverW, g_coverH, kShelfBack,
-                           IsSeekPenaltyDrive(g_rows[row].coverPath) });
+        g_jobs.push_back({ g_generation.load(), row, cover, g_coverW, g_coverH, kShelfBack,
+                           IsSeekPenaltyDrive(onDisk) });
         while (g_jobs.size() > kMaxQueued)
         {
             g_requested.erase(g_jobs.front().row); // また見えたら頼み直す
@@ -513,6 +529,7 @@ void ShelfViewOpen(HWND parent, const std::wstring& categoryId)
     // 閉じていても同じ場所なら、手元の絵とスクロール位置をそのまま使う
     const bool same = !g_rows.empty() && !g_folderMode && g_categoryId == categoryId;
     g_folderMode = false;
+    g_archiveMode = false;
     g_folder.clear();
     g_categoryId = categoryId;
     if (!categoryId.empty()) g_lastCategory = categoryId;
@@ -523,10 +540,25 @@ void ShelfViewOpen(HWND parent, const std::wstring& categoryId)
 void ShelfViewOpenFolder(HWND parent, const std::wstring& folder)
 {
     EnsureWindow(parent);
-    const bool same = !g_rows.empty() && g_folderMode && _wcsicmp(g_folder.c_str(), folder.c_str()) == 0;
+    const bool same = !g_rows.empty() && g_folderMode && !g_archiveMode && _wcsicmp(g_folder.c_str(), folder.c_str()) == 0;
     const bool wasOpen = g_open;
     g_folderMode = true;
+    g_archiveMode = false;
     g_folder = folder;
+    g_categoryId.clear();
+    g_open = true;
+    if (!same || SignatureOf(CollectRows()) != g_signature) Rebuild(!same);
+    if (!wasOpen || !same) LayoutChildren(parent);
+}
+
+void ShelfViewOpenArchive(HWND parent, const std::wstring& archive)
+{
+    EnsureWindow(parent);
+    const bool same = !g_rows.empty() && g_archiveMode && _wcsicmp(g_folder.c_str(), archive.c_str()) == 0;
+    const bool wasOpen = g_open;
+    g_folderMode = true;
+    g_archiveMode = true;
+    g_folder = archive;
     g_categoryId.clear();
     g_open = true;
     if (!same || SignatureOf(CollectRows()) != g_signature) Rebuild(!same);
@@ -542,7 +574,11 @@ void ShelfViewResort()
 void ShelfViewSyncFolder()
 {
     if (!g_open || !g_folderMode) return;
-    if (g_app.nav.inArchiveMode || _wcsicmp(g_app.nav.currentFolder.c_str(), g_folder.c_str()) != 0) return;
+    if (g_archiveMode)
+    {
+        if (!g_app.nav.inArchiveMode || _wcsicmp(g_app.nav.currentArchive.c_str(), g_folder.c_str()) != 0) return;
+    }
+    else if (g_app.nav.inArchiveMode || _wcsicmp(g_app.nav.currentFolder.c_str(), g_folder.c_str()) != 0) return;
     // 並び替え・絞り込み・フォルダの変化。中身が同じなら作り直さない
     if (SignatureOf(CollectRows()) != g_signature) Rebuild(false);
 }
@@ -563,10 +599,13 @@ void ShelfViewClose(bool relayout)
 
 bool ShelfViewShouldShow()
 {
+    if (g_open && g_archiveMode) return true; // 書庫の中身はツリーのどのモードでも出す
     return g_open && (g_folderMode ? GetTreeMode() == 0 : GetTreeMode() == 1);
 }
 
 bool ShelfViewIsFolder() { return g_open && g_folderMode; }
+bool ShelfViewIsArchive() { return g_open && g_archiveMode; }
+std::wstring ShelfViewListPath() { return g_open && g_folderMode ? g_folder : L""; }
 
 void ShelfViewRefresh()
 {
@@ -591,7 +630,7 @@ void ShelfViewGoUp()
 
 bool ShelfViewReturnToShelf()
 {
-    if (g_open || GetTreeMode() != 1) return false;
+    if ((g_open && !g_archiveMode) || GetTreeMode() != 1) return false; // 書庫の中身の並びからも棚へ戻る
     const std::wstring& book = g_app.nav.inArchiveMode ? g_app.nav.currentArchive : g_app.nav.currentFolder;
     if (book.empty()) return false;
     auto holds = [&book](const BookshelfCategory& c) {
@@ -619,6 +658,27 @@ bool ShelfViewReturnToFolder()
     ShelfViewOpenFolder(g_notify ? g_notify : g_app.wnd.hwndMain, g_app.nav.currentFolder);
     SetMainTitle(g_app.nav.currentFolder); // 見ていたファイルの名前を残さない
     // 見ていたものの所へ送る
+    for (int i = 0; i < (int)g_rows.size(); i++)
+    {
+        if (_wcsicmp(g_rows[i].key.c_str(), shown.c_str()) != 0) continue;
+        ListView_SetItemState(g_list, i, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+        ListView_EnsureVisible(g_list, i, FALSE);
+        break;
+    }
+    return true;
+}
+
+bool ShelfViewReturnToArchive(bool force)
+{
+    if (!g_app.nav.inArchiveMode || g_app.nav.currentArchive.empty()) return false;
+    if (g_open) return g_archiveMode && _wcsicmp(g_folder.c_str(), g_app.nav.currentArchive.c_str()) == 0; // もう並んでいる
+    if (!force && !GetCachedSettings().archiveOpenList) return false;
+    const std::wstring shown = g_app.nav.shownFile;
+    if (shown.empty() && !g_app.nav.isMediaMode && !force) return false;
+    ExitMediaMode();
+    ShelfViewOpenArchive(g_notify ? g_notify : g_app.wnd.hwndMain, g_app.nav.currentArchive);
+    SetMainTitle(g_app.nav.currentArchive); // 見ていたページの名前を残さない
+    // 見ていたページの所へ送る
     for (int i = 0; i < (int)g_rows.size(); i++)
     {
         if (_wcsicmp(g_rows[i].key.c_str(), shown.c_str()) != 0) continue;

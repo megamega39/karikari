@@ -1149,6 +1149,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_VIEW_ROTATE_CW:  s = TipWithKey(I18nGet(L"kb.rotate"), L"rotate_cw"); break;
         case IDM_VIEW_KEEP_ZOOM:  s = I18nGet(L"settings.keepzoom"); break;
         case IDM_VIEW_ENLARGE:    s = TipWithKey(I18nGet(L"settings.enlarge"), L"toggle_enlarge"); break;
+        case IDM_VIEW_ARCHIVE_LIST: s = TipWithKey(I18nGet(L"settings.archivelist"), L"toggle_archive_list"); break;
         }
         if (!s.empty())
             wcsncpy_s(tip->pszText, tip->cchTextMax, s.c_str(), _TRUNCATE);
