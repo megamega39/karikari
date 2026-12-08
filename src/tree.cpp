@@ -144,6 +144,10 @@ static std::wstring GetSubfoldersCachePath()
 
 static void LoadSubfoldersCache()
 {
+    // 読むのは起動後の1回だけ（以後は手元の表が新しい。ツリーを作り直すたびにファイルを読まない）
+    static bool s_loaded = false;
+    if (s_loaded) return;
+    s_loaded = true;
     std::wstring data = ReadFileToWString(GetSubfoldersCachePath());
     if (data.empty()) return;
     size_t pos = 0;
@@ -494,6 +498,71 @@ static int CompareTreeItems(const TreeSortItem& a, const TreeSortItem& b)
     return g_treeSortDescending ? -cmp : cmp;
 }
 
+// 通常ツリーの形（開き方・選択・スクロール位置）。作り直した後に戻すために覚えておく
+struct NormalTreeShape {
+    std::unordered_set<std::wstring> expanded;
+    std::wstring selPath;
+    bool selInFavorites = false;
+    int scrollPos = 0;
+};
+
+// 通常ツリーを絞り込む前の形。絞り込んでいる間は、毎回これから作り直して刈る
+static NormalTreeShape g_preFilterShape;
+static bool g_preFilterShapeValid = false;
+
+// 絞り込みの間だけ覚えておくフォルダの中身（並べる前）。打つたびのツリーの作り直しでディスクを読み直さないため。
+// 絞り込みをやめた時・モードを変えた時・ツリーを作り直す指示（F5 など）で捨てる
+static std::unordered_map<std::wstring, std::vector<TreeSortItem>> g_filterListing;
+
+static void ForgetFilterListing() { g_filterListing.clear(); }
+
+// ツリーに出すフォルダの中身（フォルダと書庫）を読む。読めなければ false
+static bool ReadTreeChildren(const std::wstring& parentPath, std::vector<TreeSortItem>& out)
+{
+    const bool remember = g_preFilterShapeValid;
+    const std::wstring key = ToLowerW(parentPath);
+    if (remember)
+    {
+        auto it = g_filterListing.find(key);
+        if (it != g_filterListing.end()) { out = it->second; return true; }
+    }
+
+    std::wstring search = parentPath;
+    if (!search.empty() && search.back() != L'\\') search += L'\\';
+    search += L'*';
+
+    WIN32_FIND_DATAW fd;
+    HANDLE hFind = FindFirstFileExW(search.c_str(), FindExInfoBasic, &fd,
+                                     FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+    if (hFind == INVALID_HANDLE_VALUE) return false;
+
+    do
+    {
+        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) continue;
+
+        bool isDir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        bool isArc = !isDir && IsArchiveFile(fd.cFileName);
+        if (!isDir && !isArc) continue;
+
+        std::wstring childPath = parentPath;
+        if (childPath.back() != L'\\') childPath += L'\\';
+        childPath += fd.cFileName;
+
+        TreeSortItem si;
+        si.name = fd.cFileName;
+        si.path = childPath;
+        si.isDir = isDir;
+        si.lastWrite = fd.ftLastWriteTime;
+        si.size = ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
+        out.push_back(std::move(si));
+    } while (FindNextFileW(hFind, &fd));
+
+    FindClose(hFind);
+    if (remember) g_filterListing[key] = out;
+    return true;
+}
+
 void ExpandTreeNode(HTREEITEM hItem)
 {
     HWND hwnd = g_app.wnd.hwndTree;
@@ -540,40 +609,9 @@ void ExpandTreeNode(HTREEITEM hItem)
     std::wstring parentPath = GetTreeItemPath(hItem);
     if (parentPath.empty()) return;
 
-    std::wstring search = parentPath;
-    if (!search.empty() && search.back() != L'\\') search += L'\\';
-    search += L'*';
-
-    WIN32_FIND_DATAW fd;
-    HANDLE hFind = FindFirstFileExW(search.c_str(), FindExInfoBasic, &fd,
-                                     FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
-    if (hFind == INVALID_HANDLE_VALUE) return;
-
     // 列挙結果を一旦収集してからソート
     std::vector<TreeSortItem> sortItems;
-    do
-    {
-        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) continue;
-
-        bool isDir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-        bool isArc = !isDir && IsArchiveFile(fd.cFileName);
-        if (!isDir && !isArc) continue;
-
-        std::wstring childPath = parentPath;
-        if (childPath.back() != L'\\') childPath += L'\\';
-        childPath += fd.cFileName;
-
-        TreeSortItem si;
-        si.name = fd.cFileName;
-        si.path = childPath;
-        si.isDir = isDir;
-        si.lastWrite = fd.ftLastWriteTime;
-        si.size = ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
-        sortItems.push_back(std::move(si));
-    } while (FindNextFileW(hFind, &fd));
-
-    FindClose(hFind);
+    if (!ReadTreeChildren(parentPath, sortItems)) return;
 
     // ソート
     std::sort(sortItems.begin(), sortItems.end(), [](const TreeSortItem& a, const TreeSortItem& b) {
@@ -809,24 +847,13 @@ static void SetTreeItemBold(HWND hwnd, HTREEITEM hItem)
     SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
 }
 
-// 通常ツリーの形（開き方・選択・スクロール位置）。作り直した後に戻すために覚えておく
-struct NormalTreeShape {
-    std::unordered_set<std::wstring> expanded;
-    std::wstring selPath;
-    bool selInFavorites = false;
-    int scrollPos = 0;
-};
-
-// 通常ツリーを絞り込む前の形。絞り込んでいる間は、毎回これから作り直して刈る
-static NormalTreeShape g_preFilterShape;
-static bool g_preFilterShapeValid = false;
-
 // モードを切り替えるとき、絞り込みをやめて欄を空にする（ツリーは呼び出し側が作り直す）
 static void ResetTreeFilterForModeChange()
 {
     g_treeFilterLower.clear();
     g_preFilterShapeValid = false;
     g_preFilterShape = {};
+    ForgetFilterListing();
     if (g_app.wnd.hwndTreeFilter && GetWindowTextLengthW(g_app.wnd.hwndTreeFilter) > 0)
         SetWindowTextW(g_app.wnd.hwndTreeFilter, L""); // 打ち終わり待ちのタイマーが来ても、空なので何もしない
 }
@@ -1215,6 +1242,7 @@ void RefreshTree()
 {
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
+    ForgetFilterListing(); // 作り直す指示（F5・改名など）は、ディスクの今の中身で作る
 
     if (g_treeMode == 1)
     {
@@ -1256,9 +1284,10 @@ void SetTreeFilter(const std::wstring& text)
         g_treeFilterLower.clear();
         if (g_preFilterShapeValid)
         {
-            RebuildNormalTree(hwnd, g_preFilterShape, false);
+            RebuildNormalTree(hwnd, g_preFilterShape, false); // 絞り込み中に読んだ中身で戻す（ディスクを読まない）
             g_preFilterShapeValid = false;
             g_preFilterShape = {};
+            ForgetFilterListing();
             const std::wstring& open = g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty()
                 ? g_app.nav.currentArchive : g_app.nav.currentFolder;
             const bool wasRevealing = g_app.isRevealing;
