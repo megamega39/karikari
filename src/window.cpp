@@ -2620,9 +2620,13 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     {
         CacheBumpEpoch(); // 書き換わったファイルの、古い復号結果を入れない
         // フォルダ内容が変更された → 再読み込み
-        if (g_app.nav.listIsFolder) ReloadFolder();
+        if (g_app.nav.listIsFolder) ReloadFolderOnChange(); // HDD・ネットワーク上なら裏で読む
         return 0;
     }
+
+    case WM_FOLDER_LISTED:
+        OnFolderListed(lParam);
+        return 0;
 
     // WM_DEFERRED_INIT は廃止（WM_CREATE 内で同期実行に統合）
 

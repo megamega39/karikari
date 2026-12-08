@@ -214,6 +214,8 @@ static bool SameItems(const std::vector<FileItem>& a, const std::vector<FileItem
     });
 }
 
+static void ApplyReloadedItems(std::vector<FileItem> items, DWORD e, bool renamed, bool shownRenamed);
+
 void ReloadFolder(const std::wstring& renamedFrom, const std::wstring& renamedTo)
 {
     auto& nav = g_app.nav;
@@ -247,6 +249,13 @@ void ReloadFolder(const std::wstring& renamedFrom, const std::wstring& renamedTo
 
     std::vector<FileItem> items;
     const DWORD e = EnumFolder(nav.currentFolder, items);
+    ApplyReloadedItems(std::move(items), e, renamed, shownRenamed);
+}
+
+// 読み直した中身を一覧に入れる（その場で読んだ時も、裏で読んだ時も）
+static void ApplyReloadedItems(std::vector<FileItem> items, DWORD e, bool renamed, bool shownRenamed)
+{
+    auto& nav = g_app.nav;
     // フォルダがなくなったのなら空にする。一時的に読めないだけなら今の一覧を残す
     if (e != ERROR_SUCCESS && e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND) return;
     if (g_listSorted) SortItems(items);
@@ -255,6 +264,52 @@ void ReloadFolder(const std::wstring& renamedFrom, const std::wstring& renamedTo
     // 改名の前に表示を解放している場合は、表示し直す
     const bool redisplay = shownRenamed && !nav.isMediaMode && !g_app.viewer.bitmap;
     UpdateList([&] { SetListItems(std::move(items), false); }, !renamed, redisplay);
+}
+
+// フォルダの中身が変わった時の読み直し。HDD・ネットワーク上なら裏で読む（止まらないように）
+struct FolderListed { std::wstring folder; std::vector<FileItem> items; DWORD error = 0; };
+static bool g_folderListing = false;      // 裏で読んでいる途中
+static bool g_folderListAgain = false;    // 読んでいる途中に次の変化が来た（終わったらもう1回だけ読む）
+
+static void StartFolderListing()
+{
+    auto* r = new FolderListed{ g_app.nav.currentFolder };
+    g_folderListing = true;
+    const bool submitted = TaskSubmit([](void* ctx) {
+        std::unique_ptr<FolderListed> r(static_cast<FolderListed*>(ctx));
+        r->error = ListFolderItems(r->folder, r->items);
+        auto* raw = r.release();
+        if (!PostMessageW(g_app.wnd.hwndMain, WM_FOLDER_LISTED, 0, (LPARAM)raw)) delete raw; // 終了間際（窓が無い）
+    }, r);
+    if (!submitted)
+    {
+        delete r;
+        g_folderListing = false;
+        ReloadFolder(); // 裏に回せなければ、その場で
+    }
+}
+
+void ReloadFolderOnChange()
+{
+    if (!g_app.nav.listIsFolder || g_app.nav.currentFolder.empty()) return;
+    if (!IsSlowPath(g_app.nav.currentFolder)) { ReloadFolder(); return; }
+    if (g_folderListing) { g_folderListAgain = true; return; }
+    StartFolderListing();
+}
+
+void OnFolderListed(LPARAM lParam)
+{
+    std::unique_ptr<FolderListed> r(reinterpret_cast<FolderListed*>(lParam));
+    g_folderListing = false;
+    if (!r) return;
+    // まだ同じフォルダを一覧に出している時だけ使う
+    const bool same = g_app.nav.listIsFolder && _wcsicmp(g_app.nav.currentFolder.c_str(), r->folder.c_str()) == 0;
+    if (same) ApplyReloadedItems(std::move(r->items), r->error, false, false);
+    if (g_folderListAgain)
+    {
+        g_folderListAgain = false;
+        ReloadFolderOnChange();
+    }
 }
 
 void RemoveFileItemByPath(const std::wstring& path)

@@ -19,6 +19,10 @@ void SetListItems(std::vector<FileItem> items, bool newPlace); // 一覧の全�
 void UpdateList(const std::function<void()>& change, bool keepScroll = false, bool redisplay = false);
 // 今の場所を読み直す。改名したときは新旧のパスを渡す
 void ReloadFolder(const std::wstring& renamedFrom = L"", const std::wstring& renamedTo = L"");
+// フォルダの中身が変わった知らせで読み直す。HDD・ネットワーク上なら裏で読み、WM_FOLDER_LISTED で戻す
+constexpr UINT WM_FOLDER_LISTED = WM_APP + 67;
+void ReloadFolderOnChange();
+void OnFolderListed(LPARAM lParam); // WM_FOLDER_LISTED を受けた時
 void ListViewSelectItem(int index, int count = 1, bool ensureVisible = true); // count=2で見開き時2アイテム選択
 void SetFileListFilter(const std::wstring& filter);
 void RemoveFileItemByPath(const std::wstring& path);

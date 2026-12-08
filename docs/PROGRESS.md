@@ -7,6 +7,7 @@
 - **開く前の確認でディスクに触らない**（window.cpp・shelfview.cpp）: ツリーで選んであるフォルダをもう一度押した時と、本棚画面のフォルダの並びで押した時に、GetFileAttributesW で種類を確かめていた。ツリーの項目はフォルダか書庫だけなので、パスの形と拡張子で決める。本棚画面は「書庫は開く・並びに無い画像と動画は何もしない・それ以外はフォルダとして NavigateTo に任せる」。無い所は NavigateTo の側で何も起こらない
 - **動画用 DLL を起動の後に裏で読み込む**（media.cpp）: 初めての動画で libmpv-2.dll（112MB）をその場で LoadLibraryW していた。起動5秒後のタイマー（kMediaPreloadTimer）から作業スレッドで読み込み、手放さない。後の LoadMpvDll は読み込み済みなので一瞬。動画を使わない時もその分のメモリ（大半はファイルの写し）が増える
 - **書庫での F5 を裏で行う**（nav.cpp・command.cpp）: 書庫を開く時の裏の処理を SubmitArchiveLoad に分け、F5 は ReloadArchiveAsync（ArchiveLoadResult.reload）で使う。届いたら、書庫モードのままで同じ書庫なら一覧だけ差し替える（その場で開き直していた時と同じく、表示中のページは保つ。ページ移動・履歴・ツリー選択はしない）。開けなくなっていたら今まで通り LoadArchiveToList の扱い。書庫の中のパスを直接開く時は今まで通りその場で
+- **フォルダの変化での読み直しを裏で行う**（filelist.cpp）: WM_FOLDER_CHANGED は ReloadFolderOnChange へ。遅いパスなら ListFolderItems を裏で行い WM_FOLDER_LISTED で戻す。読んだ後の処理は ApplyReloadedItems にまとめ、その場でも裏でも同じ。まだ同じフォルダを出している時だけ使う。読んでいる途中に次の変化が来たら、終わった後に1回だけ読み直す。改名と F5 は今まで通りその場で
 
 ## 2026-12-09: 性能の弱い所6つ（ユーザーの「他にも性能的に弱い所無いかな」→「全部したい」）
 
