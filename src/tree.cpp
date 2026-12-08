@@ -203,6 +203,12 @@ static bool HasSubfolders(const std::wstring& path)
     return found;
 }
 
+// ドライブの種類とボリュームラベル（ドライブ文字 "C:" ごと）。表示名は言語が変わるのでその都度組み立てる
+struct DriveInfo { UINT type = DRIVE_UNKNOWN; std::wstring label; };
+static std::unordered_map<std::wstring, DriveInfo> g_driveInfo;
+
+void ForgetDriveNames() { g_driveInfo.clear(); }
+
 // 特殊フォルダのパスを取得
 static std::wstring GetKnownFolderPath(REFKNOWNFOLDERID folderId)
 {
@@ -364,12 +370,23 @@ void InitFolderTree()
         if (!driveLetter.empty() && driveLetter.back() == L'\\')
             driveLetter.pop_back();
 
-        // ボリュームラベル取得（leeyez_kai準拠: "ラベル (C:)" 形式）
-        wchar_t volName[MAX_PATH] = {};
+        // ボリュームラベル取得（leeyez_kai準拠: "ラベル (C:)" 形式）。
+        // 問い合わせは止まった HDD や取り外し式のドライブで遅いので、ドライブごとに覚える（F5 で問い合わせ直す）
+        auto known = g_driveInfo.find(driveLetter);
+        if (known == g_driveInfo.end())
+        {
+            DriveInfo info;
+            info.type = GetDriveTypeW(drive.c_str());
+            wchar_t volName[MAX_PATH] = {};
+            if (GetVolumeInformationW(drive.c_str(), volName, MAX_PATH, nullptr, nullptr, nullptr, nullptr, 0))
+                info.label = volName;
+            known = g_driveInfo.emplace(driveLetter, std::move(info)).first;
+        }
+        const std::wstring& label = known->second.label;
+        const UINT driveType = known->second.type;
         std::wstring displayName;
-        UINT driveType = GetDriveTypeW(drive.c_str());
-        if (GetVolumeInformationW(drive.c_str(), volName, MAX_PATH, nullptr, nullptr, nullptr, nullptr, 0) && volName[0])
-            displayName = std::wstring(volName) + L" (" + driveLetter + L")";
+        if (!label.empty())
+            displayName = label + L" (" + driveLetter + L")";
         else if (driveType == DRIVE_REMOTE)
             displayName = I18nGet(L"drive.network") + L" (" + driveLetter + L")";
         else if (driveType == DRIVE_REMOVABLE)

@@ -193,6 +193,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
         {
             ReloadFolder();
         }
+        ForgetDriveNames(); // ドライブの名前を付け替えた時に、F5 で直るように
         RefreshTree();
         RevealCurrentPath();
         break;
