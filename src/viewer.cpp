@@ -20,6 +20,8 @@
 #include "prefetch.h"
 #include "settings.h"
 #include "sharp_region.h"
+#include "path_info.h"
+#include <unordered_set>
 #include <mutex>
 #include <atomic>
 #include <webp/decode.h>
@@ -1783,6 +1785,41 @@ void ClearSpreadCache()
     ClearViewHistory();
 }
 
+// HDD・ネットワーク上のフォルダの画像（書庫の中は、元々展開済みの物しか読まない）。UI スレッドだけ
+static bool IsSlowFileImage(const std::wstring& path)
+{
+    std::wstring arc, entry;
+    return !SplitArchivePath(path, arc, entry) && IsSlowPath(path);
+}
+
+// 裏で大きさを調べたページ（調べても分からなかった物を、出し直しで二度調べない）
+static std::unordered_set<std::wstring> g_sizeProbed;
+
+bool SpreadSizesUnknown(int index, std::vector<std::wstring>& need)
+{
+    need.clear();
+    if (g_app.viewer.viewMode != 0) return false; // 自動モードだけ大きさで決める
+    {
+        std::lock_guard<std::mutex> lk(g_spreadCacheMutex);
+        if (g_spreadCache.count(index)) return false;
+    }
+    const int total = (int)g_app.nav.viewableFiles.size();
+    if (index < 0 || index + 1 >= total) return false;
+    if (index == 0 && GetCachedSettings().spreadFirstSingle) return false;
+    const std::wstring& p1 = g_app.nav.viewableFiles[index];
+    const std::wstring& p2 = g_app.nav.viewableFiles[index + 1];
+    if (IsMediaFile(p1) || IsMediaFile(p2)) return false;
+    for (const std::wstring* p : { &p1, &p2 })
+    {
+        UINT w = 0, h = 0;
+        if (IsSlowFileImage(*p) && !GetImageSize(*p, w, h, true) && !g_sizeProbed.count(*p))
+            need.push_back(*p);
+    }
+    if (g_sizeProbed.size() > 5000) g_sizeProbed.clear();
+    for (auto& p : need) g_sizeProbed.insert(p);
+    return !need.empty();
+}
+
 bool ShouldShowSpread(int index)
 {
     // キャッシュヒット（スレッドセーフ）
@@ -1819,10 +1856,11 @@ bool ShouldShowSpread(int index)
     // メディアファイルは見開き不可
     if (IsMediaFile(currentPath) || IsMediaFile(nextPath)) return false;
 
-    // 現在のページの縦横比チェック（サイズ不明ならWICヘッダ読みで取得）
+    // 現在のページの縦横比チェック（サイズ不明ならWICヘッダ読みで取得）。
+    // HDD・ネットワーク上の画像は読まない（止まった HDD を待たない。裏で調べてから出し直す: SpreadSizesUnknown）
     bool size1Known = false, size2Known = false;
-    bool cur = IsPortrait(currentPath, false, &size1Known);
-    bool nxt = IsPortrait(nextPath, false, &size2Known);
+    bool cur = IsPortrait(currentPath, IsSlowFileImage(currentPath), &size1Known);
+    bool nxt = IsPortrait(nextPath, IsSlowFileImage(nextPath), &size2Known);
 
     // 横向きと確定した画像がある → 単独（キャッシュに記録）
     if (size1Known && !cur) { std::lock_guard<std::mutex> lk(g_spreadCacheMutex); g_spreadCache[index] = false; return false; }

@@ -16,6 +16,9 @@ bool ViewerCanPan();       // 画像が窓より大きく、左ドラッグで�
 void ViewerRotateCW();   // 時計回り90度
 void ViewerRotateCCW();  // 反時計回り90度
 bool ShouldShowSpread(int index);
+// 自動モードで、index の見開きを決めるのに、HDD・ネットワーク上の画像の大きさがまだ分からないか。
+// 分からない物を need に入れる（入れた物は調べたことにする）。UI スレッドだけ
+bool SpreadSizesUnknown(int index, std::vector<std::wstring>& need);
 void ClearSpreadCache();
 int GetPagesPerView();
 int ViewerGetEffectiveZoomPercent();

@@ -2628,6 +2628,10 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         OnFolderListed(lParam);
         return 0;
 
+    case WM_SPREAD_SIZES: // 見開きの判定に使う大きさが分かった
+        OnSpreadSizes(wParam, lParam);
+        return 0;
+
     // WM_DEFERRED_INIT は廃止（WM_CREATE 内で同期実行に統合）
 
     case WM_STARTUP_NOTICE:

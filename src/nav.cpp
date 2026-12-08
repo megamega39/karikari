@@ -772,12 +772,52 @@ static void PlayMediaFile(int index, const std::wstring& path)
     }
 }
 
+// 見開きを決めるのに HDD・ネットワーク上の画像の大きさを裏で調べている時の番号と場所。
+// DisplayImageFile に入るたびに番号を進め、古い結果は捨てる
+static int g_spreadProbeGen = 0;
+static std::wstring g_spreadProbePath;
+
+static void SyncListViewAndStatus(int index, const std::wstring& path, bool select = true);
+static void DisplayImageFile(int index, const std::wstring& path);
+
+void OnSpreadSizes(WPARAM wParam, LPARAM lParam)
+{
+    const int index = (int)lParam;
+    if ((int)wParam != g_spreadProbeGen) return; // 待つ間に別のページへ
+    if (index != g_app.nav.currentFileIndex || index >= (int)g_app.nav.viewableFiles.size()
+        || _wcsicmp(g_app.nav.viewableFiles[index].c_str(), g_spreadProbePath.c_str()) != 0) return;
+    if (ShelfViewIsOpen() || g_app.nav.isMediaMode) return;
+    const std::wstring path = g_app.nav.viewableFiles[index];
+    DisplayImageFile(index, path); // 大きさが分かったので、今度はその場で決まる（分からなかった物は二度調べない）
+    g_app.nav.shownFile2 = (g_app.viewer.pagesInView == 2 && index + 1 < (int)g_app.nav.viewableFiles.size())
+        ? g_app.nav.viewableFiles[index + 1] : std::wstring();
+    SyncListViewAndStatus(index, path);
+}
+
 static void DisplayImageFile(int index, const std::wstring& path)
 {
     ExitMediaMode();
+    const int probeGen = ++g_spreadProbeGen;
 
     // isSpreadActive は単独画像のデコード完了まで更新されないため、枚数は別に確定させる
     g_app.viewer.pagesInView = 1;
+
+    // 自動モードで、HDD・ネットワーク上の画像の大きさが分からない時は、裏で調べてから出す
+    // （画面の処理で画像の頭を読むと、止まった HDD を待つ。表示はどのみち裏で読んでからなので、待ち時間はほぼ増えない）
+    if (std::vector<std::wstring> need; SpreadSizesUnknown(index, need))
+    {
+        g_spreadProbePath = path;
+        struct Probe { int gen; int index; std::vector<std::wstring> paths; };
+        auto* probe = new Probe{ probeGen, index, std::move(need) };
+        const bool submitted = TaskSubmit([](void* ctx) {
+            std::unique_ptr<Probe> p(static_cast<Probe*>(ctx));
+            PreloadImageSizes(p->paths); // 書庫の外の画像は、頭を読んで大きさを覚えるだけ
+            PostMessageW(g_app.wnd.hwndMain, WM_SPREAD_SIZES, (WPARAM)p->gen, (LPARAM)p->index);
+        }, probe);
+        if (submitted) return;
+        delete probe; // 裏に回せなければ、分からないまま（単独）で出す
+    }
+
     if (ShouldShowSpread(index))
     {
         g_app.viewer.pagesInView = 2;
@@ -843,7 +883,7 @@ static void DisplayImageFile(int index, const std::wstring& path)
     }
 }
 
-static void SyncListViewAndStatus(int index, const std::wstring& path, bool select = true)
+static void SyncListViewAndStatus(int index, const std::wstring& path, bool select)
 {
     int total = (int)g_app.nav.viewableFiles.size();
 

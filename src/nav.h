@@ -49,4 +49,7 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result);
 
 // HDD・ネットワーク上の場所は、種類の確認と中身の読み取りを裏で行い、終わったら知らせる（lParam = 結果。受けた側が OnNavProbed に渡す）
 constexpr UINT WM_NAV_PROBED = WM_APP + 66;
+// 見開きの判定に使う画像の大きさを裏で調べ終わった（wParam = 番号、lParam = ページ）。受けた側が OnSpreadSizes に渡す
+constexpr UINT WM_SPREAD_SIZES = WM_APP + 68;
+void OnSpreadSizes(WPARAM wParam, LPARAM lParam);
 void OnNavProbed(LPARAM lParam);
