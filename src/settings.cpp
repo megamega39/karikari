@@ -13,7 +13,9 @@
 #include "theme.h"
 #include "viewer_toolbar.h"
 #include "update_check.h"
+#include "gesture_overlay.h"
 #include <shlwapi.h>
+#include <windowsx.h>
 #include <commctrl.h>
 #include <uxtheme.h>
 #pragma comment(lib, "uxtheme.lib")
@@ -135,6 +137,12 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showNavBar", s.showNavBar);
     JsonGetBool(json, L"showAddressBar", s.showAddressBar);
     JsonGetBool(json, L"showMenuBar", s.showMenuBar);
+    JsonGetBool(json, L"mouseGesture", s.mouseGesture);
+    JsonGetBool(json, L"gestureTrail", s.gestureTrail);
+    JsonGetInt(json, L"gestureButton", s.gestureButton);
+    JsonGetInt(json, L"gestureColor", s.gestureColor);
+    s.gestureColor = SanitizeGestureColor(s.gestureColor);
+    s.gestureButton = SanitizeGestureButton(s.gestureButton);
     JsonGetBool(json, L"simpleMode", s.simpleMode);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
@@ -225,6 +233,10 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
     json += L"  \"showAddressBar\": " + std::wstring(s.showAddressBar ? L"true" : L"false") + L",\n";
     json += L"  \"showMenuBar\": " + std::wstring(s.showMenuBar ? L"true" : L"false") + L",\n";
+    json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
+    json += L"  \"gestureTrail\": " + std::wstring(s.gestureTrail ? L"true" : L"false") + L",\n";
+    json += L"  \"gestureButton\": " + std::to_wstring(s.gestureButton) + L",\n";
+    json += L"  \"gestureColor\": " + std::to_wstring(s.gestureColor) + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
@@ -308,6 +320,8 @@ enum {
     // 214 は「拡大率を保つ」に使っていた（今はビューアーのツールバーの鍵のボタン）
     IDC_SHOW_ADDRESS = 215,
     IDC_SHOW_MENU = 216,
+    IDC_GESTURE = 217,
+    IDC_GESTURE_TRAIL = 218,
     IDC_CHECK_UPDATE_ON_START = 219,
     // ショートカットタブ
     IDC_KEY_LIST = 220,
@@ -315,13 +329,24 @@ enum {
     IDC_KEY_REMOVE = 222,
     IDC_KEY_RESET = 223,
     IDC_DEFAULTS = 230,
+    // マウスジェスチャーのタブ
+    IDC_GESTURE_LIST = 240,
+    IDC_GESTURE_ADD = 241,
+    IDC_GESTURE_EDIT = 242,
+    IDC_GESTURE_REMOVE = 243,
+    IDC_GESTURE_RESET = 244,
+    IDC_GESTURE_BUTTON = 245,
+    IDC_GESTURE_COLOR = 247,
 };
 
 static HFONT g_dlgFont = nullptr;
 static HWND g_hTab = nullptr;
 static std::vector<HWND> g_generalControls;
 static std::vector<HWND> g_shortcutControls;
+static std::vector<HWND> g_gestureControls;
 static HWND g_hKeyList = nullptr;
+static HWND g_hGestureList = nullptr;
+static std::vector<GestureEntry> g_gestureRows; // 一覧の行と同じ並び
 
 static HFONT g_dlgFontBold = nullptr;
 
@@ -375,6 +400,7 @@ static void ShowTabPage(int tabIndex)
 {
     for (auto h : g_generalControls) ShowWindow(h, tabIndex == 0 ? SW_SHOW : SW_HIDE);
     for (auto h : g_shortcutControls) ShowWindow(h, tabIndex == 1 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_gestureControls) ShowWindow(h, tabIndex == 2 ? SW_SHOW : SW_HIDE);
 }
 
 static std::wstring I18nKeyForAction(const std::wstring& action)
@@ -395,8 +421,60 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     return L"kb." + action;
 }
 
+std::wstring ActionDisplayName(const std::wstring& action)
+{
+    const std::wstring& s = I18nGet(I18nKeyForAction(action));
+    if (!s.empty()) return s;
+    for (auto& kb : GetKeyBindings())
+        if (kb.action == action) return kb.label;
+    return action;
+}
+
+static int SelectedGestureRow()
+{
+    if (!g_hGestureList) return -1;
+    const int sel = (int)SendMessageW(g_hGestureList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
+    return sel >= 0 && sel < (int)g_gestureRows.size() ? sel : -1;
+}
+
+// ジェスチャーの一覧を作り直す。selectCode が 0 なら、今選んでいるジェスチャーを選び直す
+static void PopulateGestureList(UINT selectCode = 0)
+{
+    if (!g_hGestureList) return;
+    if (!selectCode)
+    {
+        const int sel = SelectedGestureRow();
+        if (sel >= 0) selectCode = g_gestureRows[sel].code;
+    }
+    const auto& bindings = GetKeyBindings();
+    g_gestureRows = CollectGestures(bindings);
+
+    SendMessageW(g_hGestureList, LVM_DELETEALLITEMS, 0, 0);
+    int selRow = -1;
+    for (int i = 0; i < (int)g_gestureRows.size(); i++)
+    {
+        std::wstring arrows = GestureArrows(g_gestureRows[i].code);
+        std::wstring action = ActionDisplayName(bindings[g_gestureRows[i].binding].action);
+        LVITEMW lvi = {};
+        lvi.mask = LVIF_TEXT;
+        lvi.iItem = i;
+        lvi.pszText = (LPWSTR)arrows.c_str();
+        SendMessageW(g_hGestureList, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
+        lvi.iSubItem = 1;
+        lvi.pszText = (LPWSTR)action.c_str();
+        SendMessageW(g_hGestureList, LVM_SETITEMTEXTW, i, (LPARAM)&lvi);
+        if (g_gestureRows[i].code == selectCode) selRow = i;
+    }
+    if (selRow >= 0)
+    {
+        ListView_SetItemState(g_hGestureList, selRow, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+        ListView_EnsureVisible(g_hGestureList, selRow, FALSE);
+    }
+}
+
 static void PopulateKeyList()
 {
+    PopulateGestureList(); // 同じ割り当てを2つのタブで編集するので、いつも両方を作り直す
     if (!g_hKeyList) return;
     int prevSel = (int)SendMessageW(g_hKeyList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
 
@@ -447,9 +525,31 @@ static LRESULT CALLBACK KeyCaptureProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
     };
     auto mouse = [&accept](MouseCode code) { return accept(MakeMouseCombo(code)); };
     static bool s_midDown = false; // 中ボタンは離した時に決める（押しながらホイールを回せば、そちらで決める）
+    static bool s_gesture = false; // 修飾なしの右ボタンを押したまま動かしている（ジェスチャーとして受け付ける）
+    static GestureTracker s_tracker;
+    auto screenPt = [hwnd](LPARAM lp) { POINT p = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) }; ClientToScreen(hwnd, &p); return p; };
 
     switch (msg)
     {
+    case WM_MOUSEMOVE:
+        if (s_gesture)
+        {
+            s_tracker.Feed(screenPt(lParam), MulDiv(20, (int)GetDpiForWindow(hwnd), 96));
+            return 0;
+        }
+        break;
+    case WM_RBUTTONUP:
+        if (s_gesture)
+        {
+            s_gesture = false;
+            if (GetCapture() == hwnd) ReleaseCapture();
+            if (s_tracker.code && !s_tracker.tooLong) accept(MakeGestureCombo(s_tracker.code));
+            return 0;
+        }
+        break;
+    case WM_CAPTURECHANGED:
+        s_gesture = false;
+        break;
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
     {
@@ -471,7 +571,13 @@ static LRESULT CALLBACK KeyCaptureProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
         if (!mouse(MouseCode::DoubleClick)) mouse(MouseCode::Left);
         return 0;
     case WM_RBUTTONDOWN:
-    case WM_RBUTTONDBLCLK: mouse(MouseCode::Right); return 0;
+    case WM_RBUTTONDBLCLK:
+        if (mouse(MouseCode::Right)) return 0; // Ctrl などを押しながらの右クリック
+        // 修飾なし: 押したまま動かせばジェスチャー
+        s_gesture = true;
+        s_tracker.Start(screenPt(lParam));
+        SetCapture(hwnd);
+        return 0;
     case WM_MBUTTONDOWN:
     case WM_MBUTTONDBLCLK:
         s_midDown = true;
@@ -569,7 +675,7 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
     RECT parentRc; GetWindowRect(hParent, &parentRc);
     UINT dpi = GetDpiForWindow(hParent);
     auto S = [dpi](int v) { return MulDiv(v, (int)dpi, 96); };
-    RECT wr = { 0, 0, S(400), S(160) };
+    RECT wr = { 0, 0, S(400), S(200) };
     AdjustWindowRectExForDpi(&wr, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_DLGMODALFRAME, dpi);
     int w = wr.right - wr.left, h = wr.bottom - wr.top;
     int x = parentRc.left + (parentRc.right - parentRc.left - w) / 2;
@@ -582,9 +688,10 @@ static bool ShowKeyCaptureDialog(HWND hParent, KeyCombo& kc)
 
     SetWindowLongPtrW(hDlg, GWLP_USERDATA, (LONG_PTR)&kc);
 
-    HWND hLabel = CreateWindowExW(0, L"STATIC", I18nGet(L"settings.keyprompt").c_str(),
+    const std::wstring prompt = I18nGet(L"settings.keyprompt") + L"\n\n" + I18nGet(L"settings.keyprompt.gesture");
+    HWND hLabel = CreateWindowExW(0, L"STATIC", prompt.c_str(),
         WS_CHILD | WS_VISIBLE | SS_CENTER,
-        S(12), S(16), S(376), S(130), hDlg, nullptr, g_app.hInstance, nullptr);
+        S(12), S(16), S(376), S(170), hDlg, nullptr, g_app.hInstance, nullptr);
     if (g_dlgFont) SendMessageW(hLabel, WM_SETFONT, (WPARAM)g_dlgFont, TRUE);
 
     ThemeApplyDialog(hDlg);
@@ -679,6 +786,353 @@ static void RemoveKeyFromSelection(HWND hDlg)
     PopulateKeyList();
 }
 
+// === ジェスチャーの追加・変更の小窓 ===
+enum { IDC_GE_ARROWS = 301, IDC_GE_CLEAR, IDC_GE_UP, IDC_GE_RIGHT, IDC_GE_DOWN, IDC_GE_LEFT, IDC_GE_ACTION, IDC_GE_PAD };
+
+struct GestureEditState
+{
+    UINT code = 0;
+    int action = -1;
+    bool ok = false;
+    bool drawing = false;
+    int color = 0; // 設定画面のコンボで今選んでいる軌跡の色
+    GestureTracker tracker;
+    std::vector<POINT> trail; // 描く場所の座標
+};
+
+static GestureEditState* GestureEditOf(HWND hDlg) { return (GestureEditState*)GetWindowLongPtrW(hDlg, GWLP_USERDATA); }
+
+static void GestureEditShowCode(HWND hDlg)
+{
+    auto* st = GestureEditOf(hDlg);
+    if (!st) return;
+    SetDlgItemTextW(hDlg, IDC_GE_ARROWS, (st->code ? GestureArrows(st->code) : I18nGet(L"gesture.none")).c_str());
+}
+
+static void PaintGesturePad(HWND hwnd, HDC hdc, const GestureEditState* st)
+{
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    const UINT dpi = GetDpiForWindow(hwnd);
+    auto S = [dpi](int v) { return MulDiv(v, (int)dpi, 96); };
+    const bool dark = ThemeIsDark();
+
+    HDC mem = CreateCompatibleDC(hdc);
+    HBITMAP bmp = CreateCompatibleBitmap(hdc, rc.right, rc.bottom);
+    HGDIOBJ oldBmp = SelectObject(mem, bmp);
+    HBRUSH bg = CreateSolidBrush(dark ? RGB(32, 32, 32) : GetSysColor(COLOR_WINDOW));
+    FillRect(mem, &rc, bg);
+    DeleteObject(bg);
+    HBRUSH frame = CreateSolidBrush(dark ? ThemeColor(ThemeRole::Border) : GetSysColor(COLOR_BTNSHADOW));
+    FrameRect(mem, &rc, frame);
+    DeleteObject(frame);
+
+    // 描いていない時だけ案内を出す
+    if (!st || st->trail.empty())
+    {
+        HGDIOBJ oldFont = SelectObject(mem, g_dlgFont);
+        SetBkMode(mem, TRANSPARENT);
+        SetTextColor(mem, dark ? RGB(160, 160, 160) : GetSysColor(COLOR_GRAYTEXT));
+        const std::wstring& text = I18nGet(L"settings.gesture.draw");
+        RECT tr = { S(12), 0, rc.right - S(12), 0 };
+        DrawTextW(mem, text.c_str(), -1, &tr, DT_CALCRECT | DT_WORDBREAK | DT_CENTER | DT_NOPREFIX);
+        const int h = tr.bottom - tr.top;
+        tr = { S(12), (rc.bottom - h) / 2, rc.right - S(12), (rc.bottom + h) / 2 };
+        DrawTextW(mem, text.c_str(), -1, &tr, DT_WORDBREAK | DT_CENTER | DT_NOPREFIX);
+        SelectObject(mem, oldFont);
+    }
+    else
+        GestureDrawTrail(mem, st->trail.data(), (int)st->trail.size(), dpi, st->color);
+
+    BitBlt(hdc, 0, 0, rc.right, rc.bottom, mem, 0, 0, SRCCOPY);
+    SelectObject(mem, oldBmp);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+}
+
+// 描く場所。左右どちらのボタンでも描ける
+static LRESULT CALLBACK GesturePadProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    HWND hDlg = GetParent(hwnd);
+    GestureEditState* st = GestureEditOf(hDlg);
+    const POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+    switch (msg)
+    {
+    case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK:
+    case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK:
+        if (!st) break;
+        st->drawing = true;
+        st->tracker.Start(pt);
+        st->trail.assign(1, pt);
+        SetCapture(hwnd);
+        InvalidateRect(hwnd, nullptr, FALSE);
+        return 0;
+    case WM_MOUSEMOVE:
+        if (st && st->drawing)
+        {
+            st->tracker.Feed(pt, MulDiv(20, (int)GetDpiForWindow(hwnd), 96));
+            st->trail.push_back(pt);
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        return 0;
+    case WM_LBUTTONUP:
+    case WM_RBUTTONUP:
+        if (st && st->drawing)
+        {
+            st->drawing = false;
+            ReleaseCapture();
+            if (st->tracker.tooLong) MessageBeep(MB_ICONWARNING); // 5画以上は付けられない
+            else if (st->tracker.code)
+            {
+                st->code = st->tracker.code;
+                GestureEditShowCode(hDlg);
+            }
+            if (!st->tracker.code || st->tracker.tooLong) st->trail.clear(); // 描いた線は、決まった時だけ残す
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        return 0;
+    case WM_CAPTURECHANGED:
+        if (st && st->drawing)
+        {
+            st->drawing = false;
+            st->trail.clear();
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        return 0;
+    case WM_CONTEXTMENU:
+        return 0;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hwnd, &ps);
+        PaintGesturePad(hwnd, hdc, st);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+static void CloseGestureEdit(HWND hDlg)
+{
+    EnableWindow(GetWindow(hDlg, GW_OWNER), TRUE); // 破棄前に親を有効化（フォーカスが別アプリへ移らないように）
+    DestroyWindow(hDlg);
+}
+
+static LRESULT CALLBACK GestureEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    GestureEditState* st = GestureEditOf(hwnd);
+    switch (msg)
+    {
+    case WM_COMMAND:
+        if (!st) break;
+        switch (LOWORD(wParam))
+        {
+        case IDC_GE_CLEAR:
+            st->code = 0;
+            st->trail.clear();
+            InvalidateRect(GetDlgItem(hwnd, IDC_GE_PAD), nullptr, FALSE);
+            GestureEditShowCode(hwnd);
+            return 0;
+        case IDC_GE_UP: case IDC_GE_RIGHT: case IDC_GE_DOWN: case IDC_GE_LEFT:
+        {
+            // 矢印の順は GestureDir と同じ（↑=1 →=2 ↓=3 ←=4）。同じ向きを続けては足せない
+            const int dir = LOWORD(wParam) - IDC_GE_UP + 1;
+            if (GestureStrokeCount(st->code) >= kGestureMaxStrokes || (st->code && GestureLastDir(st->code) == dir))
+            {
+                MessageBeep(MB_OK);
+                return 0;
+            }
+            st->code = st->code * 5 + dir;
+            st->trail.clear(); // 描いた線とは別の形になる
+            InvalidateRect(GetDlgItem(hwnd, IDC_GE_PAD), nullptr, FALSE);
+            GestureEditShowCode(hwnd);
+            return 0;
+        }
+        case IDOK:
+        {
+            HWND combo = GetDlgItem(hwnd, IDC_GE_ACTION);
+            const int sel = (int)SendMessageW(combo, CB_GETCURSEL, 0, 0);
+            if (!IsValidGesture(st->code) || sel < 0)
+            {
+                MessageBeep(MB_OK);
+                return 0;
+            }
+            st->action = (int)SendMessageW(combo, CB_GETITEMDATA, sel, 0);
+            st->ok = true;
+            CloseGestureEdit(hwnd);
+            return 0;
+        }
+        case IDCANCEL:
+            CloseGestureEdit(hwnd);
+            return 0;
+        }
+        break;
+    case WM_CLOSE:
+        CloseGestureEdit(hwnd);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+// ジェスチャーと操作（割り当ての位置）を選ばせる。OK なら true
+static bool ShowGestureEditDialog(HWND hParent, UINT& code, int& action)
+{
+    static bool registered = false;
+    if (!registered)
+    {
+        WNDCLASSEXW wc = {}; wc.cbSize = sizeof(wc);
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hInstance = g_app.hInstance;
+        wc.lpfnWndProc = GestureEditProc;
+        wc.lpszClassName = L"KarikariGestureEdit";
+        wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
+        RegisterClassExW(&wc);
+        wc.style = CS_DBLCLKS;
+        wc.lpfnWndProc = GesturePadProc;
+        wc.lpszClassName = L"KarikariGesturePad";
+        wc.hbrBackground = nullptr;
+        wc.hCursor = LoadCursorW(nullptr, IDC_CROSS);
+        RegisterClassExW(&wc);
+        registered = true;
+    }
+
+    GestureEditState st;
+    st.code = code;
+    st.action = action;
+    st.color = SanitizeGestureColor((int)SendDlgItemMessageW(hParent, IDC_GESTURE_COLOR, CB_GETCURSEL, 0, 0));
+
+    const UINT dpi = GetDpiForWindow(hParent);
+    auto S = [dpi](int v) { return MulDiv(v, (int)dpi, 96); };
+    const int CW = S(400), CH = S(340);
+    RECT wr = { 0, 0, CW, CH };
+    AdjustWindowRectExForDpi(&wr, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_DLGMODALFRAME, dpi);
+    const int w = wr.right - wr.left, h = wr.bottom - wr.top;
+    RECT pr; GetWindowRect(hParent, &pr);
+    const int x = pr.left + (pr.right - pr.left - w) / 2, y = pr.top + (pr.bottom - pr.top - h) / 2;
+
+    HWND hDlg = CreateWindowExW(WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT, L"KarikariGestureEdit",
+        I18nGet(L"settings.gesture.title").c_str(), WS_POPUP | WS_CAPTION | WS_SYSMENU,
+        x, y, w, h, hParent, nullptr, g_app.hInstance, nullptr);
+    if (!hDlg) return false;
+    SetWindowLongPtrW(hDlg, GWLP_USERDATA, (LONG_PTR)&st);
+
+    const int m = S(14), inner = CW - m * 2;
+    auto font = [](HWND hw, HFONT f) { SendMessageW(hw, WM_SETFONT, (WPARAM)f, TRUE); return hw; };
+    auto ctl = [&](const wchar_t* cls, const wchar_t* text, DWORD style, int cx, int cy, int cw, int chh, int id) {
+        return font(CreateWindowExW(0, cls, text, WS_CHILD | WS_VISIBLE | style, cx, cy, cw, chh,
+            hDlg, (HMENU)(INT_PTR)id, g_app.hInstance, nullptr), g_dlgFont);
+    };
+
+    // 1行目: 「ジェスチャー: ↓→」と［クリア］
+    int clearW = S(80);
+    {
+        const std::wstring& text = I18nGet(L"settings.gesture.clear");
+        HDC hdc = GetDC(hDlg);
+        HGDIOBJ old = SelectObject(hdc, g_dlgFont);
+        SIZE size = {};
+        GetTextExtentPoint32W(hdc, text.c_str(), (int)text.size(), &size);
+        SelectObject(hdc, old);
+        ReleaseDC(hDlg, hdc);
+        clearW = std::max(clearW, (int)size.cx + S(16));
+    }
+    ctl(L"STATIC", (I18nGet(L"input.gesture") + L":").c_str(), SS_LEFT, m, S(17), S(110), S(20), -1);
+    font(ctl(L"STATIC", L"", SS_LEFT | SS_NOPREFIX, m + S(112), S(14), inner - S(112) - clearW - S(8), S(24), IDC_GE_ARROWS),
+         g_dlgFontBold ? g_dlgFontBold : g_dlgFont);
+    ctl(L"BUTTON", I18nGet(L"settings.gesture.clear").c_str(), BS_PUSHBUTTON | WS_TABSTOP, CW - m - clearW, S(12), clearW, S(26), IDC_GE_CLEAR);
+
+    // 描く場所
+    CreateWindowExW(0, L"KarikariGesturePad", L"", WS_CHILD | WS_VISIBLE, m, S(48), inner, S(150),
+        hDlg, (HMENU)(INT_PTR)(IDC_GE_PAD), g_app.hInstance, nullptr);
+
+    // 矢印のボタン（1画ずつ足す）
+    static const wchar_t* kArrows[] = { L"↑", L"→", L"↓", L"←" };
+    for (int i = 0; i < 4; i++)
+        ctl(L"BUTTON", kArrows[i], BS_PUSHBUTTON | WS_TABSTOP, m + i * S(46), S(208), S(40), S(28), IDC_GE_UP + i);
+    // 足せない時はビープだけなので、決まりを横に書いておく
+    ctl(L"STATIC", I18nGet(L"settings.gesture.limit").c_str(), SS_LEFT | SS_NOPREFIX,
+        m + 4 * S(46) + S(4), S(206), inner - 4 * S(46) - S(4), S(34), -1);
+
+    // 操作
+    ctl(L"STATIC", (I18nGet(L"settings.action") + L":").c_str(), SS_LEFT, m, S(255), S(110), S(20), -1);
+    HWND combo = ctl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, m + S(112), S(251), inner - S(112), S(320), IDC_GE_ACTION);
+    const auto& bindings = GetKeyBindings();
+    for (int i = 0; i < (int)bindings.size(); i++)
+    {
+        const int idx = (int)SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)ActionDisplayName(bindings[i].action).c_str());
+        SendMessageW(combo, CB_SETITEMDATA, idx, i);
+        if (i == action) SendMessageW(combo, CB_SETCURSEL, idx, 0);
+    }
+    if (SendMessageW(combo, CB_GETCURSEL, 0, 0) < 0) SendMessageW(combo, CB_SETCURSEL, 0, 0);
+
+    // OK / キャンセル
+    ctl(L"BUTTON", I18nGet(L"settings.ok").c_str(), BS_DEFPUSHBUTTON | WS_TABSTOP, CW - m - S(75) * 2 - S(8), CH - S(40), S(75), S(26), IDOK);
+    ctl(L"BUTTON", I18nGet(L"settings.cancel").c_str(), BS_PUSHBUTTON | WS_TABSTOP, CW - m - S(75), CH - S(40), S(75), S(26), IDCANCEL);
+
+    GestureEditShowCode(hDlg);
+    ThemeApplyDialog(hDlg);
+    ShowWindow(hDlg, SW_SHOW);
+    EnableWindow(hParent, FALSE);
+    SetFocus(combo);
+
+    MSG msg;
+    while (IsWindow(hDlg))
+    {
+        if (GetMessageW(&msg, nullptr, 0, 0) <= 0)
+        {
+            PostQuitMessage((int)msg.wParam);
+            break;
+        }
+        if (IsDialogMessageW(hDlg, &msg)) continue; // Tab・Enter・Esc
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    if (IsWindow(hParent))
+    {
+        EnableWindow(hParent, TRUE);
+        SetForegroundWindow(hParent);
+    }
+    if (!st.ok) return false;
+    code = st.code;
+    action = st.action;
+    return true;
+}
+
+// 追加（row < 0）か変更
+static void EditGestureRow(HWND hDlg, int row)
+{
+    auto& bindings = GetKeyBindings();
+    if (bindings.empty()) return;
+    const UINT oldCode = row >= 0 ? g_gestureRows[row].code : 0;
+    UINT code = oldCode;
+    int action = row >= 0 ? (int)g_gestureRows[row].binding : 0;
+    if (!ShowGestureEditDialog(hDlg, code, action)) return;
+    if (action < 0 || action >= (int)bindings.size()) return;
+
+    // 別の操作に付いているジェスチャーなら、付け替えてよいか聞く（変更前の自分の行は除く）
+    const int owner = FindGestureOwner(bindings, code);
+    if (owner >= 0 && owner != action && code != oldCode)
+    {
+        std::wstring text = KeyComboToString(MakeGestureCombo(code)) + L": " + ActionLabel(bindings[owner])
+            + L"\n\n" + I18nGet(L"settings.keyconflict");
+        if (MessageBoxW(hDlg, text.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES)
+            return;
+    }
+    if (oldCode) RemoveGesture(bindings, oldCode);
+    AssignGesture(bindings, code, (size_t)action);
+    PopulateKeyList();
+    PopulateGestureList(code);
+}
+
+static void RemoveGestureRow(int row)
+{
+    if (row < 0) return;
+    RemoveGesture(GetKeyBindings(), g_gestureRows[row].code);
+    PopulateKeyList();
+}
+
 static std::vector<KeyBinding> g_keyBindingsBackup;
 
 // CreateDialog で作ったモードレスなので EndDialog では破棄されない。
@@ -688,6 +1142,8 @@ static void CloseSettingsDialog(HWND hDlg)
     EnableWindow(GetWindow(hDlg, GW_OWNER), TRUE);
     DestroyWindow(hDlg);
     g_hKeyList = nullptr;
+    g_hGestureList = nullptr;
+    g_gestureRows.clear();
     g_hTab = nullptr;
 }
 
@@ -711,6 +1167,10 @@ static std::wstring g_langOnOpen; // キャンセルで戻す先
 static const struct { UINT id; const wchar_t* key; int minW; } kKeyButtons[] = {
     { IDC_KEY_ADD, L"settings.addkey", 90 }, { IDC_KEY_REMOVE, L"settings.removekey", 90 }, { IDC_KEY_RESET, L"settings.resetkeys", 120 },
 };
+static const struct { UINT id; const wchar_t* key; int minW; } kGestureButtons[] = {
+    { IDC_GESTURE_ADD, L"settings.gesture.add", 80 }, { IDC_GESTURE_EDIT, L"settings.gesture.edit", 80 },
+    { IDC_GESTURE_REMOVE, L"settings.gesture.remove", 80 }, { IDC_GESTURE_RESET, L"settings.gesture.reset", 140 },
+};
 
 // ボタンの幅は文字に合わせる（言語で長さが違う）
 static int SettingsButtonWidth(HWND hDlg, const wchar_t* key, int minW)
@@ -723,6 +1183,23 @@ static int SettingsButtonWidth(HWND hDlg, const wchar_t* key, int minW)
     SelectObject(hdc, old);
     ReleaseDC(hDlg, hdc);
     return std::max(MulDiv(minW, g_settingsDpi, 96), (int)size.cx + MulDiv(16, g_settingsDpi, 96));
+}
+
+static void FillGestureButtonCombo(HWND combo, int sel)
+{
+    SendMessageW(combo, CB_RESETCONTENT, 0, 0);
+    for (const wchar_t* key : { L"settings.gesturebutton.right", L"settings.gesturebutton.left", L"settings.gesturebutton.both" })
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)I18nGet(key).c_str());
+    SendMessageW(combo, CB_SETCURSEL, SanitizeGestureButton(sel), 0);
+}
+
+static void FillGestureColorCombo(HWND combo, int sel)
+{
+    SendMessageW(combo, CB_RESETCONTENT, 0, 0);
+    for (const wchar_t* key : { L"settings.gesturecolor.orange", L"settings.gesturecolor.green", L"settings.gesturecolor.cyan",
+                                L"settings.gesturecolor.red", L"settings.gesturecolor.yellow", L"settings.gesturecolor.system" })
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)I18nGet(key).c_str());
+    SendMessageW(combo, CB_SETCURSEL, SanitizeGestureColor(sel), 0);
 }
 
 static void FillThemeCombo(HWND combo, int sel)
@@ -744,9 +1221,15 @@ static void UpdateSettingsTexts(HWND hDlg)
     SendMessageW(g_hTab, TCM_SETITEMW, 0, (LPARAM)&tci);
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 1, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    SendMessageW(g_hTab, TCM_SETITEMW, 2, (LPARAM)&tci);
 
     HWND theme = GetDlgItem(hDlg, IDC_THEME_COMBO);
     FillThemeCombo(theme, (int)SendMessageW(theme, CB_GETCURSEL, 0, 0));
+    HWND gbtn = GetDlgItem(hDlg, IDC_GESTURE_BUTTON);
+    FillGestureButtonCombo(gbtn, (int)SendMessageW(gbtn, CB_GETCURSEL, 0, 0));
+    HWND gcol = GetDlgItem(hDlg, IDC_GESTURE_COLOR);
+    FillGestureColorCombo(gcol, (int)SendMessageW(gcol, CB_GETCURSEL, 0, 0));
 
     LVCOLUMNW lvc = {};
     lvc.mask = LVCF_TEXT;
@@ -754,6 +1237,10 @@ static void UpdateSettingsTexts(HWND hDlg)
     SendMessageW(g_hKeyList, LVM_SETCOLUMNW, 0, (LPARAM)&lvc);
     lvc.pszText = (LPWSTR)I18nGet(L"settings.key").c_str();
     SendMessageW(g_hKeyList, LVM_SETCOLUMNW, 1, (LPARAM)&lvc);
+    lvc.pszText = (LPWSTR)I18nGet(L"input.gesture").c_str();
+    SendMessageW(g_hGestureList, LVM_SETCOLUMNW, 0, (LPARAM)&lvc);
+    lvc.pszText = (LPWSTR)I18nGet(L"settings.action").c_str();
+    SendMessageW(g_hGestureList, LVM_SETCOLUMNW, 1, (LPARAM)&lvc);
     const bool listVisible = IsWindowVisible(g_hKeyList) != FALSE;
     const int top = ListView_GetTopIndex(g_hKeyList);
     PopulateKeyList();
@@ -772,6 +1259,8 @@ static void UpdateSettingsTexts(HWND hDlg)
     };
     int x = -1;
     for (auto& k : kKeyButtons) x = resize(k.id, x, SettingsButtonWidth(hDlg, k.key, k.minW));
+    x = -1;
+    for (auto& k : kGestureButtons) x = resize(k.id, x, SettingsButtonWidth(hDlg, k.key, k.minW));
     resize(IDC_DEFAULTS, -1, SettingsButtonWidth(hDlg, L"settings.resetall", 120));
     RedrawWindow(hDlg, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
@@ -828,6 +1317,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, s.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_SHOW_ADDRESS, s.showAddressBar ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_SHOW_MENU, s.showMenuBar ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_GESTURE, s.mouseGesture ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_GESTURE_TRAIL, s.gestureTrail ? BST_CHECKED : BST_UNCHECKED);
+        FillGestureButtonCombo(GetDlgItem(hDlg, IDC_GESTURE_BUTTON), s.gestureButton);
+        FillGestureColorCombo(GetDlgItem(hDlg, IDC_GESTURE_COLOR), s.gestureColor);
 
         SetDlgItemInt(hDlg, IDC_CACHE_EDIT, s.cacheSizeMB, FALSE);
 
@@ -859,6 +1352,11 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         {
             AddKeyToSelection(hDlg);
         }
+        else if (pnm->idFrom == IDC_GESTURE_LIST && pnm->code == NM_DBLCLK)
+        {
+            const int row = SelectedGestureRow();
+            if (row >= 0) EditGestureRow(hDlg, row);
+        }
         break;
     }
     case WM_COMMAND:
@@ -886,6 +1384,24 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             InitDefaultKeyBindings();
             PopulateKeyList();
         }
+        else if (LOWORD(wParam) == IDC_GESTURE_ADD)
+        {
+            EditGestureRow(hDlg, -1);
+        }
+        else if (LOWORD(wParam) == IDC_GESTURE_EDIT)
+        {
+            const int row = SelectedGestureRow();
+            if (row >= 0) EditGestureRow(hDlg, row);
+        }
+        else if (LOWORD(wParam) == IDC_GESTURE_REMOVE)
+        {
+            RemoveGestureRow(SelectedGestureRow());
+        }
+        else if (LOWORD(wParam) == IDC_GESTURE_RESET)
+        {
+            ResetGestureBindings(GetKeyBindings());
+            PopulateKeyList();
+        }
         else if (LOWORD(wParam) == IDC_DEFAULTS)
         {
             if (MessageBoxW(hDlg, I18nGet(L"settings.resetconfirm").c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES)
@@ -905,6 +1421,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, def.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_SHOW_ADDRESS, def.showAddressBar ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_SHOW_MENU, def.showMenuBar ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_GESTURE, def.mouseGesture ? BST_CHECKED : BST_UNCHECKED);
+                CheckDlgButton(hDlg, IDC_GESTURE_TRAIL, def.gestureTrail ? BST_CHECKED : BST_UNCHECKED);
+                SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_SETCURSEL, def.gestureButton, 0);
+                SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_SETCURSEL, def.gestureColor, 0);
                 SetDlgItemInt(hDlg, IDC_CACHE_EDIT, def.cacheSizeMB, FALSE);
                 wchar_t threshBuf[32];
                 swprintf_s(threshBuf, L"%.2f", def.spreadThreshold);
@@ -937,6 +1457,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
             s.showAddressBar = (IsDlgButtonChecked(hDlg, IDC_SHOW_ADDRESS) == BST_CHECKED);
             s.showMenuBar = (IsDlgButtonChecked(hDlg, IDC_SHOW_MENU) == BST_CHECKED);
+            s.mouseGesture = (IsDlgButtonChecked(hDlg, IDC_GESTURE) == BST_CHECKED);
+            s.gestureTrail = (IsDlgButtonChecked(hDlg, IDC_GESTURE_TRAIL) == BST_CHECKED);
+            s.gestureColor = SanitizeGestureColor((int)SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_GETCURSEL, 0, 0));
+            s.gestureButton = SanitizeGestureButton((int)SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_GETCURSEL, 0, 0));
             if (!IsPackagedApp())
                 s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
 
@@ -1050,6 +1574,7 @@ void ShowSettingsDialog(HWND hwndParent)
     g_settingsDpi = dpi;
     g_langOnOpen = I18nGetLang();
     g_shortcutControls.clear();
+    g_gestureControls.clear();
 
     int W = DW - S(10);
     int lh = S(18);   // ラベル高さ
@@ -1069,6 +1594,8 @@ void ShowSettingsDialog(HWND hwndParent)
     SendMessageW(g_hTab, TCM_INSERTITEMW, 0, (LPARAM)&tci);
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 1, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    SendMessageW(g_hTab, TCM_INSERTITEMW, 2, (LPARAM)&tci);
 
     int tx = S(16), ty = S(36);
     auto GL = [&](HWND h) { g_generalControls.push_back(h); return h; };
@@ -1180,6 +1707,37 @@ void ShowSettingsDialog(HWND hwndParent)
         const std::wstring& text = I18nGet(k.key);
         const int w = SettingsButtonWidth(hDlg, k.key, k.minW);
         SL(TX(MkButton(hDlg, bx, btnY, w, S(26), k.id, text.c_str()), k.key));
+        bx += w + S(6);
+    }
+
+    // === マウスジェスチャーのタブ ===
+    auto GC = [&](HWND h) { g_gestureControls.push_back(h); return h; };
+    GC(TX(MkCheck(hDlg, tx + S(4), S(36), W - S(28), ch, IDC_GESTURE, I18nGet(L"settings.gesture").c_str()), L"settings.gesture"));
+    GC(TX(MkCheck(hDlg, tx + S(4), S(62), W - S(28), ch, IDC_GESTURE_TRAIL, I18nGet(L"settings.gesturetrail").c_str()), L"settings.gesturetrail"));
+    {
+        const int comboW = S(260);
+        const int comboX = tx + W - S(24) - comboW;
+        GC(TX(MkLabel(hDlg, tx + S(4), S(93), comboX - tx - S(12), lh, I18nGet(L"settings.gesturebutton").c_str()), L"settings.gesturebutton"));
+        GC(MkCombo(hDlg, comboX, S(89), comboW, S(200), IDC_GESTURE_BUTTON));
+        GC(TX(MkLabel(hDlg, tx + S(4), S(125), comboX - tx - S(12), lh, I18nGet(L"settings.gesturecolor").c_str()), L"settings.gesturecolor"));
+        GC(MkCombo(hDlg, comboX, S(121), comboW, S(240), IDC_GESTURE_COLOR));
+    }
+    const int gTop = S(156);
+    g_hGestureList = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
+        WS_CHILD | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER,
+        tx, gTop, W - S(20), S(30) + listH - gTop, hDlg, (HMENU)(INT_PTR)IDC_GESTURE_LIST, g_app.hInstance, nullptr);
+    SendMessageW(g_hGestureList, WM_SETFONT, (WPARAM)g_dlgFont, TRUE);
+    SendMessageW(g_hGestureList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+    GC(g_hGestureList);
+    lvc.cx = (W - S(20)) / 3; lvc.pszText = (LPWSTR)I18nGet(L"input.gesture").c_str();
+    SendMessageW(g_hGestureList, LVM_INSERTCOLUMNW, 0, (LPARAM)&lvc);
+    lvc.cx = (W - S(20)) - (W - S(20)) / 3 - S(24); lvc.pszText = (LPWSTR)I18nGet(L"settings.action").c_str();
+    SendMessageW(g_hGestureList, LVM_INSERTCOLUMNW, 1, (LPARAM)&lvc);
+    bx = tx;
+    for (auto& k : kGestureButtons)
+    {
+        const int w = SettingsButtonWidth(hDlg, k.key, k.minW);
+        GC(TX(MkButton(hDlg, bx, btnY, w, S(26), k.id, I18nGet(k.key).c_str()), k.key));
         bx += w + S(6);
     }
 

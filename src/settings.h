@@ -52,6 +52,10 @@ struct AppSettings {
     bool showNavBar = true;               // ナビゲーションバー表示
     bool showAddressBar = true;           // アドレスバー表示（バーを隠す・シンプルモードとは別に、これだけ隠せる）
     bool showMenuBar = true;              // メニューバー表示（外しても Alt で一時的に出る。シンプルモードではいつも出す）
+    bool mouseGesture = true;             // 右ボタンを押したまま動かすマウスジェスチャー（ビューアーと右の一覧）
+    bool gestureTrail = true;             // ジェスチャーの軌跡を描く
+    int gestureColor = 3;                 // 軌跡の色（GestureColorSetting。初期は赤 = kGestureColorRed）
+    int gestureButton = 0;              // ジェスチャーのボタン（GestureButton*。左はビューアーだけ）
     bool reversePageButtons = false;      // ページ送りボタンを左右逆にする（左が 最後・次）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
     bool checkUpdate = true;              // 起動時に更新を確認する
@@ -65,7 +69,8 @@ enum class InputType { Key, Mouse };
 enum class MouseCode {
     None, Left, Right, Middle, X1, X2,
     WheelUp, WheelDown, TiltLeft, TiltRight, DoubleClick,
-    MidWheelUp, MidWheelDown // 中ボタンを押しながらホイール
+    MidWheelUp, MidWheelDown, // 中ボタンを押しながらホイール
+    Gesture // 右ボタンを押したまま動かす。向きの並びは KeyCombo::vk に入れる（input_utils.h の GestureFromString）
 };
 
 // 単一の入力（キーまたはマウス操作 + 修飾キー）
@@ -93,6 +98,7 @@ std::wstring KeyComboToString(const KeyCombo& kc);
 std::wstring KeyBindingToString(const KeyBinding& kb);
 std::wstring FindAction(UINT vk, bool ctrl, bool shift, bool alt);
 std::wstring FindAction(const KeyCombo& kc);
+std::wstring ActionDisplayName(const std::wstring& action); // 操作の名前（設定のキー割り当てと同じ文）
 
 bool LoadSettings(AppSettings& s);
 bool SaveSettings(const AppSettings& s);

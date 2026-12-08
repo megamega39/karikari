@@ -217,7 +217,10 @@ TEST(InputJson, RoundTripAllMouseCodes) {
     auto v = DefaultKeyBindings();
     v[0].keys.clear();
     for (auto& n : kMouseCodeNames)
-        v[0].keys.push_back(MakeMouseCombo(n.code, n.code != MouseCode::DoubleClick));
+        if (n.code == MouseCode::Gesture)
+            v[0].keys.push_back(MakeGestureCombo(GestureFromString(L"DRUL")));
+        else
+            v[0].keys.push_back(MakeMouseCombo(n.code, n.code != MouseCode::DoubleClick));
     auto r = ParseKeyBindings(SerializeKeyBindings(v));
     ASSERT_EQ(r.size(), v.size());
     for (size_t i = 0; i < v.size(); i++) {
@@ -235,8 +238,9 @@ TEST(InputJson, V1KeepsKeysAndAddsMouse) {
     EXPECT_TRUE(prev[0].ctrl);
     EXPECT_TRUE(prev[1].mouse == MouseCode::WheelUp);
     auto& back = BindingOf(r, L"nav_back").keys;
-    ASSERT_EQ(back.size(), 1u);
+    ASSERT_EQ(back.size(), 2u); // 戻るボタンとジェスチャー ←
     EXPECT_TRUE(back[0].mouse == MouseCode::X1);
+    EXPECT_TRUE(back[1].mouse == MouseCode::Gesture);
 }
 
 TEST(InputJson, V2KeepsEmptyAndDropsInvalid) {
@@ -277,6 +281,188 @@ TEST(InputMatch, MiddleWheelMigratesFromV2) {
     // 版 3 で自分で外したら補わない
     auto v3 = ParseKeyBindings(L"{ \"_version\": 3, \"zoom_in_smooth\": [ ] }");
     EXPECT_EQ(FindActionIn(v3, MakeMouseCombo(MouseCode::MidWheelUp)), L"");
+}
+
+// === マウスジェスチャー ===
+TEST(Gesture, StringRoundTrip) {
+    EXPECT_EQ(GestureFromString(L"DR"), 3u * 5 + 2);
+    EXPECT_EQ(GestureToString(GestureFromString(L"ULDR")), L"ULDR");
+    EXPECT_EQ(GestureArrows(GestureFromString(L"DR")), L"↓→");
+    EXPECT_EQ(GestureFromString(L""), 0u);
+    EXPECT_EQ(GestureFromString(L"DX"), 0u);
+    EXPECT_EQ(GestureFromString(L"UDUDU"), 0u); // 5画は長すぎる
+    EXPECT_EQ(GestureStrokeCount(GestureFromString(L"LUR")), 3);
+}
+
+TEST(Gesture, TrackerStrokes) {
+    GestureTracker t;
+    t.Start({ 100, 100 });
+    EXPECT_FALSE(t.Feed({ 110, 105 }, 20)); // しきい値まで動いていない
+    EXPECT_FALSE(t.HasStroke());
+    EXPECT_TRUE(t.Feed({ 100, 125 }, 20));  // 下
+    EXPECT_FALSE(t.Feed({ 102, 160 }, 20)); // 下が続く間は1画
+    EXPECT_TRUE(t.Feed({ 140, 170 }, 20));  // 斜めでも横が大きいので右
+    EXPECT_EQ(GestureToString(t.code), L"DR");
+    EXPECT_FALSE(t.tooLong);
+}
+
+TEST(Gesture, TrackerTooLong) {
+    GestureTracker t;
+    t.Start({ 0, 0 });
+    POINT p = { 0, 0 };
+    const int moves[5][2] = { { 0, -30 }, { 30, 0 }, { 0, 30 }, { -30, 0 }, { 0, -30 } };
+    for (auto& m : moves) { p.x += m[0]; p.y += m[1]; t.Feed(p, 20); }
+    EXPECT_TRUE(t.tooLong);
+    EXPECT_TRUE(t.HasStroke());
+    EXPECT_EQ(GestureToString(t.code), L"URDL");
+}
+
+TEST(Gesture, AssignableAndText) {
+    EXPECT_TRUE(IsAssignable(MakeGestureCombo(GestureFromString(L"L"))));
+    EXPECT_FALSE(IsAssignable(MakeGestureCombo(0)));
+    KeyCombo withCtrl = MakeGestureCombo(GestureFromString(L"L"));
+    withCtrl.ctrl = true;
+    EXPECT_FALSE(IsAssignable(withCtrl));
+    EXPECT_EQ(ComboToString(MakeGestureCombo(GestureFromString(L"DR"))), L"Gesture ↓→");
+}
+
+TEST(Gesture, Defaults) {
+    auto v = DefaultKeyBindings();
+    auto G = [](const wchar_t* s) { return MakeGestureCombo(GestureFromString(s)); };
+    EXPECT_EQ(FindActionIn(v, G(L"L")), L"nav_back");
+    EXPECT_EQ(FindActionIn(v, G(L"R")), L"nav_forward");
+    EXPECT_EQ(FindActionIn(v, G(L"U")), L"prev_archive");
+    EXPECT_EQ(FindActionIn(v, G(L"D")), L"next_archive");
+    EXPECT_EQ(FindActionIn(v, G(L"UD")), L"nav_up");
+    EXPECT_EQ(FindActionIn(v, G(L"UL")), L"first_page");
+    EXPECT_EQ(FindActionIn(v, G(L"UR")), L"last_page");
+    EXPECT_EQ(CollectGestures(v).size(), 7u); // 全画面・更新・↓→・↓← は付けない
+}
+
+// ジェスチャーのボタンの設定（範囲外は右）
+TEST(Gesture, ButtonSetting) {
+    EXPECT_TRUE(GestureUsesRight(kGestureButtonRight));
+    EXPECT_FALSE(GestureUsesLeft(kGestureButtonRight));
+    EXPECT_FALSE(GestureUsesRight(kGestureButtonLeft));
+    EXPECT_TRUE(GestureUsesLeft(kGestureButtonLeft));
+    EXPECT_TRUE(GestureUsesRight(kGestureButtonBoth));
+    EXPECT_TRUE(GestureUsesLeft(kGestureButtonBoth));
+    EXPECT_EQ(SanitizeGestureButton(7), kGestureButtonRight);
+    EXPECT_EQ(SanitizeGestureButton(-1), kGestureButtonRight);
+    EXPECT_TRUE(GestureUsesRight(7));
+    EXPECT_FALSE(GestureUsesLeft(7));
+}
+
+// 軌跡の色の設定（初期と範囲外は赤）
+TEST(Gesture, ColorSetting) {
+    EXPECT_EQ(SanitizeGestureColor(kGestureColorOrange), kGestureColorOrange);
+    EXPECT_EQ(SanitizeGestureColor(kGestureColorSystem), kGestureColorSystem);
+    EXPECT_EQ(SanitizeGestureColor(kGestureColorCount), kGestureColorRed);
+    EXPECT_EQ(SanitizeGestureColor(-1), kGestureColorRed);
+    EXPECT_EQ(AppSettings{}.gestureColor, kGestureColorRed);
+}
+
+// 設定画面の一覧: 画の少ない順、同じ画数なら ↑→↓← の順
+TEST(Gesture, CollectOrder) {
+    auto v = DefaultKeyBindings();
+    auto rows = CollectGestures(v);
+    ASSERT_EQ(rows.size(), 7u);
+    std::wstring order;
+    for (auto& r : rows) order += GestureToString(r.code) + L" ";
+    EXPECT_EQ(order, L"U R D L UR UD UL ");
+    EXPECT_EQ(v[rows[0].binding].action, L"prev_archive");
+}
+
+// 付け替え・外す・初期値に戻す（キーの割り当ては残る）
+TEST(Gesture, AssignRemoveReset) {
+    auto v = DefaultKeyBindings();
+    auto indexOf = [&v](const wchar_t* a) { for (size_t i = 0; i < v.size(); i++) if (v[i].action == a) return i; return (size_t)-1; };
+    const size_t refresh = indexOf(L"refresh"), back = indexOf(L"nav_back");
+    const size_t refreshKeys = v[refresh].keys.size();
+    const UINT L_ = GestureFromString(L"L");
+
+    AssignGesture(v, L_, refresh); // ← を「更新」へ
+    EXPECT_EQ(FindGestureOwner(v, L_), (int)refresh);
+    EXPECT_EQ(v[refresh].keys.size(), refreshKeys + 1);
+
+    RemoveGesture(v, L_);
+    EXPECT_EQ(FindGestureOwner(v, L_), -1);
+
+    AssignGesture(v, GestureFromString(L"URDL"), back);
+    ResetGestureBindings(v);
+    EXPECT_EQ(FindGestureOwner(v, L_), (int)back);
+    EXPECT_EQ(FindGestureOwner(v, GestureFromString(L"URDL")), -1);
+    EXPECT_EQ(v[refresh].keys.size(), refreshKeys);
+    EXPECT_EQ(CollectGestures(v).size(), 7u);
+}
+
+// 版 3 のファイル: ジェスチャーを補う。別の操作に付けたジェスチャーは取らない。保存し直しても二重にならない
+TEST(Gesture, MigratesFromV3) {
+    auto G = [](const wchar_t* s) { return MakeGestureCombo(GestureFromString(s)); };
+    const std::wstring json = L"{ \"_version\": 3, \"refresh\": [ { \"vk\": 116 } ] }";
+    auto v = ParseKeyBindings(json);
+    EXPECT_EQ(FindActionIn(v, G(L"L")), L"nav_back");
+    EXPECT_EQ(FindActionIn(v, G(L"UD")), L"nav_up");
+    auto v2 = ParseKeyBindings(SerializeKeyBindings(v));
+    for (size_t i = 0; i < v.size(); i++) EXPECT_EQ(v[i].keys.size(), v2[i].keys.size()) << i;
+    EXPECT_EQ(FindActionIn(v2, G(L"D")), L"next_archive");
+
+    // 今の版で自分で外したら補わない
+    auto v4 = ParseKeyBindings(L"{ \"_version\": 5, \"nav_back\": [ ] }");
+    EXPECT_EQ(FindActionIn(v4, G(L"L")), L"");
+
+    // 版 3 で ← を別の操作に付けていれば、戻るには足さない
+    auto v5 = ParseKeyBindings(L"{ \"_version\": 3, \"nav_back\": [ { \"vk\": 0, \"mouse\": \"x1\" } ], "
+                               L"\"next_page\": [ { \"vk\": 0, \"mouse\": \"gesture\", \"gesture\": \"L\" } ] }");
+    EXPECT_EQ(FindActionIn(v5, G(L"L")), L"next_page");
+    size_t count = 0;
+    for (auto& kb : v5) for (auto& k : kb.keys) count += SameCombo(k, G(L"L"));
+    EXPECT_EQ(count, 1u);
+}
+
+// 版 4（開発中の初期値）: 元の操作に付いたままの古い初期値は新しい初期値に入れ替える。
+// 自分で付け替えたものは残し、自分で外した ← は戻さない
+TEST(Gesture, MigratesFromV4) {
+    auto G = [](const wchar_t* s) { return MakeGestureCombo(GestureFromString(s)); };
+    auto g = [](const wchar_t* s) {
+        return std::wstring(L"{ \"vk\": 0, \"mouse\": \"gesture\", \"gesture\": \"") + s + L"\" }";
+    };
+    const std::wstring json = L"{ \"_version\": 4, "
+        L"\"nav_back\": [ ], "
+        L"\"nav_up\": [ " + g(L"U") + L" ], "
+        L"\"fullscreen\": [ " + g(L"D") + L" ], "
+        L"\"next_archive\": [ " + g(L"DR") + L" ], "
+        L"\"prev_archive\": [ " + g(L"DL") + L" ], "
+        L"\"refresh\": [ " + g(L"UD") + L" ], "
+        L"\"zoom_in\": [ " + g(L"RL") + L" ] }";
+    auto v = ParseKeyBindings(json);
+    EXPECT_EQ(FindActionIn(v, G(L"U")), L"prev_archive");
+    EXPECT_EQ(FindActionIn(v, G(L"D")), L"next_archive");
+    EXPECT_EQ(FindActionIn(v, G(L"UD")), L"nav_up");
+    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"");
+    EXPECT_EQ(FindActionIn(v, G(L"DL")), L"");
+    EXPECT_EQ(FindActionIn(v, G(L"L")), L"");        // 自分で外した
+    EXPECT_EQ(FindActionIn(v, G(L"R")), L"nav_forward");
+    EXPECT_EQ(FindActionIn(v, G(L"RL")), L"zoom_in"); // 自分で付けた
+    EXPECT_EQ(FindActionIn(v, G(L"UL")), L"first_page");
+    EXPECT_EQ(FindActionIn(v, G(L"UR")), L"last_page");
+
+    // ↑ を自分で別の操作に付け替えていたら、前の書庫には足さない
+    // （版 4 のファイルはどの操作も書いてあるので、前の書庫も書いておく）
+    auto v2 = ParseKeyBindings(L"{ \"_version\": 4, \"zoom_in\": [ " + g(L"U") + L" ], "
+                               L"\"prev_archive\": [ { \"vk\": 38 }, " + g(L"DL") + L" ] }");
+    EXPECT_EQ(FindActionIn(v2, G(L"U")), L"zoom_in");
+}
+
+// 版 5: 最初・最後のページのジェスチャーだけ足す。自分で外した ← は戻さず、↑← を別の操作に付けていれば取らない
+TEST(Gesture, MigratesFromV5) {
+    auto G = [](const wchar_t* s) { return MakeGestureCombo(GestureFromString(s)); };
+    auto v = ParseKeyBindings(L"{ \"_version\": 5, \"nav_back\": [ ], "
+                              L"\"zoom_in\": [ { \"vk\": 0, \"mouse\": \"gesture\", \"gesture\": \"UL\" } ], "
+                              L"\"first_page\": [ { \"vk\": 36 } ], \"last_page\": [ { \"vk\": 35 } ] }");
+    EXPECT_EQ(FindActionIn(v, G(L"L")), L"");
+    EXPECT_EQ(FindActionIn(v, G(L"UL")), L"zoom_in");
+    EXPECT_EQ(FindActionIn(v, G(L"UR")), L"last_page");
 }
 
 // 版 2 で、その操作を別の動作に割り当て済みなら足さない

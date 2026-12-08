@@ -31,11 +31,12 @@ Partner Center の申請画面に入れる内容の下書き。パッケージ�
 karikari は、Windows 向けの画像・動画・音声ビューアです。左のツリーでフォルダや書庫を行き来し、右の画面で画像や動画をすぐに表示します。
 
 - 書庫・PDF を1冊の本として開き、見開きで表示（ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / PDF）。右綴じ・左綴じに対応
-- フォルダや本棚を開くと、中身を表紙で並べて表示
+- フォルダや本棚を開くと、中身を表紙で並べて表示。書庫を開くと、まず中のページをサムネイルで表示
+- マウスジェスチャー（右ボタンを押したまま動かす）で、戻る・進む・前後の書庫をその場で操作
 - JPEG、PNG、WebP、AVIF、GIF アニメ、TIFF、JPEG XL、HEIC などに対応
 - MP4、MKV、WebM などの動画や、MP3、FLAC などの音声をそのまま再生
 - Direct2D による GPU 描画と先読みで、大きな画像もページ送りも速い
-- ダークモード、本棚・お気に入り・履歴、キーとマウスの割り当て、12言語に対応
+- ダークモード、本棚・お気に入り・履歴、キーとマウスとジェスチャーの割り当て、12言語に対応
 
 **主な機能**（1行ずつ入れる欄）
 - 書庫・PDF を見開きで読める
@@ -55,11 +56,12 @@ A fast viewer for images, comics, and videos. Browse folders and archives in a t
 karikari is an image, video, and audio viewer for Windows. Browse folders and archives in the tree on the left, and see images and videos instantly on the right.
 
 - Open archives and PDFs as a book in spread view (ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / PDF), right-to-left or left-to-right
-- Open a folder or a bookshelf and its contents appear as covers
+- Open a folder or a bookshelf and its contents appear as covers. Opening an archive first shows its pages as thumbnails
+- Mouse gestures (hold the right button and move) for back, forward, and the previous / next archive
 - JPEG, PNG, WebP, AVIF, animated GIF, TIFF, JPEG XL, HEIC and more
 - Play MP4, MKV, WebM videos and MP3, FLAC audio inline
 - GPU rendering with Direct2D and prefetching for fast page turns
-- Dark mode, bookshelf / favorites / history, custom keys and mouse, 12 languages
+- Dark mode, bookshelf / favorites / history, custom keys, mouse and gestures, 12 languages
 
 **Product features**
 - Read archives and PDFs in spread view

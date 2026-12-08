@@ -787,6 +787,16 @@ static std::wstring RowKey(int item)
 
 static bool IsShelfKey(const std::wstring& key) { return key.size() > 4 && key.compare(0, 4, L"CAT:") == 0; }
 
+// 行の右クリックメニュー（棚の表紙と空いた所には出さない）
+static void ShowRowMenu(int item, POINT screenPt)
+{
+    const std::wstring key = RowKey(item);
+    if (key.empty() || IsShelfKey(key)) return;
+    const std::wstring catId = g_folderMode ? L"" : g_categoryId; // メニューの間に変わってもよいように
+    ShowFileContextMenu(g_notify, key, screenPt, catId);
+    if (!g_folderMode) ShelfViewRefresh(); // 本棚から外した時など（フォルダは一覧の更新で合わせる）
+}
+
 // 棚なら中に入る。フォルダなら中を並べ直し、書庫は本として開き、画像・動画はビューアーで開く
 static void Activate(const std::wstring& key)
 {
@@ -858,17 +868,27 @@ bool ShelfViewNotify(LPNMHDR pnm, LRESULT& result)
     }
     case NM_RCLICK:
     {
-        const std::wstring key = RowKey(((LPNMITEMACTIVATE)pnm)->iItem);
-        if (!key.empty() && !IsShelfKey(key))
-        {
-            POINT pt;
-            GetCursorPos(&pt);
-            const std::wstring catId = g_folderMode ? L"" : g_categoryId; // メニューの間に変わってもよいように
-            ShowFileContextMenu(g_notify, key, pt, catId);
-            if (!g_folderMode) ShelfViewRefresh(); // 本棚から外した時など（フォルダは一覧の更新で合わせる）
-        }
+        POINT pt;
+        GetCursorPos(&pt);
+        ShowRowMenu(((LPNMITEMACTIVATE)pnm)->iItem, pt);
         return true;
     }
     }
     return false;
+}
+
+void ShelfViewContextMenuAt(POINT screenPt)
+{
+    if (!g_open || !g_list) return;
+    LVHITTESTINFO ht = {};
+    ht.pt = screenPt;
+    ScreenToClient(g_list, &ht.pt);
+    const int row = ListView_HitTest(g_list, &ht);
+    // 一覧が自分で右クリックを受けた時と同じく、その行を選ぶ
+    if (row >= 0)
+    {
+        ListView_SetItemState(g_list, -1, 0, LVIS_SELECTED);
+        ListView_SetItemState(g_list, row, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+    }
+    ShowRowMenu(row, screenPt);
 }

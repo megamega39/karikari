@@ -12,6 +12,7 @@ void ViewerZoomIn();       // 25%刻み（ボタン用）
 void ViewerZoomOut();      // 25%刻み（ボタン用）
 void ViewerZoomSmooth(bool zoomIn); // なめらか×1.1/×0.9（ホイール用）
 void ViewerStopAnimation();
+bool ViewerCanPan();       // 画像が窓より大きく、左ドラッグで動かせる
 void ViewerRotateCW();   // 時計回り90度
 void ViewerRotateCCW();  // 反時計回り90度
 bool ShouldShowSpread(int index);

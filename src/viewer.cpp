@@ -486,6 +486,8 @@ static bool IsImageOverflowing()
     return w > rtSize.width + 0.5f || h > rtSize.height + 0.5f;
 }
 
+bool ViewerCanPan() { return IsImageOverflowing(); }
+
 static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg)
@@ -652,7 +654,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_LBUTTONDOWN:
     {
-        // パン開始準備（5px threshold で実際のパン開始を判定）
+        // パン開始準備（左のジェスチャーは ViewerCanPan が false の時だけ。command.cpp）（5px threshold で実際のパン開始を判定）
         g_app.viewer.panStart = { (short)LOWORD(lParam), (short)HIWORD(lParam) };
         g_app.viewer.panScrollStartX = g_app.viewer.scrollX;
         g_app.viewer.panScrollStartY = g_app.viewer.scrollY;

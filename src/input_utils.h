@@ -4,7 +4,7 @@
 #include "utils.h"
 #include <algorithm>
 
-constexpr int kKeyBindingsVersion = 3; // 2: マウス割り当て追加 3: 中ボタン+ホイールで拡大・縮小
+constexpr int kKeyBindingsVersion = 6; // 2: マウス割り当て追加 3: 中ボタン+ホイールで拡大・縮小 4: マウスジェスチャー 5: ジェスチャーの初期値を見直し 6: 最初・最後のページのジェスチャー
 
 struct MouseCodeName { MouseCode code; const wchar_t* id; const wchar_t* fallback; };
 
@@ -22,7 +22,102 @@ inline constexpr MouseCodeName kMouseCodeNames[] = {
     { MouseCode::DoubleClick, L"dblclick",   L"Double-click" },
     { MouseCode::MidWheelUp,  L"mid_wheel_up",   L"Middle + wheel up" },
     { MouseCode::MidWheelDown, L"mid_wheel_down", L"Middle + wheel down" },
+    { MouseCode::Gesture,     L"gesture",    L"Gesture" },
 };
+
+// === マウスジェスチャー ===
+// 向きの並びを 5 進の数にする（1画目が一番上の桁）。U=1 R=2 D=3 L=4、0 は「画なし」
+constexpr int kGestureMaxStrokes = 4;
+enum GestureDir { kGestureNone = 0, kGestureUp = 1, kGestureRight = 2, kGestureDown = 3, kGestureLeft = 4 };
+
+inline int GestureStrokeCount(UINT code)
+{
+    int n = 0;
+    for (; code; code /= 5) n++;
+    return n;
+}
+
+inline int GestureLastDir(UINT code) { return (int)(code % 5); }
+
+// "DR" → 数。知らない文字や長すぎる時は 0
+inline UINT GestureFromString(const std::wstring& s)
+{
+    if (s.empty() || (int)s.size() > kGestureMaxStrokes) return 0;
+    UINT code = 0;
+    for (wchar_t c : s)
+    {
+        const int d = c == L'U' ? kGestureUp : c == L'R' ? kGestureRight : c == L'D' ? kGestureDown : c == L'L' ? kGestureLeft : 0;
+        if (!d) return 0;
+        code = code * 5 + d;
+    }
+    return code;
+}
+
+// 数 → 文字（JSON 用は "URDL"、表示用は矢印）
+inline std::wstring GestureToChars(UINT code, const wchar_t* chars)
+{
+    std::wstring r;
+    for (; code; code /= 5)
+    {
+        const int d = (int)(code % 5);
+        if (!d) return L""; // 途中に 0 がある数は壊れている
+        r.insert(r.begin(), chars[d - 1]);
+    }
+    return r;
+}
+inline std::wstring GestureToString(UINT code) { return GestureToChars(code, L"URDL"); }
+inline std::wstring GestureArrows(UINT code) { return GestureToChars(code, L"↑→↓←"); }
+
+inline bool IsValidGesture(UINT code)
+{
+    return code != 0 && GestureStrokeCount(code) <= kGestureMaxStrokes && !GestureToString(code).empty();
+}
+
+// ジェスチャーに使うボタン（設定 gestureButton）。左はビューアーの上だけで効く
+enum GestureButtonSetting { kGestureButtonRight = 0, kGestureButtonLeft = 1, kGestureButtonBoth = 2 };
+inline int SanitizeGestureButton(int v) { return v >= kGestureButtonRight && v <= kGestureButtonBoth ? v : kGestureButtonRight; }
+inline bool GestureUsesRight(int v) { v = SanitizeGestureButton(v); return v == kGestureButtonRight || v == kGestureButtonBoth; }
+inline bool GestureUsesLeft(int v) { v = SanitizeGestureButton(v); return v == kGestureButtonLeft || v == kGestureButtonBoth; }
+
+// 軌跡の色（設定 gestureColor）。範囲外は赤（初期の色）
+enum GestureColorSetting { kGestureColorOrange = 0, kGestureColorGreen, kGestureColorCyan, kGestureColorRed,
+                           kGestureColorYellow, kGestureColorSystem, kGestureColorCount };
+inline int SanitizeGestureColor(int v) { return v >= 0 && v < kGestureColorCount ? v : kGestureColorRed; }
+
+// 動きから画を拾う。基点から縦か横に threshold 動いたら1画（斜めは大きい方の向き）。
+// 同じ向きが続く間は1画のまま。画を拾うたびに基点をその点へ進める
+struct GestureTracker
+{
+    POINT anchor = {};
+    UINT code = 0;
+    bool tooLong = false; // kGestureMaxStrokes を超えた（どの割り当てにも当たらない）
+
+    void Start(POINT pt) { anchor = pt; code = 0; tooLong = false; }
+
+    // 画が増えたら true
+    bool Feed(POINT pt, int threshold)
+    {
+        const int dx = pt.x - anchor.x, dy = pt.y - anchor.y;
+        const int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+        if ((ax > ay ? ax : ay) < threshold) return false;
+        const int dir = ax >= ay ? (dx > 0 ? kGestureRight : kGestureLeft) : (dy > 0 ? kGestureDown : kGestureUp);
+        anchor = pt;
+        if (code && GestureLastDir(code) == dir) return false;
+        if (tooLong || GestureStrokeCount(code) >= kGestureMaxStrokes) { tooLong = true; return false; }
+        code = code * 5 + dir;
+        return true;
+    }
+    bool HasStroke() const { return code != 0 || tooLong; }
+};
+
+inline KeyCombo MakeGestureCombo(UINT code)
+{
+    KeyCombo kc;
+    kc.type = InputType::Mouse;
+    kc.mouse = MouseCode::Gesture;
+    kc.vk = code;
+    return kc;
+}
 
 inline const MouseCodeName* FindMouseCodeName(MouseCode code)
 {
@@ -66,6 +161,7 @@ inline bool IsAssignable(const KeyCombo& kc)
     case MouseCode::Left:
     case MouseCode::Right:       return mod;
     case MouseCode::DoubleClick: return !mod;
+    case MouseCode::Gesture:     return !mod && IsValidGesture(kc.vk);
     default:                     return true;
     }
 }
@@ -163,7 +259,9 @@ inline std::wstring ComboToString(const KeyCombo& kc, InputLocalizer localize = 
     if (!n) return r + L"?";
     std::wstring name;
     if (localize) name = localize(std::wstring(L"input.") + n->id);
-    return r + (name.empty() ? std::wstring(n->fallback) : name);
+    if (name.empty()) name = n->fallback;
+    if (kc.mouse == MouseCode::Gesture) return r + name + L" " + GestureArrows(kc.vk);
+    return r + name;
 }
 
 inline std::vector<KeyBinding> DefaultKeyBindings()
@@ -176,16 +274,17 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
         return { vk, ctrl, shift, alt };
     };
     auto M = [](MouseCode code, bool ctrl = false) { return MakeMouseCombo(code, ctrl); };
+    auto G = [](const wchar_t* dirs) { return MakeGestureCombo(GestureFromString(dirs)); };
     // ナビゲーション
     Add(L"prev_page",      L"前のページ",        { K(VK_LEFT), M(MouseCode::WheelUp) });
     Add(L"next_page",      L"次のページ",        { K(VK_RIGHT), M(MouseCode::WheelDown) });
-    Add(L"first_page",     L"最初のページ",      { K(VK_HOME) });
-    Add(L"last_page",      L"最後のページ",      { K(VK_END) });
-    Add(L"prev_archive",   L"前の書庫",          { K(VK_UP) });
-    Add(L"next_archive",   L"次の書庫",          { K(VK_DOWN) });
-    Add(L"nav_back",       L"戻る",              { K(VK_LEFT, false, false, true), M(MouseCode::X1) });
-    Add(L"nav_forward",    L"進む",              { K(VK_RIGHT, false, false, true), M(MouseCode::X2) });
-    Add(L"nav_up",         L"親フォルダへ",      { K(VK_UP, false, false, true) });
+    Add(L"first_page",     L"最初のページ",      { K(VK_HOME), G(L"UL") });
+    Add(L"last_page",      L"最後のページ",      { K(VK_END), G(L"UR") });
+    Add(L"prev_archive",   L"前の書庫",          { K(VK_UP), G(L"U") });
+    Add(L"next_archive",   L"次の書庫",          { K(VK_DOWN), G(L"D") });
+    Add(L"nav_back",       L"戻る",              { K(VK_LEFT, false, false, true), M(MouseCode::X1), G(L"L") });
+    Add(L"nav_forward",    L"進む",              { K(VK_RIGHT, false, false, true), M(MouseCode::X2), G(L"R") });
+    Add(L"nav_up",         L"親フォルダへ",      { K(VK_UP, false, false, true), G(L"UD") });
     Add(L"open_item",      L"開く/展開・折畳み", { K(VK_RETURN) });
     // 表示
     Add(L"fit_window",     L"ウィンドウに合わせる", { K('W') });
@@ -269,6 +368,9 @@ inline std::vector<KeyBinding> ParseKeyBindings(const std::wstring& json)
             {
                 kc.type = InputType::Mouse;
                 kc.mouse = MouseCodeFromId(mouse);
+                std::wstring dirs;
+                if (kc.mouse == MouseCode::Gesture && JsonGetString(block, L"gesture", dirs))
+                    kc.vk = GestureFromString(dirs);
             }
             else
             {
@@ -302,6 +404,42 @@ inline std::vector<KeyBinding> ParseKeyBindings(const std::wstring& json)
                 if (!used) result[bi].keys.push_back(def);
             }
     }
+    // v4（開発中だけの版）の初期ジェスチャーが元の操作に付いたままなら外し、下で新しい初期値に入れ替える
+    if (version == 4)
+    {
+        static const struct { const wchar_t* action; const wchar_t* dirs; } kOldDefaults[] = {
+            { L"fullscreen", L"D" }, { L"nav_up", L"U" }, { L"next_archive", L"DR" },
+            { L"prev_archive", L"DL" }, { L"refresh", L"UD" },
+        };
+        for (auto& old : kOldDefaults)
+        {
+            const KeyCombo g = MakeGestureCombo(GestureFromString(old.dirs));
+            for (auto& kb : result)
+                if (kb.action == old.action)
+                    kb.keys.erase(std::remove_if(kb.keys.begin(), kb.keys.end(),
+                        [&g](const KeyCombo& k) { return SameCombo(k, g); }), kb.keys.end());
+        }
+    }
+    // v5 まではジェスチャーの初期値が違う（v3 までは無い）ので補う（別の動作に同じジェスチャーを付けていれば足さない）
+    if (version < 6)
+    {
+        const std::vector<KeyBinding> defs = DefaultKeyBindings();
+        for (size_t bi = 0; bi < result.size() && bi < defs.size(); bi++)
+            for (auto& def : defs[bi].keys)
+            {
+                if (def.type != InputType::Mouse || def.mouse != MouseCode::Gesture) continue;
+                // v4・v5 は前からある初期値をもう持っている（自分で外していたら戻さない）。その版の後で変わった所だけ足す
+                const std::wstring& a = defs[bi].action;
+                const bool newIn6 = a == L"first_page" || a == L"last_page";
+                const bool newIn5 = a == L"prev_archive" || a == L"next_archive" || a == L"nav_up";
+                if (version == 5 && !newIn6) continue;
+                if (version == 4 && !newIn5 && !newIn6) continue;
+                bool used = false;
+                for (auto& other : result)
+                    for (auto& k : other.keys) used = used || SameCombo(k, def);
+                if (!used) result[bi].keys.push_back(def);
+            }
+    }
     return result;
 }
 
@@ -318,11 +456,71 @@ inline std::wstring SerializeKeyBindings(const std::vector<KeyBinding>& bindings
             json += L"    { \"vk\": " + std::to_wstring(kc.vk);
             if (kc.type == InputType::Mouse)
                 if (auto* n = FindMouseCodeName(kc.mouse))
+                {
                     json += std::wstring(L", \"mouse\": \"") + n->id + L"\"";
+                    if (kc.mouse == MouseCode::Gesture) json += L", \"gesture\": \"" + GestureToString(kc.vk) + L"\"";
+                }
             json += L", \"ctrl\": " + B(kc.ctrl) + L", \"shift\": " + B(kc.shift) + L", \"alt\": " + B(kc.alt) + L" }";
             json += (j + 1 < kb.keys.size()) ? L",\n" : L"\n";
         }
         json += L"  ]";
     }
     return json + L"\n}\n";
+}
+
+// === ジェスチャーの設定画面用 ===
+inline bool IsGestureCombo(const KeyCombo& kc) { return kc.type == InputType::Mouse && kc.mouse == MouseCode::Gesture; }
+
+struct GestureEntry { size_t binding; UINT code; };
+
+// ジェスチャーの付いた割り当てを、画の少ない順・同じ画数なら ↑→↓← の順に並べる
+inline std::vector<GestureEntry> CollectGestures(const std::vector<KeyBinding>& bindings)
+{
+    std::vector<GestureEntry> r;
+    for (size_t i = 0; i < bindings.size(); i++)
+        for (auto& k : bindings[i].keys)
+            if (IsGestureCombo(k) && IsValidGesture(k.vk)) r.push_back({ i, k.vk });
+    std::stable_sort(r.begin(), r.end(), [](const GestureEntry& a, const GestureEntry& b) {
+        const int na = GestureStrokeCount(a.code), nb = GestureStrokeCount(b.code);
+        return na != nb ? na < nb : a.code < b.code;
+    });
+    return r;
+}
+
+// このジェスチャーを付けている割り当ての位置（なければ -1）
+inline int FindGestureOwner(const std::vector<KeyBinding>& bindings, UINT code)
+{
+    const KeyCombo g = MakeGestureCombo(code);
+    for (size_t i = 0; i < bindings.size(); i++)
+        for (auto& k : bindings[i].keys)
+            if (SameCombo(k, g)) return (int)i;
+    return -1;
+}
+
+inline void RemoveGesture(std::vector<KeyBinding>& bindings, UINT code)
+{
+    const KeyCombo g = MakeGestureCombo(code);
+    for (auto& kb : bindings)
+        kb.keys.erase(std::remove_if(kb.keys.begin(), kb.keys.end(),
+            [&g](const KeyCombo& k) { return SameCombo(k, g); }), kb.keys.end());
+}
+
+// ジェスチャーを target の割り当てに付ける（ほかに付いていれば外す）
+inline void AssignGesture(std::vector<KeyBinding>& bindings, UINT code, size_t target)
+{
+    if (target >= bindings.size() || !IsValidGesture(code)) return;
+    RemoveGesture(bindings, code);
+    bindings[target].keys.push_back(MakeGestureCombo(code));
+}
+
+// ジェスチャーだけ初期値に戻す（キーやほかのマウスの割り当てはそのまま）
+inline void ResetGestureBindings(std::vector<KeyBinding>& bindings)
+{
+    for (auto& kb : bindings)
+        kb.keys.erase(std::remove_if(kb.keys.begin(), kb.keys.end(), IsGestureCombo), kb.keys.end());
+    for (auto& def : DefaultKeyBindings())
+        for (auto& kb : bindings)
+            if (kb.action == def.action)
+                for (auto& k : def.keys)
+                    if (IsGestureCombo(k)) kb.keys.push_back(k);
 }

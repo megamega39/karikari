@@ -45,6 +45,7 @@ add_executable(karikari WIN32
     src/hover_preview.cpp
     src/context_menu.cpp
     src/viewer_toolbar.cpp
+    src/gesture_overlay.cpp
     src/karikari.manifest
     res/karikari.rc
 )

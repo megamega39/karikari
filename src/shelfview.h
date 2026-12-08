@@ -20,6 +20,7 @@ bool ShelfViewIsFolder();   // フォルダの中身を並べているか（書�
 bool ShelfViewIsArchive();  // 書庫の中身を並べているか
 // 右の一覧のサムネイルの大きさを steps 段（正で大きく）変える。screenPt の下のサムネイルが見える所に残る
 void ShelfViewZoom(int steps, POINT screenPt);
+void ShelfViewContextMenuAt(POINT screenPt); // screenPt の行の右クリックメニュー（マウスジェスチャーで右クリックを受けた時）
 int ShelfViewCoverWidth();  // 今のサムネイルの幅（96 DPI で）。一度も並べていなければ 0
 std::wstring ShelfViewListPath(); // 中身を並べているフォルダか書庫のパス（並べていなければ空）
 // 書庫のページを見ているなら、その書庫の並びに戻って true（すでに並んでいても true）。

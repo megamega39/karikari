@@ -13,6 +13,8 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / PDF as a book in spread view. Right-to-left and left-to-right binding
 - **Folder tree** — Browse folders freely with the tree view on the left, just like a file explorer
 - **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. Archives show their first page, and folders show their first image
+- **Archive thumbnails** — Opening an archive first shows its pages as thumbnails. Change the thumbnail size with Ctrl+Wheel or by scrolling while pressing the wheel
+- **Mouse gestures** — Hold the right button and move to go back, forward, up, to the previous / next archive, or to the first / last page. Gestures can be changed, and the left button can be used too
 - **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF and more. Animated GIF and WebP playback included
 - **Video & audio player** — Play MP4, MKV, WebM videos and MP3, FLAC, WAV audio inline. Speed control, loop, and volume adjustment
 - **Fast rendering** — GPU-accelerated drawing with Direct2D for smooth display of large images
@@ -97,6 +99,22 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 
 Keys and mouse actions can be changed in Settings (left/right click only with a modifier key). For mice with extra buttons, assign F13–F24 or similar in the mouse software.
 
+### Mouse gestures
+
+Over the viewer and the thumbnail list on the right, hold the right button, move, and release. Press Esc or left-click while drawing to cancel.
+
+| Gesture | Action |
+|---|---|
+| ← | Back |
+| → | Forward |
+| ↑ | Previous archive (same as the ↑ key) |
+| ↓ | Next archive (same as the ↓ key) |
+| ↑↓ | Up (back to the thumbnails when viewing a page) |
+| ↑← | First page |
+| ↑→ | Last page |
+
+Add, change or remove gestures in the "Mouse gestures" tab of Settings (draw them or use the arrow buttons). The same tab lets you draw with the left button in the viewer (when a zoomed image can be dragged, the left button still moves the image), and choose the trail color (red by default).
+
 ## System Requirements
 
 - Windows 10 or later
@@ -126,6 +144,8 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / PDF を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応
 - **フォルダツリー** — 左側のツリービューでフォルダを自由に行き来。エクスプローラー感覚でファイルを探せる
 - **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示
+- **書庫のサムネイル一覧** — 書庫を開くと、まず中のページがサムネイルで並ぶ。Ctrl+ホイールか、ホイールを押し込みながら回して大きさを変えられる
+- **マウスジェスチャー** — 右ボタンを押したまま動かして、戻る・進む・上へ・前後の書庫・最初と最後のページ。割り当ては変えられ、左ボタンでも描ける
 - **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF など主要フォーマットに対応。GIF・WebP のアニメーション再生にも対応
 - **動画・音声プレイヤー** — MP4, MKV, WebM などの動画や MP3, FLAC, WAV などの音声もそのまま再生。速度変更・ループ・音量調節付き
 - **高速描画** — Direct2D によるGPU描画で大きな画像もなめらかに表示
@@ -207,6 +227,22 @@ winget install megamega39.karikari
 | `X` | シンプルモード |
 | `Ctrl+O` | ファイルを開く |
 | `F1` | ヘルプ |
+
+### マウスジェスチャー
+
+ビューアーと右のサムネイル一覧の上で、右ボタンを押したまま動かして離すと操作できます。途中で左クリックか Esc を押すと取り消せます。
+
+| ジェスチャー | 動作 |
+|---|---|
+| ← | 戻る |
+| → | 進む |
+| ↑ | 前の書庫（↑キーと同じ） |
+| ↓ | 次の書庫（↓キーと同じ） |
+| ↑↓ | 上へ（ページを見ていれば一覧へ） |
+| ↑← | 最初のページ |
+| ↑→ | 最後のページ |
+
+ジェスチャーは設定の「マウスジェスチャー」タブで追加・変更・削除できます（描いて入れるか、矢印のボタンで入れる）。キー割り当ての入力待ちで右ボタンを押したまま動かしても登録できます。使わない時は同じタブで外せます。同じタブの「ジェスチャーのボタン」で左ボタンを選ぶと、ビューアーの上では左ボタンを押したまま動かしても描けます（画像を拡大していて左ドラッグで動かせる時は、今まで通り画像が動きます）。軌跡の線の色も同じタブで選べます（初期は赤）。
 
 キーとマウス操作は設定から変更できます（左/右クリックは修飾キー併用時のみ）。多ボタンマウスは、付属ソフトで F13～F24 などを割り当てると使えます。
 

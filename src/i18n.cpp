@@ -180,6 +180,28 @@ static void LoadJa()
         {L"settings.wrap",          L"端でループする（最後から最初に戻る）"},
         {L"settings.spreadfirst",   L"見開き時に最初のページを単独表示する"},
         {L"settings.reversepage",   L"ページ送りボタンを左右逆にする（左が次のページ）"},
+        {L"settings.gesture",      L"マウスジェスチャーを使う"},
+        {L"settings.gesturetrail", L"ジェスチャーの軌跡を表示"},
+        {L"settings.gesturecolor", L"軌跡の色"},
+        {L"settings.gesturecolor.orange", L"オレンジ"},
+        {L"settings.gesturecolor.green", L"グリーン"},
+        {L"settings.gesturecolor.cyan", L"シアン"},
+        {L"settings.gesturecolor.red", L"赤"},
+        {L"settings.gesturecolor.yellow", L"黄"},
+        {L"settings.gesturecolor.system", L"Windows の強調色"},
+        {L"settings.gesturebutton", L"ジェスチャーのボタン"},
+        {L"settings.gesturebutton.right", L"右ボタン"},
+        {L"settings.gesturebutton.left", L"左ボタン（ビューアーのみ）"},
+        {L"settings.gesturebutton.both", L"右と左（左はビューアーのみ）"},
+        {L"settings.tab.gesture", L"マウスジェスチャー"},
+        {L"settings.gesture.add", L"追加"},
+        {L"settings.gesture.edit", L"変更"},
+        {L"settings.gesture.remove", L"削除"},
+        {L"settings.gesture.reset", L"ジェスチャーを初期値に戻す"},
+        {L"settings.gesture.draw", L"ここでマウスのボタンを押したまま動かして描いてください"},
+        {L"settings.gesture.clear", L"クリア"},
+        {L"settings.gesture.title", L"ジェスチャーの設定"},
+        {L"settings.gesture.limit", L"4画まで。同じ向きは続けて描けません"},
         {L"settings.fileload",      L"ファイル読み込み"},
         {L"settings.recursive",     L"サブフォルダも含めて画像を表示（再帰表示）"},
         {L"settings.media",         L"メディア"},
@@ -227,6 +249,9 @@ static void LoadJa()
         {L"input.mid_wheel_up", L"中ボタン+ホイール上"},
         {L"input.mid_wheel_down", L"中ボタン+ホイール下"},
         {L"input.dblclick", L"ダブルクリック"},
+        {L"input.gesture", L"ジェスチャー"},
+        {L"gesture.none", L"（なし）"},
+        {L"settings.keyprompt.gesture", L"右ボタンを押したまま動かすと、マウスジェスチャーとして登録します。"},
         {L"kb.zoom_in_smooth", L"なめらかに拡大"},
         {L"kb.zoom_out_smooth", L"なめらかに縮小"},
         {L"settings.keyconflict", L"この入力は上の操作に割り当て済みです。付け替えますか？"},
@@ -268,7 +293,19 @@ static void LoadJa()
             L"\r\n"
             L"■ 動画・音声を再生する\r\n"
             L"  ・Space キーで再生と一時停止を切り替えられます\r\n"
-            L"  ・再生バーの「A」ボタンで自動再生のオン/オフを切り替えられます\r\n"},
+            L"  ・再生バーの「A」ボタンで自動再生のオン/オフを切り替えられます\r\n"
+            L"\r\n"
+            L"■ 書庫のサムネイル一覧\r\n"
+            L"  ・書庫を開くと、まず中の画像が右にサムネイルで並びます。クリックでそのページを表示します\r\n"
+            L"  ・ページを見ている時に「{kb.nav_up}」（Alt+↑）を押すと、一覧に戻ります\r\n"
+            L"  ・ホイールを押し込みながら上下、または Ctrl+ホイールで、サムネイルの大きさを変えられます\r\n"
+            L"  ・ビューアーツールバーのボタンで「{settings.archivelist}」を切り替えられます\r\n"
+            L"\r\n"
+            L"■ マウスジェスチャー\r\n"
+            L"  ・ビューアーと右のサムネイル一覧の上で、右ボタンを押したまま動かして離すと操作できます\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・途中で Esc か左クリックを押すと取り消せます\r\n"
+            L"  ・設定の「{settings.tab.gesture}」タブで割り当てを変えたり、左ボタンでも描けるようにしたりできます\r\n"},
         {L"help.text.view",
             L"■ 見開き表示\r\n"
             L"  ・自動モードでは、縦長の画像は見開き、横長の画像は単独で表示します\r\n"
@@ -287,7 +324,12 @@ static void LoadJa()
             L"■ 全画面表示\r\n"
             L"  ・F11 キーで全画面に切り替えられます\r\n"
             L"  ・Esc キーで元に戻ります\r\n"
-            L"  ・{menu.simple_mode}（X）: バーを隠し、サイドバーだけを残します\r\n"},
+            L"  ・{menu.simple_mode}（X）: バーを隠し、サイドバーだけを残します\r\n"
+            L"  ・ダブルクリックでも全画面を切り替えられます\r\n"
+            L"\r\n"
+            L"■ バーの表示\r\n"
+            L"  ・設定の「{settings.tab.general}」で、アドレスバーとメニューバーを隠せます\r\n"
+            L"  ・メニューバーを隠している時は、Alt キーを押して離すと一時的に出ます\r\n"},
         {L"help.text.tree",
             L"■ 3つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
@@ -335,7 +377,11 @@ static void LoadJa()
             L"■ キーボードショートカットを変える\r\n"
             L"  ・設定画面の「{settings.tab.shortcuts}」タブですべての操作のキーを変更できます\r\n"
             L"  ・ひとつの操作に複数のキーを登録することもできます\r\n"
-            L"  ・マウスのボタンやホイール、F13～F24、メディアキーも登録できます\r\n"},
+            L"  ・マウスのボタンやホイール、F13～F24、メディアキーも登録できます\r\n"
+            L"\r\n"
+            L"■ マウスジェスチャーを変える\r\n"
+            L"  ・「{settings.tab.gesture}」タブで、ジェスチャーの追加・変更・削除ができます。描くか、矢印のボタンで入れます\r\n"
+            L"  ・ジェスチャーに使うボタン（右・左）、軌跡を出すかとその色も選べます\r\n"},
     };
 }
 
@@ -500,6 +546,28 @@ static void LoadEn()
         {L"settings.wrap",          L"Loop at edges (wrap from last to first)"},
         {L"settings.spreadfirst",   L"Show first page as single in spread mode"},
         {L"settings.reversepage",   L"Reverse the page buttons (left = next page)"},
+        {L"settings.gesture",      L"Use mouse gestures"},
+        {L"settings.gesturetrail", L"Show gesture trail"},
+        {L"settings.gesturecolor", L"Trail color"},
+        {L"settings.gesturecolor.orange", L"Orange"},
+        {L"settings.gesturecolor.green", L"Green"},
+        {L"settings.gesturecolor.cyan", L"Cyan"},
+        {L"settings.gesturecolor.red", L"Red"},
+        {L"settings.gesturecolor.yellow", L"Yellow"},
+        {L"settings.gesturecolor.system", L"Windows accent color"},
+        {L"settings.gesturebutton", L"Gesture button"},
+        {L"settings.gesturebutton.right", L"Right button"},
+        {L"settings.gesturebutton.left", L"Left button (viewer only)"},
+        {L"settings.gesturebutton.both", L"Right and left (left in viewer only)"},
+        {L"settings.tab.gesture", L"Mouse gestures"},
+        {L"settings.gesture.add", L"Add"},
+        {L"settings.gesture.edit", L"Edit"},
+        {L"settings.gesture.remove", L"Remove"},
+        {L"settings.gesture.reset", L"Reset gestures"},
+        {L"settings.gesture.draw", L"Draw here by dragging with a mouse button"},
+        {L"settings.gesture.clear", L"Clear"},
+        {L"settings.gesture.title", L"Edit gesture"},
+        {L"settings.gesture.limit", L"Up to 4 strokes. The same direction can't be drawn twice in a row"},
         {L"settings.fileload",      L"File Loading"},
         {L"settings.recursive",     L"Show images from subfolders (recursive)"},
         {L"settings.media",         L"Media"},
@@ -547,6 +615,9 @@ static void LoadEn()
         {L"input.mid_wheel_up", L"Middle + wheel up"},
         {L"input.mid_wheel_down", L"Middle + wheel down"},
         {L"input.dblclick", L"Double-click"},
+        {L"input.gesture", L"Gesture"},
+        {L"gesture.none", L"(none)"},
+        {L"settings.keyprompt.gesture", L"Drag with the right button to assign a mouse gesture."},
         {L"kb.zoom_in_smooth", L"Smooth Zoom In"},
         {L"kb.zoom_out_smooth", L"Smooth Zoom Out"},
         {L"settings.keyconflict", L"This input is already assigned to the action above. Reassign it?"},
@@ -588,7 +659,19 @@ static void LoadEn()
             L"\r\n"
             L"■ Playing Video & Audio\r\n"
             L"  ・Press Space to toggle play/pause\r\n"
-            L"  ・Press the \"A\" button on the playback bar to toggle auto-play on/off\r\n"},
+            L"  ・Press the \"A\" button on the playback bar to toggle auto-play on/off\r\n"
+            L"\r\n"
+            L"■ Archive thumbnails\r\n"
+            L"  ・When you open an archive, its images first appear as thumbnails on the right. Click one to show that page\r\n"
+            L"  ・While viewing a page, press \"{kb.nav_up}\" (Alt+↑) to go back to the thumbnails\r\n"
+            L"  ・Scroll while pressing the wheel, or use Ctrl+Wheel, to change the thumbnail size\r\n"
+            L"  ・A button on the viewer toolbar toggles \"{settings.archivelist}\"\r\n"
+            L"\r\n"
+            L"■ Mouse gestures\r\n"
+            L"  ・Over the viewer and the thumbnail list on the right, hold the right button, move, and release\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・Press Esc or left-click while drawing to cancel\r\n"
+            L"  ・In the \"{settings.tab.gesture}\" tab of Settings, you can change gestures or draw with the left button too\r\n"},
         {L"help.text.view",
             L"■ Spread (Two-Page) View\r\n"
             L"  ・In Auto mode, portrait images are shown as a spread, landscape images are shown alone\r\n"
@@ -607,7 +690,12 @@ static void LoadEn()
             L"■ Fullscreen\r\n"
             L"  ・Press F11 to toggle fullscreen\r\n"
             L"  ・Press Esc to return to normal view\r\n"
-            L"  ・{menu.simple_mode} (X): hides the bars and keeps only the sidebar\r\n"},
+            L"  ・{menu.simple_mode} (X): hides the bars and keeps only the sidebar\r\n"
+            L"  ・Double-click also toggles fullscreen\r\n"
+            L"\r\n"
+            L"■ Bars\r\n"
+            L"  ・In \"{settings.tab.general}\" in Settings, you can hide the address bar and the menu bar\r\n"
+            L"  ・When the menu bar is hidden, press and release Alt to show it for a moment\r\n"},
         {L"help.text.tree",
             L"■ Three Modes\r\n"
             L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
@@ -655,7 +743,11 @@ static void LoadEn()
             L"■ Changing Keyboard Shortcuts\r\n"
             L"  ・Customize all action keys in the \"{settings.tab.shortcuts}\" tab of the settings screen\r\n"
             L"  ・You can assign multiple keys to a single action\r\n"
-            L"  ・Mouse buttons, wheel, F13-F24 and media keys can also be assigned\r\n"},
+            L"  ・Mouse buttons, wheel, F13-F24 and media keys can also be assigned\r\n"
+            L"\r\n"
+            L"■ Change mouse gestures\r\n"
+            L"  ・Add, edit and remove gestures in the \"{settings.tab.gesture}\" tab. Draw them or use the arrow buttons\r\n"
+            L"  ・You can also choose the button (right or left), whether to show the trail, and its color\r\n"},
     };
 }
 
@@ -820,6 +912,28 @@ static void LoadZhCN()
         {L"settings.wrap",          L"循环到开头"},
         {L"settings.spreadfirst",   L"双页首页单独显示"},
         {L"settings.reversepage",   L"左右反转翻页按钮（左侧为下一页）"},
+        {L"settings.gesture",      L"使用鼠标手势"},
+        {L"settings.gesturetrail", L"显示手势轨迹"},
+        {L"settings.gesturecolor", L"轨迹颜色"},
+        {L"settings.gesturecolor.orange", L"橙色"},
+        {L"settings.gesturecolor.green", L"绿色"},
+        {L"settings.gesturecolor.cyan", L"青色"},
+        {L"settings.gesturecolor.red", L"红色"},
+        {L"settings.gesturecolor.yellow", L"黄色"},
+        {L"settings.gesturecolor.system", L"Windows 强调色"},
+        {L"settings.gesturebutton", L"手势按键"},
+        {L"settings.gesturebutton.right", L"右键"},
+        {L"settings.gesturebutton.left", L"左键（仅查看器）"},
+        {L"settings.gesturebutton.both", L"右键和左键（左键仅查看器）"},
+        {L"settings.tab.gesture", L"鼠标手势"},
+        {L"settings.gesture.add", L"添加"},
+        {L"settings.gesture.edit", L"修改"},
+        {L"settings.gesture.remove", L"删除"},
+        {L"settings.gesture.reset", L"恢复默认手势"},
+        {L"settings.gesture.draw", L"在此按住鼠标按键拖动来绘制"},
+        {L"settings.gesture.clear", L"清除"},
+        {L"settings.gesture.title", L"编辑手势"},
+        {L"settings.gesture.limit", L"最多 4 笔。不能连续两次画同一方向"},
         {L"settings.fileload",      L"文件加载"},
         {L"settings.recursive",     L"显示子文件夹图片"},
         {L"settings.media",         L"媒体"},
@@ -867,6 +981,9 @@ static void LoadZhCN()
         {L"input.mid_wheel_up", L"中键+滚轮上"},
         {L"input.mid_wheel_down", L"中键+滚轮下"},
         {L"input.dblclick", L"双击"},
+        {L"input.gesture", L"手势"},
+        {L"gesture.none", L"（无）"},
+        {L"settings.keyprompt.gesture", L"按住右键拖动即可登记为鼠标手势。"},
         {L"kb.zoom_in_smooth", L"平滑放大"},
         {L"kb.zoom_out_smooth", L"平滑缩小"},
         {L"settings.keyconflict", L"此输入已分配给上述操作。是否重新分配？"},
@@ -908,7 +1025,19 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 播放视频和音频\r\n"
             L"  ・按 Space 键切换播放/暂停\r\n"
-            L"  ・按播放栏的「A」按钮切换自动播放开/关\r\n"},
+            L"  ・按播放栏的「A」按钮切换自动播放开/关\r\n"
+            L"\r\n"
+            L"■ 书库缩略图\r\n"
+            L"  ・打开书库后，右侧会先以缩略图列出其中的图片。点击即可显示该页\r\n"
+            L"  ・查看页面时按「{kb.nav_up}」（Alt+↑）可回到缩略图列表\r\n"
+            L"  ・按住滚轮上下滚动，或使用 Ctrl+滚轮，可改变缩略图大小\r\n"
+            L"  ・查看器工具栏的按钮可切换「{settings.archivelist}」\r\n"
+            L"\r\n"
+            L"■ 鼠标手势\r\n"
+            L"  ・在查看器和右侧缩略图列表上，按住右键移动后松开即可操作\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・绘制途中按 Esc 或左键可取消\r\n"
+            L"  ・在设置的「{settings.tab.gesture}」选项卡中可更改手势，或改为也能用左键绘制\r\n"},
         {L"help.text.view",
             L"■ 双页显示\r\n"
             L"  ・自动模式下，纵向图片以双页显示，横向图片单独显示\r\n"
@@ -927,7 +1056,12 @@ static void LoadZhCN()
             L"■ 全屏显示\r\n"
             L"  ・按 F11 切换全屏\r\n"
             L"  ・按 Esc 返回正常视图\r\n"
-            L"  ・{menu.simple_mode}（X）：隐藏各栏，仅保留侧边栏\r\n"},
+            L"  ・{menu.simple_mode}（X）：隐藏各栏，仅保留侧边栏\r\n"
+            L"  ・双击也可切换全屏\r\n"
+            L"\r\n"
+            L"■ 栏的显示\r\n"
+            L"  ・在设置的「{settings.tab.general}」中可隐藏地址栏和菜单栏\r\n"
+            L"  ・隐藏菜单栏时，按下并松开 Alt 键可暂时显示\r\n"},
         {L"help.text.tree",
             L"■ 三种模式\r\n"
             L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
@@ -975,7 +1109,11 @@ static void LoadZhCN()
             L"■ 更改键盘快捷键\r\n"
             L"  ・在设置画面的「{settings.tab.shortcuts}」标签页中可自定义所有操作的按键\r\n"
             L"  ・可以为一个操作分配多个按键\r\n"
-            L"  ・也可分配鼠标按键、滚轮、F13-F24 和媒体键\r\n"},
+            L"  ・也可分配鼠标按键、滚轮、F13-F24 和媒体键\r\n"
+            L"\r\n"
+            L"■ 更改鼠标手势\r\n"
+            L"  ・在「{settings.tab.gesture}」选项卡中可添加、修改、删除手势。可直接绘制或用箭头按钮输入\r\n"
+            L"  ・还可选择使用的按键（右键/左键）、是否显示轨迹及其颜色\r\n"},
     };
 }
 
@@ -1140,6 +1278,28 @@ static void LoadZhTW()
         {L"settings.wrap",          L"循環到開頭"},
         {L"settings.spreadfirst",   L"雙頁首頁單獨顯示"},
         {L"settings.reversepage",   L"左右反轉翻頁按鈕（左側為下一頁）"},
+        {L"settings.gesture",      L"使用滑鼠手勢"},
+        {L"settings.gesturetrail", L"顯示手勢軌跡"},
+        {L"settings.gesturecolor", L"軌跡顏色"},
+        {L"settings.gesturecolor.orange", L"橘色"},
+        {L"settings.gesturecolor.green", L"綠色"},
+        {L"settings.gesturecolor.cyan", L"青色"},
+        {L"settings.gesturecolor.red", L"紅色"},
+        {L"settings.gesturecolor.yellow", L"黃色"},
+        {L"settings.gesturecolor.system", L"Windows 強調色"},
+        {L"settings.gesturebutton", L"手勢按鍵"},
+        {L"settings.gesturebutton.right", L"右鍵"},
+        {L"settings.gesturebutton.left", L"左鍵（僅檢視器）"},
+        {L"settings.gesturebutton.both", L"右鍵和左鍵（左鍵僅檢視器）"},
+        {L"settings.tab.gesture", L"滑鼠手勢"},
+        {L"settings.gesture.add", L"新增"},
+        {L"settings.gesture.edit", L"修改"},
+        {L"settings.gesture.remove", L"刪除"},
+        {L"settings.gesture.reset", L"還原預設手勢"},
+        {L"settings.gesture.draw", L"在此按住滑鼠按鍵拖曳來繪製"},
+        {L"settings.gesture.clear", L"清除"},
+        {L"settings.gesture.title", L"編輯手勢"},
+        {L"settings.gesture.limit", L"最多 4 筆。不能連續兩次畫同一方向"},
         {L"settings.fileload",      L"檔案載入"},
         {L"settings.recursive",     L"顯示子資料夾圖片"},
         {L"settings.media",         L"媒體"},
@@ -1187,6 +1347,9 @@ static void LoadZhTW()
         {L"input.mid_wheel_up", L"中鍵+滾輪上"},
         {L"input.mid_wheel_down", L"中鍵+滾輪下"},
         {L"input.dblclick", L"雙擊"},
+        {L"input.gesture", L"手勢"},
+        {L"gesture.none", L"（無）"},
+        {L"settings.keyprompt.gesture", L"按住右鍵拖曳即可登記為滑鼠手勢。"},
         {L"kb.zoom_in_smooth", L"平滑放大"},
         {L"kb.zoom_out_smooth", L"平滑縮小"},
         {L"settings.keyconflict", L"此輸入已指派給上述操作。要重新指派嗎？"},
@@ -1228,7 +1391,19 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 播放影片和音訊\r\n"
             L"  ・按 Space 鍵切換播放/暫停\r\n"
-            L"  ・按播放列的「A」按鈕切換自動播放開/關\r\n"},
+            L"  ・按播放列的「A」按鈕切換自動播放開/關\r\n"
+            L"\r\n"
+            L"■ 書庫縮圖\r\n"
+            L"  ・開啟書庫後，右側會先以縮圖列出其中的圖片。點選即可顯示該頁\r\n"
+            L"  ・檢視頁面時按「{kb.nav_up}」（Alt+↑）可回到縮圖清單\r\n"
+            L"  ・按住滾輪上下捲動，或使用 Ctrl+滾輪，可變更縮圖大小\r\n"
+            L"  ・檢視器工具列的按鈕可切換「{settings.archivelist}」\r\n"
+            L"\r\n"
+            L"■ 滑鼠手勢\r\n"
+            L"  ・在檢視器和右側縮圖清單上，按住右鍵移動後放開即可操作\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・繪製途中按 Esc 或左鍵可取消\r\n"
+            L"  ・在設定的「{settings.tab.gesture}」分頁中可變更手勢，或改為也能用左鍵繪製\r\n"},
         {L"help.text.view",
             L"■ 雙頁顯示\r\n"
             L"  ・自動模式下，直向圖片以雙頁顯示，橫向圖片單獨顯示\r\n"
@@ -1247,7 +1422,12 @@ static void LoadZhTW()
             L"■ 全螢幕顯示\r\n"
             L"  ・按 F11 切換全螢幕\r\n"
             L"  ・按 Esc 返回正常檢視\r\n"
-            L"  ・{menu.simple_mode}（X）：隱藏各列，僅保留側邊欄\r\n"},
+            L"  ・{menu.simple_mode}（X）：隱藏各列，僅保留側邊欄\r\n"
+            L"  ・按兩下也可切換全螢幕\r\n"
+            L"\r\n"
+            L"■ 列的顯示\r\n"
+            L"  ・在設定的「{settings.tab.general}」中可隱藏網址列和選單列\r\n"
+            L"  ・隱藏選單列時，按下並放開 Alt 鍵可暫時顯示\r\n"},
         {L"help.text.tree",
             L"■ 三種模式\r\n"
             L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
@@ -1295,7 +1475,11 @@ static void LoadZhTW()
             L"■ 變更鍵盤快捷鍵\r\n"
             L"  ・在設定畫面的「{settings.tab.shortcuts}」標籤頁中可自訂所有操作的按鍵\r\n"
             L"  ・可以為一個操作指定多個按鍵\r\n"
-            L"  ・也可指派滑鼠按鍵、滾輪、F13-F24 和媒體鍵\r\n"},
+            L"  ・也可指派滑鼠按鍵、滾輪、F13-F24 和媒體鍵\r\n"
+            L"\r\n"
+            L"■ 變更滑鼠手勢\r\n"
+            L"  ・在「{settings.tab.gesture}」分頁中可新增、修改、刪除手勢。可直接繪製或用箭頭按鈕輸入\r\n"
+            L"  ・還可選擇使用的按鍵（右鍵/左鍵）、是否顯示軌跡及其顏色\r\n"},
     };
 }
 
@@ -1460,6 +1644,28 @@ static void LoadKo()
         {L"settings.wrap",          L"끝에서 처음으로 순환"},
         {L"settings.spreadfirst",   L"양면 모드에서 첫 페이지 단독 표시"},
         {L"settings.reversepage",   L"페이지 버튼 좌우 반전 (왼쪽이 다음 페이지)"},
+        {L"settings.gesture",      L"마우스 제스처 사용"},
+        {L"settings.gesturetrail", L"제스처 궤적 표시"},
+        {L"settings.gesturecolor", L"궤적 색"},
+        {L"settings.gesturecolor.orange", L"주황"},
+        {L"settings.gesturecolor.green", L"초록"},
+        {L"settings.gesturecolor.cyan", L"청록"},
+        {L"settings.gesturecolor.red", L"빨강"},
+        {L"settings.gesturecolor.yellow", L"노랑"},
+        {L"settings.gesturecolor.system", L"Windows 강조 색"},
+        {L"settings.gesturebutton", L"제스처 버튼"},
+        {L"settings.gesturebutton.right", L"오른쪽 버튼"},
+        {L"settings.gesturebutton.left", L"왼쪽 버튼 (뷰어만)"},
+        {L"settings.gesturebutton.both", L"오른쪽과 왼쪽 (왼쪽은 뷰어만)"},
+        {L"settings.tab.gesture", L"마우스 제스처"},
+        {L"settings.gesture.add", L"추가"},
+        {L"settings.gesture.edit", L"변경"},
+        {L"settings.gesture.remove", L"삭제"},
+        {L"settings.gesture.reset", L"제스처 초기화"},
+        {L"settings.gesture.draw", L"여기서 마우스 버튼을 누른 채 드래그해서 그리세요"},
+        {L"settings.gesture.clear", L"지우기"},
+        {L"settings.gesture.title", L"제스처 편집"},
+        {L"settings.gesture.limit", L"최대 4획. 같은 방향을 연속으로 그릴 수 없습니다"},
         {L"settings.fileload",      L"파일 로드"},
         {L"settings.recursive",     L"하위 폴더 이미지 표시"},
         {L"settings.media",         L"미디어"},
@@ -1507,6 +1713,9 @@ static void LoadKo()
         {L"input.mid_wheel_up", L"가운데 버튼+휠 위"},
         {L"input.mid_wheel_down", L"가운데 버튼+휠 아래"},
         {L"input.dblclick", L"더블 클릭"},
+        {L"input.gesture", L"제스처"},
+        {L"gesture.none", L"(없음)"},
+        {L"settings.keyprompt.gesture", L"오른쪽 버튼을 누른 채 드래그하면 마우스 제스처로 등록됩니다."},
         {L"kb.zoom_in_smooth", L"부드럽게 확대"},
         {L"kb.zoom_out_smooth", L"부드럽게 축소"},
         {L"settings.keyconflict", L"이 입력은 위 동작에 이미 할당되어 있습니다. 다시 할당할까요?"},
@@ -1548,7 +1757,19 @@ static void LoadKo()
             L"\r\n"
             L"■ 동영상 및 오디오 재생\r\n"
             L"  ・Space 키로 재생/일시정지를 전환합니다\r\n"
-            L"  ・재생 바의 「A」 버튼으로 자동 재생 켜기/끄기를 전환합니다\r\n"},
+            L"  ・재생 바의 「A」 버튼으로 자동 재생 켜기/끄기를 전환합니다\r\n"
+            L"\r\n"
+            L"■ 압축 파일 썸네일\r\n"
+            L"  ・압축 파일을 열면 먼저 안의 이미지가 오른쪽에 썸네일로 표시됩니다. 클릭하면 그 페이지를 표시합니다\r\n"
+            L"  ・페이지를 보는 중에 「{kb.nav_up}」(Alt+↑)를 누르면 썸네일 목록으로 돌아갑니다\r\n"
+            L"  ・휠을 누른 채 위아래로 굴리거나 Ctrl+휠로 썸네일 크기를 바꿀 수 있습니다\r\n"
+            L"  ・뷰어 도구 모음의 버튼으로 「{settings.archivelist}」를 전환할 수 있습니다\r\n"
+            L"\r\n"
+            L"■ 마우스 제스처\r\n"
+            L"  ・뷰어와 오른쪽 썸네일 목록 위에서 오른쪽 버튼을 누른 채 움직인 뒤 놓으면 조작할 수 있습니다\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・그리는 도중에 Esc나 왼쪽 클릭을 누르면 취소됩니다\r\n"
+            L"  ・설정의 「{settings.tab.gesture}」 탭에서 제스처를 바꾸거나 왼쪽 버튼으로도 그릴 수 있게 할 수 있습니다\r\n"},
         {L"help.text.view",
             L"■ 양면 보기\r\n"
             L"  ・자동 모드에서는 세로 이미지는 양면, 가로 이미지는 단독으로 표시합니다\r\n"
@@ -1567,7 +1788,12 @@ static void LoadKo()
             L"■ 전체 화면\r\n"
             L"  ・F11 키로 전체 화면을 전환합니다\r\n"
             L"  ・Esc 키로 일반 보기로 돌아갑니다\r\n"
-            L"  ・{menu.simple_mode} (X): 바를 숨기고 사이드바만 남깁니다\r\n"},
+            L"  ・{menu.simple_mode} (X): 바를 숨기고 사이드바만 남깁니다\r\n"
+            L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다\r\n"
+            L"\r\n"
+            L"■ 바 표시\r\n"
+            L"  ・설정의 「{settings.tab.general}」에서 주소 표시줄과 메뉴 표시줄을 숨길 수 있습니다\r\n"
+            L"  ・메뉴 표시줄을 숨긴 경우 Alt 키를 눌렀다 떼면 잠시 표시됩니다\r\n"},
         {L"help.text.tree",
             L"■ 세 가지 모드\r\n"
             L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
@@ -1615,7 +1841,11 @@ static void LoadKo()
             L"■ 키보드 단축키 변경\r\n"
             L"  ・설정 화면의 「{settings.tab.shortcuts}」 탭에서 모든 작업의 키를 변경할 수 있습니다\r\n"
             L"  ・하나의 작업에 여러 키를 등록할 수 있습니다\r\n"
-            L"  ・마우스 버튼, 휠, F13-F24, 미디어 키도 할당할 수 있습니다\r\n"},
+            L"  ・마우스 버튼, 휠, F13-F24, 미디어 키도 할당할 수 있습니다\r\n"
+            L"\r\n"
+            L"■ 마우스 제스처 변경\r\n"
+            L"  ・「{settings.tab.gesture}」 탭에서 제스처를 추가, 변경, 삭제할 수 있습니다. 직접 그리거나 화살표 버튼으로 입력합니다\r\n"
+            L"  ・사용할 버튼(오른쪽/왼쪽), 궤적 표시 여부와 그 색도 선택할 수 있습니다\r\n"},
     };
 }
 
@@ -1780,6 +2010,28 @@ static void LoadEs()
         {L"settings.wrap",          L"Repetir en los extremos"},
         {L"settings.spreadfirst",   L"Mostrar primera página sola en doble página"},
         {L"settings.reversepage",   L"Invertir los botones de página (izquierda = página siguiente)"},
+        {L"settings.gesture",      L"Usar gestos del ratón"},
+        {L"settings.gesturetrail", L"Mostrar el trazo del gesto"},
+        {L"settings.gesturecolor", L"Color del trazo"},
+        {L"settings.gesturecolor.orange", L"Naranja"},
+        {L"settings.gesturecolor.green", L"Verde"},
+        {L"settings.gesturecolor.cyan", L"Cian"},
+        {L"settings.gesturecolor.red", L"Rojo"},
+        {L"settings.gesturecolor.yellow", L"Amarillo"},
+        {L"settings.gesturecolor.system", L"Color de énfasis de Windows"},
+        {L"settings.gesturebutton", L"Botón del gesto"},
+        {L"settings.gesturebutton.right", L"Botón derecho"},
+        {L"settings.gesturebutton.left", L"Botón izquierdo (solo visor)"},
+        {L"settings.gesturebutton.both", L"Derecho e izquierdo (izquierdo solo en visor)"},
+        {L"settings.tab.gesture", L"Gestos del ratón"},
+        {L"settings.gesture.add", L"Añadir"},
+        {L"settings.gesture.edit", L"Editar"},
+        {L"settings.gesture.remove", L"Quitar"},
+        {L"settings.gesture.reset", L"Restablecer gestos"},
+        {L"settings.gesture.draw", L"Dibuje aquí arrastrando con un botón del ratón"},
+        {L"settings.gesture.clear", L"Borrar"},
+        {L"settings.gesture.title", L"Editar gesto"},
+        {L"settings.gesture.limit", L"Hasta 4 trazos. No se puede repetir la misma dirección seguida"},
         {L"settings.fileload",      L"Carga de archivos"},
         {L"settings.recursive",     L"Mostrar imágenes de subcarpetas"},
         {L"settings.media",         L"Medios"},
@@ -1827,6 +2079,9 @@ static void LoadEs()
         {L"input.mid_wheel_up", L"Botón central + rueda arriba"},
         {L"input.mid_wheel_down", L"Botón central + rueda abajo"},
         {L"input.dblclick", L"Doble clic"},
+        {L"input.gesture", L"Gesto"},
+        {L"gesture.none", L"(ninguno)"},
+        {L"settings.keyprompt.gesture", L"Arrastre con el botón derecho para asignar un gesto del ratón."},
         {L"kb.zoom_in_smooth", L"Ampliar suavemente"},
         {L"kb.zoom_out_smooth", L"Reducir suavemente"},
         {L"settings.keyconflict", L"Esta entrada ya está asignada a la acción anterior. ¿Reasignarla?"},
@@ -1868,7 +2123,19 @@ static void LoadEs()
             L"\r\n"
             L"■ Reproducir vídeo y audio\r\n"
             L"  ・Presione Espacio para alternar reproducción/pausa\r\n"
-            L"  ・Presione el botón \"A\" en la barra de reproducción para activar/desactivar la reproducción automática\r\n"},
+            L"  ・Presione el botón \"A\" en la barra de reproducción para activar/desactivar la reproducción automática\r\n"
+            L"\r\n"
+            L"■ Miniaturas del archivo\r\n"
+            L"  ・Al abrir un archivo comprimido, sus imágenes aparecen primero como miniaturas a la derecha. Haga clic en una para mostrar esa página\r\n"
+            L"  ・Mientras ve una página, pulse \"{kb.nav_up}\" (Alt+↑) para volver a las miniaturas\r\n"
+            L"  ・Gire la rueda mientras la presiona, o use Ctrl+rueda, para cambiar el tamaño de las miniaturas\r\n"
+            L"  ・Un botón de la barra del visor alterna \"{settings.archivelist}\"\r\n"
+            L"\r\n"
+            L"■ Gestos del ratón\r\n"
+            L"  ・Sobre el visor y la lista de miniaturas de la derecha, mantenga pulsado el botón derecho, mueva el ratón y suéltelo\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・Pulse Esc o haga clic izquierdo mientras dibuja para cancelar\r\n"
+            L"  ・En la pestaña \"{settings.tab.gesture}\" de la configuración puede cambiar los gestos o dibujar también con el botón izquierdo\r\n"},
         {L"help.text.view",
             L"■ Vista de doble página\r\n"
             L"  ・En modo automático, las imágenes verticales se muestran en doble página, las horizontales solas\r\n"
@@ -1887,7 +2154,12 @@ static void LoadEs()
             L"■ Pantalla completa\r\n"
             L"  ・Presione F11 para alternar pantalla completa\r\n"
             L"  ・Presione Esc para volver a la vista normal\r\n"
-            L"  ・{menu.simple_mode} (X): oculta las barras y deja solo la barra lateral\r\n"},
+            L"  ・{menu.simple_mode} (X): oculta las barras y deja solo la barra lateral\r\n"
+            L"  ・El doble clic también alterna la pantalla completa\r\n"
+            L"\r\n"
+            L"■ Barras\r\n"
+            L"  ・En \"{settings.tab.general}\" de la configuración puede ocultar la barra de direcciones y la barra de menús\r\n"
+            L"  ・Con la barra de menús oculta, pulse y suelte Alt para mostrarla un momento\r\n"},
         {L"help.text.tree",
             L"■ Tres modos\r\n"
             L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
@@ -1935,7 +2207,11 @@ static void LoadEs()
             L"■ Cambiar atajos de teclado\r\n"
             L"  ・Personalice todas las teclas en la pestaña \"{settings.tab.shortcuts}\" de la configuración\r\n"
             L"  ・Puede asignar varias teclas a una misma acción\r\n"
-            L"  ・También puede asignar botones del ratón, rueda, F13-F24 y teclas multimedia\r\n"},
+            L"  ・También puede asignar botones del ratón, rueda, F13-F24 y teclas multimedia\r\n"
+            L"\r\n"
+            L"■ Cambiar los gestos del ratón\r\n"
+            L"  ・Añada, edite y quite gestos en la pestaña \"{settings.tab.gesture}\". Dibújelos o use los botones de flecha\r\n"
+            L"  ・También puede elegir el botón (derecho o izquierdo), si se muestra el trazo y su color\r\n"},
     };
 }
 
@@ -2100,6 +2376,28 @@ static void LoadPtBR()
         {L"settings.wrap",          L"Repetir nas extremidades"},
         {L"settings.spreadfirst",   L"Mostrar primeira página sozinha"},
         {L"settings.reversepage",   L"Inverter os botões de página (esquerda = próxima página)"},
+        {L"settings.gesture",      L"Usar gestos do mouse"},
+        {L"settings.gesturetrail", L"Mostrar o traço do gesto"},
+        {L"settings.gesturecolor", L"Cor do traço"},
+        {L"settings.gesturecolor.orange", L"Laranja"},
+        {L"settings.gesturecolor.green", L"Verde"},
+        {L"settings.gesturecolor.cyan", L"Ciano"},
+        {L"settings.gesturecolor.red", L"Vermelho"},
+        {L"settings.gesturecolor.yellow", L"Amarelo"},
+        {L"settings.gesturecolor.system", L"Cor de destaque do Windows"},
+        {L"settings.gesturebutton", L"Botão do gesto"},
+        {L"settings.gesturebutton.right", L"Botão direito"},
+        {L"settings.gesturebutton.left", L"Botão esquerdo (só visualizador)"},
+        {L"settings.gesturebutton.both", L"Direito e esquerdo (esquerdo só no visualizador)"},
+        {L"settings.tab.gesture", L"Gestos do mouse"},
+        {L"settings.gesture.add", L"Adicionar"},
+        {L"settings.gesture.edit", L"Editar"},
+        {L"settings.gesture.remove", L"Remover"},
+        {L"settings.gesture.reset", L"Restaurar gestos"},
+        {L"settings.gesture.draw", L"Desenhe aqui arrastando com um botão do mouse"},
+        {L"settings.gesture.clear", L"Limpar"},
+        {L"settings.gesture.title", L"Editar gesto"},
+        {L"settings.gesture.limit", L"Até 4 traços. Não é possível repetir a mesma direção seguida"},
         {L"settings.fileload",      L"Carregamento de arquivos"},
         {L"settings.recursive",     L"Mostrar imagens de subpastas"},
         {L"settings.media",         L"Mídia"},
@@ -2147,6 +2445,9 @@ static void LoadPtBR()
         {L"input.mid_wheel_up", L"Botão do meio + roda para cima"},
         {L"input.mid_wheel_down", L"Botão do meio + roda para baixo"},
         {L"input.dblclick", L"Clique duplo"},
+        {L"input.gesture", L"Gesto"},
+        {L"gesture.none", L"(nenhum)"},
+        {L"settings.keyprompt.gesture", L"Arraste com o botão direito para atribuir um gesto do mouse."},
         {L"kb.zoom_in_smooth", L"Ampliar suavemente"},
         {L"kb.zoom_out_smooth", L"Reduzir suavemente"},
         {L"settings.keyconflict", L"Esta entrada já está atribuída à ação acima. Reatribuir?"},
@@ -2188,7 +2489,19 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Reproduzir vídeo e áudio\r\n"
             L"  ・Pressione Espaço para alternar reprodução/pausa\r\n"
-            L"  ・Pressione o botão \"A\" na barra de reprodução para ativar/desativar reprodução automática\r\n"},
+            L"  ・Pressione o botão \"A\" na barra de reprodução para ativar/desativar reprodução automática\r\n"
+            L"\r\n"
+            L"■ Miniaturas do arquivo\r\n"
+            L"  ・Ao abrir um arquivo compactado, as imagens aparecem primeiro como miniaturas à direita. Clique em uma para mostrar a página\r\n"
+            L"  ・Enquanto vê uma página, pressione \"{kb.nav_up}\" (Alt+↑) para voltar às miniaturas\r\n"
+            L"  ・Gire a roda enquanto a pressiona, ou use Ctrl+roda, para mudar o tamanho das miniaturas\r\n"
+            L"  ・Um botão na barra do visualizador alterna \"{settings.archivelist}\"\r\n"
+            L"\r\n"
+            L"■ Gestos do mouse\r\n"
+            L"  ・Sobre o visualizador e a lista de miniaturas à direita, segure o botão direito, mova e solte\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・Pressione Esc ou clique com o botão esquerdo durante o desenho para cancelar\r\n"
+            L"  ・Na aba \"{settings.tab.gesture}\" das configurações, você pode mudar os gestos ou desenhar também com o botão esquerdo\r\n"},
         {L"help.text.view",
             L"■ Visualização em página dupla\r\n"
             L"  ・No modo automático, imagens em retrato são mostradas em página dupla, paisagem sozinhas\r\n"
@@ -2207,7 +2520,12 @@ static void LoadPtBR()
             L"■ Tela cheia\r\n"
             L"  ・Pressione F11 para alternar tela cheia\r\n"
             L"  ・Pressione Esc para voltar à visualização normal\r\n"
-            L"  ・{menu.simple_mode} (X): oculta as barras e mantém só a barra lateral\r\n"},
+            L"  ・{menu.simple_mode} (X): oculta as barras e mantém só a barra lateral\r\n"
+            L"  ・O clique duplo também alterna a tela cheia\r\n"
+            L"\r\n"
+            L"■ Barras\r\n"
+            L"  ・Em \"{settings.tab.general}\" nas configurações, você pode ocultar a barra de endereço e a barra de menus\r\n"
+            L"  ・Com a barra de menus oculta, pressione e solte Alt para mostrá-la por um momento\r\n"},
         {L"help.text.tree",
             L"■ Três modos\r\n"
             L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
@@ -2255,7 +2573,11 @@ static void LoadPtBR()
             L"■ Alterar atalhos de teclado\r\n"
             L"  ・Personalize todas as teclas na aba \"{settings.tab.shortcuts}\" das configurações\r\n"
             L"  ・Você pode atribuir várias teclas a uma mesma ação\r\n"
-            L"  ・Também é possível atribuir botões do mouse, roda, F13-F24 e teclas de mídia\r\n"},
+            L"  ・Também é possível atribuir botões do mouse, roda, F13-F24 e teclas de mídia\r\n"
+            L"\r\n"
+            L"■ Mudar os gestos do mouse\r\n"
+            L"  ・Adicione, edite e remova gestos na aba \"{settings.tab.gesture}\". Desenhe-os ou use os botões de seta\r\n"
+            L"  ・Também é possível escolher o botão (direito ou esquerdo), se o traço aparece e a sua cor\r\n"},
     };
 }
 
@@ -2420,6 +2742,28 @@ static void LoadFr()
         {L"settings.wrap",          L"Boucler aux extrémités"},
         {L"settings.spreadfirst",   L"Première page seule en double page"},
         {L"settings.reversepage",   L"Inverser les boutons de page (gauche = page suivante)"},
+        {L"settings.gesture",      L"Utiliser les gestes de la souris"},
+        {L"settings.gesturetrail", L"Afficher le tracé du geste"},
+        {L"settings.gesturecolor", L"Couleur du tracé"},
+        {L"settings.gesturecolor.orange", L"Orange"},
+        {L"settings.gesturecolor.green", L"Vert"},
+        {L"settings.gesturecolor.cyan", L"Cyan"},
+        {L"settings.gesturecolor.red", L"Rouge"},
+        {L"settings.gesturecolor.yellow", L"Jaune"},
+        {L"settings.gesturecolor.system", L"Couleur d'accentuation de Windows"},
+        {L"settings.gesturebutton", L"Bouton du geste"},
+        {L"settings.gesturebutton.right", L"Bouton droit"},
+        {L"settings.gesturebutton.left", L"Bouton gauche (visionneuse seulement)"},
+        {L"settings.gesturebutton.both", L"Droit et gauche (gauche dans la visionneuse)"},
+        {L"settings.tab.gesture", L"Gestes de la souris"},
+        {L"settings.gesture.add", L"Ajouter"},
+        {L"settings.gesture.edit", L"Modifier"},
+        {L"settings.gesture.remove", L"Supprimer"},
+        {L"settings.gesture.reset", L"Réinitialiser les gestes"},
+        {L"settings.gesture.draw", L"Dessinez ici en glissant avec un bouton de la souris"},
+        {L"settings.gesture.clear", L"Effacer"},
+        {L"settings.gesture.title", L"Modifier le geste"},
+        {L"settings.gesture.limit", L"4 traits au maximum. Impossible de répéter la même direction à la suite"},
         {L"settings.fileload",      L"Chargement"},
         {L"settings.recursive",     L"Afficher les sous-dossiers"},
         {L"settings.media",         L"Médias"},
@@ -2467,6 +2811,9 @@ static void LoadFr()
         {L"input.mid_wheel_up", L"Bouton central + molette haut"},
         {L"input.mid_wheel_down", L"Bouton central + molette bas"},
         {L"input.dblclick", L"Double-clic"},
+        {L"input.gesture", L"Geste"},
+        {L"gesture.none", L"(aucun)"},
+        {L"settings.keyprompt.gesture", L"Glissez avec le bouton droit pour attribuer un geste de la souris."},
         {L"kb.zoom_in_smooth", L"Zoom avant fluide"},
         {L"kb.zoom_out_smooth", L"Zoom arrière fluide"},
         {L"settings.keyconflict", L"Cette entrée est déjà attribuée à l’action ci-dessus. La réattribuer ?"},
@@ -2508,7 +2855,19 @@ static void LoadFr()
             L"\r\n"
             L"■ Lire des vidéos et de l'audio\r\n"
             L"  ・Appuyez sur Espace pour basculer lecture/pause\r\n"
-            L"  ・Appuyez sur le bouton « A » de la barre de lecture pour activer/désactiver la lecture automatique\r\n"},
+            L"  ・Appuyez sur le bouton « A » de la barre de lecture pour activer/désactiver la lecture automatique\r\n"
+            L"\r\n"
+            L"■ Miniatures de l'archive\r\n"
+            L"  ・À l'ouverture d'une archive, ses images s'affichent d'abord en miniatures à droite. Cliquez sur l'une d'elles pour afficher la page\r\n"
+            L"  ・Pendant la lecture d'une page, appuyez sur « {kb.nav_up} » (Alt+↑) pour revenir aux miniatures\r\n"
+            L"  ・Tournez la molette en l'enfonçant, ou utilisez Ctrl+molette, pour changer la taille des miniatures\r\n"
+            L"  ・Un bouton de la barre d'outils de la visionneuse active « {settings.archivelist} »\r\n"
+            L"\r\n"
+            L"■ Gestes de la souris\r\n"
+            L"  ・Sur la visionneuse et la liste de miniatures à droite, maintenez le bouton droit, déplacez la souris puis relâchez\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・Appuyez sur Échap ou faites un clic gauche pendant le tracé pour annuler\r\n"
+            L"  ・Dans l'onglet « {settings.tab.gesture} » des paramètres, vous pouvez modifier les gestes ou tracer aussi avec le bouton gauche\r\n"},
         {L"help.text.view",
             L"■ Affichage double page\r\n"
             L"  ・En mode automatique, les images portrait s'affichent en double page, les paysages seules\r\n"
@@ -2527,7 +2886,12 @@ static void LoadFr()
             L"■ Plein écran\r\n"
             L"  ・Appuyez sur F11 pour basculer en plein écran\r\n"
             L"  ・Appuyez sur Échap pour revenir à la vue normale\r\n"
-            L"  ・{menu.simple_mode} (X) : masque les barres et garde la barre latérale\r\n"},
+            L"  ・{menu.simple_mode} (X) : masque les barres et garde la barre latérale\r\n"
+            L"  ・Le double-clic bascule aussi en plein écran\r\n"
+            L"\r\n"
+            L"■ Barres\r\n"
+            L"  ・Dans « {settings.tab.general} » des paramètres, vous pouvez masquer la barre d'adresse et la barre de menus\r\n"
+            L"  ・Quand la barre de menus est masquée, appuyez puis relâchez Alt pour l'afficher un instant\r\n"},
         {L"help.text.tree",
             L"■ Trois modes\r\n"
             L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
@@ -2575,7 +2939,11 @@ static void LoadFr()
             L"■ Modifier les raccourcis clavier\r\n"
             L"  ・Personnalisez toutes les touches dans l'onglet « {settings.tab.shortcuts} » des paramètres\r\n"
             L"  ・Vous pouvez attribuer plusieurs touches à une même action\r\n"
-            L"  ・Boutons de souris, molette, F13-F24 et touches multimédias sont aussi attribuables\r\n"},
+            L"  ・Boutons de souris, molette, F13-F24 et touches multimédias sont aussi attribuables\r\n"
+            L"\r\n"
+            L"■ Modifier les gestes de la souris\r\n"
+            L"  ・Ajoutez, modifiez et supprimez des gestes dans l'onglet « {settings.tab.gesture} ». Tracez-les ou utilisez les boutons fléchés\r\n"
+            L"  ・Vous pouvez aussi choisir le bouton (droit ou gauche), l'affichage du tracé et sa couleur\r\n"},
     };
 }
 
@@ -2740,6 +3108,28 @@ static void LoadDe()
         {L"settings.wrap",          L"An Enden wiederholen"},
         {L"settings.spreadfirst",   L"Erste Seite einzeln anzeigen"},
         {L"settings.reversepage",   L"Seitentasten umkehren (links = nächste Seite)"},
+        {L"settings.gesture",      L"Mausgesten verwenden"},
+        {L"settings.gesturetrail", L"Gestenspur anzeigen"},
+        {L"settings.gesturecolor", L"Spurfarbe"},
+        {L"settings.gesturecolor.orange", L"Orange"},
+        {L"settings.gesturecolor.green", L"Grün"},
+        {L"settings.gesturecolor.cyan", L"Cyan"},
+        {L"settings.gesturecolor.red", L"Rot"},
+        {L"settings.gesturecolor.yellow", L"Gelb"},
+        {L"settings.gesturecolor.system", L"Windows-Akzentfarbe"},
+        {L"settings.gesturebutton", L"Gestentaste"},
+        {L"settings.gesturebutton.right", L"Rechte Taste"},
+        {L"settings.gesturebutton.left", L"Linke Taste (nur Betrachter)"},
+        {L"settings.gesturebutton.both", L"Rechts und links (links nur im Betrachter)"},
+        {L"settings.tab.gesture", L"Mausgesten"},
+        {L"settings.gesture.add", L"Hinzufügen"},
+        {L"settings.gesture.edit", L"Ändern"},
+        {L"settings.gesture.remove", L"Entfernen"},
+        {L"settings.gesture.reset", L"Gesten zurücksetzen"},
+        {L"settings.gesture.draw", L"Hier mit gedrückter Maustaste zeichnen"},
+        {L"settings.gesture.clear", L"Löschen"},
+        {L"settings.gesture.title", L"Geste bearbeiten"},
+        {L"settings.gesture.limit", L"Höchstens 4 Striche. Dieselbe Richtung nicht zweimal hintereinander"},
         {L"settings.fileload",      L"Datei laden"},
         {L"settings.recursive",     L"Unterordner anzeigen"},
         {L"settings.media",         L"Medien"},
@@ -2787,6 +3177,9 @@ static void LoadDe()
         {L"input.mid_wheel_up", L"Mittlere Taste + Mausrad hoch"},
         {L"input.mid_wheel_down", L"Mittlere Taste + Mausrad runter"},
         {L"input.dblclick", L"Doppelklick"},
+        {L"input.gesture", L"Geste"},
+        {L"gesture.none", L"(keine)"},
+        {L"settings.keyprompt.gesture", L"Mit gedrückter rechter Taste ziehen, um eine Mausgeste zuzuweisen."},
         {L"kb.zoom_in_smooth", L"Sanft vergrößern"},
         {L"kb.zoom_out_smooth", L"Sanft verkleinern"},
         {L"settings.keyconflict", L"Diese Eingabe ist bereits der obigen Aktion zugewiesen. Neu zuweisen?"},
@@ -2828,7 +3221,19 @@ static void LoadDe()
             L"\r\n"
             L"■ Video und Audio abspielen\r\n"
             L"  ・Drücken Sie Leertaste, um zwischen Wiedergabe und Pause zu wechseln\r\n"
-            L"  ・Drücken Sie die Taste \"A\" in der Wiedergabeleiste, um die automatische Wiedergabe ein-/auszuschalten\r\n"},
+            L"  ・Drücken Sie die Taste \"A\" in der Wiedergabeleiste, um die automatische Wiedergabe ein-/auszuschalten\r\n"
+            L"\r\n"
+            L"■ Miniaturen im Archiv\r\n"
+            L"  ・Beim Öffnen eines Archivs erscheinen seine Bilder zuerst als Miniaturen rechts. Ein Klick zeigt die Seite an\r\n"
+            L"  ・Beim Betrachten einer Seite kehren Sie mit „{kb.nav_up}\" (Alt+↑) zu den Miniaturen zurück\r\n"
+            L"  ・Das Mausrad bei gedrückter Radtaste drehen oder Strg+Mausrad ändert die Miniaturgröße\r\n"
+            L"  ・Eine Schaltfläche in der Symbolleiste des Betrachters schaltet „{settings.archivelist}\" um\r\n"
+            L"\r\n"
+            L"■ Mausgesten\r\n"
+            L"  ・Über dem Betrachter und der Miniaturliste rechts die rechte Taste gedrückt halten, bewegen und loslassen\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・Esc oder ein Linksklick während des Zeichnens bricht ab\r\n"
+            L"  ・Im Tab „{settings.tab.gesture}\" der Einstellungen lassen sich Gesten ändern oder auch mit der linken Taste zeichnen\r\n"},
         {L"help.text.view",
             L"■ Doppelseitenansicht\r\n"
             L"  ・Im Automatikmodus werden Hochformatbilder doppelseitig, Querformatbilder einzeln angezeigt\r\n"
@@ -2847,7 +3252,12 @@ static void LoadDe()
             L"■ Vollbild\r\n"
             L"  ・Drücken Sie F11, um den Vollbildmodus umzuschalten\r\n"
             L"  ・Drücken Sie Esc, um zur normalen Ansicht zurückzukehren\r\n"
-            L"  ・{menu.simple_mode} (X): blendet die Leisten aus, nur die Seitenleiste bleibt\r\n"},
+            L"  ・{menu.simple_mode} (X): blendet die Leisten aus, nur die Seitenleiste bleibt\r\n"
+            L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus\r\n"
+            L"\r\n"
+            L"■ Leisten\r\n"
+            L"  ・Unter „{settings.tab.general}\" in den Einstellungen lassen sich Adressleiste und Menüleiste ausblenden\r\n"
+            L"  ・Ist die Menüleiste ausgeblendet, Alt drücken und loslassen, um sie kurz anzuzeigen\r\n"},
         {L"help.text.tree",
             L"■ Drei Modi\r\n"
             L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
@@ -2895,7 +3305,11 @@ static void LoadDe()
             L"■ Tastenkombinationen ändern\r\n"
             L"  ・Passen Sie alle Tasten im Tab \"{settings.tab.shortcuts}\" der Einstellungen an\r\n"
             L"  ・Sie können einer Aktion mehrere Tasten zuweisen\r\n"
-            L"  ・Auch Maustasten, Mausrad, F13-F24 und Medientasten können zugewiesen werden\r\n"},
+            L"  ・Auch Maustasten, Mausrad, F13-F24 und Medientasten können zugewiesen werden\r\n"
+            L"\r\n"
+            L"■ Mausgesten ändern\r\n"
+            L"  ・Im Tab „{settings.tab.gesture}\" Gesten hinzufügen, ändern und entfernen. Zeichnen oder die Pfeilschaltflächen nutzen\r\n"
+            L"  ・Außerdem wählbar: die Taste (rechts oder links), ob die Spur angezeigt wird, und ihre Farbe\r\n"},
     };
 }
 
@@ -3060,6 +3474,28 @@ static void LoadRu()
         {L"settings.wrap",          L"Зациклить на краях"},
         {L"settings.spreadfirst",   L"Первая страница отдельно"},
         {L"settings.reversepage",   L"Поменять местами кнопки страниц (слева — следующая)"},
+        {L"settings.gesture",      L"Жесты мышью"},
+        {L"settings.gesturetrail", L"Показывать след жеста"},
+        {L"settings.gesturecolor", L"Цвет следа"},
+        {L"settings.gesturecolor.orange", L"Оранжевый"},
+        {L"settings.gesturecolor.green", L"Зелёный"},
+        {L"settings.gesturecolor.cyan", L"Голубой"},
+        {L"settings.gesturecolor.red", L"Красный"},
+        {L"settings.gesturecolor.yellow", L"Жёлтый"},
+        {L"settings.gesturecolor.system", L"Цвет акцента Windows"},
+        {L"settings.gesturebutton", L"Кнопка жестов"},
+        {L"settings.gesturebutton.right", L"Правая кнопка"},
+        {L"settings.gesturebutton.left", L"Левая кнопка (только просмотр)"},
+        {L"settings.gesturebutton.both", L"Правая и левая (левая только в просмотре)"},
+        {L"settings.tab.gesture", L"Жесты мышью"},
+        {L"settings.gesture.add", L"Добавить"},
+        {L"settings.gesture.edit", L"Изменить"},
+        {L"settings.gesture.remove", L"Удалить"},
+        {L"settings.gesture.reset", L"Сбросить жесты"},
+        {L"settings.gesture.draw", L"Нарисуйте здесь, удерживая кнопку мыши"},
+        {L"settings.gesture.clear", L"Очистить"},
+        {L"settings.gesture.title", L"Изменение жеста"},
+        {L"settings.gesture.limit", L"Не более 4 штрихов. Одно направление нельзя рисовать дважды подряд"},
         {L"settings.fileload",      L"Загрузка файлов"},
         {L"settings.recursive",     L"Показать подпапки"},
         {L"settings.media",         L"Медиа"},
@@ -3107,6 +3543,9 @@ static void LoadRu()
         {L"input.mid_wheel_up", L"Средняя кнопка + колесо вверх"},
         {L"input.mid_wheel_down", L"Средняя кнопка + колесо вниз"},
         {L"input.dblclick", L"Двойной клик"},
+        {L"input.gesture", L"Жест"},
+        {L"gesture.none", L"(нет)"},
+        {L"settings.keyprompt.gesture", L"Проведите с зажатой правой кнопкой, чтобы назначить жест мышью."},
         {L"kb.zoom_in_smooth", L"Плавно увеличить"},
         {L"kb.zoom_out_smooth", L"Плавно уменьшить"},
         {L"settings.keyconflict", L"Этот ввод уже назначен указанному действию. Переназначить?"},
@@ -3148,7 +3587,19 @@ static void LoadRu()
             L"\r\n"
             L"■ Воспроизведение видео и аудио\r\n"
             L"  ・Нажмите Пробел для переключения воспроизведения/паузы\r\n"
-            L"  ・Нажмите кнопку «A» на панели воспроизведения для включения/выключения автовоспроизведения\r\n"},
+            L"  ・Нажмите кнопку «A» на панели воспроизведения для включения/выключения автовоспроизведения\r\n"
+            L"\r\n"
+            L"■ Миниатюры архива\r\n"
+            L"  ・При открытии архива его изображения сначала показываются миниатюрами справа. Щёлкните, чтобы открыть страницу\r\n"
+            L"  ・Во время просмотра страницы нажмите «{kb.nav_up}» (Alt+↑), чтобы вернуться к миниатюрам\r\n"
+            L"  ・Вращайте колесо, удерживая его нажатым, или используйте Ctrl+колесо, чтобы изменить размер миниатюр\r\n"
+            L"  ・Кнопка на панели инструментов просмотра переключает «{settings.archivelist}»\r\n"
+            L"\r\n"
+            L"■ Жесты мышью\r\n"
+            L"  ・Над областью просмотра и списком миниатюр справа зажмите правую кнопку, проведите и отпустите\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・Нажмите Esc или щёлкните левой кнопкой во время рисования, чтобы отменить\r\n"
+            L"  ・На вкладке «{settings.tab.gesture}» в настройках можно изменить жесты или рисовать и левой кнопкой\r\n"},
         {L"help.text.view",
             L"■ Двухстраничный режим\r\n"
             L"  ・В автоматическом режиме портретные изображения показываются парой, альбомные — по одному\r\n"
@@ -3167,7 +3618,12 @@ static void LoadRu()
             L"■ Полноэкранный режим\r\n"
             L"  ・Нажмите F11 для переключения полноэкранного режима\r\n"
             L"  ・Нажмите Esc для возврата к обычному виду\r\n"
-            L"  ・{menu.simple_mode} (X): скрывает панели, остаётся только боковая\r\n"},
+            L"  ・{menu.simple_mode} (X): скрывает панели, остаётся только боковая\r\n"
+            L"  ・Двойной щелчок тоже переключает полноэкранный режим\r\n"
+            L"\r\n"
+            L"■ Панели\r\n"
+            L"  ・В разделе «{settings.tab.general}» настроек можно скрыть адресную строку и строку меню\r\n"
+            L"  ・Если строка меню скрыта, нажмите и отпустите Alt, чтобы ненадолго её показать\r\n"},
         {L"help.text.tree",
             L"■ Три режима\r\n"
             L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
@@ -3215,7 +3671,11 @@ static void LoadRu()
             L"■ Изменение сочетаний клавиш\r\n"
             L"  ・Настройте все клавиши на вкладке «{settings.tab.shortcuts}» в настройках\r\n"
             L"  ・Можно назначить несколько клавиш одному действию\r\n"
-            L"  ・Можно назначить кнопки мыши, колесо, F13-F24 и мультимедийные клавиши\r\n"},
+            L"  ・Можно назначить кнопки мыши, колесо, F13-F24 и мультимедийные клавиши\r\n"
+            L"\r\n"
+            L"■ Изменение жестов мышью\r\n"
+            L"  ・На вкладке «{settings.tab.gesture}» можно добавлять, изменять и удалять жесты. Нарисуйте жест или используйте кнопки со стрелками\r\n"
+            L"  ・Также можно выбрать кнопку (правая или левая), показ следа и его цвет\r\n"},
     };
 }
 
@@ -3380,6 +3840,28 @@ static void LoadVi()
         {L"settings.wrap",          L"Lặp ở cuối"},
         {L"settings.spreadfirst",   L"Trang đầu đơn trong chế độ đôi"},
         {L"settings.reversepage",   L"Đảo các nút chuyển trang (bên trái = trang sau)"},
+        {L"settings.gesture",      L"Dùng cử chỉ chuột"},
+        {L"settings.gesturetrail", L"Hiện vệt cử chỉ"},
+        {L"settings.gesturecolor", L"Màu vệt"},
+        {L"settings.gesturecolor.orange", L"Cam"},
+        {L"settings.gesturecolor.green", L"Xanh lá"},
+        {L"settings.gesturecolor.cyan", L"Xanh lơ"},
+        {L"settings.gesturecolor.red", L"Đỏ"},
+        {L"settings.gesturecolor.yellow", L"Vàng"},
+        {L"settings.gesturecolor.system", L"Màu nhấn của Windows"},
+        {L"settings.gesturebutton", L"Nút cử chỉ"},
+        {L"settings.gesturebutton.right", L"Nút phải"},
+        {L"settings.gesturebutton.left", L"Nút trái (chỉ trình xem)"},
+        {L"settings.gesturebutton.both", L"Phải và trái (trái chỉ trong trình xem)"},
+        {L"settings.tab.gesture", L"Cử chỉ chuột"},
+        {L"settings.gesture.add", L"Thêm"},
+        {L"settings.gesture.edit", L"Sửa"},
+        {L"settings.gesture.remove", L"Xóa"},
+        {L"settings.gesture.reset", L"Đặt lại cử chỉ"},
+        {L"settings.gesture.draw", L"Vẽ ở đây bằng cách kéo chuột"},
+        {L"settings.gesture.clear", L"Xóa hết"},
+        {L"settings.gesture.title", L"Sửa cử chỉ"},
+        {L"settings.gesture.limit", L"Tối đa 4 nét. Không thể vẽ cùng một hướng hai lần liên tiếp"},
         {L"settings.fileload",      L"Tải tệp"},
         {L"settings.recursive",     L"Hiển thị ảnh thư mục con"},
         {L"settings.media",         L"Phương tiện"},
@@ -3427,6 +3909,9 @@ static void LoadVi()
         {L"input.mid_wheel_up", L"Nút giữa + cuộn lên"},
         {L"input.mid_wheel_down", L"Nút giữa + cuộn xuống"},
         {L"input.dblclick", L"Nhấp đúp"},
+        {L"input.gesture", L"Cử chỉ"},
+        {L"gesture.none", L"(không có)"},
+        {L"settings.keyprompt.gesture", L"Kéo bằng nút phải để gán cử chỉ chuột."},
         {L"kb.zoom_in_smooth", L"Phóng to mượt"},
         {L"kb.zoom_out_smooth", L"Thu nhỏ mượt"},
         {L"settings.keyconflict", L"Đầu vào này đã được gán cho thao tác trên. Gán lại?"},
@@ -3468,7 +3953,19 @@ static void LoadVi()
             L"\r\n"
             L"■ Phát video và âm thanh\r\n"
             L"  ・Nhấn Space để chuyển đổi phát/tạm dừng\r\n"
-            L"  ・Nhấn nút \"A\" trên thanh phát để bật/tắt tự động phát\r\n"},
+            L"  ・Nhấn nút \"A\" trên thanh phát để bật/tắt tự động phát\r\n"
+            L"\r\n"
+            L"■ Hình thu nhỏ trong tệp nén\r\n"
+            L"  ・Khi mở tệp nén, các ảnh bên trong hiện trước dưới dạng hình thu nhỏ ở bên phải. Nhấp vào một ảnh để xem trang đó\r\n"
+            L"  ・Khi đang xem trang, nhấn \"{kb.nav_up}\" (Alt+↑) để quay lại danh sách hình thu nhỏ\r\n"
+            L"  ・Lăn con lăn trong khi nhấn giữ, hoặc dùng Ctrl+con lăn, để đổi kích thước hình thu nhỏ\r\n"
+            L"  ・Nút trên thanh công cụ của trình xem bật/tắt \"{settings.archivelist}\"\r\n"
+            L"\r\n"
+            L"■ Cử chỉ chuột\r\n"
+            L"  ・Trên trình xem và danh sách hình thu nhỏ bên phải, giữ nút phải, di chuyển rồi thả ra\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・Nhấn Esc hoặc nhấp chuột trái khi đang vẽ để hủy\r\n"
+            L"  ・Trong thẻ \"{settings.tab.gesture}\" của Cài đặt, bạn có thể đổi cử chỉ hoặc vẽ bằng cả nút trái\r\n"},
         {L"help.text.view",
             L"■ Xem trang đôi\r\n"
             L"  ・Ở chế độ tự động, ảnh dọc hiển thị trang đôi, ảnh ngang hiển thị đơn\r\n"
@@ -3487,7 +3984,12 @@ static void LoadVi()
             L"■ Toàn màn hình\r\n"
             L"  ・Nhấn F11 để chuyển đổi toàn màn hình\r\n"
             L"  ・Nhấn Esc để quay lại chế độ bình thường\r\n"
-            L"  ・{menu.simple_mode} (X): ẩn các thanh, chỉ giữ thanh bên\r\n"},
+            L"  ・{menu.simple_mode} (X): ẩn các thanh, chỉ giữ thanh bên\r\n"
+            L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình\r\n"
+            L"\r\n"
+            L"■ Các thanh\r\n"
+            L"  ・Trong \"{settings.tab.general}\" của Cài đặt, bạn có thể ẩn thanh địa chỉ và thanh menu\r\n"
+            L"  ・Khi thanh menu bị ẩn, nhấn rồi thả Alt để hiện tạm thời\r\n"},
         {L"help.text.tree",
             L"■ Ba chế độ\r\n"
             L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
@@ -3535,7 +4037,11 @@ static void LoadVi()
             L"■ Đổi phím tắt\r\n"
             L"  ・Tùy chỉnh tất cả phím trong tab \"{settings.tab.shortcuts}\" của cài đặt\r\n"
             L"  ・Có thể gán nhiều phím cho một thao tác\r\n"
-            L"  ・Có thể gán nút chuột, con lăn, F13-F24 và phím đa phương tiện\r\n"},
+            L"  ・Có thể gán nút chuột, con lăn, F13-F24 và phím đa phương tiện\r\n"
+            L"\r\n"
+            L"■ Đổi cử chỉ chuột\r\n"
+            L"  ・Thêm, sửa và xóa cử chỉ trong thẻ \"{settings.tab.gesture}\". Vẽ trực tiếp hoặc dùng các nút mũi tên\r\n"
+            L"  ・Cũng có thể chọn nút (phải hoặc trái), có hiện vệt hay không và màu của vệt\r\n"},
     };
 }
 
@@ -3700,6 +4206,28 @@ static void LoadTh()
         {L"settings.wrap",          L"วนซ้ำที่ปลาย"},
         {L"settings.spreadfirst",   L"หน้าแรกเดี่ยวในโหมดคู่"},
         {L"settings.reversepage",   L"สลับปุ่มเปลี่ยนหน้าซ้ายขวา (ซ้าย = หน้าถัดไป)"},
+        {L"settings.gesture",      L"ใช้ท่าทางเมาส์"},
+        {L"settings.gesturetrail", L"แสดงเส้นทางท่าทาง"},
+        {L"settings.gesturecolor", L"สีเส้นทาง"},
+        {L"settings.gesturecolor.orange", L"ส้ม"},
+        {L"settings.gesturecolor.green", L"เขียว"},
+        {L"settings.gesturecolor.cyan", L"ฟ้า"},
+        {L"settings.gesturecolor.red", L"แดง"},
+        {L"settings.gesturecolor.yellow", L"เหลือง"},
+        {L"settings.gesturecolor.system", L"สีเน้นของ Windows"},
+        {L"settings.gesturebutton", L"ปุ่มสำหรับท่าทาง"},
+        {L"settings.gesturebutton.right", L"ปุ่มขวา"},
+        {L"settings.gesturebutton.left", L"ปุ่มซ้าย (เฉพาะตัวแสดงภาพ)"},
+        {L"settings.gesturebutton.both", L"ขวาและซ้าย (ซ้ายเฉพาะตัวแสดงภาพ)"},
+        {L"settings.tab.gesture", L"ท่าทางเมาส์"},
+        {L"settings.gesture.add", L"เพิ่ม"},
+        {L"settings.gesture.edit", L"แก้ไข"},
+        {L"settings.gesture.remove", L"ลบ"},
+        {L"settings.gesture.reset", L"รีเซ็ตท่าทาง"},
+        {L"settings.gesture.draw", L"วาดที่นี่โดยกดปุ่มเมาส์ค้างแล้วลาก"},
+        {L"settings.gesture.clear", L"ล้าง"},
+        {L"settings.gesture.title", L"แก้ไขท่าทาง"},
+        {L"settings.gesture.limit", L"สูงสุด 4 เส้น วาดทิศทางเดียวกันติดกันไม่ได้"},
         {L"settings.fileload",      L"โหลดไฟล์"},
         {L"settings.recursive",     L"แสดงภาพจากโฟลเดอร์ย่อย"},
         {L"settings.media",         L"สื่อ"},
@@ -3747,6 +4275,9 @@ static void LoadTh()
         {L"input.mid_wheel_up", L"ปุ่มกลาง+ล้อเลื่อนขึ้น"},
         {L"input.mid_wheel_down", L"ปุ่มกลาง+ล้อเลื่อนลง"},
         {L"input.dblclick", L"ดับเบิลคลิก"},
+        {L"input.gesture", L"ท่าทาง"},
+        {L"gesture.none", L"(ไม่มี)"},
+        {L"settings.keyprompt.gesture", L"ลากด้วยปุ่มขวาเพื่อกำหนดท่าทางเมาส์"},
         {L"kb.zoom_in_smooth", L"ขยายแบบนุ่มนวล"},
         {L"kb.zoom_out_smooth", L"ย่อแบบนุ่มนวล"},
         {L"settings.keyconflict", L"อินพุตนี้ถูกกำหนดให้การทำงานด้านบนแล้ว ต้องการกำหนดใหม่หรือไม่?"},
@@ -3788,7 +4319,19 @@ static void LoadTh()
             L"\r\n"
             L"■ เล่นวิดีโอและเสียง\r\n"
             L"  ・กด Space เพื่อสลับเล่น/หยุดชั่วคราว\r\n"
-            L"  ・กดปุ่ม \"A\" บนแถบเล่นเพื่อเปิด/ปิดเล่นอัตโนมัติ\r\n"},
+            L"  ・กดปุ่ม \"A\" บนแถบเล่นเพื่อเปิด/ปิดเล่นอัตโนมัติ\r\n"
+            L"\r\n"
+            L"■ ภาพย่อในไฟล์บีบอัด\r\n"
+            L"  ・เมื่อเปิดไฟล์บีบอัด ภาพข้างในจะแสดงเป็นภาพย่อทางขวาก่อน คลิกภาพเพื่อแสดงหน้านั้น\r\n"
+            L"  ・ขณะดูหน้า กด \"{kb.nav_up}\" (Alt+↑) เพื่อกลับไปที่รายการภาพย่อ\r\n"
+            L"  ・หมุนล้อขณะกดล้อค้างไว้ หรือใช้ Ctrl+ล้อ เพื่อเปลี่ยนขนาดภาพย่อ\r\n"
+            L"  ・ปุ่มบนแถบเครื่องมือของตัวแสดงภาพใช้สลับ \"{settings.archivelist}\"\r\n"
+            L"\r\n"
+            L"■ ท่าทางเมาส์\r\n"
+            L"  ・บนตัวแสดงภาพและรายการภาพย่อทางขวา กดปุ่มขวาค้างไว้ ลาก แล้วปล่อย\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↑← {kb.first_page}　↑→ {kb.last_page}\r\n"
+            L"  ・กด Esc หรือคลิกซ้ายระหว่างวาดเพื่อยกเลิก\r\n"
+            L"  ・ในแท็บ \"{settings.tab.gesture}\" ของการตั้งค่า เปลี่ยนท่าทางหรือให้วาดด้วยปุ่มซ้ายได้ด้วย\r\n"},
         {L"help.text.view",
             L"■ มุมมองสองหน้า\r\n"
             L"  ・ในโหมดอัตโนมัติ ภาพแนวตั้งแสดงเป็นสองหน้า ภาพแนวนอนแสดงเดี่ยว\r\n"
@@ -3807,7 +4350,12 @@ static void LoadTh()
             L"■ เต็มจอ\r\n"
             L"  ・กด F11 เพื่อสลับเต็มจอ\r\n"
             L"  ・กด Esc เพื่อกลับสู่มุมมองปกติ\r\n"
-            L"  ・{menu.simple_mode} (X): ซ่อนแถบต่างๆ เหลือเฉพาะแถบด้านข้าง\r\n"},
+            L"  ・{menu.simple_mode} (X): ซ่อนแถบต่างๆ เหลือเฉพาะแถบด้านข้าง\r\n"
+            L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน\r\n"
+            L"\r\n"
+            L"■ แถบต่างๆ\r\n"
+            L"  ・ใน \"{settings.tab.general}\" ของการตั้งค่า ซ่อนแถบที่อยู่และแถบเมนูได้\r\n"
+            L"  ・เมื่อซ่อนแถบเมนู กดแล้วปล่อย Alt เพื่อแสดงชั่วคราว\r\n"},
         {L"help.text.tree",
             L"■ สามโหมด\r\n"
             L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"
@@ -3855,7 +4403,11 @@ static void LoadTh()
             L"■ เปลี่ยนปุ่มลัด\r\n"
             L"  ・ปรับแต่งปุ่มทั้งหมดในแท็บ \"{settings.tab.shortcuts}\" ของการตั้งค่า\r\n"
             L"  ・สามารถกำหนดหลายปุ่มให้กับการดำเนินการเดียวได้\r\n"
-            L"  ・กำหนดปุ่มเมาส์ ล้อเลื่อน F13-F24 และปุ่มมีเดียได้ด้วย\r\n"},
+            L"  ・กำหนดปุ่มเมาส์ ล้อเลื่อน F13-F24 และปุ่มมีเดียได้ด้วย\r\n"
+            L"\r\n"
+            L"■ เปลี่ยนท่าทางเมาส์\r\n"
+            L"  ・เพิ่ม แก้ไข และลบท่าทางได้ในแท็บ \"{settings.tab.gesture}\" วาดเองหรือใช้ปุ่มลูกศร\r\n"
+            L"  ・เลือกปุ่มที่ใช้ (ขวาหรือซ้าย) การแสดงเส้นทางและสีได้ด้วย\r\n"},
     };
 }
 
