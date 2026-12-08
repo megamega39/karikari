@@ -189,6 +189,7 @@ static void LoadJa()
         {L"settings.gesturecolor.red", L"赤"},
         {L"settings.gesturecolor.yellow", L"黄"},
         {L"settings.gesturecolor.system", L"Windows の強調色"},
+        {L"settings.viewermenu", L"右の画面（ビューアーと一覧）で右クリックメニューを出す"},
         {L"settings.gesturebutton", L"ジェスチャーのボタン"},
         {L"settings.gesturebutton.right", L"右ボタン"},
         {L"settings.gesturebutton.left", L"左ボタン（ビューアーのみ）"},
@@ -381,7 +382,8 @@ static void LoadJa()
             L"\r\n"
             L"■ マウスジェスチャーを変える\r\n"
             L"  ・「{settings.tab.gesture}」タブで、ジェスチャーの追加・変更・削除ができます。描くか、矢印のボタンで入れます\r\n"
-            L"  ・ジェスチャーに使うボタン（右・左）、軌跡を出すかとその色も選べます\r\n"},
+            L"  ・ジェスチャーに使うボタン（右・左）、軌跡を出すかとその色も選べます\r\n"
+            L"  ・右の画面（ビューアーと一覧）の右クリックメニューは初期では出ません。このタブで出すようにできます\r\n"},
     };
 }
 
@@ -555,6 +557,7 @@ static void LoadEn()
         {L"settings.gesturecolor.red", L"Red"},
         {L"settings.gesturecolor.yellow", L"Yellow"},
         {L"settings.gesturecolor.system", L"Windows accent color"},
+        {L"settings.viewermenu", L"Show the right-click menu in the right pane (viewer and list)"},
         {L"settings.gesturebutton", L"Gesture button"},
         {L"settings.gesturebutton.right", L"Right button"},
         {L"settings.gesturebutton.left", L"Left button (viewer only)"},
@@ -747,7 +750,8 @@ static void LoadEn()
             L"\r\n"
             L"■ Change mouse gestures\r\n"
             L"  ・Add, edit and remove gestures in the \"{settings.tab.gesture}\" tab. Draw them or use the arrow buttons\r\n"
-            L"  ・You can also choose the button (right or left), whether to show the trail, and its color\r\n"},
+            L"  ・You can also choose the button (right or left), whether to show the trail, and its color\r\n"
+            L"  ・The right-click menu in the right pane (viewer and list) is off by default. You can turn it on in this tab\r\n"},
     };
 }
 
@@ -921,6 +925,7 @@ static void LoadZhCN()
         {L"settings.gesturecolor.red", L"红色"},
         {L"settings.gesturecolor.yellow", L"黄色"},
         {L"settings.gesturecolor.system", L"Windows 强调色"},
+        {L"settings.viewermenu", L"在右侧（查看器和列表）显示右键菜单"},
         {L"settings.gesturebutton", L"手势按键"},
         {L"settings.gesturebutton.right", L"右键"},
         {L"settings.gesturebutton.left", L"左键（仅查看器）"},
@@ -1113,7 +1118,8 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 更改鼠标手势\r\n"
             L"  ・在「{settings.tab.gesture}」选项卡中可添加、修改、删除手势。可直接绘制或用箭头按钮输入\r\n"
-            L"  ・还可选择使用的按键（右键/左键）、是否显示轨迹及其颜色\r\n"},
+            L"  ・还可选择使用的按键（右键/左键）、是否显示轨迹及其颜色\r\n"
+            L"  ・右侧（查看器和列表）的右键菜单默认不显示，可在此选项卡中开启\r\n"},
     };
 }
 
@@ -1287,6 +1293,7 @@ static void LoadZhTW()
         {L"settings.gesturecolor.red", L"紅色"},
         {L"settings.gesturecolor.yellow", L"黃色"},
         {L"settings.gesturecolor.system", L"Windows 強調色"},
+        {L"settings.viewermenu", L"在右側（檢視器和清單）顯示右鍵選單"},
         {L"settings.gesturebutton", L"手勢按鍵"},
         {L"settings.gesturebutton.right", L"右鍵"},
         {L"settings.gesturebutton.left", L"左鍵（僅檢視器）"},
@@ -1479,7 +1486,8 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 變更滑鼠手勢\r\n"
             L"  ・在「{settings.tab.gesture}」分頁中可新增、修改、刪除手勢。可直接繪製或用箭頭按鈕輸入\r\n"
-            L"  ・還可選擇使用的按鍵（右鍵/左鍵）、是否顯示軌跡及其顏色\r\n"},
+            L"  ・還可選擇使用的按鍵（右鍵/左鍵）、是否顯示軌跡及其顏色\r\n"
+            L"  ・右側（檢視器和清單）的右鍵選單預設不顯示，可在此分頁中開啟\r\n"},
     };
 }
 
@@ -1653,6 +1661,7 @@ static void LoadKo()
         {L"settings.gesturecolor.red", L"빨강"},
         {L"settings.gesturecolor.yellow", L"노랑"},
         {L"settings.gesturecolor.system", L"Windows 강조 색"},
+        {L"settings.viewermenu", L"오른쪽 화면(뷰어와 목록)에서 오른쪽 클릭 메뉴 표시"},
         {L"settings.gesturebutton", L"제스처 버튼"},
         {L"settings.gesturebutton.right", L"오른쪽 버튼"},
         {L"settings.gesturebutton.left", L"왼쪽 버튼 (뷰어만)"},
@@ -1845,7 +1854,8 @@ static void LoadKo()
             L"\r\n"
             L"■ 마우스 제스처 변경\r\n"
             L"  ・「{settings.tab.gesture}」 탭에서 제스처를 추가, 변경, 삭제할 수 있습니다. 직접 그리거나 화살표 버튼으로 입력합니다\r\n"
-            L"  ・사용할 버튼(오른쪽/왼쪽), 궤적 표시 여부와 그 색도 선택할 수 있습니다\r\n"},
+            L"  ・사용할 버튼(오른쪽/왼쪽), 궤적 표시 여부와 그 색도 선택할 수 있습니다\r\n"
+            L"  ・오른쪽 화면(뷰어와 목록)의 오른쪽 클릭 메뉴는 기본적으로 표시되지 않습니다. 이 탭에서 켤 수 있습니다\r\n"},
     };
 }
 
@@ -2019,6 +2029,7 @@ static void LoadEs()
         {L"settings.gesturecolor.red", L"Rojo"},
         {L"settings.gesturecolor.yellow", L"Amarillo"},
         {L"settings.gesturecolor.system", L"Color de énfasis de Windows"},
+        {L"settings.viewermenu", L"Mostrar el menú contextual en el panel derecho (visor y lista)"},
         {L"settings.gesturebutton", L"Botón del gesto"},
         {L"settings.gesturebutton.right", L"Botón derecho"},
         {L"settings.gesturebutton.left", L"Botón izquierdo (solo visor)"},
@@ -2211,7 +2222,8 @@ static void LoadEs()
             L"\r\n"
             L"■ Cambiar los gestos del ratón\r\n"
             L"  ・Añada, edite y quite gestos en la pestaña \"{settings.tab.gesture}\". Dibújelos o use los botones de flecha\r\n"
-            L"  ・También puede elegir el botón (derecho o izquierdo), si se muestra el trazo y su color\r\n"},
+            L"  ・También puede elegir el botón (derecho o izquierdo), si se muestra el trazo y su color\r\n"
+            L"  ・El menú contextual del panel derecho (visor y lista) está desactivado por defecto. Puede activarlo en esta pestaña\r\n"},
     };
 }
 
@@ -2385,6 +2397,7 @@ static void LoadPtBR()
         {L"settings.gesturecolor.red", L"Vermelho"},
         {L"settings.gesturecolor.yellow", L"Amarelo"},
         {L"settings.gesturecolor.system", L"Cor de destaque do Windows"},
+        {L"settings.viewermenu", L"Mostrar o menu do botão direito no painel direito (visualizador e lista)"},
         {L"settings.gesturebutton", L"Botão do gesto"},
         {L"settings.gesturebutton.right", L"Botão direito"},
         {L"settings.gesturebutton.left", L"Botão esquerdo (só visualizador)"},
@@ -2577,7 +2590,8 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Mudar os gestos do mouse\r\n"
             L"  ・Adicione, edite e remova gestos na aba \"{settings.tab.gesture}\". Desenhe-os ou use os botões de seta\r\n"
-            L"  ・Também é possível escolher o botão (direito ou esquerdo), se o traço aparece e a sua cor\r\n"},
+            L"  ・Também é possível escolher o botão (direito ou esquerdo), se o traço aparece e a sua cor\r\n"
+            L"  ・O menu do botão direito no painel direito (visualizador e lista) vem desativado. Você pode ativá-lo nesta aba\r\n"},
     };
 }
 
@@ -2751,6 +2765,7 @@ static void LoadFr()
         {L"settings.gesturecolor.red", L"Rouge"},
         {L"settings.gesturecolor.yellow", L"Jaune"},
         {L"settings.gesturecolor.system", L"Couleur d'accentuation de Windows"},
+        {L"settings.viewermenu", L"Afficher le menu contextuel dans le volet droit (visionneuse et liste)"},
         {L"settings.gesturebutton", L"Bouton du geste"},
         {L"settings.gesturebutton.right", L"Bouton droit"},
         {L"settings.gesturebutton.left", L"Bouton gauche (visionneuse seulement)"},
@@ -2943,7 +2958,8 @@ static void LoadFr()
             L"\r\n"
             L"■ Modifier les gestes de la souris\r\n"
             L"  ・Ajoutez, modifiez et supprimez des gestes dans l'onglet « {settings.tab.gesture} ». Tracez-les ou utilisez les boutons fléchés\r\n"
-            L"  ・Vous pouvez aussi choisir le bouton (droit ou gauche), l'affichage du tracé et sa couleur\r\n"},
+            L"  ・Vous pouvez aussi choisir le bouton (droit ou gauche), l'affichage du tracé et sa couleur\r\n"
+            L"  ・Le menu contextuel du volet droit (visionneuse et liste) est désactivé par défaut. Vous pouvez l'activer dans cet onglet\r\n"},
     };
 }
 
@@ -3117,6 +3133,7 @@ static void LoadDe()
         {L"settings.gesturecolor.red", L"Rot"},
         {L"settings.gesturecolor.yellow", L"Gelb"},
         {L"settings.gesturecolor.system", L"Windows-Akzentfarbe"},
+        {L"settings.viewermenu", L"Kontextmenü im rechten Bereich anzeigen (Betrachter und Liste)"},
         {L"settings.gesturebutton", L"Gestentaste"},
         {L"settings.gesturebutton.right", L"Rechte Taste"},
         {L"settings.gesturebutton.left", L"Linke Taste (nur Betrachter)"},
@@ -3309,7 +3326,8 @@ static void LoadDe()
             L"\r\n"
             L"■ Mausgesten ändern\r\n"
             L"  ・Im Tab „{settings.tab.gesture}\" Gesten hinzufügen, ändern und entfernen. Zeichnen oder die Pfeilschaltflächen nutzen\r\n"
-            L"  ・Außerdem wählbar: die Taste (rechts oder links), ob die Spur angezeigt wird, und ihre Farbe\r\n"},
+            L"  ・Außerdem wählbar: die Taste (rechts oder links), ob die Spur angezeigt wird, und ihre Farbe\r\n"
+            L"  ・Das Kontextmenü im rechten Bereich (Betrachter und Liste) ist anfangs aus. In diesem Tab lässt es sich einschalten\r\n"},
     };
 }
 
@@ -3483,6 +3501,7 @@ static void LoadRu()
         {L"settings.gesturecolor.red", L"Красный"},
         {L"settings.gesturecolor.yellow", L"Жёлтый"},
         {L"settings.gesturecolor.system", L"Цвет акцента Windows"},
+        {L"settings.viewermenu", L"Показывать контекстное меню справа (просмотр и список)"},
         {L"settings.gesturebutton", L"Кнопка жестов"},
         {L"settings.gesturebutton.right", L"Правая кнопка"},
         {L"settings.gesturebutton.left", L"Левая кнопка (только просмотр)"},
@@ -3675,7 +3694,8 @@ static void LoadRu()
             L"\r\n"
             L"■ Изменение жестов мышью\r\n"
             L"  ・На вкладке «{settings.tab.gesture}» можно добавлять, изменять и удалять жесты. Нарисуйте жест или используйте кнопки со стрелками\r\n"
-            L"  ・Также можно выбрать кнопку (правая или левая), показ следа и его цвет\r\n"},
+            L"  ・Также можно выбрать кнопку (правая или левая), показ следа и его цвет\r\n"
+            L"  ・Контекстное меню справа (просмотр и список) по умолчанию выключено. Его можно включить на этой вкладке\r\n"},
     };
 }
 
@@ -3849,6 +3869,7 @@ static void LoadVi()
         {L"settings.gesturecolor.red", L"Đỏ"},
         {L"settings.gesturecolor.yellow", L"Vàng"},
         {L"settings.gesturecolor.system", L"Màu nhấn của Windows"},
+        {L"settings.viewermenu", L"Hiện menu chuột phải ở khung phải (trình xem và danh sách)"},
         {L"settings.gesturebutton", L"Nút cử chỉ"},
         {L"settings.gesturebutton.right", L"Nút phải"},
         {L"settings.gesturebutton.left", L"Nút trái (chỉ trình xem)"},
@@ -4041,7 +4062,8 @@ static void LoadVi()
             L"\r\n"
             L"■ Đổi cử chỉ chuột\r\n"
             L"  ・Thêm, sửa và xóa cử chỉ trong thẻ \"{settings.tab.gesture}\". Vẽ trực tiếp hoặc dùng các nút mũi tên\r\n"
-            L"  ・Cũng có thể chọn nút (phải hoặc trái), có hiện vệt hay không và màu của vệt\r\n"},
+            L"  ・Cũng có thể chọn nút (phải hoặc trái), có hiện vệt hay không và màu của vệt\r\n"
+            L"  ・Menu chuột phải ở khung phải (trình xem và danh sách) mặc định tắt. Có thể bật trong thẻ này\r\n"},
     };
 }
 
@@ -4215,6 +4237,7 @@ static void LoadTh()
         {L"settings.gesturecolor.red", L"แดง"},
         {L"settings.gesturecolor.yellow", L"เหลือง"},
         {L"settings.gesturecolor.system", L"สีเน้นของ Windows"},
+        {L"settings.viewermenu", L"แสดงเมนูคลิกขวาในแผงขวา (ตัวแสดงภาพและรายการ)"},
         {L"settings.gesturebutton", L"ปุ่มสำหรับท่าทาง"},
         {L"settings.gesturebutton.right", L"ปุ่มขวา"},
         {L"settings.gesturebutton.left", L"ปุ่มซ้าย (เฉพาะตัวแสดงภาพ)"},
@@ -4407,7 +4430,8 @@ static void LoadTh()
             L"\r\n"
             L"■ เปลี่ยนท่าทางเมาส์\r\n"
             L"  ・เพิ่ม แก้ไข และลบท่าทางได้ในแท็บ \"{settings.tab.gesture}\" วาดเองหรือใช้ปุ่มลูกศร\r\n"
-            L"  ・เลือกปุ่มที่ใช้ (ขวาหรือซ้าย) การแสดงเส้นทางและสีได้ด้วย\r\n"},
+            L"  ・เลือกปุ่มที่ใช้ (ขวาหรือซ้าย) การแสดงเส้นทางและสีได้ด้วย\r\n"
+            L"  ・เมนูคลิกขวาในแผงขวา (ตัวแสดงภาพและรายการ) ปิดไว้ตั้งแต่แรก เปิดได้ในแท็บนี้\r\n"},
     };
 }
 

@@ -140,6 +140,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
     JsonGetBool(json, L"gestureTrail", s.gestureTrail);
     JsonGetInt(json, L"gestureButton", s.gestureButton);
+    JsonGetBool(json, L"viewerContextMenu", s.viewerContextMenu);
     JsonGetInt(json, L"gestureColor", s.gestureColor);
     s.gestureColor = SanitizeGestureColor(s.gestureColor);
     s.gestureButton = SanitizeGestureButton(s.gestureButton);
@@ -237,6 +238,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"gestureTrail\": " + std::wstring(s.gestureTrail ? L"true" : L"false") + L",\n";
     json += L"  \"gestureButton\": " + std::to_wstring(s.gestureButton) + L",\n";
     json += L"  \"gestureColor\": " + std::to_wstring(s.gestureColor) + L",\n";
+    json += L"  \"viewerContextMenu\": "+ std::wstring(s.viewerContextMenu ? L"true" : L"false") + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
@@ -336,6 +338,7 @@ enum {
     IDC_GESTURE_REMOVE = 243,
     IDC_GESTURE_RESET = 244,
     IDC_GESTURE_BUTTON = 245,
+    IDC_VIEWER_MENU = 246,
     IDC_GESTURE_COLOR = 247,
 };
 
@@ -1320,6 +1323,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         CheckDlgButton(hDlg, IDC_GESTURE, s.mouseGesture ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_GESTURE_TRAIL, s.gestureTrail ? BST_CHECKED : BST_UNCHECKED);
         FillGestureButtonCombo(GetDlgItem(hDlg, IDC_GESTURE_BUTTON), s.gestureButton);
+        CheckDlgButton(hDlg, IDC_VIEWER_MENU, s.viewerContextMenu ? BST_CHECKED : BST_UNCHECKED);
         FillGestureColorCombo(GetDlgItem(hDlg, IDC_GESTURE_COLOR), s.gestureColor);
 
         SetDlgItemInt(hDlg, IDC_CACHE_EDIT, s.cacheSizeMB, FALSE);
@@ -1424,6 +1428,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 CheckDlgButton(hDlg, IDC_GESTURE, def.mouseGesture ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_GESTURE_TRAIL, def.gestureTrail ? BST_CHECKED : BST_UNCHECKED);
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_SETCURSEL, def.gestureButton, 0);
+                CheckDlgButton(hDlg, IDC_VIEWER_MENU, def.viewerContextMenu ? BST_CHECKED : BST_UNCHECKED);
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_SETCURSEL, def.gestureColor, 0);
                 SetDlgItemInt(hDlg, IDC_CACHE_EDIT, def.cacheSizeMB, FALSE);
                 wchar_t threshBuf[32];
@@ -1459,6 +1464,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             s.showMenuBar = (IsDlgButtonChecked(hDlg, IDC_SHOW_MENU) == BST_CHECKED);
             s.mouseGesture = (IsDlgButtonChecked(hDlg, IDC_GESTURE) == BST_CHECKED);
             s.gestureTrail = (IsDlgButtonChecked(hDlg, IDC_GESTURE_TRAIL) == BST_CHECKED);
+            s.viewerContextMenu = (IsDlgButtonChecked(hDlg, IDC_VIEWER_MENU) == BST_CHECKED);
             s.gestureColor = SanitizeGestureColor((int)SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_GETCURSEL, 0, 0));
             s.gestureButton = SanitizeGestureButton((int)SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_GETCURSEL, 0, 0));
             if (!IsPackagedApp())
@@ -1714,15 +1720,16 @@ void ShowSettingsDialog(HWND hwndParent)
     auto GC = [&](HWND h) { g_gestureControls.push_back(h); return h; };
     GC(TX(MkCheck(hDlg, tx + S(4), S(36), W - S(28), ch, IDC_GESTURE, I18nGet(L"settings.gesture").c_str()), L"settings.gesture"));
     GC(TX(MkCheck(hDlg, tx + S(4), S(62), W - S(28), ch, IDC_GESTURE_TRAIL, I18nGet(L"settings.gesturetrail").c_str()), L"settings.gesturetrail"));
+    GC(TX(MkCheck(hDlg, tx + S(4), S(88), W - S(28), ch, IDC_VIEWER_MENU, I18nGet(L"settings.viewermenu").c_str()), L"settings.viewermenu"));
     {
         const int comboW = S(260);
         const int comboX = tx + W - S(24) - comboW;
-        GC(TX(MkLabel(hDlg, tx + S(4), S(93), comboX - tx - S(12), lh, I18nGet(L"settings.gesturebutton").c_str()), L"settings.gesturebutton"));
-        GC(MkCombo(hDlg, comboX, S(89), comboW, S(200), IDC_GESTURE_BUTTON));
-        GC(TX(MkLabel(hDlg, tx + S(4), S(125), comboX - tx - S(12), lh, I18nGet(L"settings.gesturecolor").c_str()), L"settings.gesturecolor"));
-        GC(MkCombo(hDlg, comboX, S(121), comboW, S(240), IDC_GESTURE_COLOR));
+        GC(TX(MkLabel(hDlg, tx + S(4), S(119), comboX - tx - S(12), lh, I18nGet(L"settings.gesturebutton").c_str()), L"settings.gesturebutton"));
+        GC(MkCombo(hDlg, comboX, S(115), comboW, S(200), IDC_GESTURE_BUTTON));
+        GC(TX(MkLabel(hDlg, tx + S(4), S(151), comboX - tx - S(12), lh, I18nGet(L"settings.gesturecolor").c_str()), L"settings.gesturecolor"));
+        GC(MkCombo(hDlg, comboX, S(147), comboW, S(240), IDC_GESTURE_COLOR));
     }
-    const int gTop = S(156);
+    const int gTop = S(182);
     g_hGestureList = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
         WS_CHILD | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER,
         tx, gTop, W - S(20), S(30) + listH - gTop, hDlg, (HMENU)(INT_PTR)IDC_GESTURE_LIST, g_app.hInstance, nullptr);

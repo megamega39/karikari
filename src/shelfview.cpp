@@ -790,6 +790,7 @@ static bool IsShelfKey(const std::wstring& key) { return key.size() > 4 && key.c
 // 行の右クリックメニュー（棚の表紙と空いた所には出さない）
 static void ShowRowMenu(int item, POINT screenPt)
 {
+    if (!GetCachedSettings().viewerContextMenu) return; // 設定で出さない（初期。ビューアーと共通の設定）
     const std::wstring key = RowKey(item);
     if (key.empty() || IsShelfKey(key)) return;
     const std::wstring catId = g_folderMode ? L"" : g_categoryId; // メニューの間に変わってもよいように

@@ -2650,6 +2650,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     case WM_SHOW_CONTEXT_MENU:
     {
         bool isViewer = (wParam == 1);
+        if (isViewer && !GetCachedSettings().viewerContextMenu) return 0; // 設定で出さない（初期）
         int x = (short)LOWORD(lParam), y = (short)HIWORD(lParam);
         ShowContextMenu(hwnd, x, y, isViewer);
         return 0;

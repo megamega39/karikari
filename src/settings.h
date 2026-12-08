@@ -54,6 +54,7 @@ struct AppSettings {
     bool showMenuBar = true;              // メニューバー表示（外しても Alt で一時的に出る。シンプルモードではいつも出す）
     bool mouseGesture = true;             // 右ボタンを押したまま動かすマウスジェスチャー（ビューアーと右の一覧）
     bool gestureTrail = true;             // ジェスチャーの軌跡を描く
+    bool viewerContextMenu = false;       // 右の画面（ビューアーと右のサムネイル一覧）で右クリックした時にメニューを出す
     int gestureColor = 3;                 // 軌跡の色（GestureColorSetting。初期は赤 = kGestureColorRed）
     int gestureButton = 0;              // ジェスチャーのボタン（GestureButton*。左はビューアーだけ）
     bool reversePageButtons = false;      // ページ送りボタンを左右逆にする（左が 最後・次）

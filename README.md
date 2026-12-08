@@ -113,7 +113,7 @@ Over the viewer and the thumbnail list on the right, hold the right button, move
 | ↑← | First page |
 | ↑→ | Last page |
 
-Add, change or remove gestures in the "Mouse gestures" tab of Settings (draw them or use the arrow buttons). The same tab lets you draw with the left button in the viewer (when a zoomed image can be dragged, the left button still moves the image), and choose the trail color (red by default).
+Add, change or remove gestures in the "Mouse gestures" tab of Settings (draw them or use the arrow buttons). The same tab lets you draw with the left button in the viewer (when a zoomed image can be dragged, the left button still moves the image), choose the trail color (red by default), and turn the right-click menu of the right pane (viewer and thumbnail list) back on — it is off by default.
 
 ## System Requirements
 
@@ -242,7 +242,7 @@ winget install megamega39.karikari
 | ↑← | 最初のページ |
 | ↑→ | 最後のページ |
 
-ジェスチャーは設定の「マウスジェスチャー」タブで追加・変更・削除できます（描いて入れるか、矢印のボタンで入れる）。キー割り当ての入力待ちで右ボタンを押したまま動かしても登録できます。使わない時は同じタブで外せます。同じタブの「ジェスチャーのボタン」で左ボタンを選ぶと、ビューアーの上では左ボタンを押したまま動かしても描けます（画像を拡大していて左ドラッグで動かせる時は、今まで通り画像が動きます）。軌跡の線の色も同じタブで選べます（初期は赤）。
+ジェスチャーは設定の「マウスジェスチャー」タブで追加・変更・削除できます（描いて入れるか、矢印のボタンで入れる）。キー割り当ての入力待ちで右ボタンを押したまま動かしても登録できます。使わない時は同じタブで外せます。同じタブの「ジェスチャーのボタン」で左ボタンを選ぶと、ビューアーの上では左ボタンを押したまま動かしても描けます（画像を拡大していて左ドラッグで動かせる時は、今まで通り画像が動きます）。軌跡の線の色も同じタブで選べます（初期は赤）。右の画面（ビューアーと右のサムネイル一覧）の右クリックメニューは初期では出しません。同じタブの「右の画面（ビューアーと一覧）で右クリックメニューを出す」で出せます。
 
 キーとマウス操作は設定から変更できます（左/右クリックは修飾キー併用時のみ）。多ボタンマウスは、付属ソフトで F13～F24 などを割り当てると使えます。
 
