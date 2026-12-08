@@ -1255,6 +1255,55 @@ static void PreviewLanguage(HWND hDlg, const std::wstring& lang)
     UpdateSettingsTexts(hDlg);
 }
 
+// 設定画面のチェックと数値の欄。開いた時・初期値に戻す時・OK の時はこの表を回すので、
+// 設定を1つ足す時は、画面に置く所とここに1行足せばよい
+struct CheckSetting { int id; bool AppSettings::* member; };
+static const CheckSetting kCheckSettings[] = {
+    { IDC_WRAP_NAV,      &AppSettings::wrapNavigation },
+    { IDC_SPREAD_FIRST,  &AppSettings::spreadFirstSingle },
+    { IDC_REVERSE_PAGE,  &AppSettings::reversePageButtons },
+    { IDC_RECURSIVE,     &AppSettings::recursiveLoad },
+    { IDC_AUTOPLAY,      &AppSettings::autoPlayMedia },
+    { IDC_SHOW_ADDRESS,  &AppSettings::showAddressBar },
+    { IDC_SHOW_MENU,     &AppSettings::showMenuBar },
+    { IDC_GESTURE,       &AppSettings::mouseGesture },
+    { IDC_GESTURE_TRAIL, &AppSettings::gestureTrail },
+    { IDC_VIEWER_MENU,   &AppSettings::viewerContextMenu },
+};
+struct NumberSetting { int id; int AppSettings::* member; int lo, hi; };
+static const NumberSetting kNumberSettings[] = {
+    { IDC_CACHE_EDIT,   &AppSettings::cacheSizeMB,   50, 2000 },
+    { IDC_THUMB_EDIT,   &AppSettings::thumbnailSize, 64, 384 },
+    { IDC_PREVIEW_EDIT, &AppSettings::previewSize,   64, 1024 },
+    { IDC_FONT_EDIT,    &AppSettings::fontSize,      6, 24 },
+};
+
+static const NumberSetting& FindNumberSetting(int id)
+{
+    for (const auto& n : kNumberSettings)
+        if (n.id == id) return n;
+    return kNumberSettings[0]; // 表にない ID は渡さない
+}
+
+static void PutSettingsToDialog(HWND hDlg, const AppSettings& s)
+{
+    for (const auto& c : kCheckSettings)
+        CheckDlgButton(hDlg, c.id, s.*c.member ? BST_CHECKED : BST_UNCHECKED);
+    for (const auto& n : kNumberSettings)
+        SetDlgItemInt(hDlg, n.id, s.*n.member, FALSE);
+}
+
+static void TakeSettingsFromDialog(HWND hDlg, AppSettings& s)
+{
+    for (const auto& c : kCheckSettings)
+        s.*c.member = (IsDlgButtonChecked(hDlg, c.id) == BST_CHECKED);
+    for (const auto& n : kNumberSettings)
+    {
+        int v = (int)GetDlgItemInt(hDlg, n.id, nullptr, FALSE);
+        s.*n.member = (std::max)(n.lo, (std::min)(n.hi, v));
+    }
+}
+
 static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg)
@@ -1291,30 +1340,17 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         HWND hTheme = GetDlgItem(hDlg, IDC_THEME_COMBO);
         FillThemeCombo(hTheme, s.theme);
 
-        CheckDlgButton(hDlg, IDC_WRAP_NAV, s.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_SPREAD_FIRST, s.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_REVERSE_PAGE, s.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_RECURSIVE, s.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_AUTOPLAY, s.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, s.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_SHOW_ADDRESS, s.showAddressBar ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_SHOW_MENU, s.showMenuBar ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_GESTURE, s.mouseGesture ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_GESTURE_TRAIL, s.gestureTrail ? BST_CHECKED : BST_UNCHECKED);
         FillGestureButtonCombo(GetDlgItem(hDlg, IDC_GESTURE_BUTTON), s.gestureButton);
-        CheckDlgButton(hDlg, IDC_VIEWER_MENU, s.viewerContextMenu ? BST_CHECKED : BST_UNCHECKED);
         FillGestureColorCombo(GetDlgItem(hDlg, IDC_GESTURE_COLOR), s.gestureColor);
+        PutSettingsToDialog(hDlg, s);
 
-        SetDlgItemInt(hDlg, IDC_CACHE_EDIT, s.cacheSizeMB, FALSE);
 
         // 閾値はfloat文字列
         wchar_t buf[32];
         swprintf_s(buf, _countof(buf), L"%.2f", s.spreadThreshold);
         SetDlgItemTextW(hDlg, IDC_THRESH_EDIT, buf);
 
-        SetDlgItemInt(hDlg, IDC_THUMB_EDIT, s.thumbnailSize, FALSE);
-        SetDlgItemInt(hDlg, IDC_PREVIEW_EDIT, s.previewSize, FALSE);
-        SetDlgItemInt(hDlg, IDC_FONT_EDIT, s.fontSize, FALSE);
 
         // ショートカットリスト
         PopulateKeyList();
@@ -1396,26 +1432,13 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 SendDlgItemMessageW(hDlg, IDC_THEME_COMBO, CB_SETCURSEL, def.theme, 0);
                 PreviewTheme(hDlg, def.theme);
                 PreviewLanguage(hDlg, InitialLanguage());
-                CheckDlgButton(hDlg, IDC_WRAP_NAV, def.wrapNavigation ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_SPREAD_FIRST, def.spreadFirstSingle ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_REVERSE_PAGE, def.reversePageButtons ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_RECURSIVE, def.recursiveLoad ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_AUTOPLAY, def.autoPlayMedia ? BST_CHECKED : BST_UNCHECKED);
                 CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, def.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_SHOW_ADDRESS, def.showAddressBar ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_SHOW_MENU, def.showMenuBar ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_GESTURE, def.mouseGesture ? BST_CHECKED : BST_UNCHECKED);
-                CheckDlgButton(hDlg, IDC_GESTURE_TRAIL, def.gestureTrail ? BST_CHECKED : BST_UNCHECKED);
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_SETCURSEL, def.gestureButton, 0);
-                CheckDlgButton(hDlg, IDC_VIEWER_MENU, def.viewerContextMenu ? BST_CHECKED : BST_UNCHECKED);
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_SETCURSEL, def.gestureColor, 0);
-                SetDlgItemInt(hDlg, IDC_CACHE_EDIT, def.cacheSizeMB, FALSE);
+                PutSettingsToDialog(hDlg, def);
                 wchar_t threshBuf[32];
                 swprintf_s(threshBuf, L"%.2f", def.spreadThreshold);
                 SetDlgItemTextW(hDlg, IDC_THRESH_EDIT, threshBuf);
-                SetDlgItemInt(hDlg, IDC_THUMB_EDIT, def.thumbnailSize, FALSE);
-                SetDlgItemInt(hDlg, IDC_PREVIEW_EDIT, def.previewSize, FALSE);
-                SetDlgItemInt(hDlg, IDC_FONT_EDIT, def.fontSize, FALSE);
 
                 // キーバインドもデフォルトに
                 InitDefaultKeyBindings();
@@ -1434,24 +1457,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             };
             s.language = (langIdx >= 0 && langIdx < _countof(langCodes)) ? langCodes[langIdx] : L"ja";
             s.theme = SanitizeThemeMode((int)SendDlgItemMessageW(hDlg, IDC_THEME_COMBO, CB_GETCURSEL, 0, 0));
-            s.wrapNavigation = (IsDlgButtonChecked(hDlg, IDC_WRAP_NAV) == BST_CHECKED);
-            s.spreadFirstSingle = (IsDlgButtonChecked(hDlg, IDC_SPREAD_FIRST) == BST_CHECKED);
-            s.reversePageButtons = (IsDlgButtonChecked(hDlg, IDC_REVERSE_PAGE) == BST_CHECKED);
-            s.recursiveLoad = (IsDlgButtonChecked(hDlg, IDC_RECURSIVE) == BST_CHECKED);
-            s.autoPlayMedia = (IsDlgButtonChecked(hDlg, IDC_AUTOPLAY) == BST_CHECKED);
-            s.showAddressBar = (IsDlgButtonChecked(hDlg, IDC_SHOW_ADDRESS) == BST_CHECKED);
-            s.showMenuBar = (IsDlgButtonChecked(hDlg, IDC_SHOW_MENU) == BST_CHECKED);
-            s.mouseGesture = (IsDlgButtonChecked(hDlg, IDC_GESTURE) == BST_CHECKED);
-            s.gestureTrail = (IsDlgButtonChecked(hDlg, IDC_GESTURE_TRAIL) == BST_CHECKED);
-            s.viewerContextMenu = (IsDlgButtonChecked(hDlg, IDC_VIEWER_MENU) == BST_CHECKED);
             s.gestureColor = SanitizeGestureColor((int)SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_GETCURSEL, 0, 0));
             s.gestureButton = SanitizeGestureButton((int)SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_GETCURSEL, 0, 0));
             if (!IsPackagedApp())
                 s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
 
-            s.cacheSizeMB = GetDlgItemInt(hDlg, IDC_CACHE_EDIT, nullptr, FALSE);
-            if (s.cacheSizeMB < 50) s.cacheSizeMB = 50;
-            if (s.cacheSizeMB > 2000) s.cacheSizeMB = 2000;
+            TakeSettingsFromDialog(hDlg, s);
 
             wchar_t threshBuf[32];
             GetDlgItemTextW(hDlg, IDC_THRESH_EDIT, threshBuf, 32);
@@ -1459,11 +1470,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             if (s.spreadThreshold < 0.1f) s.spreadThreshold = 0.1f;
             if (s.spreadThreshold > 3.0f) s.spreadThreshold = 3.0f;
 
-            s.thumbnailSize = GetDlgItemInt(hDlg, IDC_THUMB_EDIT, nullptr, FALSE);
-            s.previewSize = GetDlgItemInt(hDlg, IDC_PREVIEW_EDIT, nullptr, FALSE);
-            s.fontSize = GetDlgItemInt(hDlg, IDC_FONT_EDIT, nullptr, FALSE);
-            if (s.fontSize < 6) s.fontSize = 6;
-            if (s.fontSize > 24) s.fontSize = 24;
 
             SaveSettings(s);
             SaveKeyBindings();
@@ -1613,6 +1619,10 @@ void ShowSettingsDialog(HWND hwndParent)
         if (updown) GL(MkUpDown(hDlg, h, 0, lo, hi, def));
         ty += S(32);
     };
+    auto NumberOf = [&](int id, const wchar_t* key) { // 範囲は表（kNumberSettings）から
+        const NumberSetting& n = FindNumberSetting(id);
+        Number(id, key, true, n.lo, n.hi, AppSettings{}.*n.member);
+    };
 
     Section(L"settings.tab.general");
     {
@@ -1639,13 +1649,13 @@ void ShowSettingsDialog(HWND hwndParent)
     Check(IDC_AUTOPLAY, L"settings.autoplay");
 
     Section(L"settings.perf");
-    Number(IDC_CACHE_EDIT, L"settings.cache", true, 50, 2000, 256);
+    NumberOf(IDC_CACHE_EDIT, L"settings.cache");
 
     Section(L"settings.display");
     Number(IDC_THRESH_EDIT, L"settings.threshold", false, 0, 0, 0);
-    Number(IDC_THUMB_EDIT, L"settings.thumbsize", true, 64, 384, 192);
-    Number(IDC_PREVIEW_EDIT, L"settings.previewsize", true, 64, 1024, 320);
-    Number(IDC_FONT_EDIT, L"settings.fontsize", true, 6, 24, 9);
+    NumberOf(IDC_THUMB_EDIT, L"settings.thumbsize");
+    NumberOf(IDC_PREVIEW_EDIT, L"settings.previewsize");
+    NumberOf(IDC_FONT_EDIT, L"settings.fontsize");
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
     Check(IDC_SHOW_MENU, L"settings.showmenu");
 
