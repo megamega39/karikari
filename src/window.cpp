@@ -1077,6 +1077,7 @@ void ShowShelfLevel(const std::wstring& catId, bool updateHistory)
     if (catId.empty())
     {
         UpdateAddressBar(I18nGet(L"ui.bookshelf").c_str());
+        ExitMediaMode(); // 動画を出したままだと、棚の一覧がその下に隠れる
         ShelfViewOpen(hwnd, L"");
         LayoutChildren(hwnd);
         return;
