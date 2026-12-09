@@ -22,6 +22,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Dark mode** — Switch between light and dark themes
 - **Prefetch** — Background preloading of upcoming pages for instant page turns
 - **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access
+- **Stars** — Star any image, video or archive with one click and see them all on the star screen. Sort them into categories by drag and drop
 - **Filters** — Type part of a name to narrow down the folder tree, the bookshelf, the file list or the history
 - **List & grid view** — Switch the file list between a list and thumbnails. Hover preview shows an image or archive when you point at it
 - **Simple mode & fullscreen** — Hide the bars, show only the sidebar and the image, or go fullscreen
@@ -153,6 +154,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **ダークモード** — ライトとダークを切り替え
 - **先読み** — 次のページをバックグラウンドで先読み。ページ送りで待たされない
 - **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス
+- **★（星マーク）** — 好きな画像・動画・書庫を1クリックで登録し、★画面でいつでも見られる。ドラッグでカテゴリーに分けられる
 - **絞り込み** — 名前の一部を打つと、フォルダツリー・本棚・ファイル一覧・履歴を絞り込める
 - **リスト・グリッド表示** — ファイル一覧をリストとサムネイルで切り替え。ホバープレビューで、マウスを乗せた画像や書庫の中身をその場で表示
 - **シンプルモード・全画面** — バーを隠して、サイドバーと画像だけにしたり、全画面で見たりできる
