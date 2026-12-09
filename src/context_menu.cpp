@@ -2,6 +2,7 @@
 #include "nav.h"
 #include "bookshelf.h"
 #include "favorites.h"
+#include "stars.h"
 #include "tree.h"
 #include "filelist.h"
 #include "archive.h"
@@ -270,6 +271,61 @@ void CopyImageToClipboard(HWND hwnd)
     CloseClipboard();
 }
 
+// 名前を聞く（前後の空白は取る）。取り消し・空なら false
+static bool AskStarCategoryName(HWND hwnd, const std::wstring& current, std::wstring& name)
+{
+    wchar_t buf[256] = {};
+    if (!ShowInputDialog(hwnd, I18nGet(L"dlg.starcatname").c_str(), I18nGet(L"dlg.starcatprompt").c_str(), buf, 256, current.c_str()))
+        return false;
+    name = buf;
+    const size_t first = name.find_first_not_of(L" \t　");
+    if (first == std::wstring::npos) return false;
+    name = name.substr(first, name.find_last_not_of(L" \t　") - first + 1);
+    return true;
+}
+
+static void RenameStarCategory(HWND hwnd, const std::wstring& catId)
+{
+    std::wstring name;
+    if (catId.empty() || !AskStarCategoryName(hwnd, StarsCategoryName(catId), name)) return;
+    StarsRenameCategory(catId, name);
+    OnStarsChanged();
+}
+
+// 中身は★を付けたまま未分類へ戻す
+static void DeleteStarCategory(HWND hwnd, const std::wstring& catId)
+{
+    if (catId.empty()) return;
+    if (MessageBoxW(hwnd, I18nGet(L"dlg.stardeletecat").c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    StarsRemoveCategory(catId);
+    OnStarsChanged();
+}
+
+void ShowStarCategoryMenu(HWND hwnd, const std::wstring& catId, POINT pt)
+{
+    HMENU hMenu = CreatePopupMenu();
+    AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_NEW, I18nGet(L"ctx.starnewcat").c_str());
+    if (!catId.empty()) // 未分類は名前の変更・削除ができない
+    {
+        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_RENAME, I18nGet(L"ctx.starrenamecat").c_str());
+        AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_DELETE, I18nGet(L"ctx.stardeletecat").c_str());
+    }
+    const UINT cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
+    DestroyMenu(hMenu);
+    if (cmd == CTX_STAR_CAT_NEW)
+    {
+        std::wstring name;
+        if (AskStarCategoryName(hwnd, L"", name))
+        {
+            StarsAddCategory(name); // 空のまま作る。ドラッグで入れる
+            OnStarsChanged();
+        }
+    }
+    else if (cmd == CTX_STAR_CAT_RENAME) RenameStarCategory(hwnd, catId);
+    else if (cmd == CTX_STAR_CAT_DELETE) DeleteStarCategory(hwnd, catId);
+}
+
 // ファイル/フォルダ用コンテキストメニュー共通ヘルパー
 void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const std::wstring& shelfId, bool fromHistory)
 {
@@ -281,8 +337,14 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
 
     HMENU hMenu = CreatePopupMenu();
 
-    // 履歴の一覧で押した時は、先頭に「履歴から削除」
-    if (fromHistory)
+    // 履歴の一覧で押した時は、先頭に「履歴から削除」。★の一覧（同じ左の一覧）では「★を外す」
+    const bool starsList = fromHistory && GetTreeMode() == 3;
+    if (starsList)
+    {
+        AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_STAR, I18nGet(L"ctx.removestar").c_str());
+        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
+    }
+    else if (fromHistory)
     {
         AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_HISTORY, I18nGet(L"ctx.removehistory").c_str());
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
@@ -298,6 +360,33 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     AppendMenuW(hMenu, MF_STRING, CTX_OPEN_EXPLORER, I18nGet(L"ctx.explorer").c_str());
     AppendMenuW(hMenu, MF_STRING, CTX_COPY_PATH, I18nGet(L"ctx.copypath").c_str());
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
+
+    // ★が付いていれば、どこで押しても外せる（★の一覧では先頭に出している）
+    if (!starsList && StarsHas(path))
+        AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_STAR, I18nGet(L"ctx.removestar").c_str());
+
+    // ★のカテゴリー（★付きの時）。移す先の一覧と、入っているカテゴリーの名前の変更・削除
+    std::vector<StarCategory> starCats; // メニューを出している間に変わってもよいように写す
+    std::wstring starCat;
+    if (StarsHas(path))
+    {
+        starCats = StarsGetCategories();
+        starCat = StarsCategoryOf(path);
+        HMENU hMove = CreatePopupMenu();
+        AppendMenuW(hMove, MF_STRING | (starCat.empty() ? MF_CHECKED : 0u), CTX_STAR_CAT_BASE, I18nGet(L"stars.uncategorized").c_str());
+        for (int i = 0; i < (int)starCats.size(); i++)
+            AppendMenuW(hMove, MF_STRING | (starCats[i].id == starCat ? MF_CHECKED : 0u), CTX_STAR_CAT_BASE + 1 + i,
+                        EscapeMenuText(starCats[i].name).c_str());
+        AppendMenuW(hMove, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(hMove, MF_STRING, CTX_STAR_CAT_NEW, I18nGet(L"ctx.starnewcat").c_str());
+        AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hMove, I18nGet(L"ctx.starmove").c_str());
+        if (!starCat.empty())
+        {
+            AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_RENAME, I18nGet(L"ctx.starrenamecat").c_str());
+            AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_DELETE, I18nGet(L"ctx.stardeletecat").c_str());
+        }
+        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
+    }
 
     // お気に入り
     if (FavoritesContains(path))
@@ -342,7 +431,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     {
         bool canDelete = true;
         int treeMode = GetTreeMode();
-        if (treeMode == 2) canDelete = false; // 履歴モード
+        if (treeMode == 2 || treeMode == 3) canDelete = false; // 履歴・★モード
 
         std::wstring arcPath, entryPath;
         if (canDelete && SplitArchivePath(path, arcPath, entryPath)) canDelete = false;
@@ -462,6 +551,24 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     else if (cmd == CTX_OPEN_EXPLORER && !path.empty()) ShowInExplorer(path);
     else if (cmd == CTX_COPY_PATH && !path.empty()) CopyToClipboard(hwnd, path);
     else if (cmd == CTX_REMOVE_HISTORY && !path.empty()) RemoveHistoryRow(path);
+    else if (cmd == CTX_REMOVE_STAR && !path.empty()) { StarsRemove(path); OnStarsChanged(); }
+    else if (cmd >= CTX_STAR_CAT_BASE && cmd <= CTX_STAR_CAT_BASE + starCats.size())
+    {
+        const UINT i = cmd - CTX_STAR_CAT_BASE;
+        StarsMoveTo(path, i == 0 ? std::wstring() : starCats[i - 1].id);
+        OnStarsChanged();
+    }
+    else if (cmd == CTX_STAR_CAT_NEW)
+    {
+        std::wstring name;
+        if (AskStarCategoryName(hwnd, L"", name))
+        {
+            StarsMoveTo(path, StarsAddCategory(name));
+            OnStarsChanged();
+        }
+    }
+    else if (cmd == CTX_STAR_CAT_RENAME) RenameStarCategory(hwnd, starCat);
+    else if (cmd == CTX_STAR_CAT_DELETE) DeleteStarCategory(hwnd, starCat);
     else if (cmd == CTX_ADD_FAV) { FavoritesAdd(path); RefreshFavoritesInTree(); }
     else if (cmd == CTX_REMOVE_FAV) { FavoritesRemove(path); RefreshFavoritesInTree(); }
     else if (cmd >= CTX_SHELF_REMOVE_BASE && cmd < CTX_SHELF_REMOVE_BASE + inShelves.size())

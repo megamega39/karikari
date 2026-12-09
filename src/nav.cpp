@@ -1,4 +1,4 @@
-﻿#include "nav.h"
+#include "nav.h"
 #include "natural_sort.h"
 #include "task_pool.h"
 #include "navbar.h"
@@ -216,6 +216,7 @@ bool NavPlaceGone(const std::wstring& place)
 std::wstring NavPlaceName(const std::wstring& place)
 {
     if (IsShelfPlace(place)) return ShelfPlaceName(place);
+    if (IsStarsPlace(place)) return I18nGet(L"ui.stars");
     if (IsFolderViewPlace(place)) return NavPlaceName(place.substr(5));
     auto pos = place.find_last_of(L'\\');
     return pos != std::wstring::npos ? place.substr(pos + 1) : place;
@@ -248,9 +249,30 @@ void EnterBookshelfMode()
         {
             SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(TRUE, 0));
             SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(FALSE, 0));
+            SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(FALSE, 0));
         }
         LayoutChildren(g_app.wnd.hwndMain); // ツリーの見出し（本棚・全削除）を出す
     }
+}
+
+extern std::wstring g_starsFilterText; // window.cpp
+
+// ★モードにする（★画面は出さない）。もう★モードなら何もしない
+void EnterStarsMode()
+{
+    if (GetTreeMode() == 3) return;
+    if (GetTreeMode() == 0) SaveNormalTreeState();
+    ShowStarsTree();
+    if (g_app.wnd.hwndHistoryFilter)
+        SetWindowTextW(g_app.wnd.hwndHistoryFilter, g_starsFilterText.c_str()); // 履歴と★で別々に覚えた絞り込み
+    BuildHistoryList();
+    if (g_app.wnd.hwndNavBar)
+    {
+        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(FALSE, 0));
+        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(FALSE, 0));
+        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(TRUE, 0));
+    }
+    LayoutChildren(g_app.wnd.hwndMain);
 }
 
 static void OpenShelfPlace(const std::wstring& place, bool updateHistory)
@@ -378,6 +400,27 @@ static std::atomic<int> g_navGeneration{0};
 static void NavigateResolved(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from,
                              DWORD attr, std::vector<FileItem>* listed);
 
+// 裏で開いた物（書庫・HDD 上の画像）が届いた時、その間に★画面か本棚の棚の一覧が出ていれば
+// （起動時の復元や、読み込み中にボタンを押した時）、表示（GoToFile が並びを閉じる）の後に出し直す。開いた物は裏に残す。
+// その場で開く時や、並びから本を開いた時は、NavigateTo が先に並びを閉じているので何もしない。
+// 棚の中（SHELF:棚）は、出す時に開いている本を外すので、届いた結果は別の書庫として捨てられる（ここでは扱わない）
+struct KeepShelfScreen
+{
+    const std::wstring place = []() -> std::wstring {
+        if (!ShelfViewIsOpen()) return L"";
+        std::wstring p = ShelfViewPlace();
+        return (IsStarsPlace(p) || p == L"SHELF:") ? p : L"";
+    }();
+    ~KeepShelfScreen()
+    {
+        if (place.empty() || ShelfViewPlace() == place) return; // 書庫のサムネイル一覧に替わった時も戻す
+        if (GetTreeMode() != (IsStarsPlace(place) ? 3 : 1)) return;
+        NavigateOptions opts;
+        opts.updateHistory = false;
+        NavigateTo(place, opts);
+    }
+};
+
 static void StartNavProbe(int gen, const std::wstring& path, const NavigateOptions& opts, const std::wstring& from)
 {
     // 待つ間は今の表示のまま。無かった時に今まで通り何も変わらないように
@@ -431,6 +474,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     if (path.empty()) return;
     const std::wstring from = NavCurrentPlace(); // 本棚画面を閉じる前に
     if (IsShelfPlace(path)) { OpenShelfPlace(path, opts.updateHistory); return; }
+    if (IsStarsPlace(path)) { EnterStarsMode(); ShowStarsScreen(opts.updateHistory); return; }
     if (IsFolderViewPlace(path))
     {
         // フォルダの並び。そのフォルダの画像を見ているなら並びに戻すだけ、そうでなければフォルダを開く（通常モードなら並びが出る）
@@ -497,6 +541,7 @@ static void NavigateResolved(const std::wstring& path, const NavigateOptions& op
                              DWORD attr, std::vector<FileItem>* listed)
 {
     if (attr == INVALID_FILE_ATTRIBUTES) return;
+    KeepShelfScreen keepShelf;
 
     if (attr & FILE_ATTRIBUTE_DIRECTORY)
     {
@@ -968,6 +1013,7 @@ void GoToFile(int index)
     g_app.nav.shownFile = path;
     g_app.nav.shownFile2 = (g_app.viewer.pagesInView == 2 && index + 1 < (int)g_app.nav.viewableFiles.size())
         ? g_app.nav.viewableFiles[index + 1] : std::wstring();
+    UpdateStarButton();
 
     SyncListViewAndStatus(index, path);
     PrefetchStart(index, g_app.nav.lastNavDirection);
@@ -986,6 +1032,7 @@ void ClearShownFile()
     g_app.nav.currentFileIndex = -1;
     g_app.nav.shownFile.clear();
     g_app.nav.shownFile2.clear();
+    UpdateStarButton();
 }
 
 // 一覧の中身が変わった後に呼ぶ。表示中のファイルをパスで探し、番号と選択を合わせる（画像は読み直さない）
@@ -1253,6 +1300,7 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
     }
 
     ClearSpreadCache(); // 書庫切替時に見開き判定キャッシュをクリア
+    KeepShelfScreen keepShelf;
     const bool failed = result->fileItems.empty();
     const std::wstring startFile = result->startIndex < (int)result->viewableFiles.size()
         ? result->viewableFiles[result->startIndex] : std::wstring();

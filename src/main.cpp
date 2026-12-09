@@ -5,6 +5,7 @@
 #include "archive.h"
 #include "pdf.h"
 #include "history.h"
+#include "stars.h"
 #include "nav.h"
 #include "cache.h"
 #include "stream_cache.h"
@@ -100,6 +101,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     LoadKeyBindings(); // ショートカットキー読み込み（デフォルト初期化含む）
     const StartupNotice notice = CheckStartupFiles(InitArchive());
     HistoryLoad();
+    StarsLoad();
     NavHistoryLoad();
     FavoritesLoad();
     BookshelfLoad();

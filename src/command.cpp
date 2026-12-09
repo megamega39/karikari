@@ -13,6 +13,7 @@
 #include "settings.h"
 #include "input_utils.h"
 #include "history.h"
+#include "stars.h"
 #include "archive.h"
 #include "media.h"
 #include "window.h"
@@ -220,6 +221,34 @@ void HandleCommand(HWND hwnd, UINT cmd)
         BuildHistoryList();
         LayoutChildren(hwnd);
         UpdateAddressBar(I18nGet(L"ui.history").c_str());
+        break;
+    }
+
+    // ★画面（トグル：もう一度押すと通常に戻る）。左に★の一覧、右に★の並び
+    case IDM_NAV_STARS:
+    {
+        if (GetTreeMode() == 3)
+        {
+            ShowNormalTree();
+            UpdateFolderLabel();
+            LayoutChildren(hwnd);
+            RevealCurrentPath();
+            break;
+        }
+        EnterStarsMode();
+        ShowStarsScreen();
+        break;
+    }
+
+    // 見ている物に★を付ける・外す
+    case IDM_VIEW_STAR:
+    {
+        const std::wstring target = CurrentStarTarget();
+        if (target.empty()) break;
+        const bool added = StarsToggle(target);
+        if (g_app.wnd.hwndStatusBar) // 右端の知らせの欄に出す
+            SendMessageW(g_app.wnd.hwndStatusBar, SB_SETTEXTW, 3, (LPARAM)I18nGet(added ? L"status.starAdded" : L"status.starRemoved").c_str());
+        OnStarsChanged();
         break;
     }
 
@@ -479,6 +508,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
     {
         SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(GetTreeMode() == 1, 0));
         SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(GetTreeMode() == 2, 0));
+        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(GetTreeMode() == 3, 0));
     }
 }
 

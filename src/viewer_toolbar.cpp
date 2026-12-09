@@ -4,6 +4,8 @@
 #include "viewer.h"
 #include "navbar.h"
 #include "settings.h"
+#include "stars.h"
+#include "shelfview.h"
 #include <algorithm>
 
 // navbar.cpp のキャッシュ関数を再利用
@@ -36,6 +38,8 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uE72E", true  },  // 16: Keep zoom (Lock)
     { L"\uE9A6", true  },  // 17: Enlarge small images (FitPage)
     { L"\uF0E2", true  },  // 18: Open archives as thumbnails (GridView)
+    { L"\uE734", true  },  // 19: Star (FavoriteStar, 付いていない)
+    { L"\uE735", true  },  // 20: Star (FavoriteStarFill, 付いている)
 };
 
 // 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
@@ -210,6 +214,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_SPREAD,     12, 0 },
         { 1, 0,                    0, 8 },
         { 0, IDM_VIEW_ARCHIVE_LIST, 18, 0 },
+        { 0, IDM_VIEW_STAR,       19, 0 },
     };
     g_zoomLabelSepIndex = -1;
     HWND hRight = CreateToolbarBase(parent, hInst, IDC_VIEWER_TOOLBAR + 1, hil);
@@ -349,4 +354,29 @@ void UpdateViewerToolbarState()
     tbi.dwMask = TBIF_IMAGE;
     tbi.iImage = g_app.viewer.isRTL ? 14 : 13;  // 14=←, 13=→
     SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_BINDING, (LPARAM)&tbi);
+
+    UpdateStarButton();
+}
+
+// ★を付ける相手: 書庫（PDF も）を見ているなら書庫まるごと、そうでなければ見ている画像・動画
+std::wstring CurrentStarTarget()
+{
+    // ★・本棚の並びを出している間は相手なし（裏で開いたままの書庫に★が付くと、見えていない物に付いてしまう）
+    if (!g_app.nav.isMediaMode && ShelfViewShouldShow() && !ShelfViewIsFolder()) return L"";
+    if (g_app.nav.inArchiveMode) return g_app.nav.currentArchive;
+    return g_app.nav.shownFile;
+}
+
+// ★のボタン: 見ている物が★付きなら塗った★。何も見ていなければ押せない
+void UpdateStarButton()
+{
+    HWND tb = g_app.wnd.hwndViewerTbRight;
+    if (!tb) return;
+    const std::wstring target = CurrentStarTarget();
+    TBBUTTONINFOW tbi = {};
+    tbi.cbSize = sizeof(tbi);
+    tbi.dwMask = TBIF_IMAGE;
+    tbi.iImage = StarsHas(target) ? 20 : 19;
+    SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_STAR, (LPARAM)&tbi);
+    SendMessageW(tb, TB_ENABLEBUTTON, IDM_VIEW_STAR, MAKELONG(!target.empty(), 0));
 }

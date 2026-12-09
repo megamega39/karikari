@@ -3,6 +3,8 @@
 
 void CreateViewerToolbars(HWND parent, HINSTANCE hInst);
 void UpdateViewerToolbarState();
+void UpdateStarButton();             // 見ている物が★付きかに合わせる（ページ・書庫が替わった時にも呼ぶ）
+std::wstring CurrentStarTarget();    // ★を付ける相手（書庫を見ているなら書庫、それ以外は見ている画像・動画）
 void LayoutViewerToolbarLabels();
 void UpdatePageCounter(int current, int total);
 void UpdateZoomLabel();

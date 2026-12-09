@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "bookshelf_format.h"
 #include "history_format.h"
+#include "stars_format.h"
 #include "path_moved.h"
 
 static const wchar_t* const kNames[] = {
@@ -113,4 +114,93 @@ TEST(PathMoved, ReplacesSelfAndChildrenOnly) {
     EXPECT_EQ(moved(L"C:\\本"), L"-");
     std::wstring p = L"C:\\x";
     EXPECT_FALSE(ReplaceMovedPath(p, L"", L"y"));
+}
+
+
+// ★: 新しい形の書いて読む往復（カテゴリー・名前に変わった文字があっても）
+TEST(StarsFormat, RoundTrip)
+{
+    StarsData d;
+    d.categories = { { L"c1", L"好き \"x\"" }, { L"c2", L"back\\slash" } };
+    int i = 0;
+    for (auto n : kNames)
+    {
+        StarEntry e;
+        e.path = std::wstring(L"C:\\本\\") + n;
+        e.name = n;
+        e.entryType = L"image";
+        e.accessTime.dwLowDateTime = 1000u + i;
+        e.accessTime.dwHighDateTime = 7;
+        e.cat = (i % 3 == 0) ? L"" : (i % 3 == 1) ? L"c1" : L"c2";
+        d.items.push_back(e);
+        i++;
+    }
+    StarsData back;
+    ASSERT_TRUE(ParseStars(SerializeStars(d), back));
+    ASSERT_EQ(back.categories.size(), 2u);
+    EXPECT_EQ(back.categories[0].name, L"好き \"x\"");
+    EXPECT_EQ(back.categories[1].name, L"back\\slash");
+    ASSERT_EQ(back.items.size(), d.items.size());
+    for (size_t k = 0; k < d.items.size(); k++)
+    {
+        EXPECT_EQ(back.items[k].path, d.items[k].path);
+        EXPECT_EQ(back.items[k].name, d.items[k].name);
+        EXPECT_EQ(back.items[k].cat, d.items[k].cat);
+        EXPECT_EQ(back.items[k].accessTime.dwLowDateTime, d.items[k].accessTime.dwLowDateTime);
+        EXPECT_EQ(back.items[k].accessTime.dwHighDateTime, d.items[k].accessTime.dwHighDateTime);
+    }
+}
+
+// ★: 以前の形（履歴と同じ配列）は全部が未分類になる
+TEST(StarsFormat, ReadsOldArray)
+{
+    StarsData d;
+    EXPECT_TRUE(ParseStars(L"[{\"path\":\"C:\\\\x\\\\a.png\",\"name\":\"a.png\",\"type\":\"image\",\"time\":5},"
+                           L"{\"path\":\"C:\\\\x\\\\b.zip\",\"type\":\"archive\",\"time\":6}]", d));
+    ASSERT_EQ(d.items.size(), 2u);
+    EXPECT_TRUE(d.categories.empty());
+    EXPECT_EQ(d.items[0].path, L"C:\\x\\a.png");
+    EXPECT_EQ(d.items[0].cat, L"");
+    EXPECT_EQ(d.items[1].name, L"b.zip");
+}
+
+// ★: 空のカテゴリーは残り（ドラッグで移す先）、無いカテゴリーを指す物は未分類になる
+TEST(StarsFormat, PrunesCategories)
+{
+    StarsData d;
+    d.categories = { { L"c1", L"A" }, { L"c2", L"空" } };
+    d.items = { { L"C:\\1.png", L"1.png", L"image", {}, L"c1" }, { L"C:\\2.png", L"2.png", L"image", {}, L"c9" } };
+    PruneStarCategories(d);
+    ASSERT_EQ(d.categories.size(), 2u);
+    EXPECT_EQ(d.items[0].cat, L"c1");
+    EXPECT_EQ(d.items[1].cat, L"");
+}
+
+// ★: 空のカテゴリーも書いて読んで残る
+TEST(StarsFormat, KeepsEmptyCategory)
+{
+    StarsData d;
+    d.categories = { { L"c1", L"空" } };
+    StarsData back;
+    ASSERT_TRUE(ParseStars(SerializeStars(d), back));
+    ASSERT_EQ(back.categories.size(), 1u);
+    EXPECT_EQ(back.categories[0].name, L"空");
+    EXPECT_TRUE(back.items.empty());
+}
+
+// ★: 出す順は 未分類 → カテゴリーを作った順。中は★を付けた順のまま
+TEST(StarsFormat, DisplayOrder)
+{
+    StarsData d;
+    d.categories = { { L"b", L"B" }, { L"a", L"A" } };
+    d.items = {
+        { L"C:\\1", L"1", L"image", {}, L"a" },
+        { L"C:\\2", L"2", L"image", {}, L"" },
+        { L"C:\\3", L"3", L"image", {}, L"b" },
+        { L"C:\\4", L"4", L"image", {}, L"a" },
+        { L"C:\\5", L"5", L"image", {}, L"" },
+    };
+    std::wstring order;
+    for (const StarEntry* e : StarsDisplayOrder(d)) order += e->name;
+    EXPECT_EQ(order, L"25314");
 }

@@ -27,6 +27,7 @@
 #include "window_place.h"
 #include "settings.h"
 #include "history.h"
+#include "stars.h"
 #include "archive.h"
 #include "prefetch.h"
 #include "cache.h"
@@ -316,7 +317,7 @@ void RebuildUI()
             wchar_t cls[64] = {};
             GetClassNameW(hChild, cls, 64);
             if (_wcsicmp(cls, L"STATIC") == 0 && idx == 1) // 2番目のSTATIC = ラベル
-                SetWindowTextW(hChild, I18nGet(L"ui.history").c_str());
+                SetWindowTextW(hChild, I18nGet(GetTreeMode() == 3 ? L"ui.stars" : L"ui.history").c_str());
             else if (_wcsicmp(cls, L"BUTTON") == 0)
             {
                 UINT id = (UINT)GetWindowLongPtrW(hChild, GWLP_ID);
@@ -862,6 +863,7 @@ void LayoutChildren(HWND hwndParent)
             g_app.viewer.cachedViewH.store(contentH, std::memory_order_relaxed);
         }
     }
+    UpdateStarButton(); // ★・本棚の並びを出している間は★を押せない（出し入れ・モードの切り替えはここを通る）
     LayoutViewerToolbarLabels();
     ApplyUiVisibility(true);
     RepaintPlacedChildren();
@@ -910,6 +912,7 @@ static std::wstring FormatAccessTime(const FILETIME& ft)
 }
 
 std::wstring g_historyFilterText;
+std::wstring g_starsFilterText; // ★の一覧の絞り込み（履歴とは別に覚える）
 static std::vector<std::wstring> g_historyRows; // 行（lParam）→ パス。名前は別の場所のファイルと重なる
 static bool g_historySelecting = false; // 作り直した後に選択を戻している間（開かない）
 
@@ -945,7 +948,7 @@ static void SelectOpenHistoryRow(HWND hList, bool scrollIntoView)
 
 void SelectOpenHistoryRowIfShown()
 {
-    if (GetTreeMode() == 2 && g_app.wnd.hwndHistoryList)
+    if (IsListTreeMode(GetTreeMode()) && g_app.wnd.hwndHistoryList)
         SelectOpenHistoryRow(g_app.wnd.hwndHistoryList, true);
 }
 
@@ -954,16 +957,283 @@ static std::wstring HistoryRowPath(LPARAM row)
     return (row >= 0 && row < (LPARAM)g_historyRows.size()) ? g_historyRows[row] : std::wstring();
 }
 
+// 左の一覧の見出し（絵と名前）を、履歴か★かに合わせる
+static void ApplyListHeaderMode()
+{
+    const bool stars = GetTreeMode() == 3;
+    const wchar_t* icon = stars ? L"\uE735" : L"\uE81C";
+    const std::wstring label = I18nGet(stars ? L"ui.stars" : L"ui.history");
+    if (g_histParts.icon && WindowText(g_histParts.icon) != icon) SetWindowTextW(g_histParts.icon, icon);
+    if (g_histParts.label && WindowText(g_histParts.label) != label) SetWindowTextW(g_histParts.label, label.c_str());
+}
+
+// ★の一覧の見出し（グループ）の番号: 未分類が 0、カテゴリーは並びの番号 + 1
+static int StarGroupId(const std::wstring& catId)
+{
+    const auto& cats = StarsGetCategories();
+    for (int i = 0; i < (int)cats.size(); i++)
+        if (cats[i].id == catId) return i + 1;
+    return 0;
+}
+
+// 見出しの番号からカテゴリーの id（未分類・無い番号は空）
+static std::wstring StarCategoryOfGroup(int groupId)
+{
+    const auto& cats = StarsGetCategories();
+    return (groupId >= 1 && groupId <= (int)cats.size()) ? cats[groupId - 1].id : L"";
+}
+
+// ★の一覧を左に出す。カテゴリーの見出しごとに、未分類 → 作った順。中は★を付けた順。2列目は付けた日時
+static void BuildStarsList(HWND hList)
+{
+    SendMessageW(hList, LVM_ENABLEGROUPVIEW, TRUE, 0);
+    {
+        const std::wstring uncategorized = I18nGet(L"stars.uncategorized");
+        auto addGroup = [hList](int id, const std::wstring& name) {
+            LVGROUP lvg = {};
+            lvg.cbSize = sizeof(lvg);
+            lvg.mask = LVGF_HEADER | LVGF_GROUPID;
+            lvg.pszHeader = (LPWSTR)name.c_str();
+            lvg.iGroupId = id;
+            SendMessageW(hList, LVM_INSERTGROUP, (WPARAM)-1, (LPARAM)&lvg);
+        };
+        addGroup(0, uncategorized);
+        const auto& cats = StarsGetCategories();
+        for (int i = 0; i < (int)cats.size(); i++) addGroup(i + 1, cats[i].name);
+    }
+    const std::wstring lowerFilter = ToLowerW(g_starsFilterText);
+    int idx = 0;
+    for (const StarEntry* p : StarsInDisplayOrder())
+    {
+        const StarEntry& entry = *p;
+        if (!lowerFilter.empty() && ToLowerW(entry.name).find(lowerFilter) == std::wstring::npos) continue;
+        LVITEMW lvi = {};
+        lvi.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_PARAM | LVIF_GROUPID;
+        lvi.iGroupId = StarGroupId(entry.cat);
+        lvi.iItem = idx;
+        lvi.pszText = (LPWSTR)entry.name.c_str();
+        lvi.iImage = GetFileIconIndex(entry.name, false);
+        lvi.lParam = (LPARAM)g_historyRows.size();
+        g_historyRows.push_back(entry.path);
+        const int insertedIdx = (int)SendMessageW(hList, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
+        if (insertedIdx >= 0)
+        {
+            const std::wstring timeStr = FormatAccessTime(entry.accessTime);
+            LVITEMW lvi2 = {};
+            lvi2.iSubItem = 1;
+            lvi2.pszText = (LPWSTR)timeStr.c_str();
+            SendMessageW(hList, LVM_SETITEMTEXTW, insertedIdx, (LPARAM)&lvi2);
+        }
+        idx++;
+    }
+
+    // 空のカテゴリーは見出しが出ないので、字の無い仮の行を置く（ドラッグ中だけ「ここへドラッグして移す」）。パスは空 = 開かない
+    if (lowerFilter.empty())
+    {
+        const auto& cats = StarsGetCategories();
+        for (int i = 0; i < (int)cats.size(); i++)
+        {
+            const bool empty = std::none_of(StarsGetAll().begin(), StarsGetAll().end(),
+                [&](const StarEntry& e) { return e.cat == cats[i].id; });
+            if (!empty) continue;
+            LVITEMW lvi = {};
+            lvi.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_PARAM | LVIF_GROUPID;
+            lvi.iImage = I_IMAGENONE; // 絵も出さない
+            lvi.iGroupId = i + 1;
+            lvi.iItem = idx++;
+            lvi.pszText = (LPWSTR)L"";
+            lvi.lParam = (LPARAM)g_historyRows.size();
+            g_historyRows.push_back(L"");
+            SendMessageW(hList, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
+        }
+    }
+}
+
+// ★の一覧のドラッグ（行を別のカテゴリーの見出しへ移す）
+struct StarDrag {
+    bool pressed = false;  // 行の上で左ボタンを押している
+    bool dragging = false; // 動かしてドラッグになった
+    int item = -1;         // 押した行
+    POINT start = {};
+    std::wstring path;
+    int target = -1;       // 落とす先のグループ（-1 = 無し）
+};
+static StarDrag g_starDrag;
+
+// 一覧の中の点の下のグループ（見出し・行・その間）。無ければ -1
+static int StarGroupAt(HWND hList, POINT pt)
+{
+    RECT client;
+    GetClientRect(hList, &client);
+    if (!PtInRect(&client, pt)) return -1;
+    for (int g = 0; g <= (int)StarsGetCategories().size(); g++)
+    {
+        RECT rc = {};
+        rc.top = LVGGR_GROUP;
+        if (SendMessageW(hList, LVM_GETGROUPRECT, g, (LPARAM)&rc) && PtInRect(&rc, pt)) return g;
+    }
+    return -1;
+}
+
+// 落とす先のグループの行に目印を付ける（-1 で全部外す）
+static void MarkStarDropGroup(HWND hList, int group)
+{
+    LVITEMW mark = {};
+    mark.stateMask = LVIS_DROPHILITED;
+    SendMessageW(hList, LVM_SETITEMSTATE, (WPARAM)-1, (LPARAM)&mark);
+    if (group < 0) return;
+    const int count = (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0);
+    for (int i = 0; i < count; i++)
+    {
+        LVITEMW lvi = {};
+        lvi.iItem = i; lvi.mask = LVIF_GROUPID;
+        if (!SendMessageW(hList, LVM_GETITEMW, 0, (LPARAM)&lvi) || lvi.iGroupId != group) continue;
+        mark.state = LVIS_DROPHILITED;
+        SendMessageW(hList, LVM_SETITEMSTATE, i, (LPARAM)&mark);
+    }
+}
+
+// 空のカテゴリーの仮の行の字を、ドラッグ中だけ出す（普段は字の無い行）
+static void ShowStarDropHints(HWND hList, bool show)
+{
+    const std::wstring text = show ? I18nGet(L"stars.dropHere") : L"";
+    const int count = (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0);
+    for (int i = 0; i < count; i++)
+    {
+        LVITEMW lvi = {};
+        lvi.iItem = i; lvi.mask = LVIF_PARAM;
+        if (!SendMessageW(hList, LVM_GETITEMW, 0, (LPARAM)&lvi) || !HistoryRowPath(lvi.lParam).empty()) continue;
+        LVITEMW t = {};
+        t.pszText = (LPWSTR)text.c_str();
+        SendMessageW(hList, LVM_SETITEMTEXTW, i, (LPARAM)&t);
+    }
+}
+
+static void EndStarDrag(HWND hList)
+{
+    const bool wasDragging = g_starDrag.dragging;
+    g_starDrag = {};
+    if (wasDragging) { MarkStarDropGroup(hList, -1); ShowStarDropHints(hList, false); }
+    if (GetCapture() == hList) ReleaseCapture();
+}
+
+// サブクラスから呼ぶ。処理したら true
+static bool HandleStarDragMessage(HWND hList, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    const POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+    switch (msg)
+    {
+    case WM_LBUTTONDOWN:
+    {
+        if (GetTreeMode() != 3) return false;
+        LVHITTESTINFO ht = {};
+        ht.pt = pt;
+        const int idx = (int)SendMessageW(hList, LVM_HITTEST, 0, (LPARAM)&ht);
+        if (idx < 0) return false;
+        LVITEMW lvi = {};
+        lvi.iItem = idx; lvi.mask = LVIF_PARAM;
+        SendMessageW(hList, LVM_GETITEMW, 0, (LPARAM)&lvi);
+        const std::wstring path = HistoryRowPath(lvi.lParam);
+        SetFocus(hList);
+        if (path.empty()) return true; // 仮の行: 選ばない（開くものが無い）
+        // 押しただけでは選ばない（選ぶ＝開くので、ドラッグしようとしただけで開いてしまう）。離した時に開く
+        g_starDrag = {};
+        g_starDrag.pressed = true;
+        g_starDrag.item = idx;
+        g_starDrag.start = pt;
+        g_starDrag.path = path;
+        SetCapture(hList);
+        return true;
+    }
+    case WM_MOUSEMOVE:
+    {
+        if (!g_starDrag.pressed) return false;
+        if (!g_starDrag.dragging)
+        {
+            if (abs(pt.x - g_starDrag.start.x) < GetSystemMetrics(SM_CXDRAG) &&
+                abs(pt.y - g_starDrag.start.y) < GetSystemMetrics(SM_CYDRAG)) return true;
+            g_starDrag.dragging = true;
+            KillTimer(GetParent(hList), kHoverTimerId);
+            HideHoverPreview();
+            ShowStarDropHints(hList, true);
+        }
+        // 上下の端ではスクロール
+        RECT client;
+        GetClientRect(hList, &client);
+        const int edge = GetSystemMetrics(SM_CYMENU);
+        if (pt.y < client.top + edge) SendMessageW(hList, LVM_SCROLL, 0, -edge / 2);
+        else if (pt.y > client.bottom - edge) SendMessageW(hList, LVM_SCROLL, 0, edge / 2);
+        const int target = StarGroupAt(hList, pt);
+        if (target != g_starDrag.target)
+        {
+            g_starDrag.target = target;
+            MarkStarDropGroup(hList, target);
+        }
+        SetCursor(LoadCursorW(nullptr, target >= 0 ? IDC_ARROW : IDC_NO));
+        return true;
+    }
+    case WM_LBUTTONUP:
+    {
+        if (!g_starDrag.pressed) return false;
+        const StarDrag d = g_starDrag;
+        EndStarDrag(hList);
+        if (!d.dragging)
+        {
+            // 動かさずに離した: 普通のクリック（選ぶと開く）
+            LVITEMW st = {};
+            st.stateMask = st.state = LVIS_SELECTED | LVIS_FOCUSED;
+            SendMessageW(hList, LVM_SETITEMSTATE, d.item, (LPARAM)&st);
+            return true;
+        }
+        if (d.target >= 0)
+        {
+            const std::wstring cat = StarCategoryOfGroup(d.target);
+            if (StarsHas(d.path) && StarsCategoryOf(d.path) != cat)
+            {
+                StarsMoveTo(d.path, cat);
+                OnStarsChanged();
+            }
+        }
+        return true;
+    }
+    case WM_KEYDOWN:
+        if (wParam != VK_ESCAPE || !g_starDrag.pressed) return false;
+        EndStarDrag(hList);
+        return true;
+    case WM_CAPTURECHANGED:
+        if (g_starDrag.pressed && (HWND)lParam != hList)
+        {
+            const bool wasDragging = g_starDrag.dragging;
+            g_starDrag = {};
+            if (wasDragging) { MarkStarDropGroup(hList, -1); ShowStarDropHints(hList, false); }
+        }
+        return false;
+    }
+    return false;
+}
+
 void BuildHistoryList()
 {
     HWND hList = g_app.wnd.hwndHistoryList;
     if (!hList) return;
 
+    ApplyListHeaderMode();
     SendMessageW(hList, WM_SETREDRAW, FALSE, 0);
     SendMessageW(hList, LVM_DELETEALLITEMS, 0, 0);
     g_historyRows.clear();
     // グループ削除
     SendMessageW(hList, LVM_REMOVEALLGROUPS, 0, 0);
+
+    if (GetTreeMode() == 3)
+    {
+        BuildStarsList(hList);
+        FitHistoryColumns(hList);
+        SelectOpenHistoryRow(hList, true);
+        SendMessageW(hList, WM_SETREDRAW, TRUE, 0);
+        InvalidateRect(hList, nullptr, TRUE);
+        return;
+    }
+    SendMessageW(hList, LVM_ENABLEGROUPVIEW, TRUE, 0);
 
     // グループ作成
     struct { int id; const wchar_t* name; } groups[] = {
@@ -1102,6 +1372,31 @@ void ShowShelfLevel(const std::wstring& catId, bool updateHistory)
     LayoutChildren(hwnd);
 }
 
+// ★画面: 右に★の付いた物のサムネイルを並べる（開いている物は裏にそのまま残す。棚の一覧と同じ）
+void ShowStarsScreen(bool updateHistory)
+{
+    HWND hwnd = g_app.wnd.hwndMain;
+    if (updateHistory) NavRecordPlace(L"STARS:"); // 開いた後に ← で戻れるように
+    ExitMediaMode(); // 動画を出したままだと、並びがその下に隠れる
+    UpdateAddressBar(I18nGet(L"ui.stars").c_str());
+    ShelfViewOpenStars(hwnd);
+    LayoutChildren(hwnd);
+}
+
+// ★を付けた・外した後に、★のボタン・左の一覧・右の並びを合わせる
+void OnStarsChanged()
+{
+    UpdateStarButton();
+    if (GetTreeMode() == 3)
+    {
+        HWND hList = g_app.wnd.hwndHistoryList;
+        const int oldTop = hList ? (int)SendMessageW(hList, LVM_GETTOPINDEX, 0, 0) : 0;
+        BuildHistoryList();
+        if (hList && oldTop > 0) SendMessageW(hList, LVM_ENSUREVISIBLE, std::min(oldTop, (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0) - 1), FALSE);
+    }
+    if (IsStarsPlace(ShelfViewPlace())) ShelfViewRefresh(); // ★の並びを出している時だけ（本棚画面には触らない）
+}
+
 static void HandleNotify(HWND hwnd, LPNMHDR pnm)
 {
     // 履歴ListView選択変更
@@ -1141,7 +1436,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_NAV_REFRESH:   s = TipWithKey(I18nGet(L"nav.refresh"), L"refresh"); break;
         case IDM_NAV_BOOKSHELF: s = TipWithKey(I18nGet(L"ui.bookshelf"), L"bookshelf"); break;
         case IDM_NAV_HISTORY:   s = TipWithKey(I18nGet(L"ui.history"), L"history"); break;
-        case IDM_NAV_LIST:      s = TipWithKey(I18nGet(L"nav.list"), L"list_view"); break;
+        case IDM_NAV_STARS:     s = I18nGet(L"ui.stars"); break;
+        case IDM_NAV_LIST:     s = TipWithKey(I18nGet(L"nav.list"), L"list_view"); break;
         case IDM_NAV_GRID:      s = TipWithKey(I18nGet(L"nav.grid"), L"grid_view"); break;
         case IDM_NAV_HOVER:     s = TipWithKey(I18nGet(L"nav.hover"), L"hover_preview"); break;
         case IDM_NAV_SETTINGS:  s = TipWithKey(I18nGet(L"ui.settings"), L"settings"); break;
@@ -1180,6 +1476,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_VIEW_KEEP_ZOOM:  s = I18nGet(L"settings.keepzoom"); break;
         case IDM_VIEW_ENLARGE:    s = TipWithKey(I18nGet(L"settings.enlarge"), L"toggle_enlarge"); break;
         case IDM_VIEW_ARCHIVE_LIST: s = TipWithKey(I18nGet(L"settings.archivelist"), L"toggle_archive_list"); break;
+        case IDM_VIEW_STAR:       s = I18nGet(L"viewer.star"); break;
         }
         if (!s.empty())
             wcsncpy_s(tip->pszText, tip->cchTextMax, s.c_str(), _TRUNCATE);
@@ -1786,7 +2083,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         CreateNavBar(hwnd, hInst);
         CreateNavBarRight(hwnd, hInst);
         // 本棚・履歴・ホバーボタンをチェック可能に（モード中ハイライト）
-        for (UINT cmd : { IDM_NAV_HOVER, IDM_NAV_BOOKSHELF, IDM_NAV_HISTORY })
+        for (UINT cmd : { IDM_NAV_HOVER, IDM_NAV_BOOKSHELF, IDM_NAV_HISTORY, IDM_NAV_STARS })
         {
             TBBUTTONINFOW tbi = {};
             tbi.cbSize = sizeof(tbi);
@@ -2174,6 +2471,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 }
                 if (msg == WM_CHAR && (wParam == L'\r' || wParam == L'\n' || wParam == L'\t' || wParam == L'\x1b'))
                     return 0;
+                // ★の一覧: 行をドラッグして別のカテゴリーへ移す
+                if (HandleStarDragMessage(hwnd, msg, wParam, lParam)) return 0;
                 // 右クリック: 標準の動きだと行が選ばれ、選択＝開くなので開いてしまう。選択は変えずにメニューだけ出す
                 if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONDBLCLK)
                 {
@@ -2207,6 +2506,35 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                             if (SendMessageW(hwnd, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED) < 0)
                                 SelectOpenHistoryRow(hwnd, false);
                         }
+                        else if (GetTreeMode() == 3)
+                        {
+                            // 空のカテゴリーの仮の行: そのカテゴリーの見出しと同じメニュー
+                            lvi.mask = LVIF_GROUPID;
+                            SendMessageW(hwnd, LVM_GETITEMW, 0, (LPARAM)&lvi);
+                            POINT pt = ht.pt;
+                            ClientToScreen(hwnd, &pt);
+                            ShowStarCategoryMenu(GetParent(hwnd), StarCategoryOfGroup(lvi.iGroupId), pt);
+                        }
+                    }
+                    else if (GetTreeMode() == 3)
+                    {
+                        // ★の一覧の見出し・空き: 新しいカテゴリー。カテゴリーの見出しなら名前の変更・削除も
+                        std::wstring catId;
+                        for (int g = 1; g <= (int)StarsGetCategories().size(); g++)
+                        {
+                            RECT rc = {};
+                            rc.top = LVGGR_HEADER;
+                            if (SendMessageW(hwnd, LVM_GETGROUPRECT, g, (LPARAM)&rc) && PtInRect(&rc, ht.pt))
+                            {
+                                catId = StarCategoryOfGroup(g);
+                                break;
+                            }
+                        }
+                        POINT pt = ht.pt;
+                        ClientToScreen(hwnd, &pt);
+                        KillTimer(GetParent(hwnd), kHoverTimerId);
+                        HideHoverPreview();
+                        ShowStarCategoryMenu(GetParent(hwnd), catId, pt);
                     }
                     return 0;
                 }
@@ -2403,11 +2731,21 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         {
             wchar_t buf[256] = {};
             GetWindowTextW(g_app.wnd.hwndHistoryFilter, buf, 255);
-            g_historyFilterText = buf;
+            (GetTreeMode() == 3 ? g_starsFilterText : g_historyFilterText) = buf;
             BuildHistoryList();
             return 0;
         }
-        // 履歴「全削除」ボタン
+        // 履歴「全削除」ボタン（★の一覧では★を全部外す）
+        if (LOWORD(wParam) == 1500 && GetTreeMode() == 3)
+        {
+            if (!StarsGetAll().empty() &&
+                MessageBoxW(hwnd, I18nGet(L"dlg.starsclear").c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES)
+            {
+                StarsClear();
+                OnStarsChanged();
+            }
+            return 0;
+        }
         if (LOWORD(wParam) == 1500)
         {
             if (MessageBoxW(hwnd, I18nGet(L"dlg.historyclear").c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES)
@@ -2429,6 +2767,21 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         {
             auto pnmtv = (LPNMTREEVIEWW)pnm;
             if ((pnmtv->action & 0xF) != TVE_EXPAND && GetTreeItemPath(pnmtv->itemNew.hItem) == L"BOOKSHELF_ROOT") return TRUE;
+        }
+        // ★の一覧の空のカテゴリーの仮の行（ここへドラッグ）は薄い字
+        if (pnm->code == NM_CUSTOMDRAW && pnm->hwndFrom == g_app.wnd.hwndHistoryList && GetTreeMode() == 3)
+        {
+            auto* cd = (NMLVCUSTOMDRAW*)pnm;
+            if (cd->dwItemType != LVCDI_GROUP)
+            {
+                if (cd->nmcd.dwDrawStage == CDDS_PREPAINT && !ThemeIsDark()) return CDRF_NOTIFYITEMDRAW;
+                if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT && HistoryRowPath(cd->nmcd.lItemlParam).empty() &&
+                    !(ListView_GetItemState(pnm->hwndFrom, cd->nmcd.dwItemSpec, LVIS_DROPHILITED) & LVIS_DROPHILITED))
+                {
+                    cd->clrText = ThemeIsDark() ? ThemeColor(ThemeRole::DimText) : GetSysColor(COLOR_GRAYTEXT);
+                    return CDRF_NEWFONT;
+                }
+            }
         }
         if (ThemeIsDark() && pnm->code == NM_CUSTOMDRAW)
         {
@@ -2927,6 +3280,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     // Step 3: 前回のツリーのモード（本棚・履歴）に戻してから、前回の書庫/フォルダを復元（消えていれば空のまま）
     if (hasSettings && settings.lastTreeMode == 1) EnterBookshelfMode();
     else if (hasSettings && settings.lastTreeMode == 2) HandleCommand(hwnd, IDM_NAV_HISTORY);
+    else if (hasSettings && settings.lastTreeMode == 3) EnterStarsMode();
     // HDD・ネットワーク上なら有無を確かめない（回り出すまで起動が止まる）。無ければ NavigateTo が何もしない
     if (hasSettings && !settings.lastPath.empty()
         && (IsSlowPath(settings.lastPath) || GetFileAttributesW(settings.lastPath.c_str()) != INVALID_FILE_ATTRIBUTES))
@@ -2937,11 +3291,12 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
         // 再開位置への移動は、書庫・フォルダとも読み終わった時に NavigateTo の側で行う
         NavigateTo(settings.lastPath, opts);
 
-        if (GetTreeMode() == 2 && g_app.wnd.hwndHistoryList)
+        if (IsListTreeMode(GetTreeMode()) && g_app.wnd.hwndHistoryList)
             SelectOpenHistoryRow(g_app.wnd.hwndHistoryList, true); // 開いた本の行を選ぶ
     }
     // 本棚画面を出していたら、その場所を出す（戻る記録には入れない）
-    if (hasSettings && settings.lastTreeMode == 1 && ShelfPlaceExists(settings.lastShelfPlace))
+    if (hasSettings && ((settings.lastTreeMode == 1 && ShelfPlaceExists(settings.lastShelfPlace))
+                        || (settings.lastTreeMode == 3 && IsStarsPlace(settings.lastShelfPlace))))
     {
         NavigateOptions opts;
         opts.updateHistory = false;

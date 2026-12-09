@@ -17,6 +17,7 @@ static const NavButtonDef kNavButtons[] = {
     { IDM_NAV_REFRESH,   L"\uE72C", L"更新" },
     { IDM_NAV_BOOKSHELF, L"\uE82D", L"本棚" },
     { IDM_NAV_HISTORY,   L"\uE81C", L"履歴" },
+    { IDM_NAV_STARS,     L"\uE734", L"★" },
     { 0, nullptr, nullptr }, // セパレータ
     { IDM_NAV_LIST,      L"\uE8FD", L"リスト表示" },
     { IDM_NAV_GRID,      L"\uE80A", L"グリッド表示" },
@@ -114,9 +115,11 @@ void SaveImageListCache(HIMAGELIST hil, const wchar_t* cacheName)
 // アイコンフォントでビットマップを作成してイメージリストに追加
 static HIMAGELIST CreateIconImageList(int cx, int cy)
 {
-    // キャッシュから読み込み試行
+    // キャッシュから読み込み試行（ボタンの数が変わっていたら作り直す。古い絵で並びがずれないように）
+    int expectedCount = 0;
+    for (auto& b : kNavButtons) if (b.icon) expectedCount++;
     HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"navbar_icons_dark" : L"navbar_icons").c_str());
-    if (cached && ImageList_GetImageCount(cached) > 0) return cached;
+    if (cached && ImageList_GetImageCount(cached) == expectedCount) return cached;
     if (cached) ImageList_Destroy(cached);
     const BYTE fg = ThemeIsDark() ? 0xD8 : 50;
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 16, 4);

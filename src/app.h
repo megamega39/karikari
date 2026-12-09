@@ -69,6 +69,7 @@ enum NavCommand : UINT {
     IDM_TREE_BOTTOM = 254, // ツリーの一番下へ
     IDM_TREE_REVEAL = 255, // 開いている場所をツリーに表示
     IDM_TREE_SORT_DIR = 256, // 昇順・降順の切り替え
+    IDM_NAV_STARS = 257,     // ★画面（切り替え）
 };
 
 // ビューアーコマンド
@@ -93,6 +94,7 @@ enum ViewerCommand : UINT {
     IDM_VIEW_KEEP_ZOOM, // ページを替えても拡大率を保つ（切り替え）
     IDM_VIEW_ENLARGE,   // 「ウィンドウに合わせる」で小さい画像も拡大する（切り替え）
     IDM_VIEW_ARCHIVE_LIST, // 書庫を開いたらサムネイル一覧を出す（切り替え）
+    IDM_VIEW_STAR,         // 見ている物に★を付ける・外す
 };
 
 // 履歴ドロップダウンメニューID

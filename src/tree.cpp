@@ -893,7 +893,7 @@ void SetTreeSortMode(TreeSortMode mode, bool descending)
 
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
-    if (g_treeMode == 2) { g_normalTreeKept = false; return; } // 履歴はツリーを使わない。戻る時に新しい並びで作り直す
+    if (IsListTreeMode(g_treeMode)) { g_normalTreeKept = false; return; } // 履歴・★はツリーを使わない。戻る時に新しい並びで作り直す
 
     const bool wasRevealing = g_app.isRevealing;
     g_app.isRevealing = true; // 並べ替えで画像が切り替わらないようにする
@@ -1234,7 +1234,8 @@ std::wstring ShelfIdOfTreeItem(HTREEITEM hItem)
     return tag.compare(0, 4, L"CAT:") == 0 ? tag.substr(4) : L"";
 }
 
-void ShowHistoryTree()
+// 履歴（2）・★（3）: ツリーを隠し、左に一覧（ListView）を出すモードにする
+static void ShowListTree(int mode)
 {
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
@@ -1244,11 +1245,11 @@ void ShowHistoryTree()
         SaveBookshelfExpandState();
     if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
-    // 履歴は別の一覧（ListView）に出し、ツリーは隠れる。通常ツリーはそのまま残し、戻る時に作り直さない。
-    // 絞り込んで刈った形や本棚の中身なら、残しても使えないので空にする
-    const bool keep = g_treeMode == 0 && g_treeFilterLower.empty();
+    // 履歴・★は別の一覧（ListView）に出し、ツリーは隠れる。通常ツリーはそのまま残し、戻る時に作り直さない。
+    // 絞り込んで刈った形や本棚の中身なら、残しても使えないので空にする。履歴と★の間の行き来では残したまま
+    const bool keep = (g_treeMode == 0 && g_treeFilterLower.empty()) || (IsListTreeMode(g_treeMode) && g_normalTreeKept);
     ResetTreeFilterForModeChange();
-    g_treeMode = 2;
+    g_treeMode = mode;
     g_normalTreeKept = keep;
     if (keep) return;
 
@@ -1258,6 +1259,9 @@ void ShowHistoryTree()
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
 }
+
+void ShowHistoryTree() { ShowListTree(2); }
+void ShowStarsTree() { ShowListTree(3); }
 
 // 通常ツリーの展開状態を保存（モード切替前に呼ぶ）
 void SaveNormalTreeState()
@@ -1386,7 +1390,7 @@ void RefreshTree()
         ShowBookshelfTree();
         return;
     }
-    if (g_treeMode == 2) { g_normalTreeKept = false; return; } // 履歴モードはツリー不使用。戻る時に作り直す
+    if (IsListTreeMode(g_treeMode)) { g_normalTreeKept = false; return; } // 履歴・★モードはツリー不使用。戻る時に作り直す
 
     // 通常モード: 展開状態+スクロール位置を保持して再構築
     if (g_preFilterShapeValid && !g_treeFilterLower.empty())
@@ -1455,7 +1459,7 @@ void ShowNormalTree()
     if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
     ResetTreeFilterForModeChange();
-    const bool kept = g_treeMode == 2 && g_normalTreeKept;
+    const bool kept = IsListTreeMode(g_treeMode) && g_normalTreeKept;
     g_treeMode = 0;
     g_normalTreeKept = false;
     if (kept) return; // 履歴に入る前の通常ツリーが隠れて残っている（開き方もそのまま）

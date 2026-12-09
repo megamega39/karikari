@@ -13,12 +13,15 @@ void RefreshFavoritesInTree();
 void SaveTreeCaches(); // アプリ終了時にアイコン/サブフォルダキャッシュを保存
 void ShowBookshelfTree();  // 本棚（お気に入り）のみ表示
 void ShowHistoryTree();    // 履歴のみ表示
-void ShowNormalTree();     // 通常のフォルダツリーに戻す
+void ShowStarsTree();      // ★の一覧のみ表示（履歴と同じ左の一覧を使う）
+void ShowNormalTree();    // 通常のフォルダツリーに戻す
 void SaveNormalTreeState(); // 通常ツリーの展開状態を保存（モード切替前に呼ぶ）
 void RefreshTree();         // ツリーを再構築（展開状態+スクロール位置を保���）
 void ForgetDriveNames();    // 覚えたドライブの名前を捨てる（F5。次に作る時に問い合わせ直す）
 void RemoveTreeItemByPath(const std::wstring& path); // パス一致するツリーノードを削除
-int GetTreeMode();         // 0=通常, 1=本棚, 2=履歴
+int GetTreeMode();         // 0=通常, 1=本棚, 2=履歴, 3=★
+// ツリーを隠して左に一覧（履歴の ListView）を出すモードか（履歴・★）
+inline bool IsListTreeMode(int mode) { return mode == 2 || mode == 3; }
 
 // ツリーのフィルター（通常・本棚）。名前に text を含む項目だけ残す。空なら元に戻す
 // モードを切り替えると空に戻る

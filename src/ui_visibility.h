@@ -29,10 +29,10 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     v.addressBar = v.statusBar = v.viewerToolbar = chrome && s.bars;
     v.addressBar = v.addressBar && s.addressBar;
     v.sidebar = side;
-    v.tree = side && s.treeMode != 2;
+    v.tree = side && s.treeMode != 2 && s.treeMode != 3; // 履歴・★はツリーの代わりに一覧
     v.folderHeader = side && s.treeMode == 0;
     v.bookshelfHeader = side && s.treeMode == 1;
-    v.history = side && s.treeMode == 2;
+    v.history = side && (s.treeMode == 2 || s.treeMode == 3);
     return v;
 }
 

@@ -105,7 +105,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetInt(json, L"lastFileIndex", s.lastFileIndex);
     JsonGetString(json, L"lastImagePath", s.lastImagePath);
     JsonGetInt(json, L"lastTreeMode", s.lastTreeMode);
-    if (s.lastTreeMode < 0 || s.lastTreeMode > 2) s.lastTreeMode = 0; // 壊れた値
+    if (s.lastTreeMode < 0 || s.lastTreeMode > 3) s.lastTreeMode = 0; // 壊れた値
     JsonGetString(json, L"lastShelfPlace", s.lastShelfPlace);
     int cacheVersion = 0; // 印がなければ、以前の版が保存した設定
     JsonGetInt(json, L"cacheDefaultVersion", cacheVersion);

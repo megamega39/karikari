@@ -27,6 +27,7 @@ add_executable(karikari WIN32
     src/cache.cpp
     src/stream_cache.cpp
     src/history.cpp
+    src/stars.cpp
     src/prefetch.cpp
     src/media.cpp
     src/favorites.cpp
