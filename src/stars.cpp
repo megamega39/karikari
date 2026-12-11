@@ -113,9 +113,7 @@ void StarsRenameCategory(const std::wstring& id, const std::wstring& name)
 
 void StarsRemoveCategory(const std::wstring& id)
 {
-    for (auto& e : g_data.items)
-        if (e.cat == id) e.cat.clear();
-    PruneStarCategories(g_data);
+    RemoveStarCategory(g_data, id);
     StarsSave();
 }
 

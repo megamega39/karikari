@@ -224,3 +224,17 @@ TEST(StarsFormat, RenamePaths)
     EXPECT_EQ(d.items[2].path, L"C:\\ab\\3.png");
     EXPECT_FALSE(RenameStarPaths(d, L"C:\\none", L"C:\\other"));
 }
+
+// ★: カテゴリーを消すと並びから消え、中の★は未分類で残る。他のカテゴリーはそのまま
+TEST(StarsFormat, RemoveCategory)
+{
+    StarsData d;
+    d.categories = { { L"c1", L"A" }, { L"c2", L"B" } };
+    d.items = { { L"C:\\1.png", L"1.png", L"image", {}, L"c1" }, { L"C:\\2.png", L"2.png", L"image", {}, L"c2" } };
+    RemoveStarCategory(d, L"c1");
+    ASSERT_EQ(d.categories.size(), 1u);
+    EXPECT_EQ(d.categories[0].id, L"c2");
+    ASSERT_EQ(d.items.size(), 2u);
+    EXPECT_EQ(d.items[0].cat, L"");
+    EXPECT_EQ(d.items[1].cat, L"c2");
+}

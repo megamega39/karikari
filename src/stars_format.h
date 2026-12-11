@@ -37,6 +37,15 @@ inline void PruneStarCategories(StarsData& d)
     }
 }
 
+// カテゴリーを消す。中の★は★を付けたまま未分類へ戻す
+inline void RemoveStarCategory(StarsData& d, const std::wstring& id)
+{
+    for (auto& e : d.items)
+        if (e.cat == id) e.cat.clear();
+    d.categories.erase(std::remove_if(d.categories.begin(), d.categories.end(),
+        [&id](const StarCategory& c) { return c.id == id; }), d.categories.end());
+}
+
 // oldPath（ファイルかフォルダ）の名前が newPath に変わった時、★のパスを置き換える（フォルダなら中の★も）。
 // 表示名がファイル名のままなら、表示名も新しい名前に。変わった物があれば true
 inline bool RenameStarPaths(StarsData& d, const std::wstring& oldPath, const std::wstring& newPath)
