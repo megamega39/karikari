@@ -131,6 +131,7 @@ if(BUILD_TESTS)
         tests/test_cache.cpp
         tests/test_thumb_cache.cpp
         tests/test_thumb_disk.cpp
+        tests/test_viewer_toolbar_fit.cpp
         tests/test_sharp.cpp
         tests/test_text_format.cpp
         src/fswatcher.cpp

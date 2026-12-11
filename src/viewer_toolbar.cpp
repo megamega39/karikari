@@ -1,4 +1,6 @@
 #include "viewer_toolbar.h"
+#include "viewer_toolbar_fit.h"
+#include <vector>
 #include "theme.h"
 #include "icon_font.h"
 #include "viewer.h"
@@ -145,14 +147,17 @@ static HWND CreateToolbarBase(HWND parent, HINSTANCE hInst, UINT id, HIMAGELIST 
     return hwnd;
 }
 
+// 区切りの番号。TB_HIDEBUTTON で組と一緒に隠せるように、左から順に kSepIdBase, +1, ... を付ける
+constexpr UINT kSepIdBase = 9000;
+
 static void AddToolbarButtons(HWND hwnd, const VBtnDef* btns, int count,
                                int* pLabelSepIdx1 = nullptr, int* pLabelSepIdx2 = nullptr)
 {
-    int labelCount = 0;
+    int labelCount = 0, sepCount = 0;
     for (int i = 0; i < count; i++)
     {
         TBBUTTON tb = {};
-        if (btns[i].type == 1) { tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth; }
+        if (btns[i].type == 1) { tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth; tb.idCommand = kSepIdBase + sepCount++; }
         else if (btns[i].type == 2) {
             tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth;
             if (labelCount == 0 && pLabelSepIdx1) *pLabelSepIdx1 = i;
@@ -278,6 +283,57 @@ void ApplyPageButtonOrder(bool reverse)
     const int index[] = { 0, 1, 3, 4 }; // 2 はページ数
     for (int i = 0; i < 4; i++)
         SendMessageW(tb, TB_SETCMDID, index[i], reverse ? normal[3 - i] : normal[i]);
+}
+
+// 窓が狭い時は、右の組のボタンを使う回数が少ない組から隠す（順は viewer_toolbar_fit.h）。
+// 右の組の区切りは左から 9000（拡大の後）・9001（回転の後）・9002（鍵の後）・9003（見開きの後）
+static const std::vector<UINT> kHideGroups[kViewerHideGroups] = {
+    { IDM_VIEW_ARCHIVE_LIST },                                                  // ①（★との間の区切りは残す）
+    { IDM_VIEW_BINDING, IDM_VIEW_ROTATE_CW, kSepIdBase + 1 },                   // ②
+    { IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL, IDM_VIEW_ENLARGE }, // ③ ウィンドウに合わせるは残す
+    { IDM_VIEW_KEEP_ZOOM },                                                     // ④
+    { IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, kSepIdBase + 2 },        // ⑤
+};
+
+// ボタン1つの幅（区切りは自分の幅、ボタンはツールバーのボタンの幅）
+static int ToolbarItemWidth(HWND tb, UINT id)
+{
+    const int index = (int)SendMessageW(tb, TB_COMMANDTOINDEX, id, 0);
+    TBBUTTON b = {};
+    if (index < 0 || !SendMessageW(tb, TB_GETBUTTON, index, (LPARAM)&b)) return 0;
+    if (b.fsStyle & BTNS_SEP) return b.iBitmap;
+    return LOWORD(SendMessageW(tb, TB_GETBUTTONSIZE, 0, 0));
+}
+
+static int ToolbarMaxWidth(HWND tb)
+{
+    SIZE sz = {};
+    SendMessageW(tb, TB_GETMAXSIZE, 0, (LPARAM)&sz);
+    return sz.cx;
+}
+
+void FitViewerToolbar(int available)
+{
+    HWND left = g_app.wnd.hwndViewerTbLeft, right = g_app.wnd.hwndViewerTbRight;
+    if (!left || !right) return;
+    // 全部出した時の右の組の幅 = 今の幅 + 今隠れている物の幅
+    int rightFull = ToolbarMaxWidth(right);
+    int groupW[kViewerHideGroups] = {};
+    for (int g = 0; g < kViewerHideGroups; g++)
+        for (UINT id : kHideGroups[g])
+        {
+            const int w = ToolbarItemWidth(right, id);
+            groupW[g] += w;
+            if (SendMessageW(right, TB_ISBUTTONHIDDEN, id, 0)) rightFull += w;
+        }
+    const int hide = ViewerGroupsToHide(available, ToolbarMaxWidth(left), rightFull, groupW, 8);
+    for (int g = 0; g < kViewerHideGroups; g++)
+        for (UINT id : kHideGroups[g])
+        {
+            const bool want = g < hide;
+            if ((SendMessageW(right, TB_ISBUTTONHIDDEN, id, 0) != 0) != want) // 変わる物だけ（ちらつかせない）
+                SendMessageW(right, TB_HIDEBUTTON, id, MAKELONG(want, 0));
+        }
 }
 
 void LayoutViewerToolbarLabels()

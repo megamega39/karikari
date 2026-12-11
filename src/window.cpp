@@ -837,6 +837,7 @@ void LayoutChildren(HWND hwndParent)
     };
     if (vis.viewerToolbar)
     {
+        FitViewerToolbar(rightW); // 幅を測る前に、入りきらない組を隠す
         if (g_app.wnd.hwndViewerTbLeft)
         {
             int lbW = GetToolbarWidth(g_app.wnd.hwndViewerTbLeft);

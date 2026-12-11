@@ -524,8 +524,10 @@ LRESULT ThemeToolbarDraw(NMTBCUSTOMDRAW* cd)
         TBBUTTONINFOW info = {};
         info.cbSize = sizeof(info);
         info.dwMask = TBIF_STYLE;
-        // 区切りは ID を持たないので、番号では調べられない
-        if (nm.dwItemSpec == 0)
+        // 区切りはふつう ID を持たない（0）。組と一緒に隠すために番号を付けた区切り（ビューアーのツールバー）は形で見分ける
+        if (nm.dwItemSpec != 0)
+            SendMessageW(nm.hdr.hwndFrom, TB_GETBUTTONINFOW, nm.dwItemSpec, (LPARAM)&info);
+        if (nm.dwItemSpec == 0 || (info.fsStyle & BTNS_SEP))
         {
             const int x = (nm.rc.left + nm.rc.right) / 2;
             RECT line = { x, nm.rc.top + 4, x + 1, nm.rc.bottom - 4 };
@@ -537,7 +539,6 @@ LRESULT ThemeToolbarDraw(NMTBCUSTOMDRAW* cd)
         else if ((nm.uItemState & CDIS_HOT) && !(nm.uItemState & CDIS_DISABLED))
             FillRect(nm.hdc, &nm.rc, ThemeBrush(ThemeRole::Hover));
 
-        SendMessageW(nm.hdr.hwndFrom, TB_GETBUTTONINFOW, nm.dwItemSpec, (LPARAM)&info);
         LRESULT r = TBCDRF_NOBACKGROUND | TBCDRF_NOEDGES | TBCDRF_NOOFFSET;
         if (info.fsStyle & BTNS_DROPDOWN) r |= CDRF_NOTIFYPOSTPAINT;
         return r;
