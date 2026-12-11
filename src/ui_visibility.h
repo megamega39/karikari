@@ -38,7 +38,7 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     v.folderHeader = side && s.treeMode == 0;
     v.bookshelfHeader = side && s.treeMode == 1;
     v.history = side && (s.treeMode == 2 || s.treeMode == 3);
-    v.sideNav = side && s.simple; // ナビバーが隠れても本棚・履歴・★へ切り替えられるように
+    v.sideNav = !s.fullscreen && s.simple; // ナビバーが隠れても切り替え・戻せるように。ツリーが無い時は窓の一番上に出す
     return v;
 }
 

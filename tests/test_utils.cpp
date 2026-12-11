@@ -369,7 +369,7 @@ TEST(UiVisibility, AllCombinations) {
             EXPECT_EQ(v.tree + v.history, side ? 1 : 0);
             EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, side ? 1 : 0);
             if (tree == 1) EXPECT_FALSE(v.folderHeader);
-            EXPECT_EQ(v.sideNav, side && s.simple); // シンプルモードでサイドバーがある時だけ
+            EXPECT_EQ(v.sideNav, !s.fullscreen && s.simple); // シンプルモードなら、サイドバーが無くても出す（戻せなくならないように）
         }
 }
 

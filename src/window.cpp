@@ -660,6 +660,11 @@ void LayoutChildren(HWND hwndParent)
     else
         SetTopLine(hwndParent, {});
 
+    // シンプルモードの小さなツールバーは、ツリーが無い時は窓の一番上の段に置く（ある時は左の列の上）
+    const bool sideNavTop = vis.sideNav && !vis.sidebar;
+    const int sideNavTopY = y;
+    if (sideNavTop) y += kSideNavH;
+
     // ステータスバー
     int statusBarH = 0;
     if (g_app.wnd.hwndStatusBar)
@@ -680,7 +685,7 @@ void LayoutChildren(HWND hwndParent)
     if (mainH < 0) mainH = 0;
     int mainY = y;
     // シンプルモードの小さなツールバーの分、左の列だけ下げる（右のビューアーはそのまま）
-    const int sideNavH = vis.sideNav ? kSideNavH : 0;
+    const int sideNavH = vis.sideNav && !sideNavTop ? kSideNavH : 0;
     const int sideY = mainY + sideNavH;
     const int sideH = std::max(0, mainH - sideNavH);
 
@@ -707,17 +712,19 @@ void LayoutChildren(HWND hwndParent)
         HWND right = g_app.wnd.hwndSideNavRight;
         SendMessageW(right, TB_HIDEBUTTON, IDM_NAV_HELP, FALSE);
         SendMessageW(right, TB_HIDEBUTTON, IDM_NAV_SETTINGS, FALSE);
+        const int areaW = sideNavTop ? clientW : leftW; // 置く幅（窓の一番上なら窓の幅）
+        const int barY = sideNavTop ? sideNavTopY : mainY;
         const int leftBarW = barW(g_app.wnd.hwndSideNav);
         int rightBarW = barW(right);
         for (UINT cmd : { IDM_NAV_HELP, IDM_NAV_SETTINGS })
         {
-            if (leftBarW + rightBarW <= leftW) break;
+            if (leftBarW + rightBarW <= areaW) break;
             SendMessageW(right, TB_HIDEBUTTON, cmd, TRUE);
             rightBarW = barW(right);
         }
-        rightBarW = std::min(rightBarW, leftW);
-        PlaceChild(g_app.wnd.hwndSideNav, 0, mainY, leftW - rightBarW, kSideNavH); // 間の空きも左の窓の地で埋める
-        PlaceChild(right, leftW - rightBarW, mainY, rightBarW, kSideNavH);
+        rightBarW = std::min(rightBarW, areaW);
+        PlaceChild(g_app.wnd.hwndSideNav, 0, barY, areaW - rightBarW, kSideNavH); // 間の空きも左の窓の地で埋める
+        PlaceChild(right, areaW - rightBarW, barY, rightBarW, kSideNavH);
     }
     constexpr int headerH = 24; // 全モード統一（通常/本棚/履歴）
     const bool shelfMode = (GetTreeMode() == 1);
