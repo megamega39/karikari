@@ -659,6 +659,9 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"bookshelf")      HandleCommand(hwnd, IDM_NAV_BOOKSHELF);
     else if (action == L"history")        HandleCommand(hwnd, IDM_NAV_HISTORY);
     else if (action == L"stars")          HandleCommand(hwnd, IDM_NAV_STARS);
+    else if (action == L"star_toggle")    HandleCommand(hwnd, IDM_VIEW_STAR);
+    else if (action == L"keep_zoom")      HandleCommand(hwnd, IDM_VIEW_KEEP_ZOOM);
+    else if (action == L"simple_viewer_toolbar") HandleCommand(hwnd, IDM_NAV_SIMPLE_VIEWER_TB);
     else if (action == L"list_view")      HandleCommand(hwnd, IDM_NAV_LIST);
     else if (action == L"grid_view")      HandleCommand(hwnd, IDM_NAV_GRID);
     else if (action == L"hover_preview")  HandleCommand(hwnd, IDM_NAV_HOVER);

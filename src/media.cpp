@@ -121,7 +121,7 @@ static double g_volume = 1.0;
 static bool g_muted = false;
 static double g_volumeBeforeMute = 1.0;
 static bool g_seekDragging = false;
-static int g_hoverBtn = 0; // 0=none, 1=loop, 2=autoplay, 3=vol, 4=speed
+static int g_hoverBtn = 0; // 0=none, 1=loop, 2=autoplay, 3=vol, 4=speed, 5=play
 static HWND g_tooltip = nullptr;
 static double g_speed = 1.0;
 static const double kSpeeds[] = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0 };
@@ -510,6 +510,7 @@ static LRESULT CALLBACK ControlBarWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         else if (mx>=ar.left&&mx<ar.right) newHover = 2;
         else if (mx>=vi.left&&mx<vi.right) newHover = 3;
         else if (mx>=spr.left&&mx<spr.right) newHover = 4;
+        else if (mx < 44) newHover = 5; // 再生ボタン（シークバーの左。GetSeekBarRect の左端）
         if (newHover != g_hoverBtn) {
             g_hoverBtn = newHover;
             InvalidateRect(h,0,TRUE);
@@ -522,6 +523,16 @@ static LRESULT CALLBACK ControlBarWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 if (newHover == 1) ti.lpszText = (LPWSTR)I18nGet(L"media.loop").c_str();
                 else if (newHover == 2) ti.lpszText = (LPWSTR)I18nGet(L"media.autoplay").c_str();
                 else if (newHover == 4) ti.lpszText = (LPWSTR)I18nGet(L"media.speed").c_str();
+                else if (newHover == 3) ti.lpszText = (LPWSTR)I18nGet(L"media.volume").c_str();
+                else if (newHover == 5)
+                {
+                    // 再生/一時停止。キーが割り当ててあれば添える（ツールバーのツールチップと同じ形）
+                    static std::wstring playTip;
+                    playTip = I18nGet(L"kb.play_pause");
+                    for (auto& kb : GetKeyBindings())
+                        if (kb.action == L"play_pause" && !kb.keys.empty()) { playTip += L" (" + KeyBindingToString(kb) + L")"; break; }
+                    ti.lpszText = (LPWSTR)playTip.c_str();
+                }
                 else ti.lpszText = (LPWSTR)L"";
                 SendMessageW(g_tooltip, TTM_UPDATETIPTEXTW, 0, (LPARAM)&ti);
                 if (!newHover) SendMessageW(g_tooltip, TTM_POP, 0, 0);

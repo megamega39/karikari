@@ -320,6 +320,9 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"bookshelf",      L"本棚切替",          { K('C') });
     Add(L"history",        L"履歴切替",          { K('H') });
     Add(L"stars",          L"★画面切替",        { K('F') }); // Favorite の F
+    Add(L"star_toggle",    L"★を付ける・外す",  {});
+    Add(L"keep_zoom",      L"拡大率を保つ",      {});
+    Add(L"simple_viewer_toolbar", L"ビューアーのツールバーを表示（シンプルモード）", {});
     Add(L"list_view",      L"リスト表示",        {});
     Add(L"grid_view",      L"グリッド表示",      { K('G') });
     Add(L"hover_preview",  L"ホバープレビュー",  { K('P') });
