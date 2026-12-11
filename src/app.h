@@ -278,6 +278,7 @@ struct AppState {
     bool showSidebar = true;          // 左サイドバー（ツリー + ファイルリスト）表示
     bool showNavBar = true;           // ナビゲーションバー（戻る/進む等）表示
     bool showAddressBar = true;       // アドレスバー表示
+    bool showStatusBar = true;        // ステータスバー表示（設定）
     bool showMenuBar = false;         // メニューバー表示（設定。初めは隠す）
     bool menuPeek = false;            // メニューを隠している時に Alt で一時的に出している
     bool simpleMode = false;          // シンプルモード（バーを隠す。サイドバーは残す）

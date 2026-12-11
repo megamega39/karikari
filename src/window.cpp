@@ -385,6 +385,7 @@ static UiVisibility CurrentUiVisibility()
     s.bars = g_app.showBars;
     s.navBar = g_app.showNavBar;
     s.addressBar = g_app.showAddressBar;
+    s.statusBar = g_app.showStatusBar;
     s.treeMode = GetTreeMode();
     return ComputeUiVisibility(s);
 }
