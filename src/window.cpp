@@ -2204,7 +2204,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         g_app.wnd.hwndTree = CreateWindowExW(
             0, WC_TREEVIEWW, nullptr,
             WS_CHILD
-            | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS | TVS_NOHSCROLL | TVS_EDITLABELS,
+            | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS | TVS_EDITLABELS, // 横は入りきらない時だけスクロールバーを出す
             0, 0, 100, 100,
             hwnd, (HMENU)(UINT_PTR)IDC_TREEVIEW, hInst, nullptr);
 
