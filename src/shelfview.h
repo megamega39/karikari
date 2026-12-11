@@ -9,6 +9,7 @@ void ShelfViewOpen(HWND parent, const std::wstring& categoryId); // categoryId �
 void ShelfViewOpenFolder(HWND parent, const std::wstring& folder); // 通常モードでフォルダの中身を並べる
 void ShelfViewOpenArchive(HWND parent, const std::wstring& archive); // 書庫の中の画像を並べる（ツリーのモードによらず出す）
 void ShelfViewOpenStars(HWND parent); // ★の付いた物を並べる（★モードの間だけ出す）
+void ShelfViewOpenHistory(HWND parent); // 履歴を新しい順に並べる（履歴モードの間だけ出す）
 void ShelfViewSyncFolder();
 void ShelfViewResort(); // 左のツリーの並び替えが変わった時に呼ぶ（右の並びも合わせる） // ファイル一覧を描き直す時に呼ぶ。フォルダの中身を並べていれば合わせる
 void ShelfViewClose(bool relayout = true); // 隠してビューアーに戻す。出ていなければ何もしない
@@ -31,6 +32,7 @@ bool ShelfViewShouldShow(); // 今の配置で出すか（本棚は本棚モー�
 // 戻る・進むの記録に入れる本棚画面の場所: "SHELF:"（棚の一覧）か "SHELF:" + 棚の id
 bool IsShelfPlace(const std::wstring& place);
 bool IsStarsPlace(const std::wstring& place); // ★画面の場所 "STARS:"
+bool IsHistoryPlace(const std::wstring& place); // 履歴画面の場所 "HISTORY:"
 std::wstring ShelfViewPlace();                         // 出ている本棚画面の場所（出ていなければ空）
 bool ShelfPlaceExists(const std::wstring& place);      // 棚が消えていたら false
 std::wstring ShelfPlaceName(const std::wstring& place); // 「本棚」「本棚 > 棚の名前」

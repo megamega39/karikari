@@ -7,6 +7,7 @@ void NavigateBack();
 std::wstring NavCurrentPlace(); // 戻る・進むの記録に入れる今の場所（本棚画面か、開いている書庫。なければ空）
 void NavRecordPlace(const std::wstring& to);
 void EnterStarsMode(); // ツリーを★モードにする（★画面は出さない）
+void EnterHistoryMode(); // ツリーを履歴モードにする（履歴の並びは出さない）
 void EnterBookshelfMode(); // ツリーを本棚モードにする（本棚画面は出さない） // これから to へ行く前に、今の場所を戻る記録に入れる
 std::wstring NavPlaceName(const std::wstring& place); // ▼の一覧に出す名前
 // 戻る・進むで今の場所を記録する時の名前。NavCurrentPlace に加え、フォルダの並び（"VIEW:" + フォルダ）と、

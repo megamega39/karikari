@@ -1,5 +1,12 @@
 # 開発進捗メモ
 
+## 2026-12-12: 履歴画面でも、右の画面に履歴の表紙を並べる
+
+ユーザーの指摘: 右が一覧表示の時に履歴画面を押すと、右が真っ黒になる。右の並び（shelfview）は通常・本棚・★のモードでしか出さず、履歴に切り替えると閉じてビューアーにも何も無かったため。思い描く形を聞くと「★画面と同じく履歴の表紙を並べる」。
+- ★の作りをそのまま使った: shelfview に `g_historyMode` と `ShelfViewOpenHistory`。並びは `HistoryGetAll()` の新しい順（★と同じく左の絞り込みは掛けない）。履歴モードの間だけ出す。空の時は `history.empty`（12言語）
+- 場所 `HISTORY:`（`IsHistoryPlace`）。`NavigateTo` で受けると `EnterHistoryMode` + `ShowHistoryScreen`（window.cpp。動画を閉じ、戻るの記録に残し、アドレスバーを「履歴」に）。← で戻れる・`KeepShelfScreen`・起動時の復元（前回が履歴モードで並びを出していたら）も★と同じ
+- 履歴ボタン（`IDM_NAV_HISTORY`）は `EnterHistoryMode` + `ShowHistoryScreen` に。履歴を消した時は `BuildHistoryList` の最後で右の並びも合わせる
+
 ## 2026-12-12: ステータスバーも設定のチェックで隠せるようにする（「バーを隠す」ボタンの改造は取りやめ）
 
 ユーザーの話: 「バーを隠す」でアドレスバー・ビューアーのツールバー・ステータスバーが全部一緒に隠れる。個別にした方がよい。

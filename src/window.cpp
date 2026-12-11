@@ -1322,6 +1322,7 @@ void BuildHistoryList()
 
     FitHistoryColumns(hList);
     SelectOpenHistoryRow(hList, true); // 作り直すと選択が消えるため
+    if (IsHistoryPlace(ShelfViewPlace())) ShelfViewRefresh(); // 履歴を消した時、右の並びも合わせる
 
     SendMessageW(hList, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hList, nullptr, TRUE);
@@ -1408,6 +1409,16 @@ void ShowStarsScreen(bool updateHistory)
     ExitMediaMode(); // 動画を出したままだと、並びがその下に隠れる
     UpdateAddressBar(I18nGet(L"ui.stars").c_str());
     ShelfViewOpenStars(hwnd);
+    LayoutChildren(hwnd);
+}
+
+void ShowHistoryScreen(bool updateHistory)
+{
+    HWND hwnd = g_app.wnd.hwndMain;
+    if (updateHistory) NavRecordPlace(L"HISTORY:"); // 開いた後に ← で戻れるように
+    ExitMediaMode(); // 動画を出したままだと、並びがその下に隠れる
+    UpdateAddressBar(I18nGet(L"ui.history").c_str());
+    ShelfViewOpenHistory(hwnd);
     LayoutChildren(hwnd);
 }
 
@@ -3328,7 +3339,8 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     }
     // 本棚画面を出していたら、その場所を出す（戻る記録には入れない）
     if (hasSettings && ((settings.lastTreeMode == 1 && ShelfPlaceExists(settings.lastShelfPlace))
-                        || (settings.lastTreeMode == 3 && IsStarsPlace(settings.lastShelfPlace))))
+                        || (settings.lastTreeMode == 3 && IsStarsPlace(settings.lastShelfPlace))
+                        || (settings.lastTreeMode == 2 && IsHistoryPlace(settings.lastShelfPlace))))
     {
         NavigateOptions opts;
         opts.updateHistory = false;

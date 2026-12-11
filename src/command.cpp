@@ -211,16 +211,9 @@ void HandleCommand(HWND hwnd, UINT cmd)
             RevealCurrentPath();
             break;
         }
-        // 他モード → 履歴モードへ
-        if (GetTreeMode() == 0) SaveNormalTreeState();
-        // 履歴モード有効化
-        ShowHistoryTree(); // treeMode=2に設定
-        // フィルターテキストを保持（モード切替で消さない）
-        if (g_app.wnd.hwndHistoryFilter)
-            SetWindowTextW(g_app.wnd.hwndHistoryFilter, g_historyFilterText.c_str());
-        BuildHistoryList();
-        LayoutChildren(hwnd);
-        UpdateAddressBar(I18nGet(L"ui.history").c_str());
+        // 他モード → 履歴モードへ。右には履歴の表紙を並べる（★画面と同じ）
+        EnterHistoryMode();
+        ShowHistoryScreen();
         break;
     }
 

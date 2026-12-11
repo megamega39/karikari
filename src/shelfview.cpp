@@ -16,6 +16,7 @@
 #include "utils.h"
 #include "path_info.h"
 #include "stars.h"
+#include "history.h"
 #include <uxtheme.h>
 #include <algorithm>
 #include <commctrl.h>
@@ -40,6 +41,7 @@ static bool g_archiveMode = false; // true: 書庫の中の画像を並べてい
 static std::wstring g_folder;     // フォルダの中身を並べている時の、そのフォルダ（書庫なら書庫のパス）
 static std::wstring g_categoryId; // 本棚: 空なら棚の一覧
 static bool g_starsMode = false;  // true: ★の付いた物を並べている（g_folderMode は false、g_categoryId は空）
+static bool g_historyMode = false; // true: 履歴を新しい順に並べている（★と同じ扱い）
 static std::wstring g_lastCategory; // 最後に中を見た棚（↑で本から戻る先を選ぶ）
 static HFONT g_font = nullptr; // 名前の文字（一覧の文字を太く大きく）
 // 並べるもの1つ分。key は開く時に使う（本・ファイルのパス、または棚の一覧では "CAT:" + 棚の id）
@@ -239,7 +241,7 @@ static LRESULT CALLBACK ShelfListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         HGDIOBJ oldFont = SelectObject(dc, (HFONT)SendMessageW(hwnd, WM_GETFONT, 0, 0));
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, kShelfDimText);
-        const wchar_t* key = g_starsMode ? L"stars.empty" : g_folderMode ? L"folder.empty" : g_categoryId.empty() ? L"shelf.none" : L"shelf.empty";
+        const wchar_t* key = g_historyMode ? L"history.empty" : g_starsMode ? L"stars.empty" : g_folderMode ? L"folder.empty" : g_categoryId.empty() ? L"shelf.none" : L"shelf.empty";
         const std::wstring& text = I18nGet(key);
         DrawTextW(dc, text.c_str(), -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         SelectObject(dc, oldFont);
@@ -297,7 +299,12 @@ static void EnsureWindow(HWND parent)
 static std::vector<ShelfRow> CollectRows()
 {
     std::vector<ShelfRow> rows;
-    if (g_starsMode)
+    if (g_historyMode)
+    {
+        // 履歴は左の一覧と同じく新しい順。開く時はそのパスを NavigateTo に渡す（左の絞り込みは★と同じく掛けない）
+        for (const HistoryEntry& e : HistoryGetAll()) rows.push_back({ e.name, e.path, e.path });
+    }
+    else if (g_starsMode)
     {
         // ★は左の一覧と同じ順（未分類 → カテゴリーを作った順、中は付けた順）。開く時はそのパスを NavigateTo に渡す
         for (const StarEntry* e : StarsInDisplayOrder()) rows.push_back({ e->name, e->path, e->path });
@@ -525,10 +532,11 @@ void ShelfViewOpen(HWND parent, const std::wstring& categoryId)
 {
     EnsureWindow(parent);
     // 閉じていても同じ場所なら、手元の絵とスクロール位置をそのまま使う
-    const bool same = !g_rows.empty() && !g_folderMode && !g_starsMode && g_categoryId == categoryId;
+    const bool same = !g_rows.empty() && !g_folderMode && !g_starsMode && !g_historyMode && g_categoryId == categoryId;
     g_folderMode = false;
     g_archiveMode = false;
     g_starsMode = false;
+    g_historyMode = false;
     g_folder.clear();
     g_categoryId = categoryId;
     if (!categoryId.empty()) g_lastCategory = categoryId;
@@ -544,6 +552,7 @@ void ShelfViewOpenFolder(HWND parent, const std::wstring& folder)
     g_folderMode = true;
     g_archiveMode = false;
     g_starsMode = false;
+    g_historyMode = false;
     g_folder = folder;
     g_categoryId.clear();
     g_open = true;
@@ -559,6 +568,7 @@ void ShelfViewOpenArchive(HWND parent, const std::wstring& archive)
     g_folderMode = true;
     g_archiveMode = true;
     g_starsMode = false;
+    g_historyMode = false;
     g_folder = archive;
     g_categoryId.clear();
     g_open = true;
@@ -573,6 +583,21 @@ void ShelfViewOpenStars(HWND parent)
     g_folderMode = false;
     g_archiveMode = false;
     g_starsMode = true;
+    g_historyMode = false;
+    g_folder.clear();
+    g_categoryId.clear();
+    g_open = true;
+    if (!same || SignatureOf(CollectRows()) != g_signature) Rebuild(!same);
+}
+
+void ShelfViewOpenHistory(HWND parent)
+{
+    EnsureWindow(parent);
+    const bool same = !g_rows.empty() && g_historyMode;
+    g_folderMode = false;
+    g_archiveMode = false;
+    g_starsMode = false;
+    g_historyMode = true;
     g_folder.clear();
     g_categoryId.clear();
     g_open = true;
@@ -615,6 +640,7 @@ bool ShelfViewShouldShow()
 {
     if (g_open && g_archiveMode) return true; // 書庫の中身はツリーのどのモードでも出す
     if (g_open && g_starsMode) return GetTreeMode() == 3; // ★の並びは★モードの間だけ
+    if (g_open && g_historyMode) return GetTreeMode() == 2; // 履歴の並びは履歴モードの間だけ
     return g_open && (g_folderMode ? GetTreeMode() == 0 : GetTreeMode() == 1);
 }
 
@@ -648,9 +674,9 @@ std::wstring ShelfViewListPath() { return g_open && g_folderMode ? g_folder : L"
 void ShelfViewRefresh()
 {
     if (!g_open || g_folderMode) return;
-    if (g_starsMode)
+    if (g_starsMode || g_historyMode)
     {
-        if (SignatureOf(CollectRows()) != g_signature) Rebuild(false); // ★を付けた・外した
+        if (SignatureOf(CollectRows()) != g_signature) Rebuild(false); // ★を付けた・外した、履歴を消した
         return;
     }
     if (!g_categoryId.empty() && !FindCategory(g_categoryId))
@@ -666,7 +692,7 @@ void ShelfViewRefresh()
 
 void ShelfViewGoUp()
 {
-    if (!g_open || g_folderMode || g_starsMode || g_categoryId.empty()) return;
+    if (!g_open || g_folderMode || g_starsMode || g_historyMode || g_categoryId.empty()) return;
     SelectBookshelfNode(L"BOOKSHELF_ROOT");
     ShowShelfLevel(L"");
 }
@@ -738,9 +764,10 @@ bool IsShelfPlace(const std::wstring& place) { return place.compare(0, 6, L"SHEL
 std::wstring ShelfViewPlace()
 {
     if (!g_open || g_folderMode) return L"";
-    return g_starsMode ? L"STARS:" : L"SHELF:" + g_categoryId;
+    return g_historyMode ? L"HISTORY:" : g_starsMode ? L"STARS:" : L"SHELF:" + g_categoryId;
 }
 bool IsStarsPlace(const std::wstring& place) { return place == L"STARS:"; }
+bool IsHistoryPlace(const std::wstring& place) { return place == L"HISTORY:"; }
 
 bool ShelfPlaceExists(const std::wstring& place)
 {
@@ -755,7 +782,7 @@ std::wstring ShelfPlaceName(const std::wstring& place)
         if (const BookshelfCategory* c = FindCategory(place.substr(6))) name += L" > " + c->name;
     return name;
 }
-std::wstring ShelfViewCategory() { return g_open && !g_folderMode && !g_starsMode ? g_categoryId : L""; }
+std::wstring ShelfViewCategory() { return g_open && !g_folderMode && !g_starsMode && !g_historyMode ? g_categoryId : L""; }
 HWND ShelfViewWindow() { return g_list; }
 
 void ShelfViewOnCoverDone(WPARAM wParam, LPARAM lParam)

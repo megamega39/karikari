@@ -217,6 +217,7 @@ std::wstring NavPlaceName(const std::wstring& place)
 {
     if (IsShelfPlace(place)) return ShelfPlaceName(place);
     if (IsStarsPlace(place)) return I18nGet(L"ui.stars");
+    if (IsHistoryPlace(place)) return I18nGet(L"ui.history");
     if (IsFolderViewPlace(place)) return NavPlaceName(place.substr(5));
     auto pos = place.find_last_of(L'\\');
     return pos != std::wstring::npos ? place.substr(pos + 1) : place;
@@ -256,6 +257,7 @@ void EnterBookshelfMode()
 }
 
 extern std::wstring g_starsFilterText; // window.cpp
+extern std::wstring g_historyFilterText; // window.cpp
 
 // ★モードにする（★画面は出さない）。もう★モードなら何もしない
 void EnterStarsMode()
@@ -272,6 +274,17 @@ void EnterStarsMode()
         SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(FALSE, 0));
         SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(TRUE, 0));
     }
+    LayoutChildren(g_app.wnd.hwndMain);
+}
+
+void EnterHistoryMode()
+{
+    if (GetTreeMode() == 2) return;
+    if (GetTreeMode() == 0) SaveNormalTreeState();
+    ShowHistoryTree();
+    if (g_app.wnd.hwndHistoryFilter)
+        SetWindowTextW(g_app.wnd.hwndHistoryFilter, g_historyFilterText.c_str()); // 履歴と★で別々に覚えた絞り込み
+    BuildHistoryList();
     LayoutChildren(g_app.wnd.hwndMain);
 }
 
@@ -409,12 +422,12 @@ struct KeepShelfScreen
     const std::wstring place = []() -> std::wstring {
         if (!ShelfViewIsOpen()) return L"";
         std::wstring p = ShelfViewPlace();
-        return (IsStarsPlace(p) || p == L"SHELF:") ? p : L"";
+        return (IsStarsPlace(p) || IsHistoryPlace(p) || p == L"SHELF:") ? p : L"";
     }();
     ~KeepShelfScreen()
     {
         if (place.empty() || ShelfViewPlace() == place) return; // 書庫のサムネイル一覧に替わった時も戻す
-        if (GetTreeMode() != (IsStarsPlace(place) ? 3 : 1)) return;
+        if (GetTreeMode() != (IsStarsPlace(place) ? 3 : IsHistoryPlace(place) ? 2 : 1)) return;
         NavigateOptions opts;
         opts.updateHistory = false;
         NavigateTo(place, opts);
@@ -475,6 +488,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     const std::wstring from = NavCurrentPlace(); // 本棚画面を閉じる前に
     if (IsShelfPlace(path)) { OpenShelfPlace(path, opts.updateHistory); return; }
     if (IsStarsPlace(path)) { EnterStarsMode(); ShowStarsScreen(opts.updateHistory); return; }
+    if (IsHistoryPlace(path)) { EnterHistoryMode(); ShowHistoryScreen(opts.updateHistory); return; }
     if (IsFolderViewPlace(path))
     {
         // フォルダの並び。そのフォルダの画像を見ているなら並びに戻すだけ、そうでなければフォルダを開く（通常モードなら並びが出る）
