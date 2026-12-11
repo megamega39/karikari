@@ -355,18 +355,20 @@ TEST(UiVisibility, AllCombinations) {
             UiState s;
             s.fullscreen = m & 1; s.simple = m & 2; s.sidebar = m & 4; s.bars = m & 8; s.navBar = m & 16; s.treeMode = tree;
             s.addressBar = m & 32;
+            s.simpleViewerToolbar = (m + tree) & 1; // 組み合わせを散らす
             const UiVisibility v = ComputeUiVisibility(s);
             const bool chrome = !s.fullscreen && !s.simple;
             EXPECT_EQ(v.navBar, chrome && s.navBar);
             EXPECT_EQ(v.addressBar, chrome && s.bars && s.addressBar); // アドレスバーだけ隠せる（ほかのバーは残る）
             EXPECT_EQ(v.statusBar, chrome && s.bars);
-            EXPECT_EQ(v.viewerToolbar, chrome && s.bars);
+            EXPECT_EQ(v.viewerToolbar, (chrome && s.bars) || (!s.fullscreen && s.simple && s.simpleViewerToolbar));
             const bool side = !s.fullscreen && s.sidebar; // シンプルモードでも残る
             EXPECT_EQ(v.sidebar, side);
             // ツリーか履歴のどちらか一方だけ
             EXPECT_EQ(v.tree + v.history, side ? 1 : 0);
             EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, side ? 1 : 0);
             if (tree == 1) EXPECT_FALSE(v.folderHeader);
+            EXPECT_EQ(v.sideNav, side && s.simple); // シンプルモードでサイドバーがある時だけ
         }
 }
 

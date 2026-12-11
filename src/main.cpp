@@ -98,6 +98,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         g_app.showAddressBar = startupSettings.showAddressBar;
         g_app.showMenuBar = startupSettings.showMenuBar;
         g_app.simpleMode = startupSettings.simpleMode;
+        g_app.simpleViewerToolbar = startupSettings.simpleViewerToolbar;
     }
 
     CleanupStaleTempFiles(GetDataDir()); // 前回の強制終了で残った一時ファイル

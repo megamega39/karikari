@@ -37,6 +37,8 @@ enum ControlID : UINT {
     IDC_STATUSBAR,
     IDC_MAIN_SPLITTER,
     IDC_SIDEBAR_SPLITTER,
+    IDC_SIDENAV = 140,     // シンプルモードの時だけツリーの上に出す小さなツールバー
+    IDC_SIDENAV_RIGHT,     // 同じく右端の組（ツールバー・S・設定・ヘルプ）
 };
 
 // ナビバーコマンド
@@ -70,6 +72,7 @@ enum NavCommand : UINT {
     IDM_TREE_REVEAL = 255, // 開いている場所をツリーに表示
     IDM_TREE_SORT_DIR = 256, // 昇順・降順の切り替え
     IDM_NAV_STARS = 257,     // ★画面（切り替え）
+    IDM_NAV_SIMPLE_VIEWER_TB = 258, // シンプルモードでビューアーのツールバーを出す・隠す
 };
 
 // ビューアーコマンド
@@ -129,6 +132,8 @@ struct WindowHandles {
     HWND hwndMain = nullptr;
     HWND hwndNavBar = nullptr;
     HWND hwndNavBarRight = nullptr;
+    HWND hwndSideNav = nullptr;       // シンプルモードの時だけツリーの上に出す ← → ↑ 本棚 履歴 ★
+    HWND hwndSideNavRight = nullptr;  // 同じく右端の組（ツールバー・S・設定・ヘルプ）
     HWND hwndAddressLabel = nullptr;
     HWND hwndAddressEdit = nullptr;
     HWND hwndFolderLabel = nullptr;   // 「フォルダ」ラベル
@@ -276,6 +281,7 @@ struct AppState {
     bool showMenuBar = true;          // メニューバー表示（設定）
     bool menuPeek = false;            // メニューを隠している時に Alt で一時的に出している
     bool simpleMode = false;          // シンプルモード（バーを隠す。サイドバーは残す）
+    bool simpleViewerToolbar = false; // シンプルモードでもビューアーのツールバーを出す
     bool isFullscreen = false;
     LONG savedStyle = 0;
     LONG savedExStyle = 0;

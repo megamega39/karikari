@@ -445,6 +445,20 @@ void HandleCommand(HWND hwnd, UINT cmd)
         break;
     }
 
+    // シンプルモードでビューアーのツールバーを出す・隠す（小さなツールバーのボタン）
+    case IDM_NAV_SIMPLE_VIEWER_TB:
+    {
+        g_app.simpleViewerToolbar = !g_app.simpleViewerToolbar;
+        if (g_app.wnd.hwndSideNavRight)
+            SendMessageW(g_app.wnd.hwndSideNavRight, TB_CHECKBUTTON, IDM_NAV_SIMPLE_VIEWER_TB, MAKELONG(g_app.simpleViewerToolbar, 0));
+        LayoutChildren(hwnd);
+        AppSettings ss;
+        LoadSettings(ss);
+        ss.simpleViewerToolbar = g_app.simpleViewerToolbar;
+        SaveSettings(ss);
+        break;
+    }
+
     // リスト/グリッド表示切替
     case IDM_NAV_LIST: SwitchToListView(); break;
     case IDM_NAV_GRID: SwitchToGridView(); break;
@@ -503,12 +517,13 @@ void HandleCommand(HWND hwnd, UINT cmd)
     // ビューアーツールバーのボタン状態を更新
     UpdateViewerToolbarState();
 
-    // ナビバーの本棚・履歴ボタンのハイライト更新
-    if (g_app.wnd.hwndNavBar)
+    // ナビバー（とシンプルモードの小さなツールバー）の本棚・履歴・★ボタンのハイライト更新
+    for (HWND tb : { g_app.wnd.hwndNavBar, g_app.wnd.hwndSideNav })
     {
-        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(GetTreeMode() == 1, 0));
-        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(GetTreeMode() == 2, 0));
-        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(GetTreeMode() == 3, 0));
+        if (!tb) continue;
+        SendMessageW(tb, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(GetTreeMode() == 1, 0));
+        SendMessageW(tb, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(GetTreeMode() == 2, 0));
+        SendMessageW(tb, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(GetTreeMode() == 3, 0));
     }
 }
 
@@ -643,6 +658,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     // 新規アクション
     else if (action == L"bookshelf")      HandleCommand(hwnd, IDM_NAV_BOOKSHELF);
     else if (action == L"history")        HandleCommand(hwnd, IDM_NAV_HISTORY);
+    else if (action == L"stars")          HandleCommand(hwnd, IDM_NAV_STARS);
     else if (action == L"list_view")      HandleCommand(hwnd, IDM_NAV_LIST);
     else if (action == L"grid_view")      HandleCommand(hwnd, IDM_NAV_GRID);
     else if (action == L"hover_preview")  HandleCommand(hwnd, IDM_NAV_HOVER);

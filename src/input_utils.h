@@ -319,6 +319,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     // 新規アクション
     Add(L"bookshelf",      L"本棚切替",          { K('C') });
     Add(L"history",        L"履歴切替",          { K('H') });
+    Add(L"stars",          L"★画面切替",        { K('F') }); // Favorite の F
     Add(L"list_view",      L"リスト表示",        {});
     Add(L"grid_view",      L"グリッド表示",      { K('G') });
     Add(L"hover_preview",  L"ホバープレビュー",  { K('P') });

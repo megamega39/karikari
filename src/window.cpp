@@ -380,6 +380,7 @@ static UiVisibility CurrentUiVisibility()
     UiState s;
     s.fullscreen = g_app.isFullscreen;
     s.simple = g_app.simpleMode;
+    s.simpleViewerToolbar = g_app.simpleViewerToolbar;
     s.sidebar = g_app.showSidebar;
     s.bars = g_app.showBars;
     s.navBar = g_app.showNavBar;
@@ -496,6 +497,8 @@ static void ApplyUiVisibility(bool show)
     auto set = [show](HWND h, bool want) { if (want == show) SetShown(h, want); };
     set(w.hwndNavBar, v.navBar);
     set(w.hwndNavBarRight, v.navBar);
+    set(w.hwndSideNav, v.sideNav);
+    set(w.hwndSideNavRight, v.sideNav);
     set(w.hwndStatusBar, v.statusBar);
     set(w.hwndViewerTbLeft, v.viewerToolbar);
     set(w.hwndViewerTbRight, v.viewerToolbar);
@@ -675,13 +678,17 @@ void LayoutChildren(HWND hwndParent)
     int mainH = clientH - y - statusBarH;
     if (mainH < 0) mainH = 0;
     int mainY = y;
+    // シンプルモードの小さなツールバーの分、左の列だけ下げる（右のビューアーはそのまま）
+    const int sideNavH = vis.sideNav ? kSideNavH : 0;
+    const int sideY = mainY + sideNavH;
+    const int sideH = std::max(0, mainH - sideNavH);
 
     // サイドバーの配置は隠れている間も行う（出した瞬間に古い大きさが見えないように）
     const int mainSplit = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kMainSplitterW);
-    const int sidebarSplit = ClampSplit(g_app.sidebarSplitPos, mainH, kMinPanelSize, kSplitterW);
+    const int sidebarSplit = ClampSplit(g_app.sidebarSplitPos, sideH, kMinPanelSize, kSplitterW);
     g_layoutMainSplit = mainSplit;
     g_layoutSidebarSplit = sidebarSplit;
-    g_layoutMainY = mainY;
+    g_layoutMainY = sideY; // 仕切りのドラッグは左の列の上端から測る
 
     const int leftW = mainSplit;
     const int rightX = vis.sidebar ? leftW + kMainSplitterW : 0; // 非表示ならビューアーを全幅に
@@ -692,13 +699,32 @@ void LayoutChildren(HWND hwndParent)
         PlaceChild(g_app.wnd.hwndMainSplitter, leftW, mainY, kMainSplitterW, mainH);
 
     // --- 左サイドバー ---
+    if (g_app.wnd.hwndSideNav && g_app.wnd.hwndSideNavRight)
+    {
+        // 左の組は左端、右の組（ツールバー・S・設定・ヘルプ）は右端。入りきらなければ ？ → 設定 の順に隠す
+        auto barW = [](HWND tb) { SIZE sz = {}; SendMessageW(tb, TB_GETMAXSIZE, 0, (LPARAM)&sz); return (int)sz.cx; };
+        HWND right = g_app.wnd.hwndSideNavRight;
+        SendMessageW(right, TB_HIDEBUTTON, IDM_NAV_HELP, FALSE);
+        SendMessageW(right, TB_HIDEBUTTON, IDM_NAV_SETTINGS, FALSE);
+        const int leftBarW = barW(g_app.wnd.hwndSideNav);
+        int rightBarW = barW(right);
+        for (UINT cmd : { IDM_NAV_HELP, IDM_NAV_SETTINGS })
+        {
+            if (leftBarW + rightBarW <= leftW) break;
+            SendMessageW(right, TB_HIDEBUTTON, cmd, TRUE);
+            rightBarW = barW(right);
+        }
+        rightBarW = std::min(rightBarW, leftW);
+        PlaceChild(g_app.wnd.hwndSideNav, 0, mainY, leftW - rightBarW, kSideNavH); // 間の空きも左の窓の地で埋める
+        PlaceChild(right, leftW - rightBarW, mainY, rightBarW, kSideNavH);
+    }
     constexpr int headerH = 24; // 全モード統一（通常/本棚/履歴）
     const bool shelfMode = (GetTreeMode() == 1);
 
     int treeH = sidebarSplit - headerH;
     if (treeH < 0) treeH = 0;
     int listY = sidebarSplit + kSplitterW;
-    int listH = mainH - listY;
+    int listH = sideH - listY;
 
     {
         ShowSortLabel();
@@ -709,23 +735,23 @@ void LayoutChildren(HWND hwndParent)
         if (!shelfMode)
         {
             if (g_app.wnd.hwndFolderLabel)
-                PlaceChild(g_app.wnd.hwndFolderLabel, 0, mainY,
+                PlaceChild(g_app.wnd.hwndFolderLabel, 0, sideY,
                            headerW - sortBtnW - g_treeButtons[0] * kTreeScrollBtnW, headerH);
             for (int i = 0; i < 3; i++)
             {
                 const int slot = TreeButtonSlot(g_treeButtons[0], i);
                 if (slot >= 0)
                     PlaceChild(g_app.wnd.hwndTreeScrollBtn[i], headerW - sortBtnW - kTreeScrollBtnW * (g_treeButtons[0] - slot),
-                               mainY + sortBtnPad, kTreeScrollBtnW, sortBtnH);
+                               sideY + sortBtnPad, kTreeScrollBtnW, sortBtnH);
             }
             if (g_app.wnd.hwndTreeSortBtn)
-                PlaceChild(g_app.wnd.hwndTreeSortBtn, headerW - sortBtnW, mainY + sortBtnPad, g_sortNameW, sortBtnH);
-            PlaceChild(g_app.wnd.hwndTreeHeaderPad, headerW, mainY, leftW - headerW, headerH);
-            PlaceChild(g_app.wnd.hwndTreeSortDirBtn, headerW - kTreeSortDirW, mainY + sortBtnPad, kTreeSortDirW, sortBtnH);
+                PlaceChild(g_app.wnd.hwndTreeSortBtn, headerW - sortBtnW, sideY + sortBtnPad, g_sortNameW, sortBtnH);
+            PlaceChild(g_app.wnd.hwndTreeHeaderPad, headerW, sideY, leftW - headerW, headerH);
+            PlaceChild(g_app.wnd.hwndTreeSortDirBtn, headerW - kTreeSortDirW, sideY + sortBtnPad, kTreeSortDirW, sortBtnH);
         }
         else
         {
-            PlaceChild(g_app.wnd.hwndBookshelfToolbar, 0, mainY, leftW, headerH);
+            PlaceChild(g_app.wnd.hwndBookshelfToolbar, 0, sideY, leftW, headerH);
             PlaceHeaderParts(g_shelfParts, g_shelfHeader, sortBtnPad, sortBtnH);
             for (int i = 0; i < 3; i++)
             {
@@ -742,25 +768,25 @@ void LayoutChildren(HWND hwndParent)
 
     // ツリーのフィルター（見出しの行の中）。履歴モードは履歴の見出しに欄があるので出さない
     if (g_app.wnd.hwndTreeFilter)
-        PlaceChild(g_app.wnd.hwndTreeFilter, g_treeFilterX, mainY + 1, g_treeFilterW, headerH - 2);
+        PlaceChild(g_app.wnd.hwndTreeFilter, g_treeFilterX, sideY + 1, g_treeFilterW, headerH - 2);
 
     if (g_app.wnd.hwndTree)
-        PlaceChild(g_app.wnd.hwndTree, 0, mainY + headerH, leftW, treeH);
+        PlaceChild(g_app.wnd.hwndTree, 0, sideY + headerH, leftW, treeH);
 
     if (g_app.wnd.hwndSidebarSplitter)
-        PlaceChild(g_app.wnd.hwndSidebarSplitter, 0, mainY + headerH + treeH, leftW, kSplitterW);
+        PlaceChild(g_app.wnd.hwndSidebarSplitter, 0, sideY + headerH + treeH, leftW, kSplitterW);
 
     int filterH = 24;
     int sbW = GetSystemMetrics(SM_CXVSCROLL);
     if (g_app.wnd.hwndFilterBox)
-        PlaceChild(g_app.wnd.hwndFilterBox, 0, mainY + listY, leftW - sbW, filterH);
+        PlaceChild(g_app.wnd.hwndFilterBox, 0, sideY + listY, leftW - sbW, filterH);
     // フィルター右横のパッド（スクロールバー幅分の灰色背景）
     if (g_app.wnd.hwndFilterPad)
-        PlaceChild(g_app.wnd.hwndFilterPad, leftW - sbW, mainY + listY, sbW, filterH);
+        PlaceChild(g_app.wnd.hwndFilterPad, leftW - sbW, sideY + listY, sbW, filterH);
 
     if (g_app.wnd.hwndList)
     {
-        PlaceChild(g_app.wnd.hwndList, 0, mainY + listY + filterH, leftW, listH - filterH);
+        PlaceChild(g_app.wnd.hwndList, 0, sideY + listY + filterH, leftW, listH - filterH);
         // グリッドモード: リサイズ時にアイコンを再配置
         SendMessageW(g_app.wnd.hwndList, LVM_ARRANGE, LVA_DEFAULT, 0);
     }
@@ -771,7 +797,7 @@ void LayoutChildren(HWND hwndParent)
         int htbH = headerH;
         // ツリー領域（folderLabel + tree）を使う
         int histAreaH = headerH + treeH;
-        PlaceChild(g_app.wnd.hwndHistoryToolbar, 0, mainY, leftW, htbH);
+        PlaceChild(g_app.wnd.hwndHistoryToolbar, 0, sideY, leftW, htbH);
         if (g_app.wnd.hwndHistoryFilter)
         {
             PlaceHeaderParts(g_histParts, g_histHeader, 1, 22);
@@ -783,7 +809,7 @@ void LayoutChildren(HWND hwndParent)
         {
             int histListH = histAreaH - htbH;
             if (histListH < 50) histListH = 50;
-            PlaceChild(g_app.wnd.hwndHistoryList, 0, mainY + htbH, leftW, histListH);
+            PlaceChild(g_app.wnd.hwndHistoryList, 0, sideY + htbH, leftW, histListH);
             FitHistoryColumns(g_app.wnd.hwndHistoryList);
         }
     }
@@ -1423,7 +1449,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         return label;
     };
 
-    if ((pnm->hwndFrom == g_app.wnd.hwndNavBar || pnm->hwndFrom == g_app.wnd.hwndNavBarRight)
+    if ((pnm->hwndFrom == g_app.wnd.hwndNavBar || pnm->hwndFrom == g_app.wnd.hwndNavBarRight ||
+         pnm->hwndFrom == g_app.wnd.hwndSideNav || pnm->hwndFrom == g_app.wnd.hwndSideNavRight)
         && pnm->code == TBN_GETINFOTIPW)
     {
         auto* tip = (LPNMTBGETINFOTIPW)pnm;
@@ -1436,7 +1463,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_NAV_REFRESH:   s = TipWithKey(I18nGet(L"nav.refresh"), L"refresh"); break;
         case IDM_NAV_BOOKSHELF: s = TipWithKey(I18nGet(L"ui.bookshelf"), L"bookshelf"); break;
         case IDM_NAV_HISTORY:   s = TipWithKey(I18nGet(L"ui.history"), L"history"); break;
-        case IDM_NAV_STARS:     s = I18nGet(L"ui.stars"); break;
+        case IDM_NAV_STARS:     s = TipWithKey(I18nGet(L"ui.stars"), L"stars"); break;
         case IDM_NAV_LIST:     s = TipWithKey(I18nGet(L"nav.list"), L"list_view"); break;
         case IDM_NAV_GRID:      s = TipWithKey(I18nGet(L"nav.grid"), L"grid_view"); break;
         case IDM_NAV_HOVER:     s = TipWithKey(I18nGet(L"nav.hover"), L"hover_preview"); break;
@@ -1445,6 +1472,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_NAV_TOGGLE_BARS: s = TipWithKey(I18nGet(L"nav.toggle_bars"), L"toggle_bars"); break;
         case IDM_NAV_TOGGLE_SIDEBAR: s = TipWithKey(I18nGet(L"nav.toggle_sidebar"), L"toggle_sidebar"); break;
         case IDM_NAV_SIMPLE_MODE: s = TipWithKey(I18nGet(L"menu.simple_mode"), L"simple_mode"); break;
+        case IDM_NAV_SIMPLE_VIEWER_TB: s = TipWithKey(I18nGet(L"nav.simple_viewertb"), L"simple_viewer_toolbar"); break;
         }
         if (!s.empty() && tip->pszText && tip->cchTextMax > 0)
             wcsncpy_s(tip->pszText, tip->cchTextMax, s.c_str(), _TRUNCATE);
@@ -2010,10 +2038,10 @@ void SetMainTitle(const std::wstring& path)
 
 void ApplyMenuBarVisibility(HWND hwnd)
 {
-    // メニューは設定で出すか選べる。外していても、シンプルモード（ナビバーが無く、設定・ヘルプへの入口になる）、
-    // Alt で一時的に出している間、新しい版の案内がある間（案内はメニューバーにしか出ない）は出す。全画面では出さない
+    // メニューは設定で出すか選べる（シンプルモードでも設定どおり。設定・ヘルプはツリーの上の小さなツールバーにもある）。
+    // 隠している時も、Alt で一時的に出している間、新しい版の案内がある間（案内はメニューバーにしか出ない）は出す。全画面では出さない
     const bool want = !g_app.isFullscreen
-        && (g_app.showMenuBar || g_app.simpleMode || g_app.menuPeek || MenuHasUpdateNotice());
+        && (g_app.showMenuBar || g_app.menuPeek || MenuHasUpdateNotice());
     HMENU target = want ? GetMainMenu() : nullptr;
     if (GetMenu(hwnd) != target) SetMenu(hwnd, target);
 }
@@ -2082,6 +2110,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
         CreateNavBar(hwnd, hInst);
         CreateNavBarRight(hwnd, hInst);
+        CreateSideNavBar(hwnd, hInst);
         // 本棚・履歴・ホバーボタンをチェック可能に（モード中ハイライト）
         for (UINT cmd : { IDM_NAV_HOVER, IDM_NAV_BOOKSHELF, IDM_NAV_HISTORY, IDM_NAV_STARS })
         {
@@ -2791,7 +2820,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         if (ThemeIsDark() && pnm->code == NM_CUSTOMDRAW &&
             (pnm->hwndFrom == g_app.wnd.hwndNavBar || pnm->hwndFrom == g_app.wnd.hwndNavBarRight ||
-             pnm->hwndFrom == g_app.wnd.hwndViewerTbLeft || pnm->hwndFrom == g_app.wnd.hwndViewerTbRight))
+             pnm->hwndFrom == g_app.wnd.hwndViewerTbLeft || pnm->hwndFrom == g_app.wnd.hwndViewerTbRight ||
+             pnm->hwndFrom == g_app.wnd.hwndSideNav || pnm->hwndFrom == g_app.wnd.hwndSideNavRight))
             return ThemeToolbarDraw((NMTBCUSTOMDRAW*)pnm);
         // TBN_DROPDOWNはTBDDRET_DEFAULTを返す必要がある
         if (pnm->hwndFrom == g_app.wnd.hwndNavBar && pnm->code == TBN_DROPDOWN)

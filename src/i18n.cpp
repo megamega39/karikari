@@ -99,6 +99,7 @@ static void LoadJa()
         {L"nav.back",       L"戻る"},
         {L"nav.forward",    L"進む"},
         {L"nav.up",         L"上へ"},
+        {L"nav.simple_viewertb", L"ビューアーのツールバーを表示（シンプルモード）"},
         {L"nav.refresh",    L"更新"},
         {L"nav.list",       L"リスト表示"},
         {L"nav.grid",       L"グリッド表示"},
@@ -148,6 +149,7 @@ static void LoadJa()
         {L"kb.escape",         L"全画面解除"},
         {L"kb.bookshelf",      L"本棚切替"},
         {L"kb.history",        L"履歴切替"},
+        {L"kb.stars",         L"★画面切替"},
         {L"kb.list_view",      L"リスト表示"},
         {L"kb.grid_view",      L"グリッド表示"},
         {L"kb.hover_preview",  L"ホバープレビュー"},
@@ -359,6 +361,7 @@ static void LoadJa()
             L"    本棚を作って整理できます\r\n"
             L"  ・履歴モード: 過去に開いた書庫と動画・音声が新しい順に並びます\r\n"
             L"  ・★モード: ★を付けたファイルが並びます\r\n"
+            L"  ・シンプルモードでは、ツリーの上の小さなボタンで切り替えや設定ができ、ビューアーのツールバーも出せます（メニューバーは Alt で出せます）\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ お気に入り\r\n"
@@ -503,6 +506,7 @@ static void LoadEn()
         {L"nav.back",       L"Back"},
         {L"nav.forward",    L"Forward"},
         {L"nav.up",         L"Up"},
+        {L"nav.simple_viewertb", L"Show viewer toolbar (simple mode)"},
         {L"nav.refresh",    L"Refresh"},
         {L"nav.list",       L"List View"},
         {L"nav.grid",       L"Grid View"},
@@ -552,6 +556,7 @@ static void LoadEn()
         {L"kb.escape",         L"Exit Fullscreen"},
         {L"kb.bookshelf",      L"Toggle Bookshelf"},
         {L"kb.history",        L"Toggle History"},
+        {L"kb.stars",         L"Toggle Starred"},
         {L"kb.list_view",      L"List View"},
         {L"kb.grid_view",      L"Grid View"},
         {L"kb.hover_preview",  L"Hover Preview"},
@@ -756,6 +761,7 @@ static void LoadEn()
             L"    You can create shelves to organize them\r\n"
             L"  ・History Mode: Lists previously opened archives, videos and audio, newest first\r\n"
             L"  ・Star Mode: Lists the files you have starred\r\n"
+            L"  ・In simple mode, the small buttons above the tree switch modes, open settings, and can show the viewer toolbar (press Alt to show the menu bar)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favorites\r\n"
@@ -900,6 +906,7 @@ static void LoadZhCN()
         {L"nav.back",       L"后退"},
         {L"nav.forward",    L"前进"},
         {L"nav.up",         L"上级"},
+        {L"nav.simple_viewertb", L"显示查看器工具栏（简洁模式）"},
         {L"nav.refresh",    L"刷新"},
         {L"nav.list",       L"列表视图"},
         {L"nav.grid",       L"网格视图"},
@@ -949,6 +956,7 @@ static void LoadZhCN()
         {L"kb.escape",         L"退出全屏"},
         {L"kb.bookshelf",      L"切换书架"},
         {L"kb.history",        L"切换历史"},
+        {L"kb.stars",         L"切换星标"},
         {L"kb.list_view",      L"列表视图"},
         {L"kb.grid_view",      L"网格视图"},
         {L"kb.hover_preview",  L"悬停预览"},
@@ -1153,6 +1161,7 @@ static void LoadZhCN()
             L"    可以创建书架进行整理\r\n"
             L"  ・历史模式: 按时间倒序显示以前打开过的压缩包、视频和音频\r\n"
             L"  ・★模式：列出已加星标的文件\r\n"
+            L"  ・简洁模式下，可用树上方的小按钮切换、打开设置，也可以显示查看器工具栏（按 Alt 可显示菜单栏）\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 收藏夹\r\n"
@@ -1297,6 +1306,7 @@ static void LoadZhTW()
         {L"nav.back",       L"返回"},
         {L"nav.forward",    L"前進"},
         {L"nav.up",         L"上層"},
+        {L"nav.simple_viewertb", L"顯示檢視器工具列（簡潔模式）"},
         {L"nav.refresh",    L"重新整理"},
         {L"nav.list",       L"清單檢視"},
         {L"nav.grid",       L"格狀檢視"},
@@ -1346,6 +1356,7 @@ static void LoadZhTW()
         {L"kb.escape",         L"退出全螢幕"},
         {L"kb.bookshelf",      L"切換書架"},
         {L"kb.history",        L"切換歷史"},
+        {L"kb.stars",         L"切換星號"},
         {L"kb.list_view",      L"清單檢視"},
         {L"kb.grid_view",      L"格線檢視"},
         {L"kb.hover_preview",  L"懸停預覽"},
@@ -1550,6 +1561,7 @@ static void LoadZhTW()
             L"    可以建立書架進行整理\r\n"
             L"  ・歷史模式: 按時間倒序顯示以前開啟過的壓縮檔、影片和音訊\r\n"
             L"  ・★模式：列出已加星號的檔案\r\n"
+            L"  ・簡潔模式下，可用樹狀圖上方的小按鈕切換、開啟設定，也可以顯示檢視器工具列（按 Alt 可顯示選單列）\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 我的最愛\r\n"
@@ -1694,6 +1706,7 @@ static void LoadKo()
         {L"nav.back",       L"뒤로"},
         {L"nav.forward",    L"앞으로"},
         {L"nav.up",         L"위로"},
+        {L"nav.simple_viewertb", L"뷰어 도구 모음 표시 (심플 모드)"},
         {L"nav.refresh",    L"새로고침"},
         {L"nav.list",       L"목록 보기"},
         {L"nav.grid",       L"그리드 보기"},
@@ -1743,6 +1756,7 @@ static void LoadKo()
         {L"kb.escape",         L"전체화면 종료"},
         {L"kb.bookshelf",      L"책장 전환"},
         {L"kb.history",        L"히스토리 전환"},
+        {L"kb.stars",         L"별표 전환"},
         {L"kb.list_view",      L"목록 보기"},
         {L"kb.grid_view",      L"그리드 보기"},
         {L"kb.hover_preview",  L"호버 미리보기"},
@@ -1947,6 +1961,7 @@ static void LoadKo()
             L"    서재를 만들어 정리할 수 있습니다\r\n"
             L"  ・기록 모드: 이전에 열었던 압축 파일, 동영상, 오디오를 최신 순으로 나열합니다\r\n"
             L"  ・★ 모드: 별표를 단 파일이 표시됩니다\r\n"
+            L"  ・심플 모드에서는 트리 위의 작은 버튼으로 전환·설정을 할 수 있고, 뷰어 도구 모음도 표시할 수 있습니다 (메뉴 표시줄은 Alt로 표시)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 즐겨찾기\r\n"
@@ -2091,6 +2106,7 @@ static void LoadEs()
         {L"nav.back",       L"Atrás"},
         {L"nav.forward",    L"Adelante"},
         {L"nav.up",         L"Arriba"},
+        {L"nav.simple_viewertb", L"Mostrar barra del visor (modo simple)"},
         {L"nav.refresh",    L"Actualizar"},
         {L"nav.list",       L"Vista de lista"},
         {L"nav.grid",       L"Vista de cuadrícula"},
@@ -2140,6 +2156,7 @@ static void LoadEs()
         {L"kb.escape",         L"Salir de pantalla completa"},
         {L"kb.bookshelf",      L"Alternar estantería"},
         {L"kb.history",        L"Alternar historial"},
+        {L"kb.stars",         L"Alternar destacados"},
         {L"kb.list_view",      L"Vista de lista"},
         {L"kb.grid_view",      L"Vista de cuadrícula"},
         {L"kb.hover_preview",  L"Vista previa"},
@@ -2344,6 +2361,7 @@ static void LoadEs()
             L"    Puede crear estanterías para organizarlos\r\n"
             L"  ・Modo historial: Lista los comprimidos, vídeos y audios abiertos, más recientes primero\r\n"
             L"  ・Modo ★: Muestra los archivos que has marcado con ★\r\n"
+            L"  ・En modo simple, los botones pequeños sobre el árbol cambian de modo, abren los ajustes y pueden mostrar la barra del visor (pulse Alt para mostrar la barra de menús)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoritos\r\n"
@@ -2488,6 +2506,7 @@ static void LoadPtBR()
         {L"nav.back",       L"Voltar"},
         {L"nav.forward",    L"Avançar"},
         {L"nav.up",         L"Acima"},
+        {L"nav.simple_viewertb", L"Mostrar barra do visualizador (modo simples)"},
         {L"nav.refresh",    L"Atualizar"},
         {L"nav.list",       L"Lista"},
         {L"nav.grid",       L"Grade"},
@@ -2537,6 +2556,7 @@ static void LoadPtBR()
         {L"kb.escape",         L"Sair da tela cheia"},
         {L"kb.bookshelf",      L"Alternar estante"},
         {L"kb.history",        L"Alternar histórico"},
+        {L"kb.stars",         L"Alternar com estrela"},
         {L"kb.list_view",      L"Visão em lista"},
         {L"kb.grid_view",      L"Visão em grade"},
         {L"kb.hover_preview",  L"Pré-visualização"},
@@ -2741,6 +2761,7 @@ static void LoadPtBR()
             L"    Você pode criar estantes para organizá-los\r\n"
             L"  ・Modo histórico: Lista os compactados, vídeos e áudios abertos, mais recentes primeiro\r\n"
             L"  ・Modo ★: Mostra os arquivos marcados com ★\r\n"
+            L"  ・No modo simples, os botões pequenos acima da árvore alternam modos, abrem as configurações e podem mostrar a barra do visualizador (pressione Alt para mostrar a barra de menus)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoritos\r\n"
@@ -2885,6 +2906,7 @@ static void LoadFr()
         {L"nav.back",       L"Retour"},
         {L"nav.forward",    L"Avancer"},
         {L"nav.up",         L"Monter"},
+        {L"nav.simple_viewertb", L"Afficher la barre de la visionneuse (mode simple)"},
         {L"nav.refresh",    L"Actualiser"},
         {L"nav.list",       L"Vue en liste"},
         {L"nav.grid",       L"Vue en grille"},
@@ -2934,6 +2956,7 @@ static void LoadFr()
         {L"kb.escape",         L"Quitter plein écran"},
         {L"kb.bookshelf",      L"Basculer bibliothèque"},
         {L"kb.history",        L"Basculer historique"},
+        {L"kb.stars",         L"Basculer les favoris étoilés"},
         {L"kb.list_view",      L"Vue liste"},
         {L"kb.grid_view",      L"Vue grille"},
         {L"kb.hover_preview",  L"Aperçu au survol"},
@@ -3138,6 +3161,7 @@ static void LoadFr()
             L"    Vous pouvez créer des étagères pour les organiser\r\n"
             L"  ・Mode historique : Liste les archives, vidéos et audios ouverts, les plus récents en premier\r\n"
             L"  ・Mode ★ : affiche les fichiers marqués d'une étoile\r\n"
+            L"  ・En mode simple, les petits boutons au-dessus de l’arborescence changent de mode, ouvrent les paramètres et peuvent afficher la barre de la visionneuse (appuyez sur Alt pour afficher la barre de menus)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoris\r\n"
@@ -3282,6 +3306,7 @@ static void LoadDe()
         {L"nav.back",       L"Zurück"},
         {L"nav.forward",    L"Vorwärts"},
         {L"nav.up",         L"Nach oben"},
+        {L"nav.simple_viewertb", L"Viewer-Symbolleiste anzeigen (einfacher Modus)"},
         {L"nav.refresh",    L"Aktualisieren"},
         {L"nav.list",       L"Listenansicht"},
         {L"nav.grid",       L"Rasteransicht"},
@@ -3331,6 +3356,7 @@ static void LoadDe()
         {L"kb.escape",         L"Vollbild beenden"},
         {L"kb.bookshelf",      L"Bücherregal umschalten"},
         {L"kb.history",        L"Verlauf umschalten"},
+        {L"kb.stars",         L"Markierte umschalten"},
         {L"kb.list_view",      L"Listenansicht"},
         {L"kb.grid_view",      L"Rasteransicht"},
         {L"kb.hover_preview",  L"Hover-Vorschau"},
@@ -3535,6 +3561,7 @@ static void LoadDe()
             L"    Sie können Regale erstellen, um sie zu organisieren\r\n"
             L"  ・Verlaufsmodus: Listet geöffnete Archive, Videos und Audiodateien auf, neueste zuerst\r\n"
             L"  ・★-Modus: Zeigt die mit einem Stern markierten Dateien\r\n"
+            L"  ・Im einfachen Modus schalten die kleinen Schaltflächen über dem Baum um, öffnen die Einstellungen und können die Viewer-Symbolleiste anzeigen (Menüleiste mit Alt einblenden)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoriten\r\n"
@@ -3679,6 +3706,7 @@ static void LoadRu()
         {L"nav.back",       L"Назад"},
         {L"nav.forward",    L"Вперёд"},
         {L"nav.up",         L"Вверх"},
+        {L"nav.simple_viewertb", L"Показать панель просмотрщика (простой режим)"},
         {L"nav.refresh",    L"Обновить"},
         {L"nav.list",       L"Список"},
         {L"nav.grid",       L"Сетка"},
@@ -3728,6 +3756,7 @@ static void LoadRu()
         {L"kb.escape",         L"Выйти из полного экрана"},
         {L"kb.bookshelf",      L"Переключить книжную полку"},
         {L"kb.history",        L"Переключить историю"},
+        {L"kb.stars",         L"Переключить избранное ★"},
         {L"kb.list_view",      L"Список"},
         {L"kb.grid_view",      L"Сетка"},
         {L"kb.hover_preview",  L"Предпросмотр при наведении"},
@@ -3932,6 +3961,7 @@ static void LoadRu()
             L"    Можно создавать полки для организации\r\n"
             L"  ・Режим истории: Список открытых архивов, видео и аудио, сначала новейшие\r\n"
             L"  ・Режим ★: показывает файлы, отмеченные звездой\r\n"
+            L"  ・В простом режиме маленькие кнопки над деревом переключают режимы, открывают настройки и могут показать панель просмотрщика (строка меню — по Alt)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Избранное\r\n"
@@ -4076,6 +4106,7 @@ static void LoadVi()
         {L"nav.back",       L"Quay lại"},
         {L"nav.forward",    L"Tiến"},
         {L"nav.up",         L"Lên"},
+        {L"nav.simple_viewertb", L"Hiện thanh công cụ trình xem (chế độ đơn giản)"},
         {L"nav.refresh",    L"Làm mới"},
         {L"nav.list",       L"Danh sách"},
         {L"nav.grid",       L"Lưới"},
@@ -4125,6 +4156,7 @@ static void LoadVi()
         {L"kb.escape",         L"Thoát toàn màn hình"},
         {L"kb.bookshelf",      L"Chuyển đổi giá sách"},
         {L"kb.history",        L"Chuyển đổi lịch sử"},
+        {L"kb.stars",         L"Bật/tắt mục gắn sao"},
         {L"kb.list_view",      L"Dạng danh sách"},
         {L"kb.grid_view",      L"Dạng lưới"},
         {L"kb.hover_preview",  L"Xem trước khi rê chuột"},
@@ -4329,6 +4361,7 @@ static void LoadVi()
             L"    Có thể tạo tủ sách để sắp xếp\r\n"
             L"  ・Chế độ lịch sử: Liệt kê tệp nén, video và âm thanh đã mở, mới nhất trước\r\n"
             L"  ・Chế độ ★: Hiển thị các tệp đã gắn sao\r\n"
+            L"  ・Ở chế độ đơn giản, các nút nhỏ phía trên cây thư mục dùng để chuyển chế độ, mở cài đặt và có thể hiện thanh công cụ trình xem (nhấn Alt để hiện thanh menu)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Mục yêu thích\r\n"
@@ -4473,6 +4506,7 @@ static void LoadTh()
         {L"nav.back",       L"ย้อนกลับ"},
         {L"nav.forward",    L"ไปข้างหน้า"},
         {L"nav.up",         L"ขึ้น"},
+        {L"nav.simple_viewertb", L"แสดงแถบเครื่องมือตัวแสดง (โหมดเรียบง่าย)"},
         {L"nav.refresh",    L"รีเฟรช"},
         {L"nav.list",       L"รายการ"},
         {L"nav.grid",       L"ตาราง"},
@@ -4522,6 +4556,7 @@ static void LoadTh()
         {L"kb.escape",         L"ออกจากเต็มจอ"},
         {L"kb.bookshelf",      L"สลับชั้นหนังสือ"},
         {L"kb.history",        L"สลับประวัติ"},
+        {L"kb.stars",         L"สลับรายการติดดาว"},
         {L"kb.list_view",      L"มุมมองรายการ"},
         {L"kb.grid_view",      L"มุมมองตาราง"},
         {L"kb.hover_preview",  L"แสดงตัวอย่างเมื่อโฮเวอร์"},
@@ -4726,6 +4761,7 @@ static void LoadTh()
             L"    สามารถสร้างชั้นหนังสือเพื่อจัดระเบียบได้\r\n"
             L"  ・โหมดประวัติ: แสดงไฟล์บีบอัด วิดีโอ และเสียงที่เคยเปิด ล่าสุดก่อน\r\n"
             L"  ・โหมด ★: แสดงไฟล์ที่ติดดาวไว้\r\n"
+            L"  ・ในโหมดเรียบง่าย ปุ่มเล็กเหนือแผนผังโฟลเดอร์ใช้สลับโหมด เปิดการตั้งค่า และแสดงแถบเครื่องมือตัวแสดงได้ (กด Alt เพื่อแสดงแถบเมนู)\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ รายการโปรด\r\n"

@@ -151,6 +151,7 @@ bool LoadSettings(AppSettings& s)
     s.gestureColor = SanitizeGestureColor(s.gestureColor);
     s.gestureButton = SanitizeGestureButton(s.gestureButton);
     JsonGetBool(json, L"simpleMode", s.simpleMode);
+    JsonGetBool(json, L"simpleViewerToolbar", s.simpleViewerToolbar);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
     JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
@@ -250,6 +251,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"viewerContextMenu\": "+ std::wstring(s.viewerContextMenu ? L"true" : L"false") + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
+    json += L"  \"simpleViewerToolbar\": " + std::wstring(s.simpleViewerToolbar ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
     json += L"  \"lastUpdateCheckDay\": " + std::to_wstring(s.lastUpdateCheckDay) + L",\n";
     json += L"  \"latestVersion\": \"" + EscapeJsonPath(s.latestVersion) + L"\",\n";

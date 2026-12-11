@@ -9,6 +9,7 @@ struct UiState {
     bool navBar = true;
     bool addressBar = true; // アドレスバーだけを隠す設定（bars・simple とは別）
     int treeMode = 0;      // 0=通常, 1=本棚, 2=履歴
+    bool simpleViewerToolbar = false; // シンプルモードでもビューアーのツールバーを出す
 };
 
 struct UiVisibility {
@@ -18,6 +19,7 @@ struct UiVisibility {
     bool folderHeader;     // 通常（見出しと並べ替え）
     bool bookshelfHeader;
     bool history;
+    bool sideNav;          // シンプルモードの時だけツリーの上に出す小さなツールバー
 };
 
 inline UiVisibility ComputeUiVisibility(const UiState& s)
@@ -33,6 +35,7 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     v.folderHeader = side && s.treeMode == 0;
     v.bookshelfHeader = side && s.treeMode == 1;
     v.history = side && (s.treeMode == 2 || s.treeMode == 3);
+    v.sideNav = side && s.simple; // ナビバーが隠れても本棚・履歴・★へ切り替えられるように
     return v;
 }
 

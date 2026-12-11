@@ -61,6 +61,7 @@ struct AppSettings {
     int gestureButton = 0;              // ジェスチャーのボタン（GestureButton*。左はビューアーだけ）
     bool reversePageButtons = false;      // ページ送りボタンを左右逆にする（左が 最後・次）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
+    bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す
     bool checkUpdate = true;              // 起動時に更新を確認する
     int lastUpdateCheckDay = 0;           // 最後に確認した日（1601年からの日数）
     std::wstring latestVersion;           // 確認できた最新版

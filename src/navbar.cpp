@@ -273,9 +273,9 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
 // 英字をアイコンとして描く。行の高さで中央に置くと下に寄り、小さい文字向けの補正で形も崩れるため、
 // 大きく描いて実際の範囲を測り、隣のアイコンと同じ高さに縮めて置く
 static void RenderLetterToBitmap(HDC hdcScreen, const wchar_t* text, int cx, int cy, void* pBits,
-                                 BYTE tR, BYTE tG, BYTE tB)
+                                 BYTE tR, BYTE tG, BYTE tB, int kHeight = 23) // kHeight: 字の高さ
 {
-    static constexpr int kBig = 512, kHeight = 23;
+    static constexpr int kBig = 512;
     memset(pBits, 0, cx * cy * 4);
     BITMAPINFO bmi = {};
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
@@ -417,6 +417,98 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
     return hwnd;
 }
 
+// === シンプルモードの小さなツールバー ===
+// ナビバーと同じ字を小さく描く。数が少ないのでファイルには残さない。
+// ナビバーと同じく左右2つの窓に分け、右の組（表示・アプリの設定）は右端に寄せる
+static const NavButtonDef kSideNavButtons[] = {
+    { IDM_NAV_BACK,      L"\uE72B", nullptr },
+    { IDM_NAV_FORWARD,   L"\uE72A", nullptr },
+    { IDM_NAV_UP,        L"\uE74A", nullptr },
+    { 0, nullptr, nullptr }, // セパレータ
+    { IDM_NAV_BOOKSHELF, L"\uE82D", nullptr },
+    { IDM_NAV_HISTORY,   L"\uE81C", nullptr },
+    { IDM_NAV_STARS,     L"\uE734", nullptr },
+};
+static const NavButtonDef kSideNavButtonsRight[] = {
+    { IDM_NAV_SIMPLE_VIEWER_TB, L"\uE70D", nullptr }, // ビューアーのツールバーを出す・隠す
+    { IDM_NAV_SIMPLE_MODE, L"S", nullptr },
+    { IDM_NAV_SETTINGS,  L"\uE713", nullptr },
+    { IDM_NAV_HELP,      L"\uE897", nullptr },
+};
+constexpr int kSideIcon = 24, kSideBtnW = 26, kSideBtnH = 28;
+
+template <size_t N>
+static HIMAGELIST CreateSideIconList(const NavButtonDef (&defs)[N], bool disabled)
+{
+    const BYTE fg = disabled ? (ThemeIsDark() ? 0x58 : 180) : (ThemeIsDark() ? 0xD8 : 50);
+    HIMAGELIST hil = ImageList_Create(kSideIcon, kSideIcon, ILC_COLOR32, 8, 2);
+    HFONT hFont = CreateFontW(18, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
+    HDC hdcScreen = GetDC(nullptr);
+    HDC hdcMem = CreateCompatibleDC(hdcScreen);
+    for (auto& btn : defs)
+    {
+        if (!btn.icon) continue;
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = kSideIcon; bmi.bmiHeader.biHeight = -kSideIcon;
+        bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
+        void* pBits = nullptr;
+        HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
+        HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
+        // 英字は専用の描き方（ナビバーの右端と同じ。字の高さはアイコンに合わせて縮める）
+        if (btn.icon[0] < 0xE000) RenderLetterToBitmap(hdcScreen, btn.icon, kSideIcon, kSideIcon, pBits, fg, fg, fg, 15);
+        else RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, kSideIcon, kSideIcon, pBits, fg, fg, fg);
+        SelectObject(hdcMem, hOld);
+        ImageList_Add(hil, hbmp, nullptr);
+        DeleteObject(hbmp);
+    }
+    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen); DeleteObject(hFont);
+    return hil;
+}
+
+template <size_t N>
+static HWND CreateSideToolbar(HWND parent, HINSTANCE hInst, UINT id, const NavButtonDef (&defs)[N])
+{
+    HWND hwnd = CreateWindowExW(0, TOOLBARCLASSNAMEW, nullptr,
+        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS | CCS_NODIVIDER | CCS_NOPARENTALIGN | CCS_NORESIZE,
+        0, 0, 0, 0, parent, (HMENU)(UINT_PTR)id, hInst, nullptr);
+    if (!hwnd) return nullptr;
+    SendMessageW(hwnd, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
+    SendMessageW(hwnd, TB_SETIMAGELIST, 0, (LPARAM)CreateSideIconList(defs, false));
+    SendMessageW(hwnd, TB_SETDISABLEDIMAGELIST, 0, (LPARAM)CreateSideIconList(defs, true));
+    int imgIndex = 0;
+    for (auto& def : defs)
+    {
+        TBBUTTON tb = {};
+        if (!def.icon) { tb.fsStyle = BTNS_SEP; tb.iBitmap = 8; }
+        else
+        {
+            tb.iBitmap = imgIndex++;
+            tb.idCommand = def.cmd;
+            tb.fsState = TBSTATE_ENABLED;
+            // 本棚・履歴・★は、その画面の間は押された見た目にする（ナビバーと同じ）。ツールバーは出している間
+            tb.fsStyle = (def.cmd == IDM_NAV_BOOKSHELF || def.cmd == IDM_NAV_HISTORY || def.cmd == IDM_NAV_STARS ||
+                          def.cmd == IDM_NAV_SIMPLE_VIEWER_TB) ? BTNS_CHECK : BTNS_BUTTON;
+            if (def.cmd == IDM_NAV_SIMPLE_VIEWER_TB && g_app.simpleViewerToolbar) tb.fsState |= TBSTATE_CHECKED;
+        }
+        SendMessageW(hwnd, TB_ADDBUTTONS, 1, (LPARAM)&tb);
+    }
+    SendMessageW(hwnd, TB_SETMAXTEXTROWS, 0, 0);
+    SendMessageW(hwnd, TB_SETPADDING, 0, MAKELPARAM(0, 0));
+    SendMessageW(hwnd, TB_SETBUTTONSIZE, 0, MAKELONG(kSideBtnW, kSideBtnH));
+    SendMessageW(hwnd, TB_AUTOSIZE, 0, 0);
+    ThemeApplyToolbar(hwnd);
+    return hwnd;
+}
+
+HWND CreateSideNavBar(HWND parent, HINSTANCE hInst)
+{
+    g_app.wnd.hwndSideNav = CreateSideToolbar(parent, hInst, IDC_SIDENAV, kSideNavButtons);
+    g_app.wnd.hwndSideNavRight = CreateSideToolbar(parent, hInst, IDC_SIDENAV_RIGHT, kSideNavButtonsRight);
+    return g_app.wnd.hwndSideNav;
+}
+
 void ApplyNavBarTheme()
 {
     auto replace = [](HWND tb, UINT msg, HIMAGELIST hil) {
@@ -430,17 +522,30 @@ void ApplyNavBarTheme()
     }
     if (HWND tb = g_app.wnd.hwndNavBarRight)
         replace(tb, TB_SETIMAGELIST, CreateRightIconImageList(36, 36));
+    if (HWND tb = g_app.wnd.hwndSideNav)
+    {
+        replace(tb, TB_SETIMAGELIST, CreateSideIconList(kSideNavButtons, false));
+        replace(tb, TB_SETDISABLEDIMAGELIST, CreateSideIconList(kSideNavButtons, true));
+        ThemeApplyToolbar(tb);
+    }
+    if (HWND tb = g_app.wnd.hwndSideNavRight)
+    {
+        replace(tb, TB_SETIMAGELIST, CreateSideIconList(kSideNavButtonsRight, false));
+        replace(tb, TB_SETDISABLEDIMAGELIST, CreateSideIconList(kSideNavButtonsRight, true));
+        ThemeApplyToolbar(tb);
+    }
     ThemeApplyToolbar(g_app.wnd.hwndNavBar);
     ThemeApplyToolbar(g_app.wnd.hwndNavBarRight);
 }
 
 void NavUpdateButtons()
 {
-    if (!g_app.wnd.hwndNavBar) return;
-    SendMessageW(g_app.wnd.hwndNavBar, TB_ENABLEBUTTON, IDM_NAV_BACK,
-        MAKELONG(!g_app.nav.historyBack.empty(), 0));
-    SendMessageW(g_app.wnd.hwndNavBar, TB_ENABLEBUTTON, IDM_NAV_FORWARD,
-        MAKELONG(!g_app.nav.historyForward.empty(), 0));
+    for (HWND tb : { g_app.wnd.hwndNavBar, g_app.wnd.hwndSideNav })
+    {
+        if (!tb) continue;
+        SendMessageW(tb, TB_ENABLEBUTTON, IDM_NAV_BACK, MAKELONG(!g_app.nav.historyBack.empty(), 0));
+        SendMessageW(tb, TB_ENABLEBUTTON, IDM_NAV_FORWARD, MAKELONG(!g_app.nav.historyForward.empty(), 0));
+    }
 }
 
 void UpdateNavbarTooltips()
