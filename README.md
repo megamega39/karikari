@@ -12,7 +12,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 
 - **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / PDF as a book in spread view. Right-to-left and left-to-right binding
 - **Folder tree** — Browse folders freely with the tree view on the left, just like a file explorer
-- **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. Archives show their first page, and folders show their first image
+- **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. The star screen and the history screen show covers too. Archives show their first page, and folders show their first image. Covers are kept on disk, so they appear right away next time
 - **Archive thumbnails** — Opening an archive first shows its pages as thumbnails. Change the thumbnail size with Ctrl+Wheel or by scrolling while pressing the wheel
 - **Mouse gestures** — Hold the right button and move to go back, forward, up, to the previous / next archive, or to the first / last page. Gestures can be changed, and the left button can be used too
 - **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF and more. Animated GIF and WebP playback included
@@ -25,7 +25,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Stars** — Star any image, video or archive with one click and see them all on the star screen. Sort them into categories by drag and drop
 - **Filters** — Type part of a name to narrow down the folder tree, the bookshelf, the file list or the history
 - **List & grid view** — Switch the file list between a list and thumbnails. Hover preview shows an image or archive when you point at it
-- **Simple mode & fullscreen** — Hide the bars, show only the sidebar and the image, or go fullscreen
+- **Simple mode & fullscreen** — Hide the bars to give the image more room. A small toolbar above the tree keeps back / forward / up, the bookshelf, history, stars and settings at hand. Or go fullscreen
 - **File operations** — Rename (F2), delete to the Recycle Bin, copy the path, and show in Explorer
 - **Drag & drop** — Drop a file, folder or archive on the window to open it
 - **Custom keybindings** — Freely assign keys, mouse buttons, the wheel, F13–F24 and media keys
@@ -34,6 +34,10 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 ![Cover view](sample_folder.png)
 
 <sub>Artwork: Utagawa Hiroshige, *One Hundred Famous Views of Edo* and *Fifty-three Stations of the Tokaido*; Katsushika Hokusai, *Thirty-six Views of Mount Fuji* (public domain, via Wikimedia Commons)</sub>
+
+![Simple mode](sample_simple.png)
+
+<sub>Simple mode. Artwork: Utagawa Hiroshige, *One Hundred Famous Views of Edo* (public domain, via Wikimedia Commons)</sub>
 
 ## Download
 
@@ -144,7 +148,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 
 - **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / PDF を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応
 - **フォルダツリー** — 左側のツリービューでフォルダを自由に行き来。エクスプローラー感覚でファイルを探せる
-- **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示
+- **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。★画面と履歴画面でも表紙が並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示。表紙はディスクに残すので、次からはすぐ出る
 - **書庫のサムネイル一覧** — 書庫を開くと、まず中のページがサムネイルで並ぶ。Ctrl+ホイールか、ホイールを押し込みながら回して大きさを変えられる
 - **マウスジェスチャー** — 右ボタンを押したまま動かして、戻る・進む・上へ・前後の書庫・最初と最後のページ。割り当ては変えられ、左ボタンでも描ける
 - **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF など主要フォーマットに対応。GIF・WebP のアニメーション再生にも対応
@@ -157,7 +161,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **★（星マーク）** — 好きな画像・動画・書庫を1クリックで登録し、★画面でいつでも見られる。ドラッグでカテゴリーに分けられる
 - **絞り込み** — 名前の一部を打つと、フォルダツリー・本棚・ファイル一覧・履歴を絞り込める
 - **リスト・グリッド表示** — ファイル一覧をリストとサムネイルで切り替え。ホバープレビューで、マウスを乗せた画像や書庫の中身をその場で表示
-- **シンプルモード・全画面** — バーを隠して、サイドバーと画像だけにしたり、全画面で見たりできる
+- **シンプルモード・全画面** — バーを隠して画像を広く。ツリーの上の小さなツールバーで、戻る・進む・上へ、本棚・履歴・★・設定はそのまま押せる。全画面でも見られる
 - **ファイル操作** — 名前の変更（F2）、ごみ箱への削除、パスのコピー、エクスプローラーで表示
 - **ドラッグ＆ドロップ** — ファイル・フォルダ・書庫をウィンドウに落とすと開く
 - **キー・マウス割り当て** — キーボード、マウスボタン、ホイール、F13～F24、メディアキーを自由にカスタマイズ可能
@@ -166,6 +170,10 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 ![表紙の並び](sample_folder_ja.png)
 
 <sub>絵: 歌川広重「名所江戸百景」「東海道五拾三次」、葛飾北斎「冨嶽三十六景」（パブリックドメイン、Wikimedia Commons より）</sub>
+
+![シンプルモード](sample_simple_ja.png)
+
+<sub>シンプルモード。絵: 歌川広重「名所江戸百景」（パブリックドメイン、Wikimedia Commons より）</sub>
 
 ## ダウンロード
 
