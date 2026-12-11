@@ -435,7 +435,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
         g_app.simpleMode = !g_app.simpleMode;
         // 全画面モード中なら先に解除
         if (g_app.simpleMode && g_app.isFullscreen) ToggleFullscreen(hwnd);
-        ApplyMenuBarVisibility(hwnd); // メニューはシンプルモードの時だけ
+        ApplyMenuBarVisibility(hwnd); // 全画面を解いた時のため（メニューは設定どおり）
         LayoutChildren(hwnd);
         // 全画面への出入りでは一時的に外れるだけなので、ここでだけ保存する
         AppSettings ss;

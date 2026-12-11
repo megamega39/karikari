@@ -12,7 +12,7 @@ void BuildHistoryList(); // 左の一覧（履歴か★）を作り直す
 void RemoveHistoryRow(const std::wstring& path); // 履歴から1件消して保存し、一覧を同じ位置のまま作り直す
 void AttachRedrawGuard(HWND hwnd); // 隠れている間の WM_SETREDRAW で表示されるのを防ぐ
 void ToggleFullscreen(HWND hwnd);
-void ApplyMenuBarVisibility(HWND hwnd); // メニューバーを今の状態（シンプルモード・Alt での一時表示・全画面）に合わせる
+void ApplyMenuBarVisibility(HWND hwnd); // メニューバーを今の状態（設定・Alt での一時表示・更新の案内・全画面）に合わせる
 void SetMainTitle(const std::wstring& path);
 void ApplyFontSize(int fontSize);
 void RebuildUI();

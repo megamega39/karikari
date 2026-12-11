@@ -53,7 +53,7 @@ struct AppSettings {
     bool showSidebar = true;              // 左サイドバー（ツリー + ファイルリスト）表示
     bool showNavBar = true;               // ナビゲーションバー表示
     bool showAddressBar = true;           // アドレスバー表示（バーを隠す・シンプルモードとは別に、これだけ隠せる）
-    bool showMenuBar = true;              // メニューバー表示（外しても Alt で一時的に出る。シンプルモードではいつも出す）
+    bool showMenuBar = false;             // メニューバー表示（初めは隠す。外しても Alt で一時的に出る。シンプルモードでも設定どおり）
     bool mouseGesture = true;             // 右ボタンを押したまま動かすマウスジェスチャー（ビューアーと右の一覧）
     bool gestureTrail = true;             // ジェスチャーの軌跡を描く
     bool viewerContextMenu = false;       // 右の画面（ビューアーと右のサムネイル一覧）で右クリックした時にメニューを出す

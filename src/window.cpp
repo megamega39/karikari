@@ -2089,7 +2089,7 @@ void ToggleFullscreen(HWND hwnd)
         if (s_wasSimpleMode) g_app.simpleMode = true;
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle);
         SetWindowLongW(hwnd, GWL_EXSTYLE, g_app.savedExStyle);
-        ApplyMenuBarVisibility(hwnd); // シンプルモードに戻ったなら出す
+        ApplyMenuBarVisibility(hwnd); // 全画面で外したメニューを、設定どおりに戻す
         SetWindowPos(hwnd, nullptr,
                      g_app.savedRect.left, g_app.savedRect.top,
                      g_app.savedRect.right - g_app.savedRect.left,

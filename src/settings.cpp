@@ -1144,6 +1144,24 @@ static void CloseSettingsDialog(HWND hDlg)
 }
 
 static int g_themeOnOpen = ThemeLight; // キャンセルで戻す先
+static bool g_menuOnOpen = false;      // キャンセルで戻す先（メニューバーの表示）
+static bool g_addressOnOpen = true;    // キャンセルで戻す先（アドレスバーの表示）
+
+// アドレスバーの表示を、チェックした時にその場で見せる（保存は OK のとき）
+static void PreviewAddressBar(bool show)
+{
+    if (g_app.showAddressBar == show) return;
+    g_app.showAddressBar = show;
+    LayoutChildren(g_app.wnd.hwndMain);
+}
+
+// メニューバーの表示を、チェックした時にその場で見せる（保存は OK のとき）
+static void PreviewMenuBar(bool show)
+{
+    if (g_app.showMenuBar == show) return;
+    g_app.showMenuBar = show;
+    ApplyMenuBarVisibility(g_app.wnd.hwndMain); // 出し入れで WM_SIZE が来て並べ直される
+}
 
 // 選んだテーマを、その場で見せる（保存は OK のとき）
 static void PreviewTheme(HWND hDlg, int mode)
@@ -1415,6 +1433,16 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             if (HIWORD(wParam) == CBN_SELCHANGE && i >= 0 && i < (int)_countof(kLanguageCodes))
                 PreviewLanguage(hDlg, kLanguageCodes[i]);
         }
+        else if (LOWORD(wParam) == IDC_SHOW_ADDRESS)
+        {
+            if (HIWORD(wParam) == BN_CLICKED)
+                PreviewAddressBar(IsDlgButtonChecked(hDlg, IDC_SHOW_ADDRESS) == BST_CHECKED);
+        }
+        else if (LOWORD(wParam) == IDC_SHOW_MENU)
+        {
+            if (HIWORD(wParam) == BN_CLICKED)
+                PreviewMenuBar(IsDlgButtonChecked(hDlg, IDC_SHOW_MENU) == BST_CHECKED);
+        }
         else if (LOWORD(wParam) == IDC_KEY_ADD)
         {
             AddKeyToSelection(hDlg);
@@ -1466,6 +1494,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_SETCURSEL, def.gestureButton, 0);
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_SETCURSEL, def.gestureColor, 0);
                 PutSettingsToDialog(hDlg, def);
+                PreviewMenuBar(def.showMenuBar);
+                PreviewAddressBar(def.showAddressBar);
                 wchar_t threshBuf[32];
                 swprintf_s(threshBuf, L"%.2f", def.spreadThreshold);
                 SetDlgItemTextW(hDlg, IDC_THRESH_EDIT, threshBuf);
@@ -1543,6 +1573,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         {
             GetKeyBindings() = g_keyBindingsBackup; // 編集前に戻す
             PreviewTheme(hDlg, g_themeOnOpen);
+            PreviewMenuBar(g_menuOnOpen);
+            PreviewAddressBar(g_addressOnOpen);
             if (I18nGetLang() != g_langOnOpen)
             {
                 I18nSetLang(g_langOnOpen);
@@ -1593,6 +1625,8 @@ void ShowSettingsDialog(HWND hwndParent)
 
     g_keyBindingsBackup = GetKeyBindings();
     g_themeOnOpen = GetCachedSettings().theme;
+    g_menuOnOpen = g_app.showMenuBar;
+    g_addressOnOpen = g_app.showAddressBar;
     g_generalControls.clear();
     g_settingsTexts.clear();
     g_settingsDpi = dpi;
