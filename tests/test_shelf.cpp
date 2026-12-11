@@ -204,3 +204,23 @@ TEST(StarsFormat, DisplayOrder)
     for (const StarEntry* e : StarsDisplayOrder(d)) order += e->name;
     EXPECT_EQ(order, L"25314");
 }
+
+// ★: 名前の変更に付いていく。フォルダなら中の★も。名前の途中まで同じ物と、表示名を変えた物の表示名はそのまま
+TEST(StarsFormat, RenamePaths)
+{
+    StarsData d;
+    d.items = {
+        { L"C:\\a\\1.png", L"1.png", L"image", {}, L"" },
+        { L"C:\\a\\sub\\2.png", L"好き", L"image", {}, L"" },
+        { L"C:\\ab\\3.png", L"3.png", L"image", {}, L"" },
+    };
+    EXPECT_TRUE(RenameStarPaths(d, L"C:\\a\\1.png", L"C:\\a\\x.png"));
+    EXPECT_EQ(d.items[0].path, L"C:\\a\\x.png");
+    EXPECT_EQ(d.items[0].name, L"x.png");
+    EXPECT_TRUE(RenameStarPaths(d, L"C:\\a", L"C:\\b"));
+    EXPECT_EQ(d.items[0].path, L"C:\\b\\x.png");
+    EXPECT_EQ(d.items[1].path, L"C:\\b\\sub\\2.png");
+    EXPECT_EQ(d.items[1].name, L"好き");
+    EXPECT_EQ(d.items[2].path, L"C:\\ab\\3.png");
+    EXPECT_FALSE(RenameStarPaths(d, L"C:\\none", L"C:\\other"));
+}

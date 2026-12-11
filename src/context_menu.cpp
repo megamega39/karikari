@@ -301,10 +301,21 @@ static void DeleteStarCategory(HWND hwnd, const std::wstring& catId)
     OnStarsChanged();
 }
 
+// 見つからない★があれば「見つからない★を外す（N件）」を足す
+static void AppendRemoveMissingStars(HMENU hMenu)
+{
+    const int n = (int)MissingStarPaths().size();
+    if (n == 0) return;
+    wchar_t text[256];
+    swprintf_s(text, I18nGet(L"ctx.removemissingstars").c_str(), n);
+    AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_MISSING_STARS, text);
+}
+
 void ShowStarCategoryMenu(HWND hwnd, const std::wstring& catId, POINT pt)
 {
     HMENU hMenu = CreatePopupMenu();
     AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_NEW, I18nGet(L"ctx.starnewcat").c_str());
+    AppendRemoveMissingStars(hMenu);
     if (!catId.empty()) // 未分類は名前の変更・削除ができない
     {
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
@@ -322,6 +333,7 @@ void ShowStarCategoryMenu(HWND hwnd, const std::wstring& catId, POINT pt)
             OnStarsChanged();
         }
     }
+    else if (cmd == CTX_REMOVE_MISSING_STARS) RemoveMissingStars(hwnd);
     else if (cmd == CTX_STAR_CAT_RENAME) RenameStarCategory(hwnd, catId);
     else if (cmd == CTX_STAR_CAT_DELETE) DeleteStarCategory(hwnd, catId);
 }
@@ -342,6 +354,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     if (starsList)
     {
         AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_STAR, I18nGet(L"ctx.removestar").c_str());
+        AppendRemoveMissingStars(hMenu);
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
     }
     else if (fromHistory)
@@ -552,6 +565,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     else if (cmd == CTX_COPY_PATH && !path.empty()) CopyToClipboard(hwnd, path);
     else if (cmd == CTX_REMOVE_HISTORY && !path.empty()) RemoveHistoryRow(path);
     else if (cmd == CTX_REMOVE_STAR && !path.empty()) { StarsRemove(path); OnStarsChanged(); }
+    else if (cmd == CTX_REMOVE_MISSING_STARS) RemoveMissingStars(hwnd);
     else if (cmd >= CTX_STAR_CAT_BASE && cmd <= CTX_STAR_CAT_BASE + starCats.size())
     {
         const UINT i = cmd - CTX_STAR_CAT_BASE;

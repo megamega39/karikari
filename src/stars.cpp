@@ -33,6 +33,21 @@ void StarsRemove(const std::wstring& path)
     StarsSave();
 }
 
+void StarsRemoveMany(const std::vector<std::wstring>& paths)
+{
+    for (const auto& p : paths)
+        g_data.items.erase(std::remove_if(g_data.items.begin(), g_data.items.end(), SamePath(p)), g_data.items.end());
+    PruneStarCategories(g_data);
+    StarsSave();
+}
+
+bool StarsRenamePath(const std::wstring& oldPath, const std::wstring& newPath)
+{
+    if (!RenameStarPaths(g_data, oldPath, newPath)) return false;
+    StarsSave();
+    return true;
+}
+
 void StarsClear()
 {
     g_data = {};

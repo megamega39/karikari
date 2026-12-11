@@ -9,6 +9,8 @@ bool StarsToggle(const std::wstring& path); // 付けたら true（未分類に�
 bool StarsHas(const std::wstring& path);
 void StarsRemove(const std::wstring& path); // 保存もする
 void StarsClear();                          // 全部外す。保存もする
+void StarsRemoveMany(const std::vector<std::wstring>& paths); // まとめて外す。保存は1回
+bool StarsRenamePath(const std::wstring& oldPath, const std::wstring& newPath); // 名前の変更に付いていく。変わったら true（保存もする）
 const std::vector<StarEntry>& StarsGetAll(); // ★を付けた順
 std::vector<const StarEntry*> StarsInDisplayOrder(); // 出す順（未分類 → カテゴリーを作った順）。左の一覧と右の並びで同じ
 void StarsLoad();

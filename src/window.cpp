@@ -44,6 +44,7 @@
 #include "stream_cache.h"
 #include <atomic>
 #include <tuple>
+#include <unordered_set>
 
 // グローバルUIフォント
 HFONT g_uiFont = nullptr;
@@ -949,6 +950,7 @@ static std::wstring FormatAccessTime(const FILETIME& ft)
 std::wstring g_historyFilterText;
 std::wstring g_starsFilterText; // ★の一覧の絞り込み（履歴とは別に覚える）
 static std::vector<std::wstring> g_historyRows; // 行（lParam）→ パス。名前は別の場所のファイルと重なる
+static std::unordered_set<LPARAM> g_starsMissingRows; // ★の一覧で、見つからない★の行（lParam）。薄く出す
 static bool g_historySelecting = false; // 作り直した後に選択を戻している間（開かない）
 
 static std::wstring HistoryRowPath(LPARAM row);
@@ -1018,6 +1020,33 @@ static std::wstring StarCategoryOfGroup(int groupId)
     return (groupId >= 1 && groupId <= (int)cats.size()) ? cats[groupId - 1].id : L"";
 }
 
+// ★のファイルが見つからないか（書庫の中なら書庫で見る）。ネットワーク・HDD は裏で調べ、分かるまでは「ある」
+static bool StarMissing(const std::wstring& path)
+{
+    std::wstring arc, ent;
+    const PathInfo info = GetPathInfo(SplitArchivePath(path, arc, ent) ? arc : path);
+    return info.known && !info.exists;
+}
+
+std::vector<std::wstring> MissingStarPaths()
+{
+    std::vector<std::wstring> paths;
+    for (const StarEntry& e : StarsGetAll())
+        if (StarMissing(e.path)) paths.push_back(e.path);
+    return paths;
+}
+
+void RemoveMissingStars(HWND hwnd)
+{
+    const std::vector<std::wstring> paths = MissingStarPaths();
+    if (paths.empty()) return;
+    wchar_t text[256];
+    swprintf_s(text, I18nGet(L"dlg.removemissingstars").c_str(), (int)paths.size());
+    if (MessageBoxW(hwnd, text, I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    StarsRemoveMany(paths);
+    OnStarsChanged();
+}
+
 // ★の一覧を左に出す。カテゴリーの見出しごとに、未分類 → 作った順。中は★を付けた順。2列目は付けた日時
 static void BuildStarsList(HWND hList)
 {
@@ -1050,6 +1079,7 @@ static void BuildStarsList(HWND hList)
         lvi.iImage = GetFileIconIndex(entry.name, false);
         lvi.lParam = (LPARAM)g_historyRows.size();
         g_historyRows.push_back(entry.path);
+        if (StarMissing(entry.path)) g_starsMissingRows.insert(lvi.lParam);
         const int insertedIdx = (int)SendMessageW(hList, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
         if (insertedIdx >= 0)
         {
@@ -1256,6 +1286,7 @@ void BuildHistoryList()
     SendMessageW(hList, WM_SETREDRAW, FALSE, 0);
     SendMessageW(hList, LVM_DELETEALLITEMS, 0, 0);
     g_historyRows.clear();
+    g_starsMissingRows.clear();
     // グループ削除
     SendMessageW(hList, LVM_REMOVEALLGROUPS, 0, 0);
 
@@ -1429,17 +1460,21 @@ void ShowHistoryScreen(bool updateHistory)
     LayoutChildren(hwnd);
 }
 
+// ★の一覧を出していれば作り直す（スクロールの位置は保つ）
+static void RebuildStarsListKeepScroll()
+{
+    if (GetTreeMode() != 3) return;
+    HWND hList = g_app.wnd.hwndHistoryList;
+    const int oldTop = hList ? (int)SendMessageW(hList, LVM_GETTOPINDEX, 0, 0) : 0;
+    BuildHistoryList();
+    if (hList && oldTop > 0) SendMessageW(hList, LVM_ENSUREVISIBLE, std::min(oldTop, (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0) - 1), FALSE);
+}
+
 // ★を付けた・外した後に、★のボタン・左の一覧・右の並びを合わせる
 void OnStarsChanged()
 {
     UpdateStarButton();
-    if (GetTreeMode() == 3)
-    {
-        HWND hList = g_app.wnd.hwndHistoryList;
-        const int oldTop = hList ? (int)SendMessageW(hList, LVM_GETTOPINDEX, 0, 0) : 0;
-        BuildHistoryList();
-        if (hList && oldTop > 0) SendMessageW(hList, LVM_ENSUREVISIBLE, std::min(oldTop, (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0) - 1), FALSE);
-    }
+    RebuildStarsListKeepScroll();
     if (IsStarsPlace(ShelfViewPlace())) ShelfViewRefresh(); // ★の並びを出している時だけ（本棚画面には触らない）
 }
 
@@ -2817,15 +2852,17 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             auto pnmtv = (LPNMTREEVIEWW)pnm;
             if ((pnmtv->action & 0xF) != TVE_EXPAND && GetTreeItemPath(pnmtv->itemNew.hItem) == L"BOOKSHELF_ROOT") return TRUE;
         }
-        // ★の一覧の空のカテゴリーの仮の行（ここへドラッグ）は薄い字
+        // ★の一覧の空のカテゴリーの仮の行（ここへドラッグ）と、見つからない★は薄い字
         if (pnm->code == NM_CUSTOMDRAW && pnm->hwndFrom == g_app.wnd.hwndHistoryList && GetTreeMode() == 3)
         {
             auto* cd = (NMLVCUSTOMDRAW*)pnm;
             if (cd->dwItemType != LVCDI_GROUP)
             {
                 if (cd->nmcd.dwDrawStage == CDDS_PREPAINT && !ThemeIsDark()) return CDRF_NOTIFYITEMDRAW;
-                if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT && HistoryRowPath(cd->nmcd.lItemlParam).empty() &&
-                    !(ListView_GetItemState(pnm->hwndFrom, cd->nmcd.dwItemSpec, LVIS_DROPHILITED) & LVIS_DROPHILITED))
+                if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT &&
+                    (HistoryRowPath(cd->nmcd.lItemlParam).empty() || g_starsMissingRows.count(cd->nmcd.lItemlParam)) &&
+                    // 選んだ行・目印の行は選択の色のまま（ダークの選択の色付けは ThemeListDraw）
+                    !(ListView_GetItemState(pnm->hwndFrom, cd->nmcd.dwItemSpec, LVIS_SELECTED | LVIS_DROPHILITED) & (LVIS_SELECTED | LVIS_DROPHILITED)))
                 {
                     cd->clrText = ThemeIsDark() ? ThemeColor(ThemeRole::DimText) : GetSysColor(COLOR_GRAYTEXT);
                     return CDRF_NEWFONT;
@@ -3161,12 +3198,24 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         const std::wstring catId = ShelfViewCategory();
         if (!catId.empty() && !done.empty())
             UpdateList([&] { SetListItems(ShelfFileItems(catId), false); }, true);
+        // ★の一覧: 裏で調べ終わった★があれば、見つからない★を薄く出し直す（ドラッグ中は行がずれるので作り直さない）
+        if (GetTreeMode() == 3 && !g_starDrag.pressed)
+        {
+            for (const std::wstring& p : done)
+            {
+                const bool star = std::any_of(StarsGetAll().begin(), StarsGetAll().end(), [&p](const StarEntry& e) {
+                    std::wstring arc, ent;
+                    return _wcsicmp((SplitArchivePath(e.path, arc, ent) ? arc : e.path).c_str(), p.c_str()) == 0; });
+                if (star) { RebuildStarsListKeepScroll(); break; }
+            }
+        }
         return 0;
     }
 
     case WM_LIBRARY_CHANGED:
         if (GetTreeMode() == 0) RefreshTree();
         else if (GetTreeMode() == 1) ReloadBookshelfTree();
+        OnStarsChanged(); // 名前の変更で★のパスが変わった時
         return 0;
 
     case WM_ENDSESSION: // シャットダウン・サインアウト。この後、通常の終了処理は行われないことがある

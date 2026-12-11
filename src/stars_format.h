@@ -1,6 +1,7 @@
 #pragma once
 #include "history_format.h"
 #include "json_scan.h"
+#include "path_moved.h"
 #include "utils.h"
 
 // ★のデータとファイル形式（読み書き）。形は {"categories":[{id,name}], "items":[{path,name,type,time,cat}]}
@@ -34,6 +35,22 @@ inline void PruneStarCategories(StarsData& d)
             [&e](const StarCategory& c) { return c.id == e.cat; });
         if (!known) e.cat.clear();
     }
+}
+
+// oldPath（ファイルかフォルダ）の名前が newPath に変わった時、★のパスを置き換える（フォルダなら中の★も）。
+// 表示名がファイル名のままなら、表示名も新しい名前に。変わった物があれば true
+inline bool RenameStarPaths(StarsData& d, const std::wstring& oldPath, const std::wstring& newPath)
+{
+    auto baseName = [](const std::wstring& p) { return p.substr(p.find_last_of(L'\\') + 1); };
+    bool any = false;
+    for (auto& e : d.items)
+    {
+        const bool sameName = e.name == baseName(e.path);
+        if (!ReplaceMovedPath(e.path, oldPath, newPath)) continue;
+        if (sameName) e.name = baseName(e.path);
+        any = true;
+    }
+    return any;
 }
 
 // 出す順: 未分類 → カテゴリーを作った順。それぞれの中は★を付けた順（新しい物が先）
