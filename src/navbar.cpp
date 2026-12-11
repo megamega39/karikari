@@ -430,6 +430,7 @@ static const NavButtonDef kSideNavButtons[] = {
     { IDM_NAV_STARS,     L"\uE734", nullptr },
 };
 static const NavButtonDef kSideNavButtonsRight[] = {
+    { IDM_NAV_TOGGLE_SIDEBAR, L"\uE700", nullptr }, // ツリーを出す・隠す（ナビバー右端と同じ順）
     { IDM_NAV_SIMPLE_VIEWER_TB, L"\uE70D", nullptr }, // ビューアーのツールバーを出す・隠す
     { IDM_NAV_SIMPLE_MODE, L"S", nullptr },
     { IDM_NAV_SETTINGS,  L"\uE713", nullptr },
