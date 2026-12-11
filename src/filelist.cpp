@@ -21,6 +21,7 @@
 #include "theme.h"
 #include "path_info.h"
 #include "thumb_cache.h"
+#include "thumb_disk.h"
 #include <unordered_map>
 #include <thread>
 #include <atomic>
@@ -784,7 +785,7 @@ static IWICImagingFactory* GetThumbWicFactory() {
 // 個別サムネイル生成ワーカー（スレッドプールで並行実行）
 struct ThumbWorkItem { int idx; std::wstring path; HWND hwndMain; std::shared_ptr<ThumbRun> run; };
 
-HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::atomic<bool>& cancel, COLORREF bk)
+static HBITMAP MakePathThumbnailUncached(const std::wstring& path, int cx, int cy, const std::atomic<bool>& cancel, COLORREF bk)
 {
     IWICImagingFactory* factory = GetThumbWicFactory();
     if (!factory) return nullptr;
@@ -876,6 +877,39 @@ HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::a
             }
         }
     }
+    return hbmp;
+}
+
+// 書庫とフォルダの表紙は作るのが重いので、ディスクにも残す（次に起動した時は作らずに読む）。
+// ふつうの画像と書庫の中の画像は、作り直しても速いので残さない
+HBITMAP MakePathThumbnail(const std::wstring& path, int cx, int cy, const std::atomic<bool>& cancel, COLORREF bk)
+{
+    std::wstring diskKey;
+    if (ThumbDiskEnabled())
+    {
+        std::wstring arcPath, entryPath;
+        WIN32_FILE_ATTRIBUTE_DATA fa;
+        if (!SplitArchivePath(path, arcPath, entryPath) &&
+            GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fa) &&
+            ((fa.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || IsArchiveFile(path)))
+        {
+            // 地の色は CreateThumbnailBitmap と同じ決め方で鍵に入れる（テーマを替えたら別の絵）
+            const COLORREF color = bk != CLR_INVALID ? bk : (ThemeIsDark() ? ThemeColor(ThemeRole::Panel) : RGB(255, 255, 255));
+            const ULONGLONG size = ((ULONGLONG)fa.nFileSizeHigh << 32) | fa.nFileSizeLow;
+            const ULONGLONG mtime = ((ULONGLONG)fa.ftLastWriteTime.dwHighDateTime << 32) | fa.ftLastWriteTime.dwLowDateTime;
+            diskKey = ThumbCacheKey(path, size, mtime, cx, color) + L"|" + std::to_wstring(cy);
+            std::wstring file;
+            if (ThumbDiskLookup(diskKey, file))
+            {
+                if (IWICImagingFactory* factory = GetThumbWicFactory())
+                    if (HBITMAP hbmp = CreateThumbnailBitmap(file, cx, cy, factory, nullptr, 0, color))
+                        return hbmp;
+            }
+        }
+    }
+    HBITMAP hbmp = MakePathThumbnailUncached(path, cx, cy, cancel, bk);
+    if (hbmp && !diskKey.empty() && !cancel.load(std::memory_order_relaxed))
+        ThumbDiskSave(diskKey, hbmp, GetThumbWicFactory());
     return hbmp;
 }
 

@@ -18,6 +18,7 @@ add_executable(karikari WIN32
     src/statusbar.cpp
     src/splitter.cpp
     src/filelist.cpp
+    src/thumb_disk.cpp
     src/shelfview.cpp
     src/tree.cpp
     src/nav.cpp
@@ -129,6 +130,7 @@ if(BUILD_TESTS)
         tests/test_shelf.cpp
         tests/test_cache.cpp
         tests/test_thumb_cache.cpp
+        tests/test_thumb_disk.cpp
         tests/test_sharp.cpp
         tests/test_text_format.cpp
         src/fswatcher.cpp

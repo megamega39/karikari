@@ -36,6 +36,8 @@ struct AppSettings {
     int thumbnailSize = 192;          // サムネイルサイズ
     int shelfCoverWidth = 260;        // 右の一覧（書庫・フォルダ・本棚）のサムネイルの幅（96 DPI で。高さは ×1.4）
     int previewSize = 320;            // プレビューサイズ
+    bool thumbDiskCache = true;       // 書庫とフォルダの表紙のサムネイルをディスクに残す
+    int thumbDiskCacheMB = 500;       // その上限（超えたら長く使っていない物から消す）
     int theme = 0;                    // 0=ライト, 1=ダーク
     int fontSize = 9;                 // フォントサイズ
     std::wstring treeSortMode = L"Name";  // ツリーソート: Name/Date/Size/Type

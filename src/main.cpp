@@ -1,3 +1,4 @@
+#include "thumb_disk.h"
 #include "app.h"
 #include "decoder.h"
 #include "viewer.h"
@@ -89,6 +90,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         CacheInit((size_t)startupSettings.cacheSizeMB * 1024 * 1024,
                   std::max(10, startupSettings.cacheSizeMB / 3));
         ThemeSetMode(startupSettings.theme); // ウィンドウを作る前に決める（白く光らせない）
+        ThumbDiskConfigure(startupSettings.thumbDiskCache, startupSettings.thumbDiskCacheMB);
+        ThumbDiskTrimAsync(); // 上限を超えていたら裏で古い物を消す
         g_app.showBars = startupSettings.showBars;
         g_app.showSidebar = startupSettings.showSidebar;
         g_app.showNavBar = startupSettings.showNavBar;
@@ -147,6 +150,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     const bool thumbsDone = ThumbShutdown(kShutdownTimeoutMs);
     const bool shelfDone = ShelfViewShutdown(kShutdownTimeoutMs);
     const bool tasksDone = TaskWaitAll(kShutdownTimeoutMs);
+    ThumbDiskShutdown(1000); // 片付けの途中で終わっても困らない
     CleanupTempFiles();
     if (!thumbsDone || !shelfDone || !tasksDone)
         TerminateProcess(GetCurrentProcess(), 0);

@@ -15,6 +15,9 @@
 #include "update_check.h"
 #include "gesture_overlay.h"
 #include "modal_loop.h"
+#include "thumb_disk.h"
+#include "file_utils.h"
+#include "text_format.h"
 #include <shlwapi.h>
 #include <windowsx.h>
 #include <commctrl.h>
@@ -122,6 +125,8 @@ bool LoadSettings(AppSettings& s)
     JsonGetInt(json, L"thumbnailSize", s.thumbnailSize);
     JsonGetInt(json, L"shelfCoverWidth", s.shelfCoverWidth);
     JsonGetInt(json, L"previewSize", s.previewSize);
+    JsonGetBool(json, L"thumbDiskCache", s.thumbDiskCache);
+    JsonGetInt(json, L"thumbDiskCacheMB", s.thumbDiskCacheMB);
     JsonGetInt(json, L"fontSize", s.fontSize);
     JsonGetInt(json, L"theme", s.theme);
     JsonGetString(json, L"treeSortMode", s.treeSortMode);
@@ -157,6 +162,7 @@ bool LoadSettings(AppSettings& s)
     s.thumbnailSize = std::max(64, std::min(s.thumbnailSize, 384));
     s.shelfCoverWidth = std::max(kShelfCoverMin, std::min(s.shelfCoverWidth, kShelfCoverMax));
     s.previewSize = std::max(100, std::min(s.previewSize, 1024));
+    s.thumbDiskCacheMB = std::max(50, std::min(s.thumbDiskCacheMB, 10000));
     s.fontSize = std::max(6, std::min(s.fontSize, 24));
     s.cacheSizeMB = std::max(50, std::min(s.cacheSizeMB, 2000));
     s.theme = SanitizeThemeMode(s.theme);
@@ -202,6 +208,8 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"thumbnailSize\": " + std::to_wstring(s.thumbnailSize) + L",\n";
     json += L"  \"shelfCoverWidth\": " + std::to_wstring(s.shelfCoverWidth) + L",\n";
     json += L"  \"previewSize\": " + std::to_wstring(s.previewSize) + L",\n";
+    json += L"  \"thumbDiskCache\": " + std::wstring(s.thumbDiskCache ? L"true" : L"false") + L",\n";
+    json += L"  \"thumbDiskCacheMB\": " + std::to_wstring(s.thumbDiskCacheMB) + L",\n";
     json += L"  \"fontSize\": " + std::to_wstring(s.fontSize) + L",\n";
     json += L"  \"theme\": " + std::to_wstring(s.theme) + L",\n";
     json += L"  \"treeSortMode\": \"" + EscapeJsonPath(s.treeSortMode) + L"\",\n";
@@ -341,6 +349,10 @@ enum {
     IDC_GESTURE_BUTTON = 245,
     IDC_VIEWER_MENU = 246,
     IDC_GESTURE_COLOR = 247,
+    IDC_THUMB_DISK = 248,
+    IDC_THUMB_DISK_MB = 249,
+    IDC_THUMB_DISK_USED = 250,
+    IDC_THUMB_DISK_CLEAR = 251,
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -1192,10 +1204,18 @@ static void FillThemeCombo(HWND combo, int sel)
     SendMessageW(combo, CB_SETCURSEL, sel, 0);
 }
 
+// サムネイルの保存に使っている量を出す
+static void ShowThumbDiskUsage(HWND hDlg)
+{
+    const std::wstring text = InsertName(I18nGet(L"settings.thumbdiskused"), FormatFileSizeUtil(ThumbDiskUsage()));
+    SetDlgItemTextW(hDlg, IDC_THUMB_DISK_USED, text.c_str());
+}
+
 static void UpdateSettingsTexts(HWND hDlg)
 {
     SetWindowTextW(hDlg, I18nGet(L"ui.settings").c_str());
     for (auto& t : g_settingsTexts) SetWindowTextW(t.hwnd, I18nGet(t.key).c_str());
+    ShowThumbDiskUsage(hDlg);
 
     TCITEMW tci = {};
     tci.mask = TCIF_TEXT;
@@ -1269,6 +1289,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_GESTURE,       &AppSettings::mouseGesture },
     { IDC_GESTURE_TRAIL, &AppSettings::gestureTrail },
     { IDC_VIEWER_MENU,   &AppSettings::viewerContextMenu },
+    { IDC_THUMB_DISK,    &AppSettings::thumbDiskCache },
 };
 struct NumberSetting { int id; int AppSettings::* member; int lo, hi; };
 static const NumberSetting kNumberSettings[] = {
@@ -1276,6 +1297,7 @@ static const NumberSetting kNumberSettings[] = {
     { IDC_THUMB_EDIT,   &AppSettings::thumbnailSize, 64, 384 },
     { IDC_PREVIEW_EDIT, &AppSettings::previewSize,   64, 1024 },
     { IDC_FONT_EDIT,    &AppSettings::fontSize,      6, 24 },
+    { IDC_THUMB_DISK_MB, &AppSettings::thumbDiskCacheMB, 50, 10000 },
 };
 
 static const NumberSetting& FindNumberSetting(int id)
@@ -1344,6 +1366,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         FillGestureButtonCombo(GetDlgItem(hDlg, IDC_GESTURE_BUTTON), s.gestureButton);
         FillGestureColorCombo(GetDlgItem(hDlg, IDC_GESTURE_COLOR), s.gestureColor);
         PutSettingsToDialog(hDlg, s);
+        ShowThumbDiskUsage(hDlg);
 
 
         // 閾値はfloat文字列
@@ -1397,6 +1420,11 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         else if (LOWORD(wParam) == IDC_KEY_REMOVE)
         {
             RemoveKeyFromSelection(hDlg);
+        }
+        else if (LOWORD(wParam) == IDC_THUMB_DISK_CLEAR)
+        {
+            ThumbDiskClear();
+            ShowThumbDiskUsage(hDlg);
         }
         else if (LOWORD(wParam) == IDC_KEY_RESET)
         {
@@ -1494,6 +1522,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 ApplyMenuBarVisibility(g_app.wnd.hwndMain); // 出し入れで WM_SIZE が来て並べ直される
             }
             CacheInit((size_t)s.cacheSizeMB * 1024 * 1024);
+            ThumbDiskConfigure(s.thumbDiskCache, s.thumbDiskCacheMB);
+            ThumbDiskTrimAsync(); // 上限を下げた時のため
             PrefetchResetSettings();
             NavResetSettings();
             if (langChanged)
@@ -1651,6 +1681,18 @@ void ShowSettingsDialog(HWND hwndParent)
 
     Section(L"settings.perf");
     NumberOf(IDC_CACHE_EDIT, L"settings.cache");
+
+    Section(L"settings.thumbdisksection");
+    Check(IDC_THUMB_DISK, L"settings.thumbdisk");
+    NumberOf(IDC_THUMB_DISK_MB, L"settings.thumbdiskmb");
+    {
+        // 使っている量と、消すボタン
+        const int bw = SettingsButtonWidth(hDlg, L"settings.thumbdiskclear", 90);
+        GL(MkLabel(hDlg, itemX, ty + S(4), right - bw - itemX - S(12), lh, L"", false));
+        SetWindowLongPtrW(g_generalControls.back(), GWLP_ID, IDC_THUMB_DISK_USED);
+        GL(TX(MkButton(hDlg, right - bw, ty, bw, S(26), IDC_THUMB_DISK_CLEAR, I18nGet(L"settings.thumbdiskclear").c_str()), L"settings.thumbdiskclear"));
+        ty += S(32);
+    }
 
     Section(L"settings.display");
     Number(IDC_THRESH_EDIT, L"settings.threshold", false, 0, 0, 0);
