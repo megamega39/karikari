@@ -26,7 +26,7 @@ bool IsArchiveFile(const std::wstring& path);
 struct ArchiveEntryRef { std::wstring path; ULONGLONG size; };
 // 書庫の中の書庫（外.zip|中.rar）も開ける。その時は一時フォルダに取り出すので時間がかかることがあり、
 // cancelled が true を返したらやめる。error には、中の書庫を開けなかった理由が入る
-enum class ArchiveOpenError { None, NoSpace, Encrypted };
+enum class ArchiveOpenError { None, NoSpace, Encrypted, NotFound }; // NotFound（ディスクに書庫が無い）は nav.cpp が入れる
 bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
                               std::vector<ArchiveEntryRef>& outEntries,
                               const std::function<bool()>& cancelled = {}, ArchiveOpenError* error = nullptr);

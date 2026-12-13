@@ -24,6 +24,7 @@
 #include <unordered_set>
 #include <mutex>
 #include <atomic>
+#include <dwrite.h>
 #include <webp/decode.h>
 #include <webp/demux.h>
 
@@ -415,6 +416,42 @@ static void PaintSpread(ID2D1DeviceContext* rt)
     SharpDrawOver(rt, rightBmp, rightRect, 0, D2D1::Point2F(0, 0));
 }
 
+// 見つからないファイルを、画面の中央に文字で知らせる（上に理由、下にパス。長いパスは折り返す）
+static void PaintMissing(ID2D1DeviceContext* rt, HWND hwnd)
+{
+    static ComPtr<IDWriteFactory> factory;
+    static ComPtr<IDWriteTextFormat> format;
+    static UINT formatDpi = 0;
+
+    if (!factory && FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+            reinterpret_cast<IUnknown**>(factory.GetAddressOf())))) return;
+    const UINT dpi = GetDpiForWindow(hwnd);
+    const float unit = dpi / 96.0f; // 描く先の 1 は 1 ピクセル
+    if (!format || formatDpi != dpi)
+    {
+        format.Reset();
+        if (FAILED(factory->CreateTextFormat(L"Yu Gothic UI", nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                DWRITE_FONT_STRETCH_NORMAL, 14.0f * unit, L"", format.GetAddressOf()))) return;
+        format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        formatDpi = dpi;
+    }
+
+    const std::wstring title = I18nGet(L"status.notfound");
+    const std::wstring text = title + L"\n\n" + g_app.viewer.missingPath;
+    const D2D1_SIZE_F size = rt->GetSize();
+    const float margin = std::min(32.0f * unit, size.width / 8);
+    ComPtr<IDWriteTextLayout> layout;
+    if (FAILED(factory->CreateTextLayout(text.c_str(), (UINT32)text.size(), format.Get(),
+            std::max(1.0f, size.width - margin * 2), size.height, layout.GetAddressOf()))) return;
+    layout->SetFontSize(18.0f * unit, { 0, (UINT32)title.size() });
+
+    ComPtr<ID2D1SolidColorBrush> brush;
+    if (FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(0xB0B0B0), brush.GetAddressOf()))) return;
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    rt->DrawTextLayout(D2D1::Point2F(margin, 0), layout.Get(), brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+}
+
 static void OnViewerPaint(HWND hwnd)
 {
     if (!g_app.viewer.deviceContext || !g_app.viewer.swapChain) return;
@@ -425,6 +462,8 @@ static void OnViewerPaint(HWND hwnd)
 
     if (g_app.viewer.isSpreadActive && g_app.viewer.bitmap2)
         PaintSpread(g_app.viewer.deviceContext.Get());
+    else if (!g_app.viewer.bitmap && !g_app.viewer.missingPath.empty())
+        PaintMissing(g_app.viewer.deviceContext.Get(), hwnd);
     else
         PaintSingle(g_app.viewer.deviceContext.Get());
 
@@ -1480,6 +1519,28 @@ void ViewerShowLoadError(const std::wstring& path, int error)
     g_app.nav.currentPath = path;
     InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
     UpdateStatusBar(path, 0, 0, I18nGet(error == LoadEncrypted ? L"status.encrypted" : L"status.loadfailed"));
+}
+
+void ViewerShowMissing(const std::wstring& path)
+{
+    InvalidateAsyncDecode(); // 前の画像が遅れて届いても出さない
+    ViewerStopAnimation();
+    g_app.viewer.bitmap.Reset();
+    g_app.viewer.bitmap2.Reset();
+    g_app.viewer.isSpreadActive = false;
+    g_app.viewer.pagesInView = 1;
+    g_app.viewer.missingPath = path;
+    g_app.nav.currentPath.clear();
+    InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+    UpdatePageCounter(0, 0); // 前の書庫のページ番号を残さない
+    UpdateStatusBar(path, 0, 0, I18nGet(L"status.notfound"));
+}
+
+void ViewerClearMissing()
+{
+    if (g_app.viewer.missingPath.empty()) return;
+    g_app.viewer.missingPath.clear();
+    InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
 }
 
 void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)

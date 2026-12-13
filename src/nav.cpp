@@ -360,6 +360,8 @@ static void SubmitArchiveLoad(ArchiveLoadResult* resultPtr)
         result->opened = OpenArchiveAndGetEntries(ArchiveOfPlace(place), entryRefs, cancelled, &result->error);
         if (cancelled()) return;
         if (!result->opened) {
+            if (GetFileAttributesW(OuterArchivePath(place).c_str()) == INVALID_FILE_ATTRIBUTES)
+                result->error = ArchiveOpenError::NotFound;
             // 失敗でもUIに通知
             auto* raw = result.release();
             if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
@@ -441,6 +443,45 @@ struct NavProbeResult {
 static void NavigateResolved(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from,
                              DWORD attr, std::vector<FileItem>* listed);
 
+// 見つからない書庫・動画・画像を開こうとした時。前の画像を消し、右の画面で知らせる。
+// それ以外（無いフォルダなど）では何もせずに false
+static bool ShowMissingFile(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from)
+{
+    if (!IsArchiveFile(path) && !IsImageFile(path) && !IsMediaFile(path)) return false;
+    if (ShelfViewIsOpen())
+    {
+        // 待つ間に並び（本棚・履歴・★）が出された。画面はそのまま
+        UpdateStatusBar(path, 0, 0, I18nGet(L"status.notfound").c_str());
+        return true;
+    }
+
+    ExitMediaMode();
+    PrefetchCancel();
+    ++g_archiveLoadGeneration; // 読み込み中の書庫があれば捨てる
+    if (opts.updateHistory && !from.empty())
+    {
+        g_app.nav.historyBack.push_back(from);
+        g_app.nav.historyForward.clear();
+        NavUpdateButtons();
+    }
+
+    // 開いていた書庫は閉じる。フォルダや棚の一覧なら残す
+    const bool wasArchive = g_app.nav.inArchiveMode;
+    g_app.nav.inArchiveMode = false;
+    g_app.nav.archiveFolders = false;
+    g_app.nav.currentArchive.clear();
+    ClearShownFile();
+    if (wasArchive)
+    {
+        SetListItems({}, true);
+        PopulateListView();
+    }
+    UpdateAddressBar(path);
+    SetMainTitle(path);
+    ViewerShowMissing(path);
+    return true;
+}
+
 // 裏で開いた物（書庫・HDD 上の画像）が届いた時、その間に★画面か本棚の棚の一覧が出ていれば
 // （起動時の復元や、読み込み中にボタンを押した時）、表示（GoToFile が並びを閉じる）の後に出し直す。開いた物は裏に残す。
 // その場で開く時や、並びから本を開いた時は、NavigateTo が先に並びを閉じているので何もしない。
@@ -502,7 +543,8 @@ void OnNavProbed(LPARAM lParam)
     if (!r || r->generation != g_navGeneration.load()) return; // 待つ間に別の場所へ行った
     if (r->attr == INVALID_FILE_ATTRIBUTES)
     {
-        UpdateStatusBar(r->path, 0, 0, I18nGet(L"status.cantopen").c_str());
+        if (!ShowMissingFile(r->path, r->opts, r->from))
+            UpdateStatusBar(r->path, 0, 0, I18nGet(L"status.notfound").c_str());
         return;
     }
     UpdateStatusBar(r->path, 0, 0, L""); // 「読み込み中」を消す（書庫・画像はこの後それぞれが出し直す）
@@ -516,6 +558,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
 {
     if (path.empty()) return;
     const std::wstring from = NavCurrentPlace(); // 本棚画面を閉じる前に
+    ViewerClearMissing();
     if (IsShelfPlace(path)) { OpenShelfPlace(path, opts.updateHistory); return; }
     if (IsStarsPlace(path)) { EnterStarsMode(); ShowStarsScreen(opts.updateHistory); return; }
     if (IsHistoryPlace(path)) { EnterHistoryMode(); ShowHistoryScreen(opts.updateHistory); return; }
@@ -549,6 +592,9 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         const std::wstring pagePlace = g_app.nav.archiveFolders ? ArchiveParentPlace(path) : arcPath;
         if (g_app.nav.currentArchive.empty() || _wcsicmp(g_app.nav.currentArchive.c_str(), pagePlace.c_str()) != 0)
         {
+            // この後その場で開くので、ここで有無を見ても待つ時間は増えない（中の書庫は裏で開く時に見る）
+            if (!IsInnerArchivePlace(arcPath) && GetFileAttributesW(arcPath.c_str()) == INVALID_FILE_ATTRIBUTES
+                && ShowMissingFile(arcPath, opts, from)) return;
             if (IsInnerArchivePlace(arcPath) || !LoadArchiveToList(arcPath))
             {
                 NavigateOptions pageOpts = opts;
@@ -635,7 +681,7 @@ static void OpenArchivePlace(const std::wstring& path, const NavigateOptions& op
 static void NavigateResolved(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from,
                              DWORD attr, std::vector<FileItem>* listed)
 {
-    if (attr == INVALID_FILE_ATTRIBUTES) return;
+    if (attr == INVALID_FILE_ATTRIBUTES) { ShowMissingFile(path, opts, from); return; }
     KeepShelfScreen keepShelf;
 
     if (attr & FILE_ATTRIBUTE_DIRECTORY)
@@ -1050,6 +1096,7 @@ void GoToFile(int index)
     index = ResolveIndex(index, total);
     if (index < 0) return;
     ShelfViewClose(); // フォルダの中身・本棚の並びを出していたら、ビューアーに戻す
+    ViewerClearMissing();
 
     // スクロール速度判定
     ULONGLONG now = GetTickCount64();
@@ -1354,6 +1401,7 @@ int GetArchiveLoadGeneration() { return g_archiveLoadGeneration.load(); }
 static std::wstring ArchiveFailText(const ArchiveLoadResult& r)
 {
     return I18nGet(r.opened ? L"status.nofiles"
+        : r.error == ArchiveOpenError::NotFound ? L"status.notfound"
         : r.error == ArchiveOpenError::NoSpace ? L"status.nospace"
         : r.error == ArchiveOpenError::Encrypted ? L"status.encrypted" : L"status.cantopen");
 }
@@ -1416,6 +1464,8 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
         g_app.viewer.isSpreadActive = false;
         g_app.nav.currentPath.clear();
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
+        if (!result->opened && result->error == ArchiveOpenError::NotFound)
+            ViewerShowMissing(OuterArchivePath(result->archivePath));
         return;
     }
 

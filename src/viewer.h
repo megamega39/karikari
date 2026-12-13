@@ -46,6 +46,8 @@ struct AsyncDecodeDoneMsg {
 
 enum LoadError { LoadFailed = 1, LoadEncrypted = 2 };
 void ViewerShowLoadError(const std::wstring& path, int error); // 前の画像を消し、理由を表示する
+void ViewerShowMissing(const std::wstring& path); // 前の画像を消し、見つからないことを画面の中央に出す
+void ViewerClearMissing();                        // その文字を消す（別の物を開く時）
 
 struct AsyncSpreadDoneMsg {
     IWICBitmap* wicBmp1;

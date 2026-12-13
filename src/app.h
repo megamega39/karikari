@@ -223,6 +223,7 @@ struct ViewerState {
     int rotation = 0;       // 0, 90, 180, 270
     bool isRTL = false;
     bool isSpreadActive = false;
+    std::wstring missingPath;    // 見つからなかったファイル。画像が無い時、画面の中央で知らせる（空なら出さない）
     int pagesInView = 1;         // 表示することにした枚数（デコード完了を待たずに確定。ページ送りに使う）
 };
 
