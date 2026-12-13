@@ -1,5 +1,6 @@
 #pragma once
 #include "app.h"
+#include "archive.h"
 
 // path は値で受け取る。一覧や履歴の要素を渡されても、処理中にそれらを作り直すため（参照だと解放済みになる）
 void NavigateTo(std::wstring path, NavigateOptions opts = {});
@@ -27,7 +28,6 @@ void GoToPrevView(); // 前の画面へ（戻り先の枚数で決める）
 void ClearViewHistory(); // 進んできた記録を消す
 void NavigateToSiblingArchive(int direction); // direction: -1=前, +1=次
 void NavigateToSiblingFolder(int direction);  // 非書庫モードで前後のフォルダに移動
-void LoadArchiveToList(const std::wstring& archivePath);
 void NavResetSettings(); // 設定変更時に呼ぶ
 void NavHistorySave();   // 戻る/進む履歴を永続化
 void NavHistoryLoad();   // 戻る/進む履歴を復元
@@ -42,6 +42,12 @@ struct ArchiveLoadResult {
     NavigateOptions opts;
     int startIndex = 0; // 最初に表示するページ
     bool reload = false; // F5 の読み直し（一覧だけ差し替え、表示中のページは保つ）
+    std::wstring place;  // 実際に見せる場所（archivePath のまま。再開するページが中のフォルダにあれば、そのフォルダ）
+    bool folders = false; // フォルダの形で見せるか
+    bool opened = false;  // 書庫は開けたか（開けたのに一覧が空なら、見られる物が無い）
+    ArchiveOpenError error = ArchiveOpenError::None;
+    int navGeneration = 0; // 頼んだ時の移動の番号（中の書庫の取り出しを、ほかの場所へ移ったらやめるため）
+    std::vector<FileItem> siblings; // 中の書庫なら、同じフォルダにある中の書庫（↑↓で移る先）
 };
 
 void ReloadArchiveAsync(); // 開いている書庫を裏で読み直す（F5）

@@ -32,6 +32,8 @@
 #include <memory>
 
 static std::atomic<int> g_archiveLoadGeneration{0};
+// NavigateTo に入るたびに進める。下見の途中で別の場所へ行ったら、古い下見の結果は捨てる
+static std::atomic<int> g_navGeneration{0};
 
 // media.cpp で定義: 一時メディアファイルパス（MediaStop時に削除）
 extern std::wstring g_tempMediaFile;
@@ -45,62 +47,95 @@ static bool g_navWrap = true;
 static bool g_navWrapLoaded = false;
 static bool g_navSettingsChanged = false;
 
-// 書庫内ファイルリストをListViewに表示
-void LoadArchiveToList(const std::wstring& archivePath)
+// 書庫の中のある場所の一覧（その場で開く時も、裏で開く時も同じ）
+struct ArchiveListing { std::wstring place; bool folders = false; std::vector<FileItem> items; };
+
+static bool HasInnerArchive(const std::vector<ArchiveEntryRef>& entries)
 {
-    const bool newPlace = !g_app.nav.inArchiveMode || _wcsicmp(g_app.nav.currentArchive.c_str(), archivePath.c_str()) != 0;
-    g_app.nav.inArchiveMode = true;
-    g_app.nav.listIsFolder = false;
-    g_app.nav.currentArchive = archivePath;
-    if (newPlace) ClearShownFile();
+    return std::any_of(entries.begin(), entries.end(), [](const ArchiveEntryRef& e) {
+        return IsArchiveFile(e.path) && !IsMacResourceEntry(e.path); });
+}
 
-    // 書庫エントリを所有権付き vector で取得
-    std::vector<ArchiveEntryRef> entryRefs;
+// 書庫の中のパスを一覧の形にする。画像と動画だけの書庫は、全ページをつなげて並べる。
+// 中に書庫がある書庫は、place（書庫か、中のフォルダ）の直下のフォルダ・書庫・画像・動画を並べる。
+// resumePath がこの書庫のページなら、そのページのあるフォルダを見せる
+static ArchiveListing ListArchivePlace(const std::wstring& place, const std::vector<ArchiveEntryRef>& entries,
+                                       const std::wstring& resumePath)
+{
+    ArchiveListing out;
+    out.place = place;
+    const std::wstring archivePath = ArchiveOfPlace(place);
 
-    if (!OpenArchiveAndGetEntries(archivePath, entryRefs) || entryRefs.empty())
-    {
-        UpdateStatusBar(archivePath, 0, 0, I18nGet(L"status.cantopen").c_str());
-        g_app.nav.inArchiveMode = false;
-        ClearShownFile();
-        SetListItems({}, true);
-        PopulateListView();
-        return;
-    }
-
-    // 書庫ファイル自体の更新日時を取得
-    FILETIME archiveTime = {};
+    FILETIME archiveTime = {}; // 書庫ファイル自体の更新日時
     WIN32_FILE_ATTRIBUTE_DATA fad;
-    if (GetFileAttributesExW(archivePath.c_str(), GetFileExInfoStandard, &fad))
+    if (GetFileAttributesExW(OuterArchivePath(archivePath).c_str(), GetFileExInfoStandard, &fad))
         archiveTime = fad.ftLastWriteTime;
 
-    // 画像・メディアファイルを追加（重複除去: unordered_set で O(1)）
-    std::unordered_set<std::wstring> seenNames;
-    std::vector<FileItem> items;
-    items.reserve((int)entryRefs.size());
-    for (int i = 0; i < (int)entryRefs.size(); i++)
-    {
-        if (!IsImageFile(entryRefs[i].path) && !IsMediaFile(entryRefs[i].path)) continue;
-
-        // 大文字小文字無視の重複��ェック
-        std::wstring lowerName = ToLowerW(entryRefs[i].path);
-        if (!seenNames.insert(lowerName).second) continue;
-
+    auto add = [&](const std::wstring& name, const std::wstring& entry, bool isDir, ULONGLONG size) {
         FileItem item;
-        item.name = entryRefs[i].path;
-        item.fullPath = archivePath + kArchiveSep + entryRefs[i].path;
-        item.isDirectory = false;
-        item.fileSize = entryRefs[i].size;
+        item.name = name;
+        item.fullPath = archivePath + kArchiveSep + entry;
+        item.isDirectory = isDir;
+        item.fileSize = isDir ? 0 : size;
         item.lastWriteTime = archiveTime;
-        items.push_back(std::move(item));
+        out.items.push_back(std::move(item));
+    };
+
+    out.folders = archivePath != place || HasInnerArchive(entries);
+    if (out.folders)
+    {
+        std::wstring arc, entry;
+        if (archivePath == place && !resumePath.empty() && !IsInnerArchivePlace(resumePath)
+            && SplitArchivePath(resumePath, arc, entry) && _wcsicmp(arc.c_str(), archivePath.c_str()) == 0)
+            out.place = ArchiveParentPlace(resumePath);
+        const std::wstring dir = out.place == archivePath ? L"" : out.place.substr(archivePath.size() + 1);
+        std::vector<std::wstring> paths;
+        paths.reserve(entries.size());
+        for (auto& e : entries) paths.push_back(e.path);
+        for (auto& c : ListArchiveFolder(paths, dir, IsViewableFile))
+            add(c.name, c.path, c.isDir, entries[c.index].size);
     }
+    else
+    {
+        std::unordered_set<std::wstring> seenNames; // 大文字小文字だけが違う重複を除く
+        out.items.reserve(entries.size());
+        for (auto& e : entries)
+        {
+            if (!IsImageFile(e.path) && !IsMediaFile(e.path)) continue;
+            if (seenNames.insert(ToLowerW(e.path)).second) add(e.path, e.path, false, e.size);
+        }
+    }
+    std::sort(out.items.begin(), out.items.end(), [](const FileItem& a, const FileItem& b) {
+        if (a.isDirectory != b.isDirectory) return a.isDirectory;
+        return NaturalPathCompare(a.name, b.name) < 0;
+    });
+    return out;
+}
 
-    // ソート（名前順）
-    std::sort(items.begin(), items.end(),
-        [](const FileItem& a, const FileItem& b) {
-            return NaturalPathCompare(a.name, b.name) < 0;
-        });
+// 書庫（ディスクにあるもの）をその場で開いて、中のページを一覧に出す。
+// 中に書庫がある書庫なら何もせずに false（フォルダの形で見せるので、裏で開く方に任せる）
+static bool LoadArchiveToList(const std::wstring& archivePath)
+{
+    std::vector<ArchiveEntryRef> entryRefs;
+    const bool opened = OpenArchiveAndGetEntries(archivePath, entryRefs);
+    if (opened && HasInnerArchive(entryRefs)) return false;
 
-    UpdateList([&] { SetListItems(std::move(items), newPlace); });
+    const bool newPlace = !g_app.nav.inArchiveMode || _wcsicmp(g_app.nav.currentArchive.c_str(), archivePath.c_str()) != 0;
+    g_app.nav.inArchiveMode = opened;
+    g_app.nav.archiveFolders = false;
+    g_app.nav.listIsFolder = false;
+    g_app.nav.currentArchive = archivePath;
+    if (newPlace || !opened) ClearShownFile();
+    if (!opened)
+    {
+        UpdateStatusBar(archivePath, 0, 0, I18nGet(L"status.cantopen").c_str());
+        SetListItems({}, true);
+        PopulateListView();
+        return true;
+    }
+    ArchiveListing listing = ListArchivePlace(archivePath, entryRefs, L"");
+    UpdateList([&] { SetListItems(std::move(listing.items), newPlace); });
+    return true;
 }
 
 // 書庫内画像を1枚デコードしてビットマップに格納
@@ -196,7 +231,8 @@ std::wstring NavHerePlace()
 {
     if (ShelfViewIsFolder()) return L"VIEW:" + ShelfViewListPath();
     // 書庫を一覧から開く時は、見ているページを記録する（進むで一覧からそのページへ戻れるように）
-    if (g_app.nav.inArchiveMode && !ShelfViewIsOpen() && !g_app.nav.shownFile.empty() && GetCachedSettings().archiveOpenList)
+    if (g_app.nav.inArchiveMode && !ShelfViewIsOpen() && !g_app.nav.shownFile.empty()
+        && (GetCachedSettings().archiveOpenList || g_app.nav.archiveFolders))
         return g_app.nav.shownFile;
     if (std::wstring here = NavCurrentPlace(); !here.empty()) return here;
     if (GetTreeMode() == 0 && !g_app.nav.inArchiveMode && !g_app.nav.currentFolder.empty() && !g_app.nav.shownFile.empty())
@@ -209,7 +245,7 @@ static bool IsFolderViewPlace(const std::wstring& place) { return place.compare(
 bool NavPlaceGone(const std::wstring& place)
 {
     if (IsShelfPlace(place)) return !ShelfPlaceExists(place);
-    if (IsFolderViewPlace(place)) return GetFileAttributesW(place.c_str() + 5) == INVALID_FILE_ATTRIBUTES;
+    if (IsFolderViewPlace(place)) return GetFileAttributesW(OuterArchivePath(place.substr(5)).c_str()) == INVALID_FILE_ATTRIBUTES;
     return false;
 }
 
@@ -219,6 +255,7 @@ std::wstring NavPlaceName(const std::wstring& place)
     if (IsStarsPlace(place)) return I18nGet(L"ui.stars");
     if (IsHistoryPlace(place)) return I18nGet(L"ui.history");
     if (IsFolderViewPlace(place)) return NavPlaceName(place.substr(5));
+    if (IsInnerArchivePlace(place)) return ArchivePlaceName(place);
     auto pos = place.find_last_of(L'\\');
     return pos != std::wstring::npos ? place.substr(pos + 1) : place;
 }
@@ -300,6 +337,7 @@ static void OpenShelfPlace(const std::wstring& place, bool updateHistory)
 // 書庫を裏で開いて中身の一覧を作り、WM_ARCHIVE_LOADED で知らせる（開く時と F5 で使う）。結果は受けた側が持つ
 static void SubmitArchiveLoad(ArchiveLoadResult* resultPtr)
 {
+    resultPtr->navGeneration = g_navGeneration.load();
     const bool submitted = TaskSubmit([](void* ctx) {
         // ワーカースレッドでCOM初期化（7z.dll使用のため必須）
         struct ComGuard { bool ok; ComGuard() : ok(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) {} ~ComGuard() { if (ok) CoUninitialize(); } } comGuard;
@@ -311,9 +349,17 @@ static void SubmitArchiveLoad(ArchiveLoadResult* resultPtr)
             return;
         }
 
-        // OpenArchiveAndGetEntries（重い処理）
+        // 書庫を開く（重い処理。中の書庫なら取り出しも）。別の場所へ移ったらやめる
+        const int generation = result->generation;
+        const std::wstring place = result->archivePath;
+        const int navGeneration = IsInnerArchivePlace(place) ? result->navGeneration : -1;
+        const auto cancelled = [generation, navGeneration] {
+            return generation != g_archiveLoadGeneration.load() || (navGeneration >= 0 && navGeneration != g_navGeneration.load()); };
         std::vector<ArchiveEntryRef> entryRefs;
-        if (!OpenArchiveAndGetEntries(result->archivePath, entryRefs)) {
+        result->place = place;
+        result->opened = OpenArchiveAndGetEntries(ArchiveOfPlace(place), entryRefs, cancelled, &result->error);
+        if (cancelled()) return;
+        if (!result->opened) {
             // 失敗でもUIに通知
             auto* raw = result.release();
             if (!PostMessageW(g_app.wnd.hwndMain, WM_ARCHIVE_LOADED, (WPARAM)raw->generation, (LPARAM)raw))
@@ -321,44 +367,29 @@ static void SubmitArchiveLoad(ArchiveLoadResult* resultPtr)
             return;
         }
 
-        // 世代チェック
-        if (result->generation != g_archiveLoadGeneration.load()) {
-            return;
+        ArchiveListing listing = ListArchivePlace(place, entryRefs, result->opts.resumePath);
+        result->place = listing.place;
+        result->folders = listing.folders;
+        result->fileItems = std::move(listing.items);
+
+        // 中の書庫なら、↑↓で移る先（同じフォルダにある中の書庫）も調べておく
+        if (IsInnerArchivePlace(place) && ArchiveOfPlace(place) == place)
+        {
+            const std::wstring parent = ArchiveParentPlace(place);
+            std::vector<ArchiveEntryRef> around;
+            if (OpenArchiveAndGetEntries(ArchiveOfPlace(parent), around, cancelled))
+                for (auto& item : ListArchivePlace(parent, around, L"").items)
+                    if (!item.isDirectory && IsArchiveFile(item.name)) result->siblings.push_back(std::move(item));
+            if (cancelled()) return;
         }
-
-        // fileItems構築
-        FILETIME archiveTime = {};
-        WIN32_FILE_ATTRIBUTE_DATA fad;
-        if (GetFileAttributesExW(result->archivePath.c_str(), GetFileExInfoStandard, &fad))
-            archiveTime = fad.ftLastWriteTime;
-
-        std::unordered_set<std::wstring> seenNames;
-        result->fileItems.reserve(entryRefs.size());
-        for (auto& e : entryRefs) {
-            if (!IsImageFile(e.path) && !IsMediaFile(e.path)) continue;
-            std::wstring lower = ToLowerW(e.path);
-            if (!seenNames.insert(lower).second) continue;
-            FileItem item;
-            item.name = e.path;
-            item.fullPath = result->archivePath + kArchiveSep + e.path;
-            item.isDirectory = false;
-            item.fileSize = e.size;
-            item.lastWriteTime = archiveTime;
-            result->fileItems.push_back(std::move(item));
-        }
-
-        std::sort(result->fileItems.begin(), result->fileItems.end(),
-            [](const FileItem& a, const FileItem& b) {
-                return NaturalPathCompare(a.name, b.name) < 0;
-            });
 
         for (int i = 0; i < (int)result->fileItems.size(); i++) {
             auto& item = result->fileItems[i];
-            int idx = (int)result->viewableFiles.size();
-            result->viewableFiles.push_back(item.fullPath);
             std::wstring key = ToLowerW(item.fullPath);
-            result->viewableFileIndex[key] = idx;
             result->fileItemIndex[key] = i;
+            if (item.isDirectory || (!IsImageFile(item.name) && !IsMediaFile(item.name))) continue;
+            result->viewableFileIndex[key] = (int)result->viewableFiles.size();
+            result->viewableFiles.push_back(item.fullPath);
         }
 
         // 最初に表示するページ（再開位置、なければ表紙）
@@ -406,9 +437,6 @@ struct NavProbeResult {
     bool listed = false;            // items を読んだか（フォルダならその中身、画像・動画なら親フォルダの中身）
     std::vector<FileItem> items;
 };
-
-// NavigateTo に入るたびに進める。下見の途中で別の場所へ行ったら、古い下見の結果は捨てる
-static std::atomic<int> g_navGeneration{0};
 
 static void NavigateResolved(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from,
                              DWORD attr, std::vector<FileItem>* listed);
@@ -482,6 +510,8 @@ void OnNavProbed(LPARAM lParam)
     SelectOpenHistoryRowIfShown(); // その場で開いた時は呼び出し側（起動時など）が選ぶ
 }
 
+static void OpenArchivePlace(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from);
+
 void NavigateTo(std::wstring path, NavigateOptions opts)
 {
     if (path.empty()) return;
@@ -493,7 +523,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     {
         // フォルダの並び。そのフォルダの画像を見ているなら並びに戻すだけ、そうでなければフォルダを開く（通常モードなら並びが出る）
         const std::wstring folder = path.substr(5);
-        if (IsArchiveFile(folder))
+        if (IsArchiveFile(folder) || IsInnerArchivePlace(folder))
         {
             // 書庫の中身の並び。その書庫を開いているなら並びに戻すだけ
             if (g_app.nav.inArchiveMode && _wcsicmp(folder.c_str(), g_app.nav.currentArchive.c_str()) == 0
@@ -513,10 +543,20 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     if (SplitArchivePath(path, arcPath, entryPath))
     {
         ++g_navGeneration; // 待っている下見があれば捨てる（こちらを開く）
-        // 書庫がまだ開かれていなければ開く
-        if (g_app.nav.currentArchive.empty() || _wcsicmp(g_app.nav.currentArchive.c_str(), arcPath.c_str()) != 0)
+        if (IsInnerArchivePlace(path)) { OpenArchivePlace(path, opts, from); return; } // 中の書庫・中のフォルダ
+
+        // 書庫（フォルダの形で見せているなら、そのページのあるフォルダ）がまだ開かれていなければ開く
+        const std::wstring pagePlace = g_app.nav.archiveFolders ? ArchiveParentPlace(path) : arcPath;
+        if (g_app.nav.currentArchive.empty() || _wcsicmp(g_app.nav.currentArchive.c_str(), pagePlace.c_str()) != 0)
         {
-            LoadArchiveToList(arcPath);
+            if (IsInnerArchivePlace(arcPath) || !LoadArchiveToList(arcPath))
+            {
+                NavigateOptions pageOpts = opts;
+                pageOpts.updateHistory = false;
+                pageOpts.resumePath = path;
+                OpenArchivePlace(arcPath, pageOpts, L"");
+                return;
+            }
             UpdateAddressBar(arcPath);
             SetMainTitle(arcPath);
         }
@@ -548,6 +588,47 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
         return;
     }
     NavigateResolved(path, opts, from, GetFileAttributesW(path.c_str()), nullptr);
+}
+
+// 書庫（中の書庫・中のフォルダも）を開く。中身は裏で読み、ApplyArchiveLoadResult で出す
+static void OpenArchivePlace(const std::wstring& path, const NavigateOptions& opts, const std::wstring& from)
+{
+    // 書庫ファイル → 書庫内エントリを非同期で読み込み
+    // メディアモードの解除（全画面時の表示崩れ防止）
+    ExitMediaMode();
+
+    if (opts.updateHistory)
+    {
+        if (!from.empty())
+        {
+            g_app.nav.historyBack.push_back(from);
+            g_app.nav.historyForward.clear();
+            NavUpdateButtons();
+        }
+    }
+
+    // プリフェッチキャンセル
+    PrefetchCancel();
+
+    // UI即時更新（ローディング表示）
+    g_app.nav.inArchiveMode = true;
+    g_app.nav.currentArchive = path;
+    g_app.nav.archiveFolders = false; // 開いてから決まる
+    g_app.nav.listIsFolder = false;
+    ClearShownFile();
+    SetListItems({}, true);
+    PopulateListView();
+    UpdateAddressBar(path);
+    SetMainTitle(path);
+    UpdateStatusBar(path, 0, 0, I18nGet(L"status.loading").c_str());
+
+    // 世代番号インクリメント
+    int gen = ++g_archiveLoadGeneration;
+    NavigateOptions capturedOpts = opts;
+
+    auto* resultPtr = new ArchiveLoadResult{ gen, path, {}, {}, {}, {}, capturedOpts };
+
+    SubmitArchiveLoad(resultPtr);
 }
 
 // 種類（attr）が分かった後の処理。listed は下見で読んだ中身（フォルダならその中身、画像・動画なら親フォルダの中身）
@@ -606,41 +687,7 @@ static void NavigateResolved(const std::wstring& path, const NavigateOptions& op
     }
     else if (IsArchiveFile(path))
     {
-        // 書庫ファイル → 書庫内エントリを非同期で読み込み
-        // メディアモードの解除（全画面時の表示崩れ防止）
-        ExitMediaMode();
-
-        if (opts.updateHistory)
-        {
-            if (!from.empty())
-            {
-                g_app.nav.historyBack.push_back(from);
-                g_app.nav.historyForward.clear();
-                NavUpdateButtons();
-            }
-        }
-
-        // プリフェッチキャンセル
-        PrefetchCancel();
-
-        // UI即時更新（ローディング表示）
-        g_app.nav.inArchiveMode = true;
-        g_app.nav.currentArchive = path;
-        g_app.nav.listIsFolder = false;
-        ClearShownFile();
-        SetListItems({}, true);
-        PopulateListView();
-        UpdateAddressBar(path);
-        SetMainTitle(path);
-        UpdateStatusBar(path, 0, 0, I18nGet(L"status.loading").c_str());
-
-        // 世代番号インクリメント
-        int gen = ++g_archiveLoadGeneration;
-        NavigateOptions capturedOpts = opts;
-
-        auto* resultPtr = new ArchiveLoadResult{ gen, path, {}, {}, {}, {}, capturedOpts };
-
-        SubmitArchiveLoad(resultPtr);
+        OpenArchivePlace(path, opts, from);
     }
     else if (IsImageFile(path) || IsMediaFile(path))
     {
@@ -717,7 +764,13 @@ void NavigateForward()
 void NavigateUp()
 {
     if (ShelfViewIsOpen() && !ShelfViewIsFolder()) { ShelfViewGoUp(); return; } // 本棚画面では棚の一覧へ
-    if (!ShelfViewIsOpen() && ShelfViewReturnToArchive()) return; // 書庫のページを見ているなら、その書庫の並びへ
+    // 書庫のページを見ているなら、その書庫の並びへ（フォルダの形で見せている書庫は、設定によらず並びがある）
+    if (!ShelfViewIsOpen() && ShelfViewReturnToArchive(g_app.nav.archiveFolders)) return;
+    if (g_app.nav.inArchiveMode && IsInnerArchivePlace(g_app.nav.currentArchive))
+    {
+        NavigateTo(ArchiveParentPlace(g_app.nav.currentArchive)); // 中の書庫・中のフォルダから、1つ上へ
+        return;
+    }
     if (ShelfViewReturnToShelf()) return; // 本棚の本を開いているなら、その棚の表紙の並びへ
     if (ShelfViewReturnToFolder()) return; // フォルダの画像を見ているなら、そのフォルダの並びへ
     if (g_app.nav.inArchiveMode)
@@ -947,24 +1000,15 @@ static void SyncListViewAndStatus(int index, const std::wstring& path, bool sele
     int total = (int)g_app.nav.viewableFiles.size();
 
     // ListView の選択を同期 + ファイルサイズ取得
-    int lvIndex = g_app.nav.inArchiveMode ? index : -1;
+    int lvIndex = -1;
     ULONGLONG fileSize = 0;
     {
-        // 書庫モードでは viewableFiles と fileItems が1:1対応
-        if (g_app.nav.inArchiveMode && index >= 0 && index < (int)g_app.nav.fileItems.size())
+        // 一覧にはフォルダや書庫も並ぶので、fileItemIndex で O(1) 逆引き
+        auto fit = g_app.nav.fileItemIndex.find(ToLowerW(path));
+        if (fit != g_app.nav.fileItemIndex.end())
         {
-            fileSize = g_app.nav.fileItems[index].fileSize;
-        }
-        else
-        {
-            // fileItemIndex で O(1) 逆引き
-            std::wstring key = ToLowerW(path);
-            auto fit = g_app.nav.fileItemIndex.find(key);
-            if (fit != g_app.nav.fileItemIndex.end())
-            {
-                lvIndex = fit->second;
-                fileSize = g_app.nav.fileItems[fit->second].fileSize;
-            }
+            lvIndex = fit->second;
+            fileSize = g_app.nav.fileItems[fit->second].fileSize;
         }
         // 見開き時のみ2アイテム選択（書庫モードで画像表示中のみ）
         int selectCount = 1;
@@ -1252,9 +1296,22 @@ static int FindCurrentIndex(const std::vector<NavSortItem>& items, const std::ws
     return -1;
 }
 
+// 開いている中の書庫と同じフォルダにある、中の書庫
+static std::vector<NavSortItem> g_innerSiblings;
+
 void NavigateToSiblingArchive(int direction)
 {
     if (g_app.nav.currentArchive.empty()) return;
+
+    if (IsInnerArchivePlace(g_app.nav.currentArchive))
+    {
+        SortNavItems(g_innerSiblings);
+        const int cur = FindCurrentIndex(g_innerSiblings, g_app.nav.currentArchive);
+        const int next = cur + direction;
+        if (cur >= 0 && next >= 0 && next < (int)g_innerSiblings.size())
+            NavigateTo(std::wstring(g_innerSiblings[next].fullPath));
+        return;
+    }
 
     const std::wstring parentDir = ParentPath(g_app.nav.currentArchive);
 
@@ -1293,6 +1350,14 @@ void NavigateToSiblingFolder(int direction)
 
 int GetArchiveLoadGeneration() { return g_archiveLoadGeneration.load(); }
 
+// 一覧が空の時に出す文
+static std::wstring ArchiveFailText(const ArchiveLoadResult& r)
+{
+    return I18nGet(r.opened ? L"status.nofiles"
+        : r.error == ArchiveOpenError::NoSpace ? L"status.nospace"
+        : r.error == ArchiveOpenError::Encrypted ? L"status.encrypted" : L"status.cantopen");
+}
+
 void ApplyArchiveLoadResult(ArchiveLoadResult* result)
 {
     // 書庫パスが変わっていたら適用しない（別の書庫に移動済み）
@@ -1305,9 +1370,15 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
         if (!g_app.nav.inArchiveMode) return; // 待つ間に書庫から出た
         if (result->fileItems.empty())
         {
-            LoadArchiveToList(result->archivePath); // 開けなくなった。その場で開く時と同じ扱い（「開けません」と空の一覧）
+            // 開けなくなった。空の一覧にする
+            UpdateStatusBar(result->archivePath, 0, 0, ArchiveFailText(*result).c_str());
+            g_app.nav.inArchiveMode = IsInnerArchivePlace(result->archivePath); // 中の書庫なら「上へ」で戻れるように
+            ClearShownFile();
+            SetListItems({}, true);
+            PopulateListView();
             return;
         }
+        g_app.nav.archiveFolders = result->folders;
         UpdateStatusBar(result->archivePath, 0, 0, L"");
         UpdateList([&] { SetListItems(std::move(result->fileItems), false); });
         return;
@@ -1315,6 +1386,19 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
 
     ClearSpreadCache(); // 書庫切替時に見開き判定キャッシュをクリア
     KeepShelfScreen keepShelf;
+    g_app.nav.archiveFolders = result->folders;
+    if (result->place != result->archivePath)
+    {
+        // 再開するページが中のフォルダにあった
+        g_app.nav.currentArchive = result->place;
+        UpdateAddressBar(result->place);
+        SetMainTitle(result->place);
+    }
+    if (!result->siblings.empty())
+    {
+        g_innerSiblings.clear();
+        for (auto& s : result->siblings) g_innerSiblings.push_back({ s.fullPath, s.name, false, s.lastWriteTime, s.fileSize });
+    }
     const bool failed = result->fileItems.empty();
     const std::wstring startFile = result->startIndex < (int)result->viewableFiles.size()
         ? result->viewableFiles[result->startIndex] : std::wstring();
@@ -1323,8 +1407,8 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
 
     if (failed)
     {
-        UpdateStatusBar(result->archivePath, 0, 0, I18nGet(L"status.cantopen").c_str());
-        g_app.nav.inArchiveMode = false;
+        UpdateStatusBar(result->archivePath, 0, 0, ArchiveFailText(*result).c_str());
+        g_app.nav.inArchiveMode = IsInnerArchivePlace(result->archivePath); // 中の書庫なら「上へ」で戻れるように
         // 前の画像を残さない
         ViewerStopAnimation();
         g_app.viewer.bitmap.Reset();
@@ -1337,8 +1421,10 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
 
     // 表示するページの読み込みを先に始める（ツリーの選択と履歴の保存は、その後）。
     // 「書庫を開いたらサムネイル一覧」なら、ページの指定（起動時の再開）が無い時は一覧を出す
-    const bool resume = !result->opts.resumePath.empty() || result->opts.resumeIndex >= 0;
-    if (GetCachedSettings().archiveOpenList && !resume)
+    // フォルダの形で見せる書庫は、設定によらず一覧を出す（そのフォルダに画像が無いことがあるため）。再開するページがあればそのページ
+    const bool resume = result->folders ? result->viewableFileIndex.count(ToLowerW(result->opts.resumePath)) != 0
+        : !result->opts.resumePath.empty() || result->opts.resumeIndex >= 0;
+    if ((result->folders || GetCachedSettings().archiveOpenList) && !resume)
     {
         // 前の書庫の画像を残さない（一覧を閉じた時に見えないように）
         ViewerStopAnimation();
@@ -1346,8 +1432,8 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
         g_app.viewer.bitmap2.Reset();
         g_app.viewer.isSpreadActive = false;
         g_app.nav.currentPath.clear();
-        ShelfViewOpenArchive(g_app.wnd.hwndMain, result->archivePath);
-        UpdateStatusBar(result->archivePath, 0, 0, L"");
+        ShelfViewOpenArchive(g_app.wnd.hwndMain, result->place);
+        UpdateStatusBar(result->place, 0, 0, L"");
     }
     else if (!g_app.nav.viewableFiles.empty())
     {
@@ -1356,7 +1442,7 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
         GoToFile(it != g_app.nav.viewableFileIndex.end() ? it->second : 0);
     }
 
-    if (GetTreeMode() != 2) HistoryAdd(result->archivePath);
+    if (GetTreeMode() != 2 && ArchiveOfPlace(result->archivePath) == result->archivePath) HistoryAdd(result->archivePath); // 中のフォルダは残さない
     if ((GetTreeMode() == 0 || GetTreeMode() == 1) && result->opts.syncTreeSelection)
         SelectTreePath(result->archivePath);
 }

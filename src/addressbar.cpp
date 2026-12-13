@@ -1,4 +1,5 @@
 #include "addressbar.h"
+#include "archive_utils.h"
 #include "theme.h"
 #include "file_utils.h"
 #include "window.h"
@@ -12,17 +13,22 @@ static WNDPROC g_origEditProc = nullptr;
 static std::wstring g_currentAddrPath;
 static int g_hoverSegment = -1; // マウスホバー中のセグメント番号
 
-// パスをセグメントに分割
-static std::vector<std::wstring> SplitPath(const std::wstring& path)
+// パスをセグメントに分割。書庫の中の書庫・フォルダの区切り（|）でも分ける。
+// ends には、各セグメントの終わりの位置を入れる（クリックした時に、そこまでの場所へ行くため）
+static std::vector<std::wstring> SplitPath(const std::wstring& path, std::vector<size_t>* ends = nullptr)
 {
     std::vector<std::wstring> segs;
     size_t pos = 0;
     while (pos < path.size())
     {
-        size_t next = path.find(L'\\', pos);
+        size_t next = path.find_first_of(L"\\|", pos);
         if (next == std::wstring::npos) next = path.size();
         std::wstring seg = path.substr(pos, next - pos);
-        if (!seg.empty()) segs.push_back(seg);
+        if (!seg.empty())
+        {
+            segs.push_back(seg);
+            if (ends) ends->push_back(next);
+        }
         pos = next + 1;
     }
     return segs;
@@ -162,7 +168,8 @@ static LRESULT CALLBACK BreadcrumbSubProc(HWND hwnd, UINT msg, WPARAM wParam, LP
         }
         else
         {
-            auto segs = SplitPath(g_currentAddrPath);
+            std::vector<size_t> ends;
+            auto segs = SplitPath(g_currentAddrPath, &ends);
             std::wstring navPath;
             for (int i = 0; i <= seg; i++)
             {
@@ -170,6 +177,13 @@ static LRESULT CALLBACK BreadcrumbSubProc(HWND hwnd, UINT msg, WPARAM wParam, LP
                 navPath += segs[i];
             }
             if (navPath.size() == 2 && navPath[1] == L':') navPath += L"\\";
+            if (g_currentAddrPath.find(kArchiveSep) != std::wstring::npos && seg < (int)ends.size())
+            {
+                // 書庫の中: 区切りの形を保つ。書庫でなければ中のフォルダ（末尾が \）
+                navPath = g_currentAddrPath.substr(0, ends[seg]);
+                if (navPath.find(kArchiveSep) != std::wstring::npos && !IsInnerArchivePlace(navPath)) navPath += L'\\';
+                else if (navPath.size() == 2 && navPath[1] == L':') navPath += L'\\';
+            }
             NavigateTo(navPath);
         }
         return 0;

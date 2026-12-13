@@ -1,4 +1,5 @@
 #include "history.h"
+#include "archive_utils.h"
 #include "history_format.h"
 #include "archive.h"
 #include "media.h"
@@ -40,10 +41,9 @@ void HistoryAdd(const std::wstring& path)
     std::wstring name = path;
     // 書庫内パスの場合は書庫ファイル名を使う
     std::wstring arcPath, entryPath;
-    if (SplitArchivePath(path, arcPath, entryPath))
+    if (!IsArchiveFile(path) && SplitArchivePath(path, arcPath, entryPath))
         name = arcPath;
-    auto slashPos = name.find_last_of(L'\\');
-    if (slashPos != std::wstring::npos) name = name.substr(slashPos + 1);
+    name = ArchivePlaceName(name);
 
     // 重複を除去（同じパスなら時刻更新のため先に削除）
     g_history.erase(

@@ -1,4 +1,5 @@
 #include "stars.h"
+#include "archive_utils.h"
 #include "archive.h"
 #include "media.h"
 #include "utils.h"
@@ -61,7 +62,7 @@ bool StarsToggle(const std::wstring& path)
 
     StarEntry e;
     e.path = path;
-    e.name = path.substr(path.find_last_of(L'\\') + 1);
+    e.name = IsInnerArchivePlace(path) ? ArchivePlaceName(path) : path.substr(path.find_last_of(L'\\') + 1);
     e.entryType = IsArchiveFile(path) ? L"archive" : IsMediaFile(path) ? L"media" : L"image";
     SYSTEMTIME st;
     GetSystemTime(&st);

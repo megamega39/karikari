@@ -1,4 +1,5 @@
 #include "hover_preview.h"
+#include "archive_utils.h"
 #include "natural_sort.h"
 #include "task_pool.h"
 #include "archive.h"
@@ -157,8 +158,11 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
         std::vector<BYTE> buffer;
         HRESULT hr;
 
+        // 書庫の中のフォルダと、まだ取り出していない中の書庫は出さない（見るためだけに取り出さない）
+        if (IsInnerArchivePlace(path) && (path.back() == L'\\' || !IsArchiveReady(path)))
+        { CoUninitialize(); delete params; return; }
         std::wstring arcPath, entryPath;
-        if (SplitArchivePath(path, arcPath, entryPath))
+        if (!IsInnerArchivePlace(path) && SplitArchivePath(path, arcPath, entryPath))
         {
             auto cachedStream = StreamCacheGet(path);
             if (!cachedStream)

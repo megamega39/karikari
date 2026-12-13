@@ -138,6 +138,7 @@ TEST(ArchiveEntryPath, SplitsAtFirstSeparator) {
 TEST(ArchiveEntryPath, DisplayUsesBang) {
     EXPECT_EQ(ArchivePathForDisplay(L"C:\\a.zip|p|q.jpg"), L"C:\\a.zip!p|q.jpg");
     EXPECT_EQ(ArchivePathForDisplay(L"C:\\a!b.jpg"), L"C:\\a!b.jpg");
+    EXPECT_EQ(ArchivePathForDisplay(L"C:\\a.zip|d\\b.rar|1.jpg"), L"C:\\a.zip!d\\b.rar!1.jpg");
 }
 
 TEST(ArchiveEntryPath, UpgradesLegacyBangWithDiskCheck) {
@@ -147,4 +148,76 @@ TEST(ArchiveEntryPath, UpgradesLegacyBangWithDiskCheck) {
     EXPECT_EQ(UpgradeLegacyArchivePath(L"C:\\a.zip!b.jpg", onDisk), L"C:\\a.zip!b.jpg"); // 書庫がない → 普通のファイル
     EXPECT_EQ(UpgradeLegacyArchivePath(L"C:\\x!y.rar|1.jpg", onDisk), L"C:\\x!y.rar|1.jpg"); // 今の形はそのまま
     EXPECT_EQ(UpgradeLegacyArchivePath(L"C:\\folder\\pic.jpg", onDisk), L"C:\\folder\\pic.jpg");
+}
+
+// === 書庫の中の書庫・フォルダ ===
+TEST(NestedArchivePath, SplitsAtInnermostArchive) {
+    std::wstring a, e;
+    ASSERT_TRUE(SplitNestedArchivePath(L"C:\\a.zip|1.jpg", a, e)); // 1段は今まで通り
+    EXPECT_EQ(a, L"C:\\a.zip"); EXPECT_EQ(e, L"1.jpg");
+    ASSERT_TRUE(SplitNestedArchivePath(L"C:\\a.zip|d\\b.rar|1.jpg", a, e));
+    EXPECT_EQ(a, L"C:\\a.zip|d\\b.rar"); EXPECT_EQ(e, L"1.jpg");
+    ASSERT_TRUE(SplitNestedArchivePath(L"C:\\a.zip|b.rar|c.7z|x\\1.jpg", a, e));
+    EXPECT_EQ(a, L"C:\\a.zip|b.rar|c.7z"); EXPECT_EQ(e, L"x\\1.jpg");
+    ASSERT_TRUE(SplitNestedArchivePath(L"C:\\a.zip|d\\b.rar", a, e)); // 中の書庫そのもの
+    EXPECT_EQ(a, L"C:\\a.zip"); EXPECT_EQ(e, L"d\\b.rar");
+    ASSERT_TRUE(SplitNestedArchivePath(L"C:\\a.zip|d\\", a, e)); // 中のフォルダ
+    EXPECT_EQ(a, L"C:\\a.zip"); EXPECT_EQ(e, L"d\\");
+    ASSERT_TRUE(SplitNestedArchivePath(L"C:\\x!y.zip|p|q!.jpg", a, e)); // 名前に | や !
+    EXPECT_EQ(a, L"C:\\x!y.zip"); EXPECT_EQ(e, L"p|q!.jpg");
+    EXPECT_FALSE(SplitNestedArchivePath(L"C:\\a.zip", a, e));
+    EXPECT_FALSE(SplitNestedArchivePath(L"C:\\a.zip|", a, e));
+    EXPECT_FALSE(SplitNestedArchivePath(L"C:\\a.txt|1.jpg", a, e));
+}
+
+TEST(NestedArchivePath, OuterAndArchiveOfPlace) {
+    EXPECT_EQ(OuterArchivePath(L"C:\\a.zip|d\\b.rar|1.jpg"), L"C:\\a.zip");
+    EXPECT_EQ(OuterArchivePath(L"C:\\dir\\1.jpg"), L"C:\\dir\\1.jpg");
+    EXPECT_EQ(ArchiveOfPlace(L"C:\\a.zip"), L"C:\\a.zip");
+    EXPECT_EQ(ArchiveOfPlace(L"C:\\a.zip|d\\"), L"C:\\a.zip");
+    EXPECT_EQ(ArchiveOfPlace(L"C:\\a.zip|d\\b.rar"), L"C:\\a.zip|d\\b.rar");
+    EXPECT_EQ(ArchiveOfPlace(L"C:\\a.zip|d\\b.rar|e\\"), L"C:\\a.zip|d\\b.rar");
+    EXPECT_TRUE(IsInnerArchivePlace(L"C:\\a.zip|d\\"));
+    EXPECT_TRUE(IsInnerArchivePlace(L"C:\\a.zip|d\\b.rar"));
+    EXPECT_FALSE(IsInnerArchivePlace(L"C:\\a.zip"));
+    EXPECT_FALSE(IsInnerArchivePlace(L"C:\\a.zip|1.jpg"));
+    EXPECT_FALSE(IsInnerArchivePlace(L"C:\\dir\\"));
+}
+
+TEST(NestedArchivePath, ParentPlace) {
+    EXPECT_EQ(ArchiveParentPlace(L"C:\\a.zip|d\\e\\b.rar"), L"C:\\a.zip|d\\e\\");
+    EXPECT_EQ(ArchiveParentPlace(L"C:\\a.zip|d\\e\\"), L"C:\\a.zip|d\\");
+    EXPECT_EQ(ArchiveParentPlace(L"C:\\a.zip|d\\"), L"C:\\a.zip");
+    EXPECT_EQ(ArchiveParentPlace(L"C:\\a.zip|b.rar"), L"C:\\a.zip");
+    EXPECT_EQ(ArchiveParentPlace(L"C:\\a.zip|b.rar|1.jpg"), L"C:\\a.zip|b.rar");
+    EXPECT_EQ(ArchiveParentPlace(L"C:\\a.zip"), L""); // 外側はディスクのフォルダの話
+}
+
+TEST(NestedArchivePath, PlaceName) {
+    EXPECT_EQ(ArchivePlaceName(L"C:\\x\\a.zip"), L"a.zip");
+    EXPECT_EQ(ArchivePlaceName(L"C:\\x\\a.zip|b.rar"), L"b.rar");
+    EXPECT_EQ(ArchivePlaceName(L"C:\\x\\a.zip|d\\e\\"), L"e");
+    EXPECT_EQ(ArchivePlaceName(L"C:\\x\\a.zip|d\\"), L"d");
+}
+
+TEST(NestedArchiveList, DetectsInnerArchives) {
+    EXPECT_FALSE(HasInnerArchive({ L"1.jpg", L"d\\2.jpg" }));
+    EXPECT_TRUE(HasInnerArchive({ L"1.jpg", L"d\\b.rar" }));
+    EXPECT_FALSE(HasInnerArchive({ L"1.jpg", L"__MACOSX\\d\\._b.zip" })); // Mac の付属ファイルは数えない
+}
+
+TEST(NestedArchiveList, ListsOneLevelOnly) {
+    const std::vector<std::wstring> e = { L"d/e/b.rar", L"d/2.jpg", L"D/c.zip", L"0.jpg", L"x.zip", L"f\\g.txt", L"__MACOSX\\._x.zip" };
+    auto show = [](const std::wstring& n) { return !HasExtensionCheck(n, kVideoExts) && n.find(L".txt") == std::wstring::npos; };
+    auto root = ListArchiveFolder(e, L"", show);
+    ASSERT_EQ(root.size(), 3u); // d・0.jpg・x.zip。見られる物の無い f は出さない
+    EXPECT_EQ(root[0].name, L"d"); EXPECT_TRUE(root[0].isDir); EXPECT_EQ(root[0].path, L"d\\");
+    EXPECT_EQ(root[1].path, L"0.jpg"); EXPECT_FALSE(root[1].isDir); EXPECT_EQ(root[1].index, 3u);
+    EXPECT_EQ(root[2].path, L"x.zip");
+    auto d = ListArchiveFolder(e, L"d\\", show); // 大文字小文字と / を区別しない
+    ASSERT_EQ(d.size(), 3u);
+    EXPECT_EQ(d[0].path, L"d\\e\\"); EXPECT_TRUE(d[0].isDir);
+    EXPECT_EQ(d[1].name, L"2.jpg"); EXPECT_EQ(d[1].path, L"d\\2.jpg");
+    EXPECT_EQ(d[2].name, L"c.zip");
+    EXPECT_TRUE(ListArchiveFolder(e, L"none\\", show).empty());
 }

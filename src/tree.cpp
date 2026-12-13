@@ -1,4 +1,5 @@
 #include "tree.h"
+#include "archive_utils.h"
 #include "path_info.h"
 #include "natural_sort.h"
 #include "icon_font.h"
@@ -1579,8 +1580,9 @@ void RemoveTreeItemByPath(const std::wstring& path)
     }
 }
 
-void SelectTreePath(const std::wstring& path)
+void SelectTreePath(const std::wstring& target)
 {
+    const std::wstring path = OuterArchivePath(target); // ツリーに書庫の中は出さないので、外の書庫を選ぶ
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd || path.empty()) return;
 

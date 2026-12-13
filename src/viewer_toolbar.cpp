@@ -1,4 +1,5 @@
 #include "viewer_toolbar.h"
+#include "archive_utils.h"
 #include "viewer_toolbar_fit.h"
 #include <vector>
 #include "theme.h"
@@ -419,7 +420,7 @@ std::wstring CurrentStarTarget()
 {
     // ★・本棚の並びを出している間は相手なし（裏で開いたままの書庫に★が付くと、見えていない物に付いてしまう）
     if (!g_app.nav.isMediaMode && ShelfViewShouldShow() && !ShelfViewIsFolder()) return L"";
-    if (g_app.nav.inArchiveMode) return g_app.nav.currentArchive;
+    if (g_app.nav.inArchiveMode) return ArchiveOfPlace(g_app.nav.currentArchive); // 中のフォルダなら、それが入っている書庫
     return g_app.nav.shownFile;
 }
 

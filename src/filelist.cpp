@@ -1,4 +1,5 @@
 #include "filelist.h"
+#include "archive_utils.h"
 #include "shelfview.h"
 #include "file_utils.h"
 #include "orientation.h"
@@ -14,6 +15,7 @@
 #include "i18n.h"
 #include "viewer.h"
 #include "settings.h"
+#include <commoncontrols.h>
 #include <commctrl.h>
 #include <shlwapi.h>
 #include <shlobj.h>
@@ -459,8 +461,8 @@ static bool g_sortAscending = true;
 
 static int CompareFileItems(const FileItem& a, const FileItem& b)
 {
-    // フォルダ優先（通常モード時）
-    if (!g_app.nav.inArchiveMode && a.isDirectory != b.isDirectory)
+    // フォルダ優先
+    if (a.isDirectory != b.isDirectory)
         return a.isDirectory ? -1 : 1;
 
     int cmp = 0;
@@ -785,6 +787,44 @@ static IWICImagingFactory* GetThumbWicFactory() {
 // 個別サムネイル生成ワーカー（スレッドプールで並行実行）
 struct ThumbWorkItem { int idx; std::wstring path; HWND hwndMain; std::shared_ptr<ThumbRun> run; };
 
+// 名前だけで決まる種類のアイコン（フォルダ・書庫）を、cx×cy の地の真ん中に描く
+static HBITMAP MakeTypeIconBitmap(const std::wstring& path, int cx, int cy, COLORREF bk)
+{
+    const bool isDir = !path.empty() && path.back() == L'\\';
+    SHFILEINFOW sfi = {};
+    ComPtr<IImageList> icons;
+    HICON icon = nullptr;
+    const std::wstring name = isDir ? L"folder" : ArchivePlaceName(path);
+    if (!SHGetFileInfoW(name.c_str(), isDir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL, &sfi, sizeof(sfi),
+                        SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES)
+        || FAILED(SHGetImageList(SHIL_JUMBO, IID_PPV_ARGS(icons.GetAddressOf())))
+        || FAILED(icons->GetIcon(sfi.iIcon, ILD_TRANSPARENT, &icon)) || !icon) return nullptr;
+
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = cx; bmi.bmiHeader.biHeight = -cy;
+    bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
+    void* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (bmp)
+    {
+        HDC dc = CreateCompatibleDC(nullptr);
+        HGDIOBJ old = SelectObject(dc, bmp);
+        RECT rc = { 0, 0, cx, cy };
+        HBRUSH br = CreateSolidBrush(bk != CLR_INVALID ? bk : (ThemeIsDark() ? ThemeColor(ThemeRole::Panel) : RGB(255, 255, 255)));
+        FillRect(dc, &rc, br);
+        DeleteObject(br);
+        const int s = std::min(cx, cy) / 2;
+        DrawIconEx(dc, (cx - s) / 2, (cy - s) / 2, icon, s, s, 0, nullptr, DI_NORMAL);
+        SelectObject(dc, old);
+        DeleteDC(dc);
+        GdiFlush();
+        for (int i = 0; i < cx * cy; i++) ((DWORD*)bits)[i] |= 0xFF000000u; // 地に描き終えているので不透明に
+    }
+    DestroyIcon(icon);
+    return bmp;
+}
+
 static HBITMAP MakePathThumbnailUncached(const std::wstring& path, int cx, int cy, const std::atomic<bool>& cancel, COLORREF bk)
 {
     IWICImagingFactory* factory = GetThumbWicFactory();
@@ -792,7 +832,13 @@ static HBITMAP MakePathThumbnailUncached(const std::wstring& path, int cx, int c
 
     HBITMAP hbmp = nullptr;
     std::wstring arcPath, entryPath;
-    if (SplitArchivePath(path, arcPath, entryPath))
+    if (IsInnerArchivePlace(path) && (path.back() == L'\\' || !IsArchiveReady(path)))
+    {
+        // 書庫の中のフォルダと、まだ取り出していない中の書庫はアイコン。
+        // 表紙のためだけに、何百MBもある書庫を次々と取り出さない
+        hbmp = MakeTypeIconBitmap(path, cx, cy, bk);
+    }
+    else if (!IsInnerArchivePlace(path) && SplitArchivePath(path, arcPath, entryPath))
     {
         // 書庫内画像: StreamCacheを先にチェック（プリフェッチ済みなら再展開不要）
         auto cached = StreamCacheGet(path);

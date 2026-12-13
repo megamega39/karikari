@@ -444,7 +444,7 @@ class FileExtractCallback : public IArchiveExtractCallback {
     LONG refCount_ = 1;
     HANDLE hFile_;
 public:
-    FileExtractCallback(HANDLE h) : hFile_(h) {}
+    explicit FileExtractCallback(HANDLE h) : hFile_(h) {}
     STDMETHOD(QueryInterface)(REFIID iid, void** ppv) override {
         if (iid == __uuidof(IUnknown) || iid == __uuidof(IProgress) || iid == __uuidof(IArchiveExtractCallback)) {
             *ppv = static_cast<IArchiveExtractCallback*>(this); AddRef(); return S_OK;
@@ -503,12 +503,184 @@ static const GUID* GetFormatGUID(const std::wstring& path)
 // LRU キャッシュ付き書庫オープン（最大3個保持）
 // パスの実体が、開いたときと違うものになっているか。
 // パスが無い（削除・改名された）場合は false。開いているハンドルで読み続けられる
-static bool IsReplaced(const CachedArchiveHandle& h)
+// 中の書庫は、いちばん外の書庫で見る
+static bool IsReplaced(const std::wstring& path, const FileStamp& stamp)
 {
     WIN32_FILE_ATTRIBUTE_DATA fad;
-    if (!GetFileAttributesExW(h.path.c_str(), GetFileExInfoStandard, &fad)) return false;
+    if (!GetFileAttributesExW(OuterArchivePath(path).c_str(), GetFileExInfoStandard, &fad)) return false;
     const ULONGLONG size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
-    return size != h.stamp.size || CompareFileTime(&fad.ftLastWriteTime, &h.stamp.writeTime) != 0;
+    return size != stamp.size || CompareFileTime(&fad.ftLastWriteTime, &stamp.writeTime) != 0;
+}
+
+// === 書庫の中の書庫 ===
+// 7z.dll はファイルを行き来しながら読むので、中の書庫は一時フォルダに1回取り出して、そのファイルを開く。
+// 取り出した物は同じ書庫をまた開く時に使い回し、合計が上限を超えたら長く使っていない物から消す
+static constexpr ULONGLONG kMaxNestedBytes = 8ULL * 1024 * 1024 * 1024;
+static constexpr ULONGLONG kNestedFreeMargin = 512ULL * 1024 * 1024; // 取り出した後も、ディスクにこれだけは残す
+static constexpr int kMaxNestedDepth = 3;                            // 外の書庫の中に、あと3段まで
+
+struct NestedFile {
+    std::wstring path; // 中の書庫のパス（外.zip|中.rar）
+    std::wstring file; // 取り出したファイル
+    ULONGLONG size = 0;
+    ULONGLONG lastUse = 0;
+    FileStamp stamp;   // いちばん外の書庫の日時と大きさ（取り出した時）
+    HANDLE keep = INVALID_HANDLE_VALUE; // 閉じるとファイルが消えるハンドル（強制終了でも残さないため）
+};
+static std::list<NestedFile> g_nested;
+static std::mutex g_nestedMutex; // g_nested を守る。取り出しそのものは g_archiveMutex の中で行う
+static ArchiveOpenError g_nestedError = ArchiveOpenError::None; // 最後に開けなかった理由（g_archiveMutex を取って触る）
+
+static std::wstring GetTempDir();
+static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool recheck = false);
+
+static bool RemoveNestedFile(NestedFile& n)
+{
+    if (n.keep != INVALID_HANDLE_VALUE)
+    {
+        CloseHandle(n.keep); // これで消える（まだ開いている物があれば、それを閉じた時に）
+        n.keep = INVALID_HANDLE_VALUE;
+        return true;
+    }
+    return DeleteFileW(n.file.c_str()) || GetLastError() == ERROR_FILE_NOT_FOUND;
+}
+
+// 外の書庫が別のファイルになった: その書庫と中の書庫をすべて閉じ、取り出した物とキャッシュを捨てる（g_archiveMutex を取って呼ぶ）
+static void DropReplacedArchive(const std::wstring& archivePath)
+{
+    const std::wstring outer = OuterArchivePath(archivePath);
+    g_currentHandle = nullptr;
+    for (auto it = g_archiveCache.begin(); it != g_archiveCache.end();)
+    {
+        if (_wcsicmp(OuterArchivePath(it->path).c_str(), outer.c_str()) != 0) { ++it; continue; }
+        if (it->archive) { it->archive->Close(); it->archive->Release(); }
+        it = g_archiveCache.erase(it);
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_nestedMutex);
+        for (auto it = g_nested.begin(); it != g_nested.end();)
+        {
+            if (_wcsicmp(OuterArchivePath(it->path).c_str(), outer.c_str()) != 0) { ++it; continue; }
+            if (!RemoveNestedFile(*it)) { PdfCloseAll(); RemoveNestedFile(*it); }
+            it = g_nested.erase(it);
+        }
+    }
+    const std::wstring prefix = outer + kArchiveSep;
+    CachePurgePrefix(prefix);
+    StreamCachePurgePrefix(prefix);
+    PurgeImageSizes(prefix);
+}
+
+// これから need バイト取り出せるように、長く使っていない物を消す
+static void TrimNestedFiles(ULONGLONG need)
+{
+    std::lock_guard<std::mutex> lock(g_nestedMutex);
+    ULONGLONG total = need;
+    for (auto& n : g_nested) total += n.size;
+    while (total > kMaxNestedBytes)
+    {
+        auto oldest = g_nested.end();
+        for (auto it = g_nested.begin(); it != g_nested.end(); ++it)
+        {
+            const bool open = std::any_of(g_archiveCache.begin(), g_archiveCache.end(), [&](const CachedArchiveHandle& h) {
+                return _wcsicmp(h.path.c_str(), it->path.c_str()) == 0; });
+            if (!open && (oldest == g_nested.end() || it->lastUse < oldest->lastUse)) oldest = it;
+        }
+        if (oldest == g_nested.end()) return;
+        total -= oldest->size;
+        if (RemoveNestedFile(*oldest)) g_nested.erase(oldest);
+        else oldest->lastUse = ULLONG_MAX, oldest->size = 0; // 使用中で消せない PDF。終了時に消す
+    }
+}
+
+bool IsArchiveReady(const std::wstring& archivePath)
+{
+    if (archivePath.find(kArchiveSep) == std::wstring::npos) return true;
+    std::lock_guard<std::mutex> lock(g_nestedMutex);
+    return std::any_of(g_nested.begin(), g_nested.end(), [&](const NestedFile& n) {
+        return _wcsicmp(n.path.c_str(), archivePath.c_str()) == 0; });
+}
+
+// 書庫のパスから、実際に開くファイルを返す。中の書庫なら（まだなら）取り出す。できなければ空。
+// g_archiveMutex を取って呼ぶ。別の書庫を開くので g_currentHandle が変わる
+static std::wstring ResolveArchiveFile(const std::wstring& archivePath)
+{
+    if (archivePath.find(kArchiveSep) == std::wstring::npos) return archivePath;
+
+    bool replaced = false;
+    {
+        std::lock_guard<std::mutex> lock(g_nestedMutex);
+        for (auto& n : g_nested)
+        {
+            if (_wcsicmp(n.path.c_str(), archivePath.c_str()) != 0) continue;
+            if (IsReplaced(n.path, n.stamp)) { replaced = true; break; }
+            if (n.lastUse != ULLONG_MAX) n.lastUse = GetTickCount64();
+            return n.file;
+        }
+    }
+    if (replaced) DropReplacedArchive(archivePath);
+
+    std::wstring parent, entry;
+    if (!SplitNestedArchivePath(archivePath, parent, entry) || IsPdfFile(parent)) return L"";
+    if (std::count(archivePath.begin(), archivePath.end(), kArchiveSep) > kMaxNestedDepth) return L"";
+
+    IInArchive* archive = GetCachedArchive(parent);
+    if (!archive || !g_currentHandle) return L"";
+    const auto it = g_currentHandle->entryIndexMap.find(NormalizePath(entry));
+    if (it == g_currentHandle->entryIndexMap.end()) return L"";
+    const UInt32 index = it->second;
+    if (g_currentHandle->encrypted.count(index)) { g_nestedError = ArchiveOpenError::Encrypted; return L""; }
+    const auto known = g_currentHandle->sizes.find(index);
+
+    NestedFile n;
+    n.path = archivePath;
+    n.size = known != g_currentHandle->sizes.end() ? known->second : 0;
+    n.stamp = g_currentHandle->stamp;
+
+    TrimNestedFiles(n.size);
+    const std::wstring dir = GetTempDir();
+    ULARGE_INTEGER avail = {};
+    if (GetDiskFreeSpaceExW(dir.c_str(), &avail, nullptr, nullptr) && avail.QuadPart < n.size + kNestedFreeMargin)
+    {
+        g_nestedError = ArchiveOpenError::NoSpace;
+        return L"";
+    }
+
+    // 拡張子は形式の判定（PDF か、どの書庫か）に使う。書庫の拡張子なので、そのまま付けてよい
+    static std::atomic<unsigned> s_serial{ 0 };
+    const std::wstring ext = PathFindExtensionW(entry.c_str());
+    HANDLE out = INVALID_HANDLE_VALUE;
+    for (int attempt = 0; attempt < 100 && out == INVALID_HANDLE_VALUE; attempt++)
+    {
+        wchar_t name[64];
+        swprintf_s(name, L"kn%08x%08x%04x", GetCurrentProcessId(), (unsigned)GetTickCount(), (unsigned)(++s_serial & 0xFFFF));
+        n.file = dir + name + ext;
+        out = CreateFileW(n.file.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, CREATE_NEW,
+                          FILE_ATTRIBUTE_TEMPORARY, nullptr);
+        if (out == INVALID_HANDLE_VALUE && GetLastError() != ERROR_FILE_EXISTS) return L"";
+    }
+    if (out == INVALID_HANDLE_VALUE) return L"";
+
+    auto* cb = new FileExtractCallback(out);
+    const HRESULT hr = archive->Extract(&index, 1, 0, cb);
+    cb->Release();
+    LARGE_INTEGER written = {};
+    GetFileSizeEx(out, &written);
+    CloseHandle(out);
+    if (FAILED(hr) || ExtractAborted() || written.QuadPart == 0)
+    {
+        DeleteFileW(n.file.c_str());
+        return L"";
+    }
+    n.size = (ULONGLONG)written.QuadPart;
+    n.lastUse = GetTickCount64();
+    // PDF の読み取りは、消す権利を持つハンドルがあると開けないので、終了時に名前で消す
+    if (!IsPdfFile(n.file))
+        n.keep = CreateFileW(n.file.c_str(), GENERIC_READ | DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                             nullptr, OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    std::lock_guard<std::mutex> lock(g_nestedMutex);
+    g_nested.push_back(n);
+    return n.file;
 }
 
 static std::mutex g_solidMutex;
@@ -517,7 +689,7 @@ static std::set<std::wstring> g_solidArchives; // 開いたことのあるソリ
 static constexpr ULONGLONG kReplaceCheckMs = 500; // 展開のたびに照合すると遅いため間隔を空ける
 
 // recheck: 間隔に関わらず照合する（書庫を開き直すとき）
-static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool recheck = false)
+static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool recheck)
 {
     // LRU キャッシュから探す
     for (auto it = g_archiveCache.begin(); it != g_archiveCache.end(); ++it)
@@ -528,16 +700,9 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
             if (recheck || now - it->lastCheck >= kReplaceCheckMs)
             {
                 it->lastCheck = now;
-                if (IsReplaced(*it))
+                if (IsReplaced(it->path, it->stamp))
                 {
-                    // 別のファイルになった → 古い中身を捨てて開き直す
-                    if (g_currentHandle == &*it) g_currentHandle = nullptr;
-                    if (it->archive) { it->archive->Close(); it->archive->Release(); }
-                    g_archiveCache.erase(it);
-                    const std::wstring prefix = archivePath + kArchiveSep;
-                    CachePurgePrefix(prefix);
-                    StreamCachePurgePrefix(prefix);
-                    PurgeImageSizes(prefix);
+                    DropReplacedArchive(archivePath); // 別のファイルになった → 古い中身を捨てて開き直す
                     break;
                 }
             }
@@ -557,7 +722,10 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
     const GUID* allFormats[] = {
         &CLSID_CFormatZip, &CLSID_CFormat7z, &CLSID_CFormatRar, &CLSID_CFormatRar5, &CLSID_CFormatTar
     };
-    const GUID* primaryGuid = GetFormatGUID(archivePath);
+    const std::wstring file = ResolveArchiveFile(archivePath); // 中の書庫なら、取り出したファイル
+    if (file.empty()) return nullptr;
+    const bool inner = file != archivePath;
+    const GUID* primaryGuid = GetFormatGUID(file);
 
     IInArchive* archive = nullptr;
     FileStamp stamp;
@@ -569,7 +737,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         if (FAILED(hr) || !arc) return false;
 
         // 開いている間も削除・改名を許可する（書き換えは許可しない）
-        HANDLE hFile = CreateFileW(archivePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
+        HANDLE hFile = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
                                    nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
         if (hFile == INVALID_HANDLE_VALUE) { arc->Release(); return false; }
 
@@ -599,6 +767,13 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
     }
 
     if (!archive) return nullptr;
+    if (inner)
+    {
+        // 置き換えは、いちばん外の書庫で見る
+        std::lock_guard<std::mutex> lock(g_nestedMutex);
+        for (auto& n : g_nested)
+            if (_wcsicmp(n.path.c_str(), archivePath.c_str()) == 0) stamp = n.stamp;
+    }
 
     // LRU 上限チェック → 最古を閉じる
     if ((int)g_archiveCache.size() >= kMaxArchiveCache)
@@ -769,18 +944,13 @@ bool IsArchiveFile(const std::wstring& path)
     return HasExtension(path, kArchiveExts);
 }
 
-bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
-                              std::vector<ArchiveEntryRef>& outEntries)
+static bool OpenArchiveLocked(const std::wstring& archivePath, std::vector<ArchiveEntryRef>& outEntries)
 {
-    outEntries.clear();
-    if (ExtractAborted()) return false;
-    std::lock_guard<std::timed_mutex> lock(g_archiveMutex);
-    if (ExtractAborted()) return false; // ロックを待つ間に止められた
-
     if (IsPdfFile(archivePath))
     {
+        const std::wstring file = ResolveArchiveFile(archivePath);
         std::vector<std::pair<std::wstring, ULONGLONG>> pages;
-        if (PdfGetPages(archivePath, pages) != PdfStatus::Ok) return false;
+        if (file.empty() || PdfGetPages(file, pages) != PdfStatus::Ok) return false;
         for (auto& p : pages) outEntries.push_back({ p.first, p.second });
         return !outEntries.empty();
     }
@@ -796,6 +966,41 @@ bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
     return !outEntries.empty();
 }
 
+bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
+                              std::vector<ArchiveEntryRef>& outEntries,
+                              const std::function<bool()>& cancelled, ArchiveOpenError* error)
+{
+    outEntries.clear();
+    if (error) *error = ArchiveOpenError::None;
+    if (ExtractAborted()) return false;
+    if (archivePath.find(kArchiveSep) == std::wstring::npos)
+    {
+        std::lock_guard<std::timed_mutex> lock(g_archiveMutex);
+        if (ExtractAborted()) return false; // ロックを待つ間に止められた
+        return OpenArchiveLocked(archivePath, outEntries);
+    }
+
+    // 中の書庫。取り出しに時間がかかるので、要らなくなったらやめ、画面の処理が書庫を待っていれば譲ってやり直す
+    ExtractOptions options;
+    options.foreground = true;
+    options.cancelled = cancelled;
+    for (;;)
+    {
+        std::unique_lock<std::timed_mutex> lock(g_archiveMutex, std::defer_lock);
+        if (LockArchive(lock, options, -1, { TargetKey(archivePath, L"") }, nullptr) != LockResult::Locked) return false;
+        ExtractJob job;
+        job.foreground = true;
+        job.cancelled = &options.cancelled;
+        JobScope scope(job);
+        g_nestedError = ArchiveOpenError::None;
+        const bool ok = OpenArchiveLocked(archivePath, outEntries);
+        if (error) *error = g_nestedError;
+        if (ok || !job.aborted) return ok;
+        outEntries.clear();
+        if (IsCancelled(options)) return false;
+    }
+}
+
 static DWORD g_mainThreadId = GetCurrentThreadId();
 static bool IsMainThread() { return GetCurrentThreadId() == g_mainThreadId; }
 
@@ -808,7 +1013,10 @@ static ExtractStatus ExtractOneLocked(const std::wstring& archivePath, const std
 
     if (IsPdfFile(archivePath))
     {
-        switch (PdfRenderPage(archivePath, entryPath, buffer))
+        const std::wstring file = ResolveArchiveFile(archivePath);
+        if (job.aborted) return ExtractStatus::Cancelled;
+        if (file.empty()) return ExtractStatus::Failed;
+        switch (PdfRenderPage(file, entryPath, buffer))
         {
         case PdfStatus::Ok:        return ExtractStatus::Ok;
         case PdfStatus::Encrypted: return ExtractStatus::Encrypted;
@@ -892,7 +1100,8 @@ bool RenderPdfRegion(const std::wstring& pdfPath, const std::wstring& entryPath,
     if (g_archiveSuspend.load() > 0 || TaskIsShuttingDown()) return false; // 削除・改名の最中、終了処理中
     PdfRect region;
     region.x = x; region.y = y; region.w = w; region.h = h;
-    return PdfRenderRegion(pdfPath, entryPath, region, outW, outH, out) == PdfStatus::Ok;
+    const std::wstring file = ResolveArchiveFile(pdfPath);
+    return !file.empty() && PdfRenderRegion(file, entryPath, region, outW, outH, out) == PdfStatus::Ok;
 }
 
 bool ExtractToMemory(const std::wstring& archivePath, const std::wstring& entryPath, std::vector<BYTE>& buffer)
@@ -919,6 +1128,9 @@ static ExtractStatus ExtractBatchOnce(const std::wstring& archivePath, const std
     if (IsPdfFile(archivePath))
     {
         // PDF は1ページずつ描く。ページの合間に中断を確かめ、終わった分から入れる
+        const std::wstring file = ResolveArchiveFile(archivePath);
+        if (job.aborted) return ExtractStatus::Cancelled;
+        if (file.empty()) return ExtractStatus::Failed;
         for (auto& entry : entryPaths)
         {
             const std::wstring fullPath = archivePath + kArchiveSep + entry;
@@ -932,7 +1144,7 @@ static ExtractStatus ExtractBatchOnce(const std::wstring& archivePath, const std
             if (!job.pending.count(key)) continue;
             if (ExtractAborted()) return ExtractStatus::Cancelled;
             std::vector<BYTE> buffer;
-            if (PdfRenderPage(archivePath, entry, buffer) == PdfStatus::Ok && !job.aborted)
+            if (PdfRenderPage(file, entry, buffer) == PdfStatus::Ok && !job.aborted)
             {
                 StreamCachePut(fullPath, std::move(buffer));
                 if (StreamCacheGet(fullPath)) job.delivered.insert(key);
@@ -1116,6 +1328,14 @@ bool ExtractSmart(const std::wstring& archivePath,
 
 void CleanupTempFiles()
 {
+    {
+        // 取り出した中の書庫。開いたままだと消せないので先に閉じる（読み込みが終わらない時は待たない）
+        std::unique_lock<std::timed_mutex> archives(g_archiveMutex, std::chrono::milliseconds(500));
+        if (archives.owns_lock()) CloseAllArchivesLocked();
+        std::lock_guard<std::mutex> nested(g_nestedMutex);
+        for (auto& n : g_nested) RemoveNestedFile(n);
+        g_nested.clear();
+    }
     std::lock_guard<std::mutex> lock(g_tempFilesMutex);
     for (auto& f : g_tempFiles)
         DeleteFileW(f.c_str());
@@ -1141,13 +1361,6 @@ bool SplitArchivePath(const std::wstring& fullPath,
                       std::wstring& archivePath,
                       std::wstring& entryPath)
 {
-    std::wstring candidate, entry;
-    if (!SplitArchiveEntryPath(fullPath, candidate, entry)) return false;
-
-    // ファイルシステムアクセスなし: 拡張子でアーカイブ判定
-    if (!IsArchiveFile(candidate)) return false;
-
-    archivePath = std::move(candidate);
-    entryPath = std::move(entry);
-    return true;
+    // ファイルシステムアクセスなし: 拡張子で書庫と判定。書庫の中の書庫なら、いちばん内側の書庫で分ける
+    return SplitNestedArchivePath(fullPath, archivePath, entryPath);
 }

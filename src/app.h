@@ -245,6 +245,7 @@ struct NavState {
     std::vector<std::wstring> historyForward;
 
     bool inArchiveMode = false;
+    bool archiveFolders = false; // 中に書庫がある書庫なので、中身をフォルダの形で見せている（currentArchive は中のフォルダのこともある）
     bool isMediaMode = false;
     int lastNavDirection = 1;  // プリフェッチ方向（1=前進, -1=後退）
 };

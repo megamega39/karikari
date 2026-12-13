@@ -1,6 +1,9 @@
 #pragma once
 #include <string>
 #include <cwctype>
+#include <vector>
+#include <unordered_set>
+#include "file_utils.h"
 
 // パストラバーサル検証（書庫エントリのセキュリティチェック）
 inline bool IsValidEntryPath(const std::wstring& path)
@@ -39,12 +42,16 @@ inline bool SplitArchiveEntryPath(const std::wstring& fullPath, std::wstring& ar
     return true;
 }
 
-// 表示用: 区切りを今まで通り「!」で見せる
+// 表示用: 区切りを今まで通り「!」で見せる（書庫の中の書庫の区切りも）
 inline std::wstring ArchivePathForDisplay(const std::wstring& path)
 {
     std::wstring r = path;
-    const size_t pos = r.find(kArchiveSep);
-    if (pos != std::wstring::npos) r[pos] = L'!';
+    bool first = true;
+    for (size_t pos = path.find(kArchiveSep); pos != std::wstring::npos; pos = path.find(kArchiveSep, pos + 1))
+    {
+        if (first || IsArchiveFileCheck(path.substr(0, pos))) r[pos] = L'!';
+        first = false;
+    }
     return r;
 }
 
@@ -74,6 +81,104 @@ inline std::wstring NormalizeArchivePath(const std::wstring& p)
     std::wstring r = p;
     NormalizeArchivePathInPlace(r);
     return r;
+}
+
+// === 書庫の中の書庫・フォルダ ===
+// 中の書庫は「外.zip|dir\\中.rar」、そのページは「外.zip|dir\\中.rar|001.jpg」、中のフォルダは「外.zip|dir\\」（末尾が \\）。
+// 書庫を見ている時の場所（currentArchive）は、外の書庫・中の書庫・中のフォルダのどれか
+
+// いちばん内側の書庫と、その中のパスに分ける（左側が書庫の拡張子で終わる、いちばん右の「|」）
+inline bool SplitNestedArchivePath(const std::wstring& fullPath, std::wstring& archivePath, std::wstring& entryPath)
+{
+    for (size_t pos = fullPath.rfind(kArchiveSep); pos != std::wstring::npos && pos > 0; pos = fullPath.rfind(kArchiveSep, pos - 1))
+    {
+        if (pos + 1 >= fullPath.size()) continue;
+        const std::wstring head = fullPath.substr(0, pos);
+        if (!IsArchiveFileCheck(head)) continue;
+        entryPath = fullPath.substr(pos + 1); // fullPath と同じ変数を渡されてもよいように、使い終えてから入れる
+        archivePath = head;
+        return true;
+    }
+    return false;
+}
+
+// ディスクにあるファイル（いちばん外の書庫）。書庫の中でなければそのまま
+inline std::wstring OuterArchivePath(const std::wstring& path) { return path.substr(0, path.find(kArchiveSep)); }
+
+// 中の書庫か中のフォルダか（外の書庫・ページ・ディスクのフォルダは違う）
+inline bool IsInnerArchivePlace(const std::wstring& path)
+{
+    return path.find(kArchiveSep) != std::wstring::npos && (path.back() == L'\\' || IsArchiveFileCheck(path));
+}
+
+// 場所が中のフォルダなら、それが入っている書庫。書庫ならそのまま
+inline std::wstring ArchiveOfPlace(const std::wstring& place)
+{
+    std::wstring arc, entry;
+    if (!place.empty() && place.back() == L'\\' && SplitNestedArchivePath(place, arc, entry)) return arc;
+    return place;
+}
+
+// 1つ上の場所。外の書庫なら空（その上はディスクのフォルダ）
+inline std::wstring ArchiveParentPlace(const std::wstring& place)
+{
+    std::wstring arc, entry;
+    if (!SplitNestedArchivePath(place, arc, entry)) return L"";
+    if (entry.back() == L'\\') entry.pop_back();
+    const size_t pos = entry.find_last_of(L"\\/");
+    return pos == std::wstring::npos ? arc : arc + kArchiveSep + entry.substr(0, pos + 1);
+}
+
+// 場所の名前（最後の部分）
+inline std::wstring ArchivePlaceName(std::wstring place)
+{
+    if (!place.empty() && place.back() == L'\\') place.pop_back();
+    const size_t pos = place.find_last_of(L"\\/|");
+    return pos == std::wstring::npos ? place : place.substr(pos + 1);
+}
+
+// Mac が書庫に入れる付属ファイル（中身は画像でも書庫でもない）
+inline bool IsMacResourceEntry(const std::wstring& entry) { return _wcsnicmp(entry.c_str(), L"__MACOSX", 8) == 0; }
+
+// 中に書庫が入っているか（入っていれば、フォルダの形で見せる）
+inline bool HasInnerArchive(const std::vector<std::wstring>& entries)
+{
+    for (auto& e : entries)
+        if (!IsMacResourceEntry(e) && IsArchiveFileCheck(e)) return true;
+    return false;
+}
+
+struct ArchiveChild {
+    std::wstring name;  // 最後の部分
+    std::wstring path;  // 書庫の中のパス（フォルダは末尾が \\）
+    bool isDir = false;
+    size_t index = 0;   // entries の番号（フォルダなら、中の最初の物）
+};
+
+// 書庫の中のフォルダ dir（「a\\b\\」。空なら一番上）の直下にある物。フォルダの項目が無い書庫でも、パスからフォルダを作る。
+// show が偽の物は数えない（見られる物の無いフォルダも出さない）
+template <class Show>
+inline std::vector<ArchiveChild> ListArchiveFolder(const std::vector<std::wstring>& entries, const std::wstring& dir, Show show)
+{
+    std::vector<ArchiveChild> out;
+    std::unordered_set<std::wstring> seen;
+    const std::wstring prefix = NormalizeArchivePath(dir);
+    for (size_t i = 0; i < entries.size(); i++)
+    {
+        if (IsMacResourceEntry(entries[i]) || !show(entries[i])) continue;
+        std::wstring path = entries[i];
+        for (auto& c : path) if (c == L'/') c = L'\\';
+        if (path.size() <= prefix.size() || NormalizeArchivePath(path.substr(0, prefix.size())) != prefix) continue;
+        const size_t pos = path.find(L'\\', prefix.size());
+        ArchiveChild child;
+        child.isDir = pos != std::wstring::npos;
+        child.index = i;
+        child.path = child.isDir ? path.substr(0, pos + 1) : path;
+        child.name = child.isDir ? path.substr(prefix.size(), pos - prefix.size()) : path.substr(prefix.size());
+        if (child.name.empty() || !seen.insert(NormalizeArchivePath(child.path)).second) continue;
+        out.push_back(std::move(child));
+    }
+    return out;
 }
 
 // 旧版の書庫一覧キャッシュのファイル名（arc_cache_<16進数>.dat）か

@@ -309,17 +309,17 @@ static std::vector<ShelfRow> CollectRows()
         // ★は左の一覧と同じ順（未分類 → カテゴリーを作った順、中は付けた順）。開く時はそのパスを NavigateTo に渡す
         for (const StarEntry* e : StarsInDisplayOrder()) rows.push_back({ e->name, e->path, e->path });
     }
-    else if (g_archiveMode)
+    else if (g_archiveMode && !g_app.nav.archiveFolders)
     {
         // 書庫の中身はページの順（ビューアーで送る順）に並べる。名前は書庫の中のパス
         rows.reserve(g_app.nav.viewableFiles.size());
         for (auto& path : g_app.nav.viewableFiles)
         {
-            const size_t sep = path.find(kArchiveSep);
-            rows.push_back({ sep != std::wstring::npos ? path.substr(sep + 1) : path, path, path });
+            std::wstring arc, entry;
+            rows.push_back({ SplitArchivePath(path, arc, entry) ? entry : path, path, path });
         }
     }
-    else if (g_folderMode)
+    else if (g_folderMode) // ディスクのフォルダか、中に書庫がある書庫（フォルダの形で見せる）
     {
         std::vector<TreeSortItem> keys;
         keys.reserve(g_app.nav.fileItems.size());

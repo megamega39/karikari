@@ -1,4 +1,5 @@
 #include "window.h"
+#include "archive_utils.h"
 #include "icon_font.h"
 #include "theme.h"
 #include "path_info.h"
@@ -969,7 +970,7 @@ static void SetHistoryRowSelected(HWND hList, int index, bool selected)
 // 今開いている書庫・動画の行を選んだ状態にする（無ければ何もしない）
 static void SelectOpenHistoryRow(HWND hList, bool scrollIntoView)
 {
-    const std::wstring& open = g_app.nav.inArchiveMode ? g_app.nav.currentArchive : g_app.nav.shownFile;
+    const std::wstring open = g_app.nav.inArchiveMode ? ArchiveOfPlace(g_app.nav.currentArchive) : g_app.nav.shownFile;
     const int count = (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0);
     for (int i = 0; !open.empty() && i < count; i++)
     {
@@ -1023,8 +1024,7 @@ static std::wstring StarCategoryOfGroup(int groupId)
 // ★のファイルが見つからないか（書庫の中なら書庫で見る）。ネットワーク・HDD は裏で調べ、分かるまでは「ある」
 static bool StarMissing(const std::wstring& path)
 {
-    std::wstring arc, ent;
-    const PathInfo info = GetPathInfo(SplitArchivePath(path, arc, ent) ? arc : path);
+    const PathInfo info = GetPathInfo(OuterArchivePath(path));
     return info.known && !info.exists;
 }
 
@@ -2087,7 +2087,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
 
 void SetMainTitle(const std::wstring& path)
 {
-    std::wstring title = L"karikari - " + path;
+    std::wstring title = L"karikari - " + ArchivePathForDisplay(path);
     SetWindowTextW(g_app.wnd.hwndMain, title.c_str());
 }
 
@@ -3204,8 +3204,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             for (const std::wstring& p : done)
             {
                 const bool star = std::any_of(StarsGetAll().begin(), StarsGetAll().end(), [&p](const StarEntry& e) {
-                    std::wstring arc, ent;
-                    return _wcsicmp((SplitArchivePath(e.path, arc, ent) ? arc : e.path).c_str(), p.c_str()) == 0; });
+                    return _wcsicmp(OuterArchivePath(e.path).c_str(), p.c_str()) == 0; });
                 if (star) { RebuildStarsListKeepScroll(); break; }
             }
         }
@@ -3382,7 +3381,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     else if (hasSettings && settings.lastTreeMode == 3) EnterStarsMode();
     // HDD・ネットワーク上なら有無を確かめない（回り出すまで起動が止まる）。無ければ NavigateTo が何もしない
     if (hasSettings && !settings.lastPath.empty()
-        && (IsSlowPath(settings.lastPath) || GetFileAttributesW(settings.lastPath.c_str()) != INVALID_FILE_ATTRIBUTES))
+        && (IsSlowPath(settings.lastPath) || GetFileAttributesW(OuterArchivePath(settings.lastPath).c_str()) != INVALID_FILE_ATTRIBUTES))
     {
         NavigateOptions opts;
         opts.resumePath = UpgradeArchivePath(settings.lastImagePath); // 以前の形（!）も読む

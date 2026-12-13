@@ -1,4 +1,5 @@
 #include "context_menu.h"
+#include "archive_utils.h"
 #include "nav.h"
 #include "bookshelf.h"
 #include "favorites.h"
@@ -123,11 +124,7 @@ static std::wstring SanitizePath(const std::wstring& p)
 void ShowInExplorer(const std::wstring& path)
 {
     // 書庫内パスの場合は書庫ファイル自体を対象にする
-    std::wstring realPath = path;
-    std::wstring arcPath, entryPath;
-    if (SplitArchivePath(path, arcPath, entryPath))
-        realPath = arcPath;
-    realPath = SanitizePath(realPath);
+    const std::wstring realPath = SanitizePath(OuterArchivePath(path));
 
     DWORD attr = GetFileAttributesW(realPath.c_str());
     std::wstring cmdLine;
@@ -341,11 +338,10 @@ void ShowStarCategoryMenu(HWND hwnd, const std::wstring& catId, POINT pt)
 // ファイル/フォルダ用コンテキストメニュー共通ヘルパー
 void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const std::wstring& shelfId, bool fromHistory)
 {
-    // 書庫内ファイルではメニューを出さない
-    {
-        std::wstring arcP, entP;
-        if (SplitArchivePath(path, arcP, entP)) return;
-    }
+    // 書庫内ファイルではメニューを出さない。履歴・★の一覧にある中の書庫では、一覧から外せるように出す
+    // （お気に入り・本棚・削除・名前の変更は、ディスクにある物だけ）
+    const bool inner = path.find(kArchiveSep) != std::wstring::npos;
+    if (inner && !(fromHistory && IsInnerArchivePlace(path))) return;
 
     HMENU hMenu = CreatePopupMenu();
 
@@ -402,7 +398,8 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     }
 
     // お気に入り
-    if (FavoritesContains(path))
+    if (inner) {}
+    else if (FavoritesContains(path))
         AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_FAV, I18nGet(L"ctx.removefav").c_str());
     else
         AppendMenuW(hMenu, MF_STRING, CTX_ADD_FAV, I18nGet(L"ctx.addfav").c_str());
@@ -423,7 +420,8 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
         AppendMenuW(hShelfMenu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(hShelfMenu, MF_STRING, CTX_SHELF_AS_CAT, I18nGet(L"ctx.shelfascat").c_str());
     }
-    AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hShelfMenu, I18nGet(L"ctx.addshelf").c_str());
+    if (inner) DestroyMenu(hShelfMenu);
+    else AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hShelfMenu, I18nGet(L"ctx.addshelf").c_str());
 
     // 本棚から解除（本棚に含まれている場合）
     // 本棚の中で押したときは、その棚だけ。ほかの場所では、入っている棚から選ぶ
@@ -479,8 +477,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
 
     // プロパティ（実ファイル/フォルダのみ）
     {
-        std::wstring arcP, entP;
-        std::wstring realP = SplitArchivePath(path, arcP, entP) ? arcP : path;
+        const std::wstring realP = OuterArchivePath(path);
         if (GetFileAttributesW(realP.c_str()) != INVALID_FILE_ATTRIBUTES)
         {
             AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
@@ -497,8 +494,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
 
     if (cmd == CTX_PROPERTIES && !path.empty())
     {
-        std::wstring arcP, entP;
-        std::wstring propPath = SplitArchivePath(path, arcP, entP) ? arcP : path;
+        const std::wstring propPath = OuterArchivePath(path);
         // wscript経由でプロパティダイアログ表示
         // VBSの InvokeVerb("Properties") が最も確実
         wchar_t tmpPath[MAX_PATH];
@@ -547,8 +543,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     }
     else if (cmd == CTX_OPEN_ASSOC && !path.empty())
     {
-        std::wstring arcP, entP;
-        std::wstring openPath = SanitizePath(SplitArchivePath(path, arcP, entP) ? arcP : path);
+        std::wstring openPath = SanitizePath(OuterArchivePath(path));
         // CreateProcessW + cmd /c start で関連付けアプリを起動
         // パスからダブルクォートを除去済みなのでインジェクション防止
         std::wstring cmdLine = L"cmd /c start \"\" \"" + openPath + L"\"";

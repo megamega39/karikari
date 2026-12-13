@@ -24,8 +24,14 @@ void DeleteLegacyEntryCaches(); // 旧版の書庫一覧キャッシュを裏で
 bool IsArchiveFile(const std::wstring& path);
 // 書庫エントリ参照（所有権を持つ std::wstring を使用してダングリングポインタを防止）
 struct ArchiveEntryRef { std::wstring path; ULONGLONG size; };
+// 書庫の中の書庫（外.zip|中.rar）も開ける。その時は一時フォルダに取り出すので時間がかかることがあり、
+// cancelled が true を返したらやめる。error には、中の書庫を開けなかった理由が入る
+enum class ArchiveOpenError { None, NoSpace, Encrypted };
 bool OpenArchiveAndGetEntries(const std::wstring& archivePath,
-                              std::vector<ArchiveEntryRef>& outEntries);
+                              std::vector<ArchiveEntryRef>& outEntries,
+                              const std::function<bool()>& cancelled = {}, ArchiveOpenError* error = nullptr);
+// 待たずに開けるか（ディスクの書庫か、もう取り出してある中の書庫）。表紙のためだけに大きな書庫を取り出さないため
+bool IsArchiveReady(const std::wstring& archivePath);
 bool ExtractToMemory(const std::wstring& archivePath,
                      const std::wstring& entryPath,
                      std::vector<BYTE>& buffer);
@@ -71,6 +77,7 @@ bool RenderPdfRegion(const std::wstring& pdfPath, const std::wstring& entryPath,
 // 以前の形（書庫のパス!中のパス）を今の形（|）にする。保存データとアドレスバーの入力に使う（ディスクを見る）
 std::wstring UpgradeArchivePath(const std::wstring& path);
 
+// いちばん内側の書庫と、その中のパスに分ける。ディスクのファイルが要る時は OuterArchivePath（archive_utils.h）
 bool SplitArchivePath(const std::wstring& fullPath,
                       std::wstring& archivePath,
                       std::wstring& entryPath);
