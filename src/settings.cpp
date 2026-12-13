@@ -1296,6 +1296,17 @@ static void UpdateSettingsTexts(HWND hDlg)
     x = -1;
     for (auto& k : kGestureButtons) x = resize(k.id, x, SettingsButtonWidth(hDlg, k.key, k.minW));
     resize(IDC_DEFAULTS, -1, SettingsButtonWidth(hDlg, L"settings.resetall", 120));
+    {
+        // サムネイルを削除するボタンは右端をそろえたまま幅を変え、左の使用量の欄をその手前までにする
+        RECT btn, used;
+        GetWindowRect(GetDlgItem(hDlg, IDC_THUMB_DISK_CLEAR), &btn);
+        GetWindowRect(GetDlgItem(hDlg, IDC_THUMB_DISK_USED), &used);
+        MapWindowPoints(nullptr, hDlg, (LPPOINT)&btn, 2);
+        MapWindowPoints(nullptr, hDlg, (LPPOINT)&used, 2);
+        const int bw = SettingsButtonWidth(hDlg, L"settings.thumbdiskclear", 90);
+        resize(IDC_THUMB_DISK_CLEAR, btn.right - bw, bw);
+        resize(IDC_THUMB_DISK_USED, -1, btn.right - bw - used.left - MulDiv(12, g_settingsDpi, 96));
+    }
     RedrawWindow(hDlg, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
@@ -1471,8 +1482,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         }
         else if (LOWORD(wParam) == IDC_THUMB_DISK_CLEAR)
         {
-            ThumbDiskClear();
-            ShowThumbDiskUsage(hDlg);
+            const std::wstring text = InsertName(I18nGet(L"settings.thumbdiskclearconfirm"), FormatFileSizeUtil(ThumbDiskUsage()));
+            if (MessageBoxW(hDlg, text.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
+            {
+                ThumbDiskClear();
+                ShowThumbDiskUsage(hDlg);
+            }
         }
         else if (LOWORD(wParam) == IDC_KEY_RESET)
         {
