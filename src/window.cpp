@@ -1715,7 +1715,13 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 if (isPath && !IsArchiveFile(tag))
                 {
                     if (!g_app.nav.inArchiveMode && _wcsicmp(tag.c_str(), g_app.nav.currentFolder.c_str()) == 0)
+                    {
                         ShelfViewOpenFolder(hwnd, tag);
+                        // 見ていたファイルや、見つからなかったファイルの名前を残さない
+                        ViewerClearMissing();
+                        UpdateAddressBar(tag);
+                        SetMainTitle(tag);
+                    }
                     else
                         NavigateTo(tag);
                 }

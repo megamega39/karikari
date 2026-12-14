@@ -607,7 +607,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
             SetMainTitle(arcPath);
         }
 
-        if (IsImageFile(entryPath))
+        if (IsImageFile(entryPath) || IsMediaFile(entryPath))
         {
             // viewableFiles 内のインデックスを O(1) 検索
             std::wstring key = ToLowerW(path);
@@ -617,7 +617,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
                 GoToFile(it->second);
                 return;
             }
-            ShowArchiveImage(arcPath, entryPath);
+            if (IsImageFile(entryPath)) ShowArchiveImage(arcPath, entryPath);
         }
         return;
     }
@@ -749,8 +749,8 @@ static void NavigateResolved(const std::wstring& path, const NavigateOptions& op
             if (listed) SetFolderItems(folderStr, std::move(*listed));
             else LoadFolder(folderStr);
             PopulateListView();
-            UpdateAddressBar(folderStr);
         }
+        UpdateAddressBar(folderStr); // 同じフォルダでも合わせる（見つからないファイルのパスが残っていることがある）
 
         {
             std::wstring key = ToLowerW(path);
@@ -1082,10 +1082,10 @@ static void SyncListViewAndStatus(int index, const std::wstring& path, bool sele
     UpdateZoomLabel();
 
     // タイトルバーにファイル名 + ページ情報（区切りは「!」で見せる）
-    std::wstring fileName = ArchivePathForDisplay(PathBaseName(path));
-    wchar_t title[512];
-    swprintf_s(title, _countof(title), L"karikari - %s - %d/%d", fileName.c_str(), index + 1, total);
-    SetWindowTextW(g_app.wnd.hwndMain, title);
+    // 中の書庫では名前がいくつもつながって長くなるので、長さを決めた入れ物は使わない
+    const std::wstring title = L"karikari - " + ArchivePathForDisplay(PathBaseName(path))
+        + L" - " + std::to_wstring(index + 1) + L"/" + std::to_wstring(total);
+    SetWindowTextW(g_app.wnd.hwndMain, title.c_str());
 }
 
 void GoToFile(int index)
@@ -1096,7 +1096,12 @@ void GoToFile(int index)
     index = ResolveIndex(index, total);
     if (index < 0) return;
     ShelfViewClose(); // フォルダの中身・本棚の並びを出していたら、ビューアーに戻す
-    ViewerClearMissing();
+    if (!g_app.viewer.missingPath.empty())
+    {
+        // 見つからないファイルの後に、残しておいたフォルダの一覧から選んだ。アドレスバーも戻す
+        ViewerClearMissing();
+        if (!g_app.nav.inArchiveMode) UpdateAddressBar(g_app.nav.currentFolder);
+    }
 
     // スクロール速度判定
     ULONGLONG now = GetTickCount64();

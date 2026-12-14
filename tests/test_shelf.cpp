@@ -116,6 +116,23 @@ TEST(PathMoved, ReplacesSelfAndChildrenOnly) {
     EXPECT_FALSE(ReplaceMovedPath(p, L"", L"y"));
 }
 
+// 外の書庫の名前を変えたら、中の書庫を指す物も付いていく
+TEST(PathMoved, FollowsIntoArchive) {
+    auto moved = [](std::wstring p) { return ReplaceMovedPath(p, L"C:\\本\\外.zip", L"C:\\本\\新.zip") ? p : std::wstring(L"-"); };
+    EXPECT_EQ(moved(L"C:\\本\\外.zip|中.rar"), L"C:\\本\\新.zip|中.rar");
+    EXPECT_EQ(moved(L"C:\\本\\外.zip|dir\\中.rar"), L"C:\\本\\新.zip|dir\\中.rar");
+    EXPECT_EQ(moved(L"C:\\本\\外.zipx"), L"-");
+
+    StarsData d;
+    StarEntry e;
+    e.path = L"C:\\本\\外.zip|dir\\中.rar";
+    e.name = L"中.rar";
+    d.items = { e };
+    EXPECT_TRUE(RenameStarPaths(d, L"C:\\本\\外.zip", L"C:\\本\\新.zip"));
+    EXPECT_EQ(d.items[0].path, L"C:\\本\\新.zip|dir\\中.rar");
+    EXPECT_EQ(d.items[0].name, L"中.rar");
+}
+
 
 // ★: 新しい形の書いて読む往復（カテゴリー・名前に変わった文字があっても）
 TEST(StarsFormat, RoundTrip)

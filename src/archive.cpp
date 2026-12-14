@@ -571,25 +571,70 @@ static void DropReplacedArchive(const std::wstring& archivePath)
     PurgeImageSizes(prefix);
 }
 
-// これから need バイト取り出せるように、長く使っていない物を消す
-static void TrimNestedFiles(ULONGLONG need)
+// dir に archivePath の need バイトを取り出せるように、長く使っていない物を消す（g_archiveMutex を取って呼ぶ）。
+// 合計の上限か、ディスクの空きが足りない時に消す。それでも空きが足りなければ false
+static bool TrimNestedFiles(const std::wstring& archivePath, ULONGLONG need, const std::wstring& dir)
 {
+    auto shortage = [&]() -> ULONGLONG { // ディスクの空きの足りない分
+        ULARGE_INTEGER avail = {};
+        if (!GetDiskFreeSpaceExW(dir.c_str(), &avail, nullptr, nullptr)) return 0;
+        return avail.QuadPart < need + kNestedFreeMargin ? need + kNestedFreeMargin - avail.QuadPart : 0;
+    };
+    // 取り出し元の書庫（この後すぐ読む）と、消せなかった物は候補にしない
+    auto removable = [&](const NestedFile& n) {
+        const std::wstring inside = n.path + kArchiveSep;
+        return n.lastUse != ULLONG_MAX && _wcsnicmp(archivePath.c_str(), inside.c_str(), inside.size()) != 0;
+    };
+    auto isOpen = [](const NestedFile& n) {
+        return std::any_of(g_archiveCache.begin(), g_archiveCache.end(), [&n](const CachedArchiveHandle& h) {
+            return _wcsicmp(h.path.c_str(), n.path.c_str()) == 0; });
+    };
+
     std::lock_guard<std::mutex> lock(g_nestedMutex);
-    ULONGLONG total = need;
-    for (auto& n : g_nested) total += n.size;
-    while (total > kMaxNestedBytes)
+    ULONGLONG total = need, reclaim = 0;
+    for (auto& n : g_nested)
     {
+        total += n.size;
+        if (removable(n)) reclaim += n.size;
+    }
+    if (shortage() > reclaim) return false; // 全部消しても足りないので、消さない
+
+    for (;;)
+    {
+        const bool noSpace = shortage() > 0;
+        if (!noSpace && total <= kMaxNestedBytes) return true;
+
+        // 開いていない物から、長く使っていない順に。空きが足りない時だけ、開いたままの物も閉じて消す
         auto oldest = g_nested.end();
+        bool oldestOpen = false;
         for (auto it = g_nested.begin(); it != g_nested.end(); ++it)
         {
-            const bool open = std::any_of(g_archiveCache.begin(), g_archiveCache.end(), [&](const CachedArchiveHandle& h) {
-                return _wcsicmp(h.path.c_str(), it->path.c_str()) == 0; });
-            if (!open && (oldest == g_nested.end() || it->lastUse < oldest->lastUse)) oldest = it;
+            if (!removable(*it)) continue;
+            const bool open = isOpen(*it);
+            if (open && !noSpace) continue;
+            if (oldest == g_nested.end() || (oldestOpen && !open) || (oldestOpen == open && it->lastUse < oldest->lastUse))
+            {
+                oldest = it;
+                oldestOpen = open;
+            }
         }
-        if (oldest == g_nested.end()) return;
+        if (oldest == g_nested.end()) return !noSpace;
+        if (oldestOpen)
+        {
+            for (auto it = g_archiveCache.begin(); it != g_archiveCache.end();)
+            {
+                if (_wcsicmp(it->path.c_str(), oldest->path.c_str()) != 0) { ++it; continue; }
+                if (g_currentHandle == &*it) g_currentHandle = nullptr;
+                if (it->archive) { it->archive->Close(); it->archive->Release(); }
+                it = g_archiveCache.erase(it);
+            }
+        }
+
         total -= oldest->size;
-        if (RemoveNestedFile(*oldest)) g_nested.erase(oldest);
-        else oldest->lastUse = ULLONG_MAX, oldest->size = 0; // 使用中で消せない PDF。終了時に消す
+        bool removed = RemoveNestedFile(*oldest);
+        if (!removed) { PdfCloseAll(); removed = RemoveNestedFile(*oldest); } // 開いたままの PDF
+        if (removed) g_nested.erase(oldest);
+        else oldest->lastUse = ULLONG_MAX, oldest->size = 0; // まだ消せない。もう候補にせず、終了時に消す
     }
 }
 
@@ -637,10 +682,8 @@ static std::wstring ResolveArchiveFile(const std::wstring& archivePath)
     n.size = known != g_currentHandle->sizes.end() ? known->second : 0;
     n.stamp = g_currentHandle->stamp;
 
-    TrimNestedFiles(n.size);
     const std::wstring dir = GetTempDir();
-    ULARGE_INTEGER avail = {};
-    if (GetDiskFreeSpaceExW(dir.c_str(), &avail, nullptr, nullptr) && avail.QuadPart < n.size + kNestedFreeMargin)
+    if (!TrimNestedFiles(archivePath, n.size, dir))
     {
         g_nestedError = ArchiveOpenError::NoSpace;
         return L"";
