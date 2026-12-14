@@ -2416,6 +2416,19 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 KillTimer(GetParent(hwnd), kHoverTimerId);
                 HideHoverPreview();
             }
+            // 長い名前の項目を選ぶと、ツリーは全体を見せようと勝手に横へずれる。横は自分でスクロールした時だけ動かす
+            switch (msg)
+            {
+            case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: case WM_RBUTTONDOWN: case WM_KEYDOWN:
+            case TVM_SELECTITEM: case TVM_ENSUREVISIBLE: case TVM_EXPAND:
+            {
+                const int x = GetScrollPos(hwnd, SB_HORZ);
+                const LRESULT result = DefSubclassProc(hwnd, msg, wParam, lParam);
+                if (GetScrollPos(hwnd, SB_HORZ) != x)
+                    SendMessageW(hwnd, WM_HSCROLL, MAKEWPARAM(SB_THUMBPOSITION, x), 0);
+                return result;
+            }
+            }
             return DefSubclassProc(hwnd, msg, wParam, lParam);
         }, 0, 0);
 
