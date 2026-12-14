@@ -1047,7 +1047,7 @@ void RemoveMissingStars(HWND hwnd)
     OnStarsChanged();
 }
 
-// ★の一覧を左に出す。カテゴリーの見出しごとに、未分類 → 作った順。中は★を付けた順。2列目は付けた日時
+// ★の一覧を左に出す。カテゴリーの見出しごとに、未分類 → カテゴリーの並び順。中は★を付けた順。2列目は付けた日時
 static void BuildStarsList(HWND hList)
 {
     SendMessageW(hList, LVM_ENABLEGROUPVIEW, TRUE, 0);
@@ -1114,16 +1114,78 @@ static void BuildStarsList(HWND hList)
     }
 }
 
-// ★の一覧のドラッグ（行を別のカテゴリーの見出しへ移す）
+// ★の一覧のドラッグ（行を別のカテゴリーへ移す・カテゴリーの見出しをつかんで並べ替える）
 struct StarDrag {
-    bool pressed = false;  // 行の上で左ボタンを押している
+    bool pressed = false;  // 行か見出しの上で左ボタンを押している
     bool dragging = false; // 動かしてドラッグになった
     int item = -1;         // 押した行
     POINT start = {};
     std::wstring path;
     int target = -1;       // 落とす先のグループ（-1 = 無し）
+    // 見出しをつかんだ時
+    std::wstring cat;      // つかんだカテゴリー（空 = 行のドラッグ）
+    std::wstring before;   // このカテゴリーの前に入る（空 = 最後）
+    int lineY = -1;        // 入る場所の線の位置（-1 = 入れられない）
 };
 static StarDrag g_starDrag;
+
+// 一覧の中のグループの四角（part は LVGGR_GROUP か LVGGR_HEADER）。出ていないグループなら false
+static bool StarGroupRect(HWND hList, int group, int part, RECT& rc)
+{
+    rc = {};
+    rc.top = part;
+    return SendMessageW(hList, LVM_GETGROUPRECT, group, (LPARAM)&rc) && rc.bottom > rc.top;
+}
+
+// 点の下にある見出しのカテゴリー（未分類・見出し以外は空）
+static std::wstring StarHeaderAt(HWND hList, POINT pt)
+{
+    for (int g = 1; g <= (int)StarsGetCategories().size(); g++)
+    {
+        RECT rc;
+        if (StarGroupRect(hList, g, LVGGR_HEADER, rc) && PtInRect(&rc, pt)) return StarCategoryOfGroup(g);
+    }
+    return L"";
+}
+
+// つかんだカテゴリーが入る場所を決める。グループの上半分ならその前、下半分なら後。未分類の上は先頭のカテゴリーの前
+static void FindStarCategoryDrop(HWND hList, POINT pt)
+{
+    g_starDrag.before.clear();
+    g_starDrag.lineY = -1;
+    RECT client;
+    GetClientRect(hList, &client);
+    if (!PtInRect(&client, pt)) return;
+    for (int g = 1; g <= (int)StarsGetCategories().size(); g++)
+    {
+        RECT rc;
+        if (!StarGroupRect(hList, g, LVGGR_GROUP, rc)) continue; // 絞り込みで出ていない
+        if (pt.y < (rc.top + rc.bottom) / 2)
+        {
+            g_starDrag.before = StarCategoryOfGroup(g);
+            g_starDrag.lineY = std::max<int>(rc.top, 0);
+            return;
+        }
+        g_starDrag.before = StarCategoryOfGroup(g + 1); // この後（次が無ければ空 = 最後）
+        g_starDrag.lineY = std::max<int>(rc.bottom, 0);
+    }
+}
+
+// 入る場所の線。一覧を描いた後に重ねる
+static void PaintStarDropLine(HWND hList)
+{
+    if (!g_starDrag.dragging || g_starDrag.cat.empty() || g_starDrag.lineY < 0) return;
+    RECT client;
+    GetClientRect(hList, &client);
+    const int thick = std::max(2, MulDiv(3, (int)GetDpiForWindow(hList), 96));
+    const int top = std::clamp(g_starDrag.lineY - thick / 2, 0, std::max(0, (int)client.bottom - thick));
+    const RECT line = { client.left, top, client.right, top + thick };
+    HDC hdc = GetDC(hList);
+    HBRUSH brush = CreateSolidBrush(ThemeIsDark() ? ThemeColor(ThemeRole::Link) : GetSysColor(COLOR_HIGHLIGHT));
+    FillRect(hdc, &line, brush);
+    DeleteObject(brush);
+    ReleaseDC(hList, hdc);
+}
 
 // 一覧の中の点の下のグループ（見出し・行・その間）。無ければ -1
 static int StarGroupAt(HWND hList, POINT pt)
@@ -1178,12 +1240,24 @@ static void EndStarDrag(HWND hList)
 {
     const bool wasDragging = g_starDrag.dragging;
     g_starDrag = {};
-    if (wasDragging) { MarkStarDropGroup(hList, -1); ShowStarDropHints(hList, false); }
+    if (wasDragging)
+    {
+        MarkStarDropGroup(hList, -1);
+        ShowStarDropHints(hList, false);
+        InvalidateRect(hList, nullptr, FALSE); // 入る場所の線を消す
+    }
     if (GetCapture() == hList) ReleaseCapture();
 }
 
+bool CancelStarDrag()
+{
+    if (!g_starDrag.pressed) return false;
+    EndStarDrag(g_app.wnd.hwndHistoryList);
+    return true;
+}
+
 // サブクラスから呼ぶ。処理したら true
-static bool HandleStarDragMessage(HWND hList, UINT msg, WPARAM wParam, LPARAM lParam)
+static bool HandleStarDragMessage(HWND hList, UINT msg, LPARAM lParam)
 {
     const POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
     switch (msg)
@@ -1194,7 +1268,18 @@ static bool HandleStarDragMessage(HWND hList, UINT msg, WPARAM wParam, LPARAM lP
         LVHITTESTINFO ht = {};
         ht.pt = pt;
         const int idx = (int)SendMessageW(hList, LVM_HITTEST, 0, (LPARAM)&ht);
-        if (idx < 0) return false;
+        if (idx < 0)
+        {
+            const std::wstring cat = StarHeaderAt(hList, pt);
+            if (cat.empty()) return false;
+            SetFocus(hList);
+            g_starDrag = {};
+            g_starDrag.pressed = true;
+            g_starDrag.start = pt;
+            g_starDrag.cat = cat;
+            SetCapture(hList);
+            return true;
+        }
         LVITEMW lvi = {};
         lvi.iItem = idx; lvi.mask = LVIF_PARAM;
         SendMessageW(hList, LVM_GETITEMW, 0, (LPARAM)&lvi);
@@ -1220,7 +1305,8 @@ static bool HandleStarDragMessage(HWND hList, UINT msg, WPARAM wParam, LPARAM lP
             g_starDrag.dragging = true;
             KillTimer(GetParent(hList), kHoverTimerId);
             HideHoverPreview();
-            ShowStarDropHints(hList, true);
+            if (g_starDrag.cat.empty()) ShowStarDropHints(hList, true);
+            else MarkStarDropGroup(hList, StarGroupId(g_starDrag.cat)); // つかんでいるカテゴリー
         }
         // 上下の端ではスクロール
         RECT client;
@@ -1228,6 +1314,14 @@ static bool HandleStarDragMessage(HWND hList, UINT msg, WPARAM wParam, LPARAM lP
         const int edge = GetSystemMetrics(SM_CYMENU);
         if (pt.y < client.top + edge) SendMessageW(hList, LVM_SCROLL, 0, -edge / 2);
         else if (pt.y > client.bottom - edge) SendMessageW(hList, LVM_SCROLL, 0, edge / 2);
+        if (!g_starDrag.cat.empty())
+        {
+            const int oldY = g_starDrag.lineY;
+            FindStarCategoryDrop(hList, pt);
+            if (g_starDrag.lineY != oldY) InvalidateRect(hList, nullptr, FALSE);
+            SetCursor(LoadCursorW(nullptr, g_starDrag.lineY >= 0 ? IDC_ARROW : IDC_NO));
+            return true;
+        }
         const int target = StarGroupAt(hList, pt);
         if (target != g_starDrag.target)
         {
@@ -1242,6 +1336,12 @@ static bool HandleStarDragMessage(HWND hList, UINT msg, WPARAM wParam, LPARAM lP
         if (!g_starDrag.pressed) return false;
         const StarDrag d = g_starDrag;
         EndStarDrag(hList);
+        if (!d.cat.empty())
+        {
+            // 見出し: 動かさずに離したら何もしない
+            if (d.dragging && d.lineY >= 0 && StarsMoveCategory(d.cat, d.before)) OnStarsChanged();
+            return true;
+        }
         if (!d.dragging)
         {
             // 動かさずに離した: 普通のクリック（選ぶと開く）
@@ -1261,17 +1361,8 @@ static bool HandleStarDragMessage(HWND hList, UINT msg, WPARAM wParam, LPARAM lP
         }
         return true;
     }
-    case WM_KEYDOWN:
-        if (wParam != VK_ESCAPE || !g_starDrag.pressed) return false;
-        EndStarDrag(hList);
-        return true;
     case WM_CAPTURECHANGED:
-        if (g_starDrag.pressed && (HWND)lParam != hList)
-        {
-            const bool wasDragging = g_starDrag.dragging;
-            g_starDrag = {};
-            if (wasDragging) { MarkStarDropGroup(hList, -1); ShowStarDropHints(hList, false); }
-        }
+        if (g_starDrag.pressed && (HWND)lParam != hList) EndStarDrag(hList);
         return false;
     }
     return false;
@@ -1465,9 +1556,11 @@ static void RebuildStarsListKeepScroll()
 {
     if (GetTreeMode() != 3) return;
     HWND hList = g_app.wnd.hwndHistoryList;
-    const int oldTop = hList ? (int)SendMessageW(hList, LVM_GETTOPINDEX, 0, 0) : 0;
+    const int oldPos = hList ? GetScrollPos(hList, SB_VERT) : 0; // グループ表示ではピクセル
     BuildHistoryList();
-    if (hList && oldTop > 0) SendMessageW(hList, LVM_ENSUREVISIBLE, std::min(oldTop, (int)SendMessageW(hList, LVM_GETITEMCOUNT, 0, 0) - 1), FALSE);
+    if (!hList) return;
+    const int dy = oldPos - GetScrollPos(hList, SB_VERT);
+    if (dy) SendMessageW(hList, LVM_SCROLL, 0, dy);
 }
 
 // ★を付けた・外した後に、★のボタン・左の一覧・右の並びを合わせる
@@ -2561,8 +2654,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 }
                 if (msg == WM_CHAR && (wParam == L'\r' || wParam == L'\n' || wParam == L'\t' || wParam == L'\x1b'))
                     return 0;
-                // ★の一覧: 行をドラッグして別のカテゴリーへ移す
-                if (HandleStarDragMessage(hwnd, msg, wParam, lParam)) return 0;
+                // ★の一覧: 行をドラッグして別のカテゴリーへ移す・見出しをドラッグしてカテゴリーを並べ替える
+                if (HandleStarDragMessage(hwnd, msg, lParam)) return 0;
+                if (msg == WM_PAINT)
+                {
+                    const LRESULT painted = DefSubclassProc(hwnd, msg, wParam, lParam);
+                    PaintStarDropLine(hwnd);
+                    return painted;
+                }
                 // 右クリック: 標準の動きだと行が選ばれ、選択＝開くなので開いてしまう。選択は変えずにメニューだけ出す
                 if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONDBLCLK)
                 {
@@ -2609,17 +2708,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     else if (GetTreeMode() == 3)
                     {
                         // ★の一覧の見出し・空き: 新しいカテゴリー。カテゴリーの見出しなら名前の変更・削除も
-                        std::wstring catId;
-                        for (int g = 1; g <= (int)StarsGetCategories().size(); g++)
-                        {
-                            RECT rc = {};
-                            rc.top = LVGGR_HEADER;
-                            if (SendMessageW(hwnd, LVM_GETGROUPRECT, g, (LPARAM)&rc) && PtInRect(&rc, ht.pt))
-                            {
-                                catId = StarCategoryOfGroup(g);
-                                break;
-                            }
-                        }
+                        const std::wstring catId = StarHeaderAt(hwnd, ht.pt);
                         POINT pt = ht.pt;
                         ClientToScreen(hwnd, &pt);
                         KillTimer(GetParent(hwnd), kHoverTimerId);

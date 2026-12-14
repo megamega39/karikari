@@ -205,7 +205,7 @@ TEST(StarsFormat, KeepsEmptyCategory)
     EXPECT_TRUE(back.items.empty());
 }
 
-// ★: 出す順は 未分類 → カテゴリーを作った順。中は★を付けた順のまま
+// ★: 出す順は 未分類 → カテゴリーの並び順。中は★を付けた順のまま
 TEST(StarsFormat, DisplayOrder)
 {
     StarsData d;
@@ -220,6 +220,40 @@ TEST(StarsFormat, DisplayOrder)
     std::wstring order;
     for (const StarEntry* e : StarsDisplayOrder(d)) order += e->name;
     EXPECT_EQ(order, L"25314");
+}
+
+// ★: カテゴリーの並べ替え。前へ・後ろへ・最後へ。同じ場所と無い id は変えない。中の★と空のカテゴリーはそのまま
+TEST(StarsFormat, MoveCategory)
+{
+    StarsData d;
+    d.categories = { { L"a", L"A" }, { L"b", L"B" }, { L"c", L"C" } }; // B は空
+    d.items = {
+        { L"C:\\1", L"1", L"image", {}, L"a" },
+        { L"C:\\2", L"2", L"image", {}, L"" },
+        { L"C:\\3", L"3", L"image", {}, L"c" },
+    };
+    auto order = [](const StarsData& x) { std::wstring s; for (auto& c : x.categories) s += c.id; return s; };
+
+    EXPECT_FALSE(MoveStarCategory(d, L"b", L"b")); // 自分の前
+    EXPECT_FALSE(MoveStarCategory(d, L"b", L"c")); // 今の場所
+    EXPECT_FALSE(MoveStarCategory(d, L"c", L""));  // もう最後
+    EXPECT_FALSE(MoveStarCategory(d, L"x", L"a"));
+    EXPECT_FALSE(MoveStarCategory(d, L"a", L"x"));
+    EXPECT_EQ(order(d), L"abc");
+
+    EXPECT_TRUE(MoveStarCategory(d, L"c", L"a")); // 前へ
+    EXPECT_EQ(order(d), L"cab");
+    EXPECT_TRUE(MoveStarCategory(d, L"c", L"b")); // 後ろへ
+    EXPECT_EQ(order(d), L"acb");
+    EXPECT_TRUE(MoveStarCategory(d, L"a", L""));  // 最後へ
+    EXPECT_EQ(order(d), L"cba");
+
+    StarsData back;
+    ASSERT_TRUE(ParseStars(SerializeStars(d), back));
+    EXPECT_EQ(order(back), L"cba");
+    std::wstring items;
+    for (const StarEntry* e : StarsDisplayOrder(back)) items += e->name;
+    EXPECT_EQ(items, L"231");
 }
 
 // ★: 名前の変更に付いていく。フォルダなら中の★も。名前の途中まで同じ物と、表示名を変えた物の表示名はそのまま

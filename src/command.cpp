@@ -1142,6 +1142,7 @@ bool PreDispatchInput(const MSG& msg)
             if (!(msg.lParam & (1 << 30))) g_suppressAltUp = g_altWithOtherKey = false; // 新しい押下
             return false;
         }
+        if (msg.wParam == VK_ESCAPE && CancelStarDrag()) return true;
         if (GetKeyState(VK_MENU) < 0) g_altWithOtherKey = true; // Alt+何か（Alt だけを押して離したのではない）
         return HandleBoundKey((UINT)msg.wParam);
     case WM_KEYUP:

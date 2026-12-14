@@ -21,7 +21,7 @@ struct StarCategory {
 };
 
 struct StarsData {
-    std::vector<StarCategory> categories; // 作った順
+    std::vector<StarCategory> categories; // 出す順（作ると最後に入る。ドラッグで並べ替えられる）
     std::vector<StarEntry> items;         // ★を付けた順（新しい物が先）
 };
 
@@ -46,6 +46,22 @@ inline void RemoveStarCategory(StarsData& d, const std::wstring& id)
         [&id](const StarCategory& c) { return c.id == id; }), d.categories.end());
 }
 
+// カテゴリーを beforeId の前へ移す（beforeId が空なら最後へ）。順番が変わったら true。無い id なら何もしない
+inline bool MoveStarCategory(StarsData& d, const std::wstring& id, const std::wstring& beforeId)
+{
+    auto& cats = d.categories;
+    auto find = [&cats](const std::wstring& key) {
+        return std::find_if(cats.begin(), cats.end(), [&key](const StarCategory& c) { return c.id == key; });
+    };
+    const auto from = find(id);
+    const auto to = beforeId.empty() ? cats.end() : find(beforeId);
+    if (from == cats.end() || (!beforeId.empty() && to == cats.end())) return false;
+    if (to == from || to == from + 1) return false; // 今と同じ場所
+    if (from < to) std::rotate(from, from + 1, to);
+    else std::rotate(to, from, from + 1);
+    return true;
+}
+
 // oldPath（ファイルかフォルダ）の名前が newPath に変わった時、★のパスを置き換える（フォルダなら中の★も）。
 // 表示名がファイル名のままなら、表示名も新しい名前に。変わった物があれば true
 inline bool RenameStarPaths(StarsData& d, const std::wstring& oldPath, const std::wstring& newPath)
@@ -62,7 +78,7 @@ inline bool RenameStarPaths(StarsData& d, const std::wstring& oldPath, const std
     return any;
 }
 
-// 出す順: 未分類 → カテゴリーを作った順。それぞれの中は★を付けた順（新しい物が先）
+// 出す順: 未分類 → カテゴリーの並び順。それぞれの中は★を付けた順（新しい物が先）
 inline std::vector<const StarEntry*> StarsDisplayOrder(const StarsData& d)
 {
     std::vector<const StarEntry*> out;

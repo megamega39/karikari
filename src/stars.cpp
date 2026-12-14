@@ -118,6 +118,13 @@ void StarsRemoveCategory(const std::wstring& id)
     StarsSave();
 }
 
+bool StarsMoveCategory(const std::wstring& id, const std::wstring& beforeId)
+{
+    if (!MoveStarCategory(g_data, id, beforeId)) return false;
+    StarsSave();
+    return true;
+}
+
 void StarsMoveTo(const std::wstring& path, const std::wstring& catId)
 {
     if (StarEntry* e = Find(path)) e->cat = catId;

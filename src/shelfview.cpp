@@ -306,7 +306,7 @@ static std::vector<ShelfRow> CollectRows()
     }
     else if (g_starsMode)
     {
-        // ★は左の一覧と同じ順（未分類 → カテゴリーを作った順、中は付けた順）。開く時はそのパスを NavigateTo に渡す
+        // ★は左の一覧と同じ順（未分類 → カテゴリーの並び順、中は付けた順）。開く時はそのパスを NavigateTo に渡す
         for (const StarEntry* e : StarsInDisplayOrder()) rows.push_back({ e->name, e->path, e->path });
     }
     else if (g_archiveMode && !g_app.nav.archiveFolders)
