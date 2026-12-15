@@ -120,7 +120,7 @@ bool g_treeEditAllowed = false; // プログラムからのラベル編集のみ
 static constexpr int kNavBarH_96 = 52;
 static constexpr int kAddrBarH_96 = 28;
 static constexpr int kSplitterW_96 = 2;      // ツリーとファイル一覧の間
-static constexpr int kMainSplitterW_96 = 2;  // サイドバーとビューアーの間
+static constexpr int kMainSplitterW_96 = 3;  // サイドバーとビューアーの間（掴みやすく 3）
 static constexpr int kViewerToolbarH_96 = 36;
 static constexpr int kMinPanelSize_96 = 100;
 
