@@ -2943,8 +2943,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_CTLCOLORSTATIC:
     {
-        if (ThemeIsDark()) return ThemeCtlColor(msg, (HDC)wParam);
         HWND hCtrl = (HWND)lParam;
+        if (ThemeIsDark())
+        {
+            // スクロールバーの上の空き（フィルターの右横・ツリーの見出しの右端）は、下のスクロールバーとつなげる
+            if (hCtrl == g_app.wnd.hwndFilterPad || hCtrl == g_app.wnd.hwndTreeHeaderPad)
+                return (LRESULT)ThemeScrollTrackBrush();
+            return ThemeCtlColor(msg, (HDC)wParam);
+        }
         // フォルダラベル、本棚・履歴の見出し、フィルターパッドはデフォルト（灰色）
         if (hCtrl == g_app.wnd.hwndFolderLabel ||
             hCtrl == g_app.wnd.hwndTreeHeaderPad ||

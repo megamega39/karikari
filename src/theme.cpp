@@ -207,6 +207,12 @@ static void ThemeApplyCombo(HWND hwnd)
 }
 void ThemeApplyTooltip(HWND hwnd) { SetTheme(hwnd, L"DarkMode_Explorer", nullptr); }
 
+HBRUSH ThemeScrollTrackBrush()
+{
+    static HBRUSH brush = CreateSolidBrush(RGB(0x17, 0x17, 0x17)); // Windows のダークのスクロールバーと同じ
+    return brush;
+}
+
 LRESULT ThemeCtlColor(UINT msg, HDC hdc)
 {
     const ThemeRole bk = (msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORLISTBOX) ? ThemeRole::Panel : ThemeRole::Bar;
@@ -414,18 +420,26 @@ static LRESULT CALLBACK ScrollReserveProc(HWND hwnd, UINT msg, WPARAM wParam, LP
     case WM_NCPAINT:
     {
         const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
-        if (!(GetWindowLongW(hwnd, GWL_STYLE) & WS_VSCROLL))
+        const LONG style = GetWindowLongW(hwnd, GWL_STYLE);
+        const bool vs = (style & WS_VSCROLL) != 0, hs = (style & WS_HSCROLL) != 0;
+        if (vs && !(hs && g_dark)) return r;
+        RECT strip;
+        ScrollReserveRect(hwnd, strip);
+        // 縦と横のスクロールバーが出会う右下の角（帯だけの時は塗られず白く残り、ダークでは Windows が明るい四角を描く）
+        RECT corner = { strip.left, strip.bottom, strip.right, strip.bottom + GetSystemMetrics(SM_CYHSCROLL) };
+        HDC hdc = GetWindowDC(hwnd);
+        if (!vs)
         {
-            RECT strip;
-            ScrollReserveRect(hwnd, strip);
-            HDC hdc = GetWindowDC(hwnd);
             // スクロールバーの地そのものを描く（出ている時と同じ見た目。テーマはその部品のものを使う）
+            if (hs) strip.bottom = corner.bottom;
             HTHEME theme = OpenThemeData(hwnd, L"ScrollBar");
             if (!theme || FAILED(DrawThemeBackground(theme, hdc, SBP_UPPERTRACKVERT, SCRBS_NORMAL, &strip, nullptr)))
                 FillRect(hdc, &strip, g_dark ? ThemeBrush(ThemeRole::Bar) : GetSysColorBrush(COLOR_3DFACE));
             if (theme) CloseThemeData(theme);
-            ReleaseDC(hwnd, hdc);
         }
+        if (hs && g_dark)
+            FillRect(hdc, &corner, ThemeScrollTrackBrush()); // スクロールバーの溝と同じ色でつなげる
+        ReleaseDC(hwnd, hdc);
         return r;
     }
     case WM_THEMECHANGED:

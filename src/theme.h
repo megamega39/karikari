@@ -12,6 +12,7 @@ bool ThemeIsDark();
 COLORREF ThemeColor(ThemeRole role);
 HBRUSH ThemeBrush(ThemeRole role);
 COLORREF ThemeListBackground(); // 一覧の背景（ライトは水色）
+HBRUSH ThemeScrollTrackBrush();  // ダークのスクロールバーの溝の色（その上の空きをつなげて見せる）
 
 // 部品への適用。現在の明暗に合わせる
 void ThemeApplyTitleBar(HWND hwnd);
