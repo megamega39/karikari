@@ -334,8 +334,8 @@ TEST(Gesture, Defaults) {
     EXPECT_EQ(FindActionIn(v, G(L"U")), L"prev_archive");
     EXPECT_EQ(FindActionIn(v, G(L"D")), L"next_archive");
     EXPECT_EQ(FindActionIn(v, G(L"UD")), L"nav_up");
-    EXPECT_EQ(FindActionIn(v, G(L"DL")), L"first_page");
-    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"last_page");
+    EXPECT_EQ(FindActionIn(v, G(L"DL")), L"last_page");  // 左が次の向きに合わせる
+    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"first_page");
     EXPECT_EQ(CollectGestures(v).size(), 7u); // 全画面・更新・↓→・↓← は付けない
 }
 
@@ -439,8 +439,8 @@ TEST(Gesture, MigratesFromV4) {
     EXPECT_EQ(FindActionIn(v, G(L"U")), L"prev_archive");
     EXPECT_EQ(FindActionIn(v, G(L"D")), L"next_archive");
     EXPECT_EQ(FindActionIn(v, G(L"UD")), L"nav_up");
-    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"last_page");  // 次の書庫の古い初期値から入れ替わる
-    EXPECT_EQ(FindActionIn(v, G(L"DL")), L"first_page");
+    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"first_page");  // 次の書庫の古い初期値から入れ替わる
+    EXPECT_EQ(FindActionIn(v, G(L"DL")), L"last_page");
     EXPECT_EQ(FindActionIn(v, G(L"L")), L"");        // 自分で外した
     EXPECT_EQ(FindActionIn(v, G(L"R")), L"nav_forward");
     EXPECT_EQ(FindActionIn(v, G(L"RL")), L"zoom_in"); // 自分で付けた
@@ -460,7 +460,7 @@ TEST(Gesture, MigratesFromV5) {
                               L"\"first_page\": [ { \"vk\": 36 } ], \"last_page\": [ { \"vk\": 35 } ] }");
     EXPECT_EQ(FindActionIn(v, G(L"L")), L"");
     EXPECT_EQ(FindActionIn(v, G(L"DL")), L"zoom_in");
-    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"last_page");
+    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"first_page");
 }
 
 // 版 6: 最初・最後のページの ↑← ↑→ が元のままなら ↓← ↓→ に替える。自分で付け替えた方は残す
@@ -473,9 +473,9 @@ TEST(Gesture, MigratesFromV6) {
                               L"\"first_page\": [ { \"vk\": 36 }, " + g(L"UL") + L" ], "
                               L"\"last_page\": [ { \"vk\": 35 }, " + g(L"LR") + L" ] }");
     EXPECT_EQ(FindActionIn(v, G(L"UL")), L"");
-    EXPECT_EQ(FindActionIn(v, G(L"DL")), L"first_page");
+    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"first_page");
     EXPECT_EQ(FindActionIn(v, G(L"LR")), L"last_page"); // 自分で付けた
-    EXPECT_EQ(FindActionIn(v, G(L"DR")), L"last_page");
+    EXPECT_EQ(FindActionIn(v, G(L"DL")), L"last_page");
 }
 
 // 版 2 で、その操作を別の動作に割り当て済みなら足さない

@@ -1316,11 +1316,11 @@ static void PreviewLanguage(HWND hDlg, const std::wstring& lang)
 
 // 設定画面のチェックと数値の欄。開いた時・初期値に戻す時・OK の時はこの表を回すので、
 // 設定を1つ足す時は、画面に置く所とここに1行足せばよい
-struct CheckSetting { int id; bool AppSettings::* member; };
+struct CheckSetting { int id; bool AppSettings::* member; bool inverted = false; }; // inverted: チェックありが false
 static const CheckSetting kCheckSettings[] = {
     { IDC_WRAP_NAV,      &AppSettings::wrapNavigation },
     { IDC_SPREAD_FIRST,  &AppSettings::spreadFirstSingle },
-    { IDC_REVERSE_PAGE,  &AppSettings::reversePageButtons },
+    { IDC_REVERSE_PAGE,  &AppSettings::reversePageButtons, true }, // チェックあり＝右が次（中の値は「左が次」）
     { IDC_RECURSIVE,     &AppSettings::recursiveLoad },
     { IDC_AUTOPLAY,      &AppSettings::autoPlayMedia },
     { IDC_SHOW_ADDRESS,  &AppSettings::showAddressBar },
@@ -1350,7 +1350,7 @@ static const NumberSetting& FindNumberSetting(int id)
 static void PutSettingsToDialog(HWND hDlg, const AppSettings& s)
 {
     for (const auto& c : kCheckSettings)
-        CheckDlgButton(hDlg, c.id, s.*c.member ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, c.id, (s.*c.member != c.inverted) ? BST_CHECKED : BST_UNCHECKED);
     for (const auto& n : kNumberSettings)
         SetDlgItemInt(hDlg, n.id, s.*n.member, FALSE);
 }
@@ -1358,7 +1358,7 @@ static void PutSettingsToDialog(HWND hDlg, const AppSettings& s)
 static void TakeSettingsFromDialog(HWND hDlg, AppSettings& s)
 {
     for (const auto& c : kCheckSettings)
-        s.*c.member = (IsDlgButtonChecked(hDlg, c.id) == BST_CHECKED);
+        s.*c.member = ((IsDlgButtonChecked(hDlg, c.id) == BST_CHECKED) != c.inverted);
     for (const auto& n : kNumberSettings)
     {
         int v = (int)GetDlgItemInt(hDlg, n.id, nullptr, FALSE);

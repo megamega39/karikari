@@ -209,7 +209,7 @@ static void LoadJa()
         {L"settings.nav",           L"ナビゲーション"},
         {L"settings.wrap",          L"端でループする（最後から最初に戻る）"},
         {L"settings.spreadfirst",   L"見開き時に最初のページを単独表示する"},
-        {L"settings.reversepage",   L"ページ送りボタンを左右逆にする（左が次のページ）"},
+        {L"settings.reversepage",   L"ページ送りボタンと画像の端のクリックで、右を次のページにする"},
         {L"settings.clickzones",    L"画像の端のクリックでページを送る"},
         {L"settings.gesture",      L"マウスジェスチャーを使う"},
         {L"settings.gesturetrail", L"ジェスチャーの軌跡を表示"},
@@ -325,7 +325,7 @@ static void LoadJa()
             L"  ・← → キーやマウスホイールでページをめくれます\r\n"
             L"  ・Home / End で最初や最後のページに飛べます\r\n"
             L"  ・ビューアーのツールバーのカーソルのボタンでオンにすると、画像の左右の端のクリックでページを、上下の端で書庫・フォルダを移れます\r\n"
-            L"  ・左上・右上の角では、最初・最後のページへ飛べます（右綴じでは左右が逆）\r\n"
+            L"  ・左の端で次、右の端で前のページ、左上・右上の角で最後・最初のページへ飛べます（「{settings.reversepage}」をオンにすると左右が逆）\r\n"
             L"  ・ヘルプのキーは初期値です。設定の「{settings.tab.shortcuts}」で変えられます\r\n"
             L"\r\n"
             L"■ 書庫ファイルを開く\r\n"
@@ -346,7 +346,7 @@ static void LoadJa()
             L"\r\n"
             L"■ マウスジェスチャー\r\n"
             L"  ・ビューアーと右のサムネイル一覧の上で、右ボタンを押したまま動かして離すと操作できます\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・途中で Esc か左クリックを押すと取り消せます\r\n"
             L"  ・設定の「{settings.tab.gesture}」タブで割り当てを変えたり、左ボタンでも描けるようにしたりできます\r\n"},
         {L"help.text.view",
@@ -629,7 +629,7 @@ static void LoadEn()
         {L"settings.nav",           L"Navigation"},
         {L"settings.wrap",          L"Loop at edges (wrap from last to first)"},
         {L"settings.spreadfirst",   L"Show first page as single in spread mode"},
-        {L"settings.reversepage",   L"Reverse the page buttons (left = next page)"},
+        {L"settings.reversepage",   L"Make the right side go to the next page (page buttons and image edge clicks)"},
         {L"settings.clickzones",    L"Click the image edges to turn pages"},
         {L"settings.gesture",      L"Use mouse gestures"},
         {L"settings.gesturetrail", L"Show gesture trail"},
@@ -745,7 +745,7 @@ static void LoadEn()
             L"  ・Use the Left/Right arrow keys or mouse wheel to turn pages\r\n"
             L"  ・Press Home/End to jump to the first or last page\r\n"
             L"  ・Turn on the cursor button on the viewer toolbar to click the left/right edges of the image to turn pages and the top/bottom edges to move between archives/folders\r\n"
-            L"  ・The top-left/top-right corners jump to the first/last page (reversed for right-to-left binding)\r\n"
+            L"  ・The left edge goes to the next page and the right edge to the previous one; the top-left/top-right corners jump to the last/first page (reversed when \"{settings.reversepage}\" is on)\r\n"
             L"  ・Keys in this help are the defaults. Change them in Settings > {settings.tab.shortcuts}\r\n"
             L"\r\n"
             L"■ Opening Archives\r\n"
@@ -766,7 +766,7 @@ static void LoadEn()
             L"\r\n"
             L"■ Mouse gestures\r\n"
             L"  ・Over the viewer and the thumbnail list on the right, hold the right button, move, and release\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・Press Esc or left-click while drawing to cancel\r\n"
             L"  ・In the \"{settings.tab.gesture}\" tab of Settings, you can change gestures or draw with the left button too\r\n"},
         {L"help.text.view",
@@ -1049,7 +1049,7 @@ static void LoadZhCN()
         {L"settings.nav",           L"导航"},
         {L"settings.wrap",          L"循环到开头"},
         {L"settings.spreadfirst",   L"双页首页单独显示"},
-        {L"settings.reversepage",   L"左右反转翻页按钮（左侧为下一页）"},
+        {L"settings.reversepage",   L"翻页按钮和图片边缘点击以右侧为下一页"},
         {L"settings.clickzones",    L"点击图片边缘翻页"},
         {L"settings.gesture",      L"使用鼠标手势"},
         {L"settings.gesturetrail", L"显示手势轨迹"},
@@ -1165,7 +1165,7 @@ static void LoadZhCN()
             L"  ・使用 ← → 键或鼠标滚轮翻页\r\n"
             L"  ・按 Home / End 跳转到第一页或最后一页\r\n"
             L"  ・开启查看器工具栏的光标按钮后，点击图片左右边缘可翻页，点击上下边缘可切换压缩包/文件夹\r\n"
-            L"  ・点击左上角/右上角可跳到第一页/最后一页（右开本时左右相反）\r\n"
+            L"  ・左边缘为下一页、右边缘为上一页，左上角/右上角跳到最后一页/第一页（开启「{settings.reversepage}」时左右相反）\r\n"
             L"  ・帮助中的按键为默认值，可在设置的「{settings.tab.shortcuts}」中更改\r\n"
             L"\r\n"
             L"■ 打开压缩包\r\n"
@@ -1186,7 +1186,7 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 鼠标手势\r\n"
             L"  ・在查看器和右侧缩略图列表上，按住右键移动后松开即可操作\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・绘制途中按 Esc 或左键可取消\r\n"
             L"  ・在设置的「{settings.tab.gesture}」选项卡中可更改手势，或改为也能用左键绘制\r\n"},
         {L"help.text.view",
@@ -1469,7 +1469,7 @@ static void LoadZhTW()
         {L"settings.nav",           L"導覽"},
         {L"settings.wrap",          L"循環到開頭"},
         {L"settings.spreadfirst",   L"雙頁首頁單獨顯示"},
-        {L"settings.reversepage",   L"左右反轉翻頁按鈕（左側為下一頁）"},
+        {L"settings.reversepage",   L"翻頁按鈕和圖片邊緣點擊以右側為下一頁"},
         {L"settings.clickzones",    L"點擊圖片邊緣翻頁"},
         {L"settings.gesture",      L"使用滑鼠手勢"},
         {L"settings.gesturetrail", L"顯示手勢軌跡"},
@@ -1585,7 +1585,7 @@ static void LoadZhTW()
             L"  ・使用 ← → 鍵或滑鼠滾輪翻頁\r\n"
             L"  ・按 Home / End 跳到第一頁或最後一頁\r\n"
             L"  ・開啟檢視器工具列的游標按鈕後，點擊圖片左右邊緣可翻頁，點擊上下邊緣可切換壓縮檔/資料夾\r\n"
-            L"  ・點擊左上角/右上角可跳到第一頁/最後一頁（右翻本時左右相反）\r\n"
+            L"  ・左邊緣為下一頁、右邊緣為上一頁，左上角/右上角跳到最後一頁/第一頁（開啟「{settings.reversepage}」時左右相反）\r\n"
             L"  ・說明中的按鍵為預設值，可在設定的「{settings.tab.shortcuts}」中變更\r\n"
             L"\r\n"
             L"■ 開啟壓縮檔\r\n"
@@ -1606,7 +1606,7 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 滑鼠手勢\r\n"
             L"  ・在檢視器和右側縮圖清單上，按住右鍵移動後放開即可操作\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・繪製途中按 Esc 或左鍵可取消\r\n"
             L"  ・在設定的「{settings.tab.gesture}」分頁中可變更手勢，或改為也能用左鍵繪製\r\n"},
         {L"help.text.view",
@@ -1889,7 +1889,7 @@ static void LoadKo()
         {L"settings.nav",           L"탐색"},
         {L"settings.wrap",          L"끝에서 처음으로 순환"},
         {L"settings.spreadfirst",   L"양면 모드에서 첫 페이지 단독 표시"},
-        {L"settings.reversepage",   L"페이지 버튼 좌우 반전 (왼쪽이 다음 페이지)"},
+        {L"settings.reversepage",   L"페이지 버튼과 이미지 가장자리 클릭에서 오른쪽을 다음 페이지로"},
         {L"settings.clickzones",    L"이미지 가장자리 클릭으로 페이지 넘기기"},
         {L"settings.gesture",      L"마우스 제스처 사용"},
         {L"settings.gesturetrail", L"제스처 궤적 표시"},
@@ -2005,7 +2005,7 @@ static void LoadKo()
             L"  ・← → 키 또는 마우스 휠로 페이지를 넘길 수 있습니다\r\n"
             L"  ・Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
             L"  ・뷰어 도구 모음의 커서 버튼을 켜면 이미지 좌우 가장자리 클릭으로 페이지를, 위아래 가장자리로 압축 파일/폴더를 이동합니다\r\n"
-            L"  ・왼쪽 위/오른쪽 위 모서리로 첫 페이지/마지막 페이지로 이동합니다 (오른쪽 철에서는 반대)\r\n"
+            L"  ・왼쪽 가장자리는 다음, 오른쪽은 이전 페이지, 왼쪽 위/오른쪽 위 모서리는 마지막/첫 페이지로 이동합니다 (「{settings.reversepage}」를 켜면 반대)\r\n"
             L"  ・도움말의 키는 기본값이며 설정의 「{settings.tab.shortcuts}」에서 바꿀 수 있습니다\r\n"
             L"\r\n"
             L"■ 압축 파일 열기\r\n"
@@ -2026,7 +2026,7 @@ static void LoadKo()
             L"\r\n"
             L"■ 마우스 제스처\r\n"
             L"  ・뷰어와 오른쪽 썸네일 목록 위에서 오른쪽 버튼을 누른 채 움직인 뒤 놓으면 조작할 수 있습니다\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・그리는 도중에 Esc나 왼쪽 클릭을 누르면 취소됩니다\r\n"
             L"  ・설정의 「{settings.tab.gesture}」 탭에서 제스처를 바꾸거나 왼쪽 버튼으로도 그릴 수 있게 할 수 있습니다\r\n"},
         {L"help.text.view",
@@ -2309,7 +2309,7 @@ static void LoadEs()
         {L"settings.nav",           L"Navegación"},
         {L"settings.wrap",          L"Repetir en los extremos"},
         {L"settings.spreadfirst",   L"Mostrar primera página sola en doble página"},
-        {L"settings.reversepage",   L"Invertir los botones de página (izquierda = página siguiente)"},
+        {L"settings.reversepage",   L"Usar la derecha para la página siguiente (botones de página y clic en los bordes)"},
         {L"settings.clickzones",    L"Pasar página con clic en los bordes de la imagen"},
         {L"settings.gesture",      L"Usar gestos del ratón"},
         {L"settings.gesturetrail", L"Mostrar el trazo del gesto"},
@@ -2425,7 +2425,7 @@ static void LoadEs()
             L"  ・Use las teclas ← → o la rueda del ratón para pasar páginas\r\n"
             L"  ・Presione Home / End para ir a la primera o última página\r\n"
             L"  ・Active el botón del cursor en la barra del visor para pasar página con los bordes izquierdo/derecho de la imagen y cambiar de archivo/carpeta con los bordes superior/inferior\r\n"
-            L"  ・Las esquinas superior izquierda/derecha llevan a la primera/última página (al revés con encuadernación a la derecha)\r\n"
+            L"  ・El borde izquierdo pasa a la página siguiente y el derecho a la anterior; las esquinas superior izquierda/derecha llevan a la última/primera página (al revés con \"{settings.reversepage}\" activado)\r\n"
             L"  ・Las teclas de esta ayuda son las predeterminadas. Cámbielas en la configuración, \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir archivos comprimidos\r\n"
@@ -2446,7 +2446,7 @@ static void LoadEs()
             L"\r\n"
             L"■ Gestos del ratón\r\n"
             L"  ・Sobre el visor y la lista de miniaturas de la derecha, mantenga pulsado el botón derecho, mueva el ratón y suéltelo\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・Pulse Esc o haga clic izquierdo mientras dibuja para cancelar\r\n"
             L"  ・En la pestaña \"{settings.tab.gesture}\" de la configuración puede cambiar los gestos o dibujar también con el botón izquierdo\r\n"},
         {L"help.text.view",
@@ -2729,7 +2729,7 @@ static void LoadPtBR()
         {L"settings.nav",           L"Navegação"},
         {L"settings.wrap",          L"Repetir nas extremidades"},
         {L"settings.spreadfirst",   L"Mostrar primeira página sozinha"},
-        {L"settings.reversepage",   L"Inverter os botões de página (esquerda = próxima página)"},
+        {L"settings.reversepage",   L"Usar a direita para a próxima página (botões de página e clique nas bordas)"},
         {L"settings.clickzones",    L"Virar a página clicando nas bordas da imagem"},
         {L"settings.gesture",      L"Usar gestos do mouse"},
         {L"settings.gesturetrail", L"Mostrar o traço do gesto"},
@@ -2845,7 +2845,7 @@ static void LoadPtBR()
             L"  ・Use as teclas ← → ou a roda do mouse para virar páginas\r\n"
             L"  ・Pressione Home / End para ir à primeira ou última página\r\n"
             L"  ・Ative o botão do cursor na barra do visualizador para virar a página clicando nas bordas esquerda/direita da imagem e trocar de arquivo/pasta pelas bordas de cima/baixo\r\n"
-            L"  ・Os cantos superior esquerdo/direito vão para a primeira/última página (invertido com encadernação à direita)\r\n"
+            L"  ・A borda esquerda vai para a próxima página e a direita para a anterior; os cantos superior esquerdo/direito vão para a última/primeira página (invertido com \"{settings.reversepage}\" ativado)\r\n"
             L"  ・As teclas desta ajuda são as padrão. Altere-as nas configurações, em \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir arquivos compactados\r\n"
@@ -2866,7 +2866,7 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Gestos do mouse\r\n"
             L"  ・Sobre o visualizador e a lista de miniaturas à direita, segure o botão direito, mova e solte\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・Pressione Esc ou clique com o botão esquerdo durante o desenho para cancelar\r\n"
             L"  ・Na aba \"{settings.tab.gesture}\" das configurações, você pode mudar os gestos ou desenhar também com o botão esquerdo\r\n"},
         {L"help.text.view",
@@ -3149,7 +3149,7 @@ static void LoadFr()
         {L"settings.nav",           L"Navigation"},
         {L"settings.wrap",          L"Boucler aux extrémités"},
         {L"settings.spreadfirst",   L"Première page seule en double page"},
-        {L"settings.reversepage",   L"Inverser les boutons de page (gauche = page suivante)"},
+        {L"settings.reversepage",   L"Utiliser la droite pour la page suivante (boutons de page et clic sur les bords)"},
         {L"settings.clickzones",    L"Tourner les pages en cliquant sur les bords de l'image"},
         {L"settings.gesture",      L"Utiliser les gestes de la souris"},
         {L"settings.gesturetrail", L"Afficher le tracé du geste"},
@@ -3265,7 +3265,7 @@ static void LoadFr()
             L"  ・Utilisez les touches ← → ou la molette de la souris pour tourner les pages\r\n"
             L"  ・Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
             L"  ・Activez le bouton du curseur dans la barre de la visionneuse pour tourner les pages avec les bords gauche/droit de l'image et changer d'archive/dossier avec les bords haut/bas\r\n"
-            L"  ・Les coins supérieurs gauche/droit mènent à la première/dernière page (inversés en reliure à droite)\r\n"
+            L"  ・Le bord gauche passe à la page suivante et le droit à la précédente ; les coins supérieurs gauche/droit mènent à la dernière/première page (inversés si « {settings.reversepage} » est activé)\r\n"
             L"  ・Les touches indiquées sont celles par défaut. Modifiez-les dans « {settings.tab.shortcuts} » des paramètres\r\n"
             L"\r\n"
             L"■ Ouvrir des archives\r\n"
@@ -3286,7 +3286,7 @@ static void LoadFr()
             L"\r\n"
             L"■ Gestes de la souris\r\n"
             L"  ・Sur la visionneuse et la liste de miniatures à droite, maintenez le bouton droit, déplacez la souris puis relâchez\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・Appuyez sur Échap ou faites un clic gauche pendant le tracé pour annuler\r\n"
             L"  ・Dans l'onglet « {settings.tab.gesture} » des paramètres, vous pouvez modifier les gestes ou tracer aussi avec le bouton gauche\r\n"},
         {L"help.text.view",
@@ -3569,7 +3569,7 @@ static void LoadDe()
         {L"settings.nav",           L"Navigation"},
         {L"settings.wrap",          L"An Enden wiederholen"},
         {L"settings.spreadfirst",   L"Erste Seite einzeln anzeigen"},
-        {L"settings.reversepage",   L"Seitentasten umkehren (links = nächste Seite)"},
+        {L"settings.reversepage",   L"Rechts zur nächsten Seite (Seitentasten und Klick auf die Bildränder)"},
         {L"settings.clickzones",    L"Durch Klick auf die Bildränder blättern"},
         {L"settings.gesture",      L"Mausgesten verwenden"},
         {L"settings.gesturetrail", L"Gestenspur anzeigen"},
@@ -3685,7 +3685,7 @@ static void LoadDe()
             L"  ・Verwenden Sie die Tasten ← → oder das Mausrad zum Blättern\r\n"
             L"  ・Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
             L"  ・Mit der Cursor-Schaltfläche in der Betrachter-Leiste einschalten: Klick auf den linken/rechten Bildrand blättert, oberer/unterer Rand wechselt Archiv/Ordner\r\n"
-            L"  ・Die Ecken oben links/rechts springen zur ersten/letzten Seite (bei Rechtsbindung umgekehrt)\r\n"
+            L"  ・Der linke Rand blättert vor, der rechte zurück; die Ecken oben links/rechts springen zur letzten/ersten Seite (umgekehrt, wenn „{settings.reversepage}\" eingeschaltet ist)\r\n"
             L"  ・Die Tasten in dieser Hilfe sind die Vorgaben. Ändern Sie sie unter \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Archive öffnen\r\n"
@@ -3706,7 +3706,7 @@ static void LoadDe()
             L"\r\n"
             L"■ Mausgesten\r\n"
             L"  ・Über dem Betrachter und der Miniaturliste rechts die rechte Taste gedrückt halten, bewegen und loslassen\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・Esc oder ein Linksklick während des Zeichnens bricht ab\r\n"
             L"  ・Im Tab „{settings.tab.gesture}\" der Einstellungen lassen sich Gesten ändern oder auch mit der linken Taste zeichnen\r\n"},
         {L"help.text.view",
@@ -3989,7 +3989,7 @@ static void LoadRu()
         {L"settings.nav",           L"Навигация"},
         {L"settings.wrap",          L"Зациклить на краях"},
         {L"settings.spreadfirst",   L"Первая страница отдельно"},
-        {L"settings.reversepage",   L"Поменять местами кнопки страниц (слева — следующая)"},
+        {L"settings.reversepage",   L"Справа — следующая страница (кнопки страниц и щелчок по краям)"},
         {L"settings.clickzones",    L"Листать щелчком по краям изображения"},
         {L"settings.gesture",      L"Жесты мышью"},
         {L"settings.gesturetrail", L"Показывать след жеста"},
@@ -4105,7 +4105,7 @@ static void LoadRu()
             L"  ・Используйте клавиши ← → или колесо мыши для перелистывания\r\n"
             L"  ・Нажмите Home / End для перехода к первой или последней странице\r\n"
             L"  ・Включите кнопку с курсором на панели просмотра: щелчок по левому/правому краю изображения листает страницы, по верхнему/нижнему — меняет архив/папку\r\n"
-            L"  ・Верхний левый/правый угол — переход на первую/последнюю страницу (при правом переплёте наоборот)\r\n"
+            L"  ・Левый край — следующая страница, правый — предыдущая; верхний левый/правый угол — последняя/первая страница (наоборот, если включено «{settings.reversepage}»)\r\n"
             L"  ・Клавиши в справке указаны по умолчанию. Их можно изменить на вкладке «{settings.tab.shortcuts}»\r\n"
             L"\r\n"
             L"■ Открытие архивов\r\n"
@@ -4126,7 +4126,7 @@ static void LoadRu()
             L"\r\n"
             L"■ Жесты мышью\r\n"
             L"  ・Над областью просмотра и списком миниатюр справа зажмите правую кнопку, проведите и отпустите\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・Нажмите Esc или щёлкните левой кнопкой во время рисования, чтобы отменить\r\n"
             L"  ・На вкладке «{settings.tab.gesture}» в настройках можно изменить жесты или рисовать и левой кнопкой\r\n"},
         {L"help.text.view",
@@ -4409,7 +4409,7 @@ static void LoadVi()
         {L"settings.nav",           L"Điều hướng"},
         {L"settings.wrap",          L"Lặp ở cuối"},
         {L"settings.spreadfirst",   L"Trang đầu đơn trong chế độ đôi"},
-        {L"settings.reversepage",   L"Đảo các nút chuyển trang (bên trái = trang sau)"},
+        {L"settings.reversepage",   L"Bên phải là trang sau (nút chuyển trang và nhấp mép ảnh)"},
         {L"settings.clickzones",    L"Nhấp mép ảnh để lật trang"},
         {L"settings.gesture",      L"Dùng cử chỉ chuột"},
         {L"settings.gesturetrail", L"Hiện vệt cử chỉ"},
@@ -4525,7 +4525,7 @@ static void LoadVi()
             L"  ・Sử dụng phím ← → hoặc con lăn chuột để lật trang\r\n"
             L"  ・Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
             L"  ・Bật nút con trỏ trên thanh công cụ trình xem để nhấp mép trái/phải của ảnh mà lật trang, mép trên/dưới để chuyển tệp nén/thư mục\r\n"
-            L"  ・Góc trên trái/phải nhảy đến trang đầu/trang cuối (đảo ngược khi đóng gáy phải)\r\n"
+            L"  ・Mép trái sang trang sau, mép phải về trang trước; góc trên trái/phải nhảy đến trang cuối/trang đầu (đảo ngược khi bật \"{settings.reversepage}\")\r\n"
             L"  ・Các phím trong trợ giúp là mặc định. Đổi trong cài đặt, mục \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Mở tệp nén\r\n"
@@ -4546,7 +4546,7 @@ static void LoadVi()
             L"\r\n"
             L"■ Cử chỉ chuột\r\n"
             L"  ・Trên trình xem và danh sách hình thu nhỏ bên phải, giữ nút phải, di chuyển rồi thả ra\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・Nhấn Esc hoặc nhấp chuột trái khi đang vẽ để hủy\r\n"
             L"  ・Trong thẻ \"{settings.tab.gesture}\" của Cài đặt, bạn có thể đổi cử chỉ hoặc vẽ bằng cả nút trái\r\n"},
         {L"help.text.view",
@@ -4829,7 +4829,7 @@ static void LoadTh()
         {L"settings.nav",           L"การนำทาง"},
         {L"settings.wrap",          L"วนซ้ำที่ปลาย"},
         {L"settings.spreadfirst",   L"หน้าแรกเดี่ยวในโหมดคู่"},
-        {L"settings.reversepage",   L"สลับปุ่มเปลี่ยนหน้าซ้ายขวา (ซ้าย = หน้าถัดไป)"},
+        {L"settings.reversepage",   L"ให้ด้านขวาเป็นหน้าถัดไป (ปุ่มเปลี่ยนหน้าและการคลิกขอบภาพ)"},
         {L"settings.clickzones",    L"คลิกขอบภาพเพื่อเปลี่ยนหน้า"},
         {L"settings.gesture",      L"ใช้ท่าทางเมาส์"},
         {L"settings.gesturetrail", L"แสดงเส้นทางท่าทาง"},
@@ -4945,7 +4945,7 @@ static void LoadTh()
             L"  ・ใช้ปุ่ม ← → หรือล้อเลื่อนเมาส์เพื่อเปลี่ยนหน้า\r\n"
             L"  ・กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
             L"  ・เปิดปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ แล้วคลิกขอบซ้าย/ขวาของภาพเพื่อเปลี่ยนหน้า ขอบบน/ล่างเพื่อเปลี่ยนไฟล์บีบอัด/โฟลเดอร์\r\n"
-            L"  ・มุมซ้ายบน/ขวาบนจะไปหน้าแรก/หน้าสุดท้าย (กลับด้านเมื่อเย็บเล่มด้านขวา)\r\n"
+            L"  ・ขอบซ้ายไปหน้าถัดไป ขอบขวาไปหน้าก่อน มุมซ้ายบน/ขวาบนไปหน้าสุดท้าย/หน้าแรก (กลับด้านเมื่อเปิด \"{settings.reversepage}\")\r\n"
             L"  ・ปุ่มในวิธีใช้นี้เป็นค่าเริ่มต้น เปลี่ยนได้ที่ \"{settings.tab.shortcuts}\" ในการตั้งค่า\r\n"
             L"\r\n"
             L"■ เปิดไฟล์บีบอัด\r\n"
@@ -4966,7 +4966,7 @@ static void LoadTh()
             L"\r\n"
             L"■ ท่าทางเมาส์\r\n"
             L"  ・บนตัวแสดงภาพและรายการภาพย่อทางขวา กดปุ่มขวาค้างไว้ ลาก แล้วปล่อย\r\n"
-            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.first_page}　↓→ {kb.last_page}\r\n"
+            L"  ・← {kb.nav_back}　→ {kb.nav_forward}　↑ {kb.prev_archive}　↓ {kb.next_archive}　↑↓ {kb.nav_up}　↓← {kb.last_page}　↓→ {kb.first_page}\r\n"
             L"  ・กด Esc หรือคลิกซ้ายระหว่างวาดเพื่อยกเลิก\r\n"
             L"  ・ในแท็บ \"{settings.tab.gesture}\" ของการตั้งค่า เปลี่ยนท่าทางหรือให้วาดด้วยปุ่มซ้ายได้ด้วย\r\n"},
         {L"help.text.view",

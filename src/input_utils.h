@@ -278,8 +278,8 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     // ナビゲーション
     Add(L"prev_page",      L"前のページ",        { K(VK_LEFT), M(MouseCode::WheelUp) });
     Add(L"next_page",      L"次のページ",        { K(VK_RIGHT), M(MouseCode::WheelDown) });
-    Add(L"first_page",     L"最初のページ",      { K(VK_HOME), G(L"DL") });
-    Add(L"last_page",      L"最後のページ",      { K(VK_END), G(L"DR") });
+    Add(L"first_page",     L"最初のページ",      { K(VK_HOME), G(L"DR") }); // 左が次（初期の向き）に合わせ、右が最初
+    Add(L"last_page",      L"最後のページ",      { K(VK_END), G(L"DL") });
     Add(L"prev_archive",   L"前の書庫",          { K(VK_UP), G(L"U") });
     Add(L"next_archive",   L"次の書庫",          { K(VK_DOWN), G(L"D") });
     Add(L"nav_back",       L"戻る",              { K(VK_LEFT, false, false, true), M(MouseCode::X1), G(L"L") });

@@ -17,18 +17,18 @@ inline ClickZone ClickZoneAt(int x, int y, int w, int h)
     return ClickZone::None;
 }
 
-// 端の操作。右綴じ（rtl）では左が次のページ、右が前のページ。上は前の本（書庫・フォルダ）、下は次の本。
-// 左上・右上の角は最初・最後のページ（右綴じでは逆）
-inline ClickZoneAction ClickZoneActionOf(ClickZone zone, bool rtl)
+// 端の操作。reversed（設定「ページ送りボタンを左右逆にする」。ボタンと同じ向きにする）では左が次のページ、
+// 右が前のページ。上は前の本（書庫・フォルダ）、下は次の本。左上・右上の角は最初・最後のページ（reversed では逆）
+inline ClickZoneAction ClickZoneActionOf(ClickZone zone, bool reversed)
 {
     switch (zone)
     {
-    case ClickZone::Left:   return rtl ? ClickZoneAction::NextPage : ClickZoneAction::PrevPage;
-    case ClickZone::Right:  return rtl ? ClickZoneAction::PrevPage : ClickZoneAction::NextPage;
+    case ClickZone::Left:   return reversed ? ClickZoneAction::NextPage : ClickZoneAction::PrevPage;
+    case ClickZone::Right:  return reversed ? ClickZoneAction::PrevPage : ClickZoneAction::NextPage;
     case ClickZone::Top:    return ClickZoneAction::PrevBook;
     case ClickZone::Bottom: return ClickZoneAction::NextBook;
-    case ClickZone::TopLeft:  return rtl ? ClickZoneAction::LastPage : ClickZoneAction::FirstPage;
-    case ClickZone::TopRight: return rtl ? ClickZoneAction::FirstPage : ClickZoneAction::LastPage;
+    case ClickZone::TopLeft:  return reversed ? ClickZoneAction::LastPage : ClickZoneAction::FirstPage;
+    case ClickZone::TopRight: return reversed ? ClickZoneAction::FirstPage : ClickZoneAction::LastPage;
     default:                return ClickZoneAction::None;
     }
 }

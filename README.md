@@ -15,7 +15,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. The star screen and the history screen show covers too. Archives show their first page, and folders show their first image. Covers are kept on disk, so they appear right away next time
 - **Archive thumbnails** — Opening an archive first shows its pages as thumbnails. Change the thumbnail size with Ctrl+Wheel or by scrolling while pressing the wheel
 - **Mouse gestures** — Hold the right button and move to go back, forward, up, to the previous / next archive, or to the first / last page. Gestures can be changed, and the left button can be used too
-- **Click the edges to turn pages** — Turn it on with the cursor button on the viewer toolbar. Click the left / right edges of the image to turn pages, the top / bottom edges to move to the previous / next archive or folder, and the top corners to jump to the first / last page. Left and right swap for right-to-left books
+- **Click the edges to turn pages** — Turn it on with the cursor button on the viewer toolbar. Click the left / right edges of the image to turn pages, the top / bottom edges to move to the previous / next archive or folder, and the top corners to jump to the first / last page. By default the left side goes forward, as in manga; this can be switched in Settings (it also applies to the page buttons)
 - **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF and more. Animated GIF and WebP playback included
 - **Video & audio player** — Play MP4, MKV, WebM videos and MP3, FLAC, WAV audio inline. Speed control, loop, and volume adjustment
 - **Fast rendering** — GPU-accelerated drawing with Direct2D for smooth display of large images
@@ -116,8 +116,8 @@ Over the viewer and the thumbnail list on the right, hold the right button, move
 | ↑ | Previous archive (same as the ↑ key) |
 | ↓ | Next archive (same as the ↓ key) |
 | ↑↓ | Up (back to the thumbnails when viewing a page) |
-| ↓← | First page |
-| ↓→ | Last page |
+| ↓← | Last page |
+| ↓→ | First page |
 
 Add, change or remove gestures in the "Mouse gestures" tab of Settings (draw them or use the arrow buttons). The same tab lets you draw with the left button in the viewer (when a zoomed image can be dragged, the left button still moves the image), choose the trail color (red by default), and turn the right-click menu of the right pane (viewer and thumbnail list) back on — it is off by default.
 
@@ -152,7 +152,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。★画面と履歴画面でも表紙が並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示。表紙はディスクに残すので、次からはすぐ出る
 - **書庫のサムネイル一覧** — 書庫を開くと、まず中のページがサムネイルで並ぶ。Ctrl+ホイールか、ホイールを押し込みながら回して大きさを変えられる
 - **マウスジェスチャー** — 右ボタンを押したまま動かして、戻る・進む・上へ・前後の書庫・最初と最後のページ。割り当ては変えられ、左ボタンでも描ける
-- **端のクリックでページ送り** — ビューアーのツールバーのカーソルのボタンでオン。画像の左右の端でページ、上下の端で前後の書庫・フォルダ、上の角で最初・最後のページ。右綴じでは左右が逆
+- **端のクリックでページ送り** — ビューアーのツールバーのカーソルのボタンでオン。画像の左右の端でページ、上下の端で前後の書庫・フォルダ、上の角で最初・最後のページ。最初は漫画と同じく左が次で、設定で逆にできる（ページ送りボタンも同じ）
 - **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF など主要フォーマットに対応。GIF・WebP のアニメーション再生にも対応
 - **動画・音声プレイヤー** — MP4, MKV, WebM などの動画や MP3, FLAC, WAV などの音声もそのまま再生。速度変更・ループ・音量調節付き
 - **高速描画** — Direct2D によるGPU描画で大きな画像もなめらかに表示
@@ -251,8 +251,8 @@ winget install megamega39.karikari
 | ↑ | 前の書庫（↑キーと同じ） |
 | ↓ | 次の書庫（↓キーと同じ） |
 | ↑↓ | 上へ（ページを見ていれば一覧へ） |
-| ↓← | 最初のページ |
-| ↓→ | 最後のページ |
+| ↓← | 最後のページ |
+| ↓→ | 最初のページ |
 
 ジェスチャーは設定の「マウスジェスチャー」タブで追加・変更・削除できます（描いて入れるか、矢印のボタンで入れる）。キー割り当ての入力待ちで右ボタンを押したまま動かしても登録できます。使わない時は同じタブで外せます。同じタブの「ジェスチャーのボタン」で左ボタンを選ぶと、ビューアーの上では左ボタンを押したまま動かしても描けます（画像を拡大していて左ドラッグで動かせる時は、今まで通り画像が動きます）。軌跡の線の色も同じタブで選べます（初期は赤）。右の画面（ビューアーと右のサムネイル一覧）の右クリックメニューは初期では出しません。同じタブの「右の画面（ビューアーと一覧）で右クリックメニューを出す」で出せます。
 

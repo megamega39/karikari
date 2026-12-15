@@ -60,7 +60,7 @@ struct AppSettings {
     bool viewerContextMenu = false;       // 右の画面（ビューアーと右のサムネイル一覧）で右クリックした時にメニューを出す
     int gestureColor = 3;                 // 軌跡の色（GestureColorSetting。初期は赤 = kGestureColorRed）
     int gestureButton = 0;              // ジェスチャーのボタン（GestureButton*。左はビューアーだけ）
-    bool reversePageButtons = false;      // ページ送りボタンを左右逆にする（左が 最後・次）
+    bool reversePageButtons = true;       // ページ送りボタンと端のクリックを左右逆にする（左が 最後・次）。初期値は漫画向きにオン
     bool clickZones = false;              // 画像の端のクリックで前後のページ・本へ（左右＝ページ、上下＝書庫・フォルダ）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す

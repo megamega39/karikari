@@ -488,7 +488,7 @@ static void SetHoverZone(HWND hwnd, ClickZone zone)
 
 static void RunClickZone(ClickZone zone)
 {
-    switch (ClickZoneActionOf(zone, g_app.viewer.isRTL))
+    switch (ClickZoneActionOf(zone, GetCachedSettings().reversePageButtons))
     {
     case ClickZoneAction::PrevPage: GoToPrevView(); break;
     case ClickZoneAction::NextPage: GoToNextView(); break;
@@ -550,7 +550,7 @@ static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
     }
     const wchar_t* key = L"";
     const bool book = g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty();
-    switch (ClickZoneActionOf(g_hoverZone, g_app.viewer.isRTL))
+    switch (ClickZoneActionOf(g_hoverZone, GetCachedSettings().reversePageButtons))
     {
     case ClickZoneAction::PrevPage: key = L"viewer.zone.prevpage"; break;
     case ClickZoneAction::NextPage: key = L"viewer.zone.nextpage"; break;

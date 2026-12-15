@@ -34,7 +34,7 @@ TEST(ClickZones, TopCornersAndBottomCorners)
     EXPECT_EQ(ClickZoneAt(399, 99, 400, 100), ClickZone::Right);
 }
 
-TEST(ClickZones, CornerActionsFollowBinding)
+TEST(ClickZones, CornerActionsFollowReversedButtons)
 {
     EXPECT_EQ(ClickZoneActionOf(ClickZone::TopLeft, false), ClickZoneAction::FirstPage);
     EXPECT_EQ(ClickZoneActionOf(ClickZone::TopRight, false), ClickZoneAction::LastPage);
@@ -49,7 +49,7 @@ TEST(ClickZones, OutsideOrEmpty)
     EXPECT_EQ(ClickZoneAt(10, 10, 0, 0), ClickZone::None);
 }
 
-TEST(ClickZones, ActionsFollowBinding)
+TEST(ClickZones, ActionsFollowReversedButtons)
 {
     EXPECT_EQ(ClickZoneActionOf(ClickZone::Left, false), ClickZoneAction::PrevPage);
     EXPECT_EQ(ClickZoneActionOf(ClickZone::Right, false), ClickZoneAction::NextPage);
