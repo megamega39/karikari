@@ -143,7 +143,6 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showNavBar", s.showNavBar);
     JsonGetBool(json, L"showAddressBar", s.showAddressBar);
     JsonGetBool(json, L"showStatusBar", s.showStatusBar);
-    JsonGetBool(json, L"showMenuBar", s.showMenuBar);
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
     JsonGetBool(json, L"gestureTrail", s.gestureTrail);
     JsonGetInt(json, L"gestureButton", s.gestureButton);
@@ -156,7 +155,6 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
     JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
-    JsonGetString(json, L"latestVersion", s.latestVersion);
     JsonGetString(json, L"notifiedVersion", s.notifiedVersion);
 
     // 設定値の範囲クランプ
@@ -245,7 +243,6 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
     json += L"  \"showAddressBar\": " + std::wstring(s.showAddressBar ? L"true" : L"false") + L",\n";
     json += L"  \"showStatusBar\": " + std::wstring(s.showStatusBar ? L"true" : L"false") + L",\n";
-    json += L"  \"showMenuBar\": " + std::wstring(s.showMenuBar ? L"true" : L"false") + L",\n";
     json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
     json += L"  \"gestureTrail\": " + std::wstring(s.gestureTrail ? L"true" : L"false") + L",\n";
     json += L"  \"gestureButton\": " + std::to_wstring(s.gestureButton) + L",\n";
@@ -256,7 +253,6 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"simpleViewerToolbar\": " + std::wstring(s.simpleViewerToolbar ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
     json += L"  \"lastUpdateCheckDay\": " + std::to_wstring(s.lastUpdateCheckDay) + L",\n";
-    json += L"  \"latestVersion\": \"" + EscapeJsonPath(s.latestVersion) + L"\",\n";
     json += L"  \"notifiedVersion\": \"" + EscapeJsonPath(s.notifiedVersion) + L"\"\n";
 
     json += L"}\n";
@@ -334,7 +330,6 @@ enum {
     IDC_REVERSE_PAGE = 213,
     // 214 は「拡大率を保つ」に使っていた（今はビューアーのツールバーの鍵のボタン）
     IDC_SHOW_ADDRESS = 215,
-    IDC_SHOW_MENU = 216,
     IDC_GESTURE = 217,
     IDC_GESTURE_TRAIL = 218,
     IDC_CHECK_UPDATE_ON_START = 219,
@@ -1147,7 +1142,6 @@ static void CloseSettingsDialog(HWND hDlg)
 }
 
 static int g_themeOnOpen = ThemeLight; // キャンセルで戻す先
-static bool g_menuOnOpen = false;      // キャンセルで戻す先（メニューバーの表示）
 static bool g_addressOnOpen = true;    // キャンセルで戻す先（アドレスバーの表示）
 static bool g_statusOnOpen = true;     // キャンセルで戻す先（ステータスバーの表示）
 
@@ -1165,14 +1159,6 @@ static void PreviewAddressBar(bool show)
     if (g_app.showAddressBar == show) return;
     g_app.showAddressBar = show;
     LayoutChildren(g_app.wnd.hwndMain);
-}
-
-// メニューバーの表示を、チェックした時にその場で見せる（保存は OK のとき）
-static void PreviewMenuBar(bool show)
-{
-    if (g_app.showMenuBar == show) return;
-    g_app.showMenuBar = show;
-    ApplyMenuBarVisibility(g_app.wnd.hwndMain); // 出し入れで WM_SIZE が来て並べ直される
 }
 
 // 選んだテーマを、その場で見せる（保存は OK のとき）
@@ -1329,7 +1315,6 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_AUTOPLAY,      &AppSettings::autoPlayMedia },
     { IDC_SHOW_ADDRESS,  &AppSettings::showAddressBar },
     { IDC_SHOW_STATUS,   &AppSettings::showStatusBar },
-    { IDC_SHOW_MENU,     &AppSettings::showMenuBar },
     { IDC_GESTURE,       &AppSettings::mouseGesture },
     { IDC_GESTURE_TRAIL, &AppSettings::gestureTrail },
     { IDC_VIEWER_MENU,   &AppSettings::viewerContextMenu },
@@ -1467,11 +1452,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             if (HIWORD(wParam) == BN_CLICKED)
                 PreviewStatusBar(IsDlgButtonChecked(hDlg, IDC_SHOW_STATUS) == BST_CHECKED);
         }
-        else if (LOWORD(wParam) == IDC_SHOW_MENU)
-        {
-            if (HIWORD(wParam) == BN_CLICKED)
-                PreviewMenuBar(IsDlgButtonChecked(hDlg, IDC_SHOW_MENU) == BST_CHECKED);
-        }
         else if (LOWORD(wParam) == IDC_KEY_ADD)
         {
             AddKeyToSelection(hDlg);
@@ -1527,7 +1507,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_SETCURSEL, def.gestureButton, 0);
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_SETCURSEL, def.gestureColor, 0);
                 PutSettingsToDialog(hDlg, def);
-                PreviewMenuBar(def.showMenuBar);
                 PreviewAddressBar(def.showAddressBar);
                 PreviewStatusBar(def.showStatusBar);
                 wchar_t threshBuf[32];
@@ -1587,11 +1566,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 g_app.showStatusBar = s.showStatusBar;
                 LayoutChildren(g_app.wnd.hwndMain);
             }
-            if (g_app.showMenuBar != s.showMenuBar)
-            {
-                g_app.showMenuBar = s.showMenuBar;
-                ApplyMenuBarVisibility(g_app.wnd.hwndMain); // 出し入れで WM_SIZE が来て並べ直される
-            }
             CacheInit((size_t)s.cacheSizeMB * 1024 * 1024);
             ThumbDiskConfigure(s.thumbDiskCache, s.thumbDiskCacheMB);
             ThumbDiskTrimAsync(); // 上限を下げた時のため
@@ -1601,7 +1575,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 RebuildUI(); // 言語変更時のみツリー・リスト再構築
             else
                 InvalidateRect(g_app.wnd.hwndMain, nullptr, TRUE); // 再描画のみ
-            ApplyUpdateNotice(g_app.wnd.hwndMain);
             InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE); // 拡大設定の反映（親の再描画には含まれない）
 
             CloseSettingsDialog(hDlg);
@@ -1612,7 +1585,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         {
             GetKeyBindings() = g_keyBindingsBackup; // 編集前に戻す
             PreviewTheme(hDlg, g_themeOnOpen);
-            PreviewMenuBar(g_menuOnOpen);
             PreviewAddressBar(g_addressOnOpen);
             PreviewStatusBar(g_statusOnOpen);
             if (I18nGetLang() != g_langOnOpen)
@@ -1665,7 +1637,6 @@ void ShowSettingsDialog(HWND hwndParent)
 
     g_keyBindingsBackup = GetKeyBindings();
     g_themeOnOpen = GetCachedSettings().theme;
-    g_menuOnOpen = g_app.showMenuBar;
     g_addressOnOpen = g_app.showAddressBar;
     g_statusOnOpen = g_app.showStatusBar;
     g_generalControls.clear();
@@ -1781,7 +1752,6 @@ void ShowSettingsDialog(HWND hwndParent)
     NumberOf(IDC_FONT_EDIT, L"settings.fontsize");
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
     Check(IDC_SHOW_STATUS, L"settings.showstatus");
-    Check(IDC_SHOW_MENU, L"settings.showmenu");
 
     if (!IsPackagedApp()) // ストア版は更新をストアが配る
     {

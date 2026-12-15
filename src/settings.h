@@ -54,7 +54,6 @@ struct AppSettings {
     bool showNavBar = true;               // ナビゲーションバー表示
     bool showAddressBar = true;           // アドレスバー表示（バーを隠す・シンプルモードとは別に、これだけ隠せる）
     bool showStatusBar = true;            // ステータスバー表示（アドレスバーと同じく、これだけ隠せる）
-    bool showMenuBar = false;             // メニューバー表示（初めは隠す。外しても Alt で一時的に出る。シンプルモードでも設定どおり）
     bool mouseGesture = true;             // 右ボタンを押したまま動かすマウスジェスチャー（ビューアーと右の一覧）
     bool gestureTrail = true;             // ジェスチャーの軌跡を描く
     bool viewerContextMenu = false;       // 右の画面（ビューアーと右のサムネイル一覧）で右クリックした時にメニューを出す
@@ -65,7 +64,6 @@ struct AppSettings {
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す
     bool checkUpdate = true;              // 起動時に更新を確認する
     int lastUpdateCheckDay = 0;           // 最後に確認した日（1601年からの日数）
-    std::wstring latestVersion;           // 確認できた最新版
     std::wstring notifiedVersion;         // 小窓で知らせた版（同じ版は二度知らせない）
 };
 

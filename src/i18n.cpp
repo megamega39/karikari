@@ -114,13 +114,8 @@ static void LoadJa()
         {L"nav.toggle_sidebar", L"サイドバー非表示"},
         {L"nav.toggle_navbar", L"ナビゲーションバー非表示"},
         {L"nav.toggle_addressbar", L"アドレスバー表示切替"},
-        {L"menu.file",        L"ファイル"},
-        {L"menu.view",        L"表示"},
-        {L"menu.help",        L"ヘルプ"},
         {L"menu.open",        L"開く..."},
         {L"menu.open_folder", L"フォルダを開く..."},
-        {L"menu.exit",        L"終了"},
-        {L"menu.about",       L"バージョン情報..."},
         {L"menu.simple_mode", L"シンプルモード"},
         {L"kb.fit_window",  L"ウィンドウに合わせる"},
         {L"kb.fit_width",   L"幅に合わせる"},
@@ -262,7 +257,6 @@ static void LoadJa()
         {L"settings.fontsize",      L"フォントサイズ"},
         {L"settings.showaddress",   L"アドレスバーを表示"},
         {L"settings.showstatus",    L"ステータスバーを表示"},
-        {L"settings.showmenu",      L"メニューバーを表示"},
         {L"settings.action",        L"アクション"},
         {L"settings.key",           L"キー"},
         {L"settings.addkey",        L"割り当てを追加..."},
@@ -365,8 +359,7 @@ static void LoadJa()
             L"  ・ダブルクリックでも全画面を切り替えられます\r\n"
             L"\r\n"
             L"■ バーの表示\r\n"
-            L"  ・設定の「{settings.tab.general}」で、アドレスバーとメニューバーを隠せます\r\n"
-            L"  ・メニューバーを隠している時は、Alt キーを押して離すと一時的に出ます\r\n"},
+            L"  ・設定の「{settings.tab.general}」で、アドレスバーを隠せます\r\n"},
         {L"help.text.tree",
             L"■ 4つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
@@ -374,7 +367,7 @@ static void LoadJa()
             L"    本棚を作って整理できます\r\n"
             L"  ・履歴モード: 過去に開いた書庫と動画・音声が新しい順に並びます\r\n"
             L"  ・★モード: ★を付けたファイルが並びます\r\n"
-            L"  ・シンプルモードでは、ツリーの上の小さなボタンで切り替えや設定ができ、ビューアーのツールバーも出せます（メニューバーは Alt で出せます）\r\n"
+            L"  ・シンプルモードでは、ツリーの上の小さなボタンで切り替えや設定ができ、ビューアーのツールバーも出せます\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ お気に入り\r\n"
@@ -535,13 +528,8 @@ static void LoadEn()
         {L"nav.toggle_sidebar", L"Hide sidebar"},
         {L"nav.toggle_navbar", L"Hide navigation bar"},
         {L"nav.toggle_addressbar", L"Toggle address bar"},
-        {L"menu.file",        L"File"},
-        {L"menu.view",        L"View"},
-        {L"menu.help",        L"Help"},
         {L"menu.open",        L"Open..."},
         {L"menu.open_folder", L"Open Folder..."},
-        {L"menu.exit",        L"Exit"},
-        {L"menu.about",       L"About..."},
         {L"menu.simple_mode", L"Simple Mode"},
         {L"kb.fit_window",  L"Fit Window"},
         {L"kb.fit_width",   L"Fit Width"},
@@ -676,7 +664,6 @@ static void LoadEn()
         {L"settings.fontsize",      L"Font size"},
         {L"settings.showaddress",   L"Show address bar"},
         {L"settings.showstatus",    L"Show status bar"},
-        {L"settings.showmenu",      L"Show menu bar"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Key"},
         {L"settings.addkey",        L"Add Input..."},
@@ -779,8 +766,7 @@ static void LoadEn()
             L"  ・Double-click also toggles fullscreen\r\n"
             L"\r\n"
             L"■ Bars\r\n"
-            L"  ・In \"{settings.tab.general}\" in Settings, you can hide the address bar and the menu bar\r\n"
-            L"  ・When the menu bar is hidden, press and release Alt to show it for a moment\r\n"},
+            L"  ・In \"{settings.tab.general}\" in Settings, you can hide the address bar\r\n"},
         {L"help.text.tree",
             L"■ Four Modes\r\n"
             L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
@@ -788,7 +774,7 @@ static void LoadEn()
             L"    You can create shelves to organize them\r\n"
             L"  ・History Mode: Lists previously opened archives, videos and audio, newest first\r\n"
             L"  ・Star Mode: Lists the files you have starred\r\n"
-            L"  ・In simple mode, the small buttons above the tree switch modes, open settings, and can show the viewer toolbar (press Alt to show the menu bar)\r\n"
+            L"  ・In simple mode, the small buttons above the tree switch modes, open settings, and can show the viewer toolbar\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favorites\r\n"
@@ -949,13 +935,8 @@ static void LoadZhCN()
         {L"nav.toggle_sidebar", L"隐藏侧边栏"},
         {L"nav.toggle_navbar", L"隐藏导航栏"},
         {L"nav.toggle_addressbar", L"切换地址栏"},
-        {L"menu.file",        L"文件"},
-        {L"menu.view",        L"视图"},
-        {L"menu.help",        L"帮助"},
         {L"menu.open",        L"打开..."},
         {L"menu.open_folder", L"打开文件夹..."},
-        {L"menu.exit",        L"退出"},
-        {L"menu.about",       L"关于..."},
         {L"menu.simple_mode", L"简洁模式"},
         {L"kb.fit_window",  L"适应窗口"},
         {L"kb.fit_width",   L"适应宽度"},
@@ -1090,7 +1071,6 @@ static void LoadZhCN()
         {L"settings.fontsize",      L"字体大小"},
         {L"settings.showaddress",   L"显示地址栏"},
         {L"settings.showstatus",    L"显示状态栏"},
-        {L"settings.showmenu",      L"显示菜单栏"},
         {L"settings.action",        L"操作"},
         {L"settings.key",           L"按键"},
         {L"settings.addkey",        L"添加操作..."},
@@ -1193,8 +1173,7 @@ static void LoadZhCN()
             L"  ・双击也可切换全屏\r\n"
             L"\r\n"
             L"■ 栏的显示\r\n"
-            L"  ・在设置的「{settings.tab.general}」中可隐藏地址栏和菜单栏\r\n"
-            L"  ・隐藏菜单栏时，按下并松开 Alt 键可暂时显示\r\n"},
+            L"  ・在设置的「{settings.tab.general}」中可隐藏地址栏\r\n"},
         {L"help.text.tree",
             L"■ 四种模式\r\n"
             L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
@@ -1202,7 +1181,7 @@ static void LoadZhCN()
             L"    可以创建书架进行整理\r\n"
             L"  ・历史模式: 按时间倒序显示以前打开过的压缩包、视频和音频\r\n"
             L"  ・★模式：列出已加星标的文件\r\n"
-            L"  ・简洁模式下，可用树上方的小按钮切换、打开设置，也可以显示查看器工具栏（按 Alt 可显示菜单栏）\r\n"
+            L"  ・简洁模式下，可用树上方的小按钮切换、打开设置，也可以显示查看器工具栏\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 收藏夹\r\n"
@@ -1363,13 +1342,8 @@ static void LoadZhTW()
         {L"nav.toggle_sidebar", L"隱藏側邊欄"},
         {L"nav.toggle_navbar", L"隱藏導覽列"},
         {L"nav.toggle_addressbar", L"切換網址列"},
-        {L"menu.file",        L"檔案"},
-        {L"menu.view",        L"檢視"},
-        {L"menu.help",        L"說明"},
         {L"menu.open",        L"開啟..."},
         {L"menu.open_folder", L"開啟資料夾..."},
-        {L"menu.exit",        L"結束"},
-        {L"menu.about",       L"關於..."},
         {L"menu.simple_mode", L"簡潔模式"},
         {L"kb.fit_window",  L"符合視窗"},
         {L"kb.fit_width",   L"符合寬度"},
@@ -1504,7 +1478,6 @@ static void LoadZhTW()
         {L"settings.fontsize",      L"字型大小"},
         {L"settings.showaddress",   L"顯示網址列"},
         {L"settings.showstatus",    L"顯示狀態列"},
-        {L"settings.showmenu",      L"顯示功能表列"},
         {L"settings.action",        L"動作"},
         {L"settings.key",           L"按鍵"},
         {L"settings.addkey",        L"新增操作..."},
@@ -1607,8 +1580,7 @@ static void LoadZhTW()
             L"  ・按兩下也可切換全螢幕\r\n"
             L"\r\n"
             L"■ 列的顯示\r\n"
-            L"  ・在設定的「{settings.tab.general}」中可隱藏網址列和選單列\r\n"
-            L"  ・隱藏選單列時，按下並放開 Alt 鍵可暫時顯示\r\n"},
+            L"  ・在設定的「{settings.tab.general}」中可隱藏網址列\r\n"},
         {L"help.text.tree",
             L"■ 四種模式\r\n"
             L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
@@ -1616,7 +1588,7 @@ static void LoadZhTW()
             L"    可以建立書架進行整理\r\n"
             L"  ・歷史模式: 按時間倒序顯示以前開啟過的壓縮檔、影片和音訊\r\n"
             L"  ・★模式：列出已加星號的檔案\r\n"
-            L"  ・簡潔模式下，可用樹狀圖上方的小按鈕切換、開啟設定，也可以顯示檢視器工具列（按 Alt 可顯示選單列）\r\n"
+            L"  ・簡潔模式下，可用樹狀圖上方的小按鈕切換、開啟設定，也可以顯示檢視器工具列\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 我的最愛\r\n"
@@ -1777,13 +1749,8 @@ static void LoadKo()
         {L"nav.toggle_sidebar", L"사이드바 숨기기"},
         {L"nav.toggle_navbar", L"내비게이션 바 숨기기"},
         {L"nav.toggle_addressbar", L"주소 표시줄 전환"},
-        {L"menu.file",        L"파일"},
-        {L"menu.view",        L"보기"},
-        {L"menu.help",        L"도움말"},
         {L"menu.open",        L"열기..."},
         {L"menu.open_folder", L"폴더 열기..."},
-        {L"menu.exit",        L"종료"},
-        {L"menu.about",       L"정보..."},
         {L"menu.simple_mode", L"심플 모드"},
         {L"kb.fit_window",  L"창에 맞추기"},
         {L"kb.fit_width",   L"너비에 맞추기"},
@@ -1918,7 +1885,6 @@ static void LoadKo()
         {L"settings.fontsize",      L"글꼴 크기"},
         {L"settings.showaddress",   L"주소 표시줄 표시"},
         {L"settings.showstatus",    L"상태 표시줄 표시"},
-        {L"settings.showmenu",      L"메뉴 표시줄 표시"},
         {L"settings.action",        L"동작"},
         {L"settings.key",           L"키"},
         {L"settings.addkey",        L"입력 추가..."},
@@ -2021,8 +1987,7 @@ static void LoadKo()
             L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다\r\n"
             L"\r\n"
             L"■ 바 표시\r\n"
-            L"  ・설정의 「{settings.tab.general}」에서 주소 표시줄과 메뉴 표시줄을 숨길 수 있습니다\r\n"
-            L"  ・메뉴 표시줄을 숨긴 경우 Alt 키를 눌렀다 떼면 잠시 표시됩니다\r\n"},
+            L"  ・설정의 「{settings.tab.general}」에서 주소 표시줄을 숨길 수 있습니다\r\n"},
         {L"help.text.tree",
             L"■ 네 가지 모드\r\n"
             L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
@@ -2030,7 +1995,7 @@ static void LoadKo()
             L"    서재를 만들어 정리할 수 있습니다\r\n"
             L"  ・기록 모드: 이전에 열었던 압축 파일, 동영상, 오디오를 최신 순으로 나열합니다\r\n"
             L"  ・★ 모드: 별표를 단 파일이 표시됩니다\r\n"
-            L"  ・심플 모드에서는 트리 위의 작은 버튼으로 전환·설정을 할 수 있고, 뷰어 도구 모음도 표시할 수 있습니다 (메뉴 표시줄은 Alt로 표시)\r\n"
+            L"  ・심플 모드에서는 트리 위의 작은 버튼으로 전환·설정을 할 수 있고, 뷰어 도구 모음도 표시할 수 있습니다\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 즐겨찾기\r\n"
@@ -2191,13 +2156,8 @@ static void LoadEs()
         {L"nav.toggle_sidebar", L"Ocultar barra lateral"},
         {L"nav.toggle_navbar", L"Ocultar barra de navegación"},
         {L"nav.toggle_addressbar", L"Mostrar/ocultar barra de direcciones"},
-        {L"menu.file",        L"Archivo"},
-        {L"menu.view",        L"Ver"},
-        {L"menu.help",        L"Ayuda"},
         {L"menu.open",        L"Abrir..."},
         {L"menu.open_folder", L"Abrir carpeta..."},
-        {L"menu.exit",        L"Salir"},
-        {L"menu.about",       L"Acerca de..."},
         {L"menu.simple_mode", L"Modo simple"},
         {L"kb.fit_window",  L"Ajustar a ventana"},
         {L"kb.fit_width",   L"Ajustar al ancho"},
@@ -2332,7 +2292,6 @@ static void LoadEs()
         {L"settings.fontsize",      L"Tamaño de fuente"},
         {L"settings.showaddress",   L"Mostrar barra de direcciones"},
         {L"settings.showstatus",    L"Mostrar barra de estado"},
-        {L"settings.showmenu",      L"Mostrar barra de menús"},
         {L"settings.action",        L"Acción"},
         {L"settings.key",           L"Tecla"},
         {L"settings.addkey",        L"Añadir entrada..."},
@@ -2435,8 +2394,7 @@ static void LoadEs()
             L"  ・El doble clic también alterna la pantalla completa\r\n"
             L"\r\n"
             L"■ Barras\r\n"
-            L"  ・En \"{settings.tab.general}\" de la configuración puede ocultar la barra de direcciones y la barra de menús\r\n"
-            L"  ・Con la barra de menús oculta, pulse y suelte Alt para mostrarla un momento\r\n"},
+            L"  ・En \"{settings.tab.general}\" de la configuración puede ocultar la barra de direcciones\r\n"},
         {L"help.text.tree",
             L"■ Cuatro modos\r\n"
             L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
@@ -2444,7 +2402,7 @@ static void LoadEs()
             L"    Puede crear estanterías para organizarlos\r\n"
             L"  ・Modo historial: Lista los comprimidos, vídeos y audios abiertos, más recientes primero\r\n"
             L"  ・Modo ★: Muestra los archivos que has marcado con ★\r\n"
-            L"  ・En modo simple, los botones pequeños sobre el árbol cambian de modo, abren los ajustes y pueden mostrar la barra del visor (pulse Alt para mostrar la barra de menús)\r\n"
+            L"  ・En modo simple, los botones pequeños sobre el árbol cambian de modo, abren los ajustes y pueden mostrar la barra del visor\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoritos\r\n"
@@ -2605,13 +2563,8 @@ static void LoadPtBR()
         {L"nav.toggle_sidebar", L"Ocultar barra lateral"},
         {L"nav.toggle_navbar", L"Ocultar barra de navegação"},
         {L"nav.toggle_addressbar", L"Mostrar/ocultar barra de endereço"},
-        {L"menu.file",        L"Arquivo"},
-        {L"menu.view",        L"Exibir"},
-        {L"menu.help",        L"Ajuda"},
         {L"menu.open",        L"Abrir..."},
         {L"menu.open_folder", L"Abrir pasta..."},
-        {L"menu.exit",        L"Sair"},
-        {L"menu.about",       L"Sobre..."},
         {L"menu.simple_mode", L"Modo simples"},
         {L"kb.fit_window",  L"Ajustar à janela"},
         {L"kb.fit_width",   L"Ajustar à largura"},
@@ -2746,7 +2699,6 @@ static void LoadPtBR()
         {L"settings.fontsize",      L"Tamanho da fonte"},
         {L"settings.showaddress",   L"Mostrar barra de endereço"},
         {L"settings.showstatus",    L"Mostrar barra de status"},
-        {L"settings.showmenu",      L"Mostrar barra de menus"},
         {L"settings.action",        L"Ação"},
         {L"settings.key",           L"Tecla"},
         {L"settings.addkey",        L"Adicionar entrada..."},
@@ -2849,8 +2801,7 @@ static void LoadPtBR()
             L"  ・O clique duplo também alterna a tela cheia\r\n"
             L"\r\n"
             L"■ Barras\r\n"
-            L"  ・Em \"{settings.tab.general}\" nas configurações, você pode ocultar a barra de endereço e a barra de menus\r\n"
-            L"  ・Com a barra de menus oculta, pressione e solte Alt para mostrá-la por um momento\r\n"},
+            L"  ・Em \"{settings.tab.general}\" nas configurações, você pode ocultar a barra de endereço\r\n"},
         {L"help.text.tree",
             L"■ Quatro modos\r\n"
             L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
@@ -2858,7 +2809,7 @@ static void LoadPtBR()
             L"    Você pode criar estantes para organizá-los\r\n"
             L"  ・Modo histórico: Lista os compactados, vídeos e áudios abertos, mais recentes primeiro\r\n"
             L"  ・Modo ★: Mostra os arquivos marcados com ★\r\n"
-            L"  ・No modo simples, os botões pequenos acima da árvore alternam modos, abrem as configurações e podem mostrar a barra do visualizador (pressione Alt para mostrar a barra de menus)\r\n"
+            L"  ・No modo simples, os botões pequenos acima da árvore alternam modos, abrem as configurações e podem mostrar a barra do visualizador\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoritos\r\n"
@@ -3019,13 +2970,8 @@ static void LoadFr()
         {L"nav.toggle_sidebar", L"Masquer la barre latérale"},
         {L"nav.toggle_navbar", L"Masquer la barre de navigation"},
         {L"nav.toggle_addressbar", L"Afficher/masquer la barre d’adresse"},
-        {L"menu.file",        L"Fichier"},
-        {L"menu.view",        L"Affichage"},
-        {L"menu.help",        L"Aide"},
         {L"menu.open",        L"Ouvrir..."},
         {L"menu.open_folder", L"Ouvrir le dossier..."},
-        {L"menu.exit",        L"Quitter"},
-        {L"menu.about",       L"À propos..."},
         {L"menu.simple_mode", L"Mode simple"},
         {L"kb.fit_window",  L"Ajuster à la fenêtre"},
         {L"kb.fit_width",   L"Ajuster à la largeur"},
@@ -3160,7 +3106,6 @@ static void LoadFr()
         {L"settings.fontsize",      L"Taille de police"},
         {L"settings.showaddress",   L"Afficher la barre d’adresse"},
         {L"settings.showstatus",    L"Afficher la barre d’état"},
-        {L"settings.showmenu",      L"Afficher la barre de menus"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Touche"},
         {L"settings.addkey",        L"Ajouter une entrée..."},
@@ -3263,8 +3208,7 @@ static void LoadFr()
             L"  ・Le double-clic bascule aussi en plein écran\r\n"
             L"\r\n"
             L"■ Barres\r\n"
-            L"  ・Dans « {settings.tab.general} » des paramètres, vous pouvez masquer la barre d'adresse et la barre de menus\r\n"
-            L"  ・Quand la barre de menus est masquée, appuyez puis relâchez Alt pour l'afficher un instant\r\n"},
+            L"  ・Dans « {settings.tab.general} » des paramètres, vous pouvez masquer la barre d'adresse\r\n"},
         {L"help.text.tree",
             L"■ Quatre modes\r\n"
             L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
@@ -3272,7 +3216,7 @@ static void LoadFr()
             L"    Vous pouvez créer des étagères pour les organiser\r\n"
             L"  ・Mode historique : Liste les archives, vidéos et audios ouverts, les plus récents en premier\r\n"
             L"  ・Mode ★ : affiche les fichiers marqués d'une étoile\r\n"
-            L"  ・En mode simple, les petits boutons au-dessus de l’arborescence changent de mode, ouvrent les paramètres et peuvent afficher la barre de la visionneuse (appuyez sur Alt pour afficher la barre de menus)\r\n"
+            L"  ・En mode simple, les petits boutons au-dessus de l’arborescence changent de mode, ouvrent les paramètres et peuvent afficher la barre de la visionneuse\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoris\r\n"
@@ -3433,13 +3377,8 @@ static void LoadDe()
         {L"nav.toggle_sidebar", L"Seitenleiste ausblenden"},
         {L"nav.toggle_navbar", L"Navigationsleiste ausblenden"},
         {L"nav.toggle_addressbar", L"Adressleiste ein/aus"},
-        {L"menu.file",        L"Datei"},
-        {L"menu.view",        L"Ansicht"},
-        {L"menu.help",        L"Hilfe"},
         {L"menu.open",        L"Öffnen..."},
         {L"menu.open_folder", L"Ordner öffnen..."},
-        {L"menu.exit",        L"Beenden"},
-        {L"menu.about",       L"Über..."},
         {L"menu.simple_mode", L"Einfacher Modus"},
         {L"kb.fit_window",  L"An Fenster anpassen"},
         {L"kb.fit_width",   L"An Breite anpassen"},
@@ -3574,7 +3513,6 @@ static void LoadDe()
         {L"settings.fontsize",      L"Schriftgröße"},
         {L"settings.showaddress",   L"Adressleiste anzeigen"},
         {L"settings.showstatus",    L"Statusleiste anzeigen"},
-        {L"settings.showmenu",      L"Menüleiste anzeigen"},
         {L"settings.action",        L"Aktion"},
         {L"settings.key",           L"Taste"},
         {L"settings.addkey",        L"Eingabe hinzufügen..."},
@@ -3677,8 +3615,7 @@ static void LoadDe()
             L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus\r\n"
             L"\r\n"
             L"■ Leisten\r\n"
-            L"  ・Unter „{settings.tab.general}\" in den Einstellungen lassen sich Adressleiste und Menüleiste ausblenden\r\n"
-            L"  ・Ist die Menüleiste ausgeblendet, Alt drücken und loslassen, um sie kurz anzuzeigen\r\n"},
+            L"  ・Unter „{settings.tab.general}\" in den Einstellungen lässt sich die Adressleiste ausblenden\r\n"},
         {L"help.text.tree",
             L"■ Vier Modi\r\n"
             L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
@@ -3686,7 +3623,7 @@ static void LoadDe()
             L"    Sie können Regale erstellen, um sie zu organisieren\r\n"
             L"  ・Verlaufsmodus: Listet geöffnete Archive, Videos und Audiodateien auf, neueste zuerst\r\n"
             L"  ・★-Modus: Zeigt die mit einem Stern markierten Dateien\r\n"
-            L"  ・Im einfachen Modus schalten die kleinen Schaltflächen über dem Baum um, öffnen die Einstellungen und können die Viewer-Symbolleiste anzeigen (Menüleiste mit Alt einblenden)\r\n"
+            L"  ・Im einfachen Modus schalten die kleinen Schaltflächen über dem Baum um, öffnen die Einstellungen und können die Viewer-Symbolleiste anzeigen\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoriten\r\n"
@@ -3847,13 +3784,8 @@ static void LoadRu()
         {L"nav.toggle_sidebar", L"Скрыть боковую панель"},
         {L"nav.toggle_navbar", L"Скрыть навигационную панель"},
         {L"nav.toggle_addressbar", L"Показать/скрыть адресную строку"},
-        {L"menu.file",        L"Файл"},
-        {L"menu.view",        L"Вид"},
-        {L"menu.help",        L"Справка"},
         {L"menu.open",        L"Открыть..."},
         {L"menu.open_folder", L"Открыть папку..."},
-        {L"menu.exit",        L"Выход"},
-        {L"menu.about",       L"О программе..."},
         {L"menu.simple_mode", L"Простой режим"},
         {L"kb.fit_window",  L"По размеру окна"},
         {L"kb.fit_width",   L"По ширине"},
@@ -3988,7 +3920,6 @@ static void LoadRu()
         {L"settings.fontsize",      L"Размер шрифта"},
         {L"settings.showaddress",   L"Показывать адресную строку"},
         {L"settings.showstatus",    L"Показывать строку состояния"},
-        {L"settings.showmenu",      L"Показывать строку меню"},
         {L"settings.action",        L"Действие"},
         {L"settings.key",           L"Клавиша"},
         {L"settings.addkey",        L"Добавить ввод..."},
@@ -4091,8 +4022,7 @@ static void LoadRu()
             L"  ・Двойной щелчок тоже переключает полноэкранный режим\r\n"
             L"\r\n"
             L"■ Панели\r\n"
-            L"  ・В разделе «{settings.tab.general}» настроек можно скрыть адресную строку и строку меню\r\n"
-            L"  ・Если строка меню скрыта, нажмите и отпустите Alt, чтобы ненадолго её показать\r\n"},
+            L"  ・В разделе «{settings.tab.general}» настроек можно скрыть адресную строку\r\n"},
         {L"help.text.tree",
             L"■ Четыре режима\r\n"
             L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
@@ -4100,7 +4030,7 @@ static void LoadRu()
             L"    Можно создавать полки для организации\r\n"
             L"  ・Режим истории: Список открытых архивов, видео и аудио, сначала новейшие\r\n"
             L"  ・Режим ★: показывает файлы, отмеченные звездой\r\n"
-            L"  ・В простом режиме маленькие кнопки над деревом переключают режимы, открывают настройки и могут показать панель просмотрщика (строка меню — по Alt)\r\n"
+            L"  ・В простом режиме маленькие кнопки над деревом переключают режимы, открывают настройки и могут показать панель просмотрщика\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Избранное\r\n"
@@ -4261,13 +4191,8 @@ static void LoadVi()
         {L"nav.toggle_sidebar", L"Ẩn thanh bên"},
         {L"nav.toggle_navbar", L"Ẩn thanh điều hướng"},
         {L"nav.toggle_addressbar", L"Bật/tắt thanh địa chỉ"},
-        {L"menu.file",        L"Tệp"},
-        {L"menu.view",        L"Xem"},
-        {L"menu.help",        L"Trợ giúp"},
         {L"menu.open",        L"Mở..."},
         {L"menu.open_folder", L"Mở thư mục..."},
-        {L"menu.exit",        L"Thoát"},
-        {L"menu.about",       L"Giới thiệu..."},
         {L"menu.simple_mode", L"Chế độ đơn giản"},
         {L"kb.fit_window",  L"Vừa cửa sổ"},
         {L"kb.fit_width",   L"Vừa chiều rộng"},
@@ -4402,7 +4327,6 @@ static void LoadVi()
         {L"settings.fontsize",      L"Cỡ chữ"},
         {L"settings.showaddress",   L"Hiện thanh địa chỉ"},
         {L"settings.showstatus",    L"Hiện thanh trạng thái"},
-        {L"settings.showmenu",      L"Hiện thanh menu"},
         {L"settings.action",        L"Hành động"},
         {L"settings.key",           L"Phím"},
         {L"settings.addkey",        L"Thêm phím/nút..."},
@@ -4505,8 +4429,7 @@ static void LoadVi()
             L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình\r\n"
             L"\r\n"
             L"■ Các thanh\r\n"
-            L"  ・Trong \"{settings.tab.general}\" của Cài đặt, bạn có thể ẩn thanh địa chỉ và thanh menu\r\n"
-            L"  ・Khi thanh menu bị ẩn, nhấn rồi thả Alt để hiện tạm thời\r\n"},
+            L"  ・Trong \"{settings.tab.general}\" của Cài đặt, bạn có thể ẩn thanh địa chỉ\r\n"},
         {L"help.text.tree",
             L"■ Bốn chế độ\r\n"
             L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
@@ -4514,7 +4437,7 @@ static void LoadVi()
             L"    Có thể tạo tủ sách để sắp xếp\r\n"
             L"  ・Chế độ lịch sử: Liệt kê tệp nén, video và âm thanh đã mở, mới nhất trước\r\n"
             L"  ・Chế độ ★: Hiển thị các tệp đã gắn sao\r\n"
-            L"  ・Ở chế độ đơn giản, các nút nhỏ phía trên cây thư mục dùng để chuyển chế độ, mở cài đặt và có thể hiện thanh công cụ trình xem (nhấn Alt để hiện thanh menu)\r\n"
+            L"  ・Ở chế độ đơn giản, các nút nhỏ phía trên cây thư mục dùng để chuyển chế độ, mở cài đặt và có thể hiện thanh công cụ trình xem\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Mục yêu thích\r\n"
@@ -4675,13 +4598,8 @@ static void LoadTh()
         {L"nav.toggle_sidebar", L"ซ่อนแถบด้านข้าง"},
         {L"nav.toggle_navbar", L"ซ่อนแถบนำทาง"},
         {L"nav.toggle_addressbar", L"แสดง/ซ่อนแถบที่อยู่"},
-        {L"menu.file",        L"ไฟล์"},
-        {L"menu.view",        L"มุมมอง"},
-        {L"menu.help",        L"ช่วยเหลือ"},
         {L"menu.open",        L"เปิด..."},
         {L"menu.open_folder", L"เปิดโฟลเดอร์..."},
-        {L"menu.exit",        L"ออก"},
-        {L"menu.about",       L"เกี่ยวกับ..."},
         {L"menu.simple_mode", L"โหมดเรียบง่าย"},
         {L"kb.fit_window",  L"พอดีหน้าต่าง"},
         {L"kb.fit_width",   L"พอดีความกว้าง"},
@@ -4816,7 +4734,6 @@ static void LoadTh()
         {L"settings.fontsize",      L"ขนาดตัวอักษร"},
         {L"settings.showaddress",   L"แสดงแถบที่อยู่"},
         {L"settings.showstatus",    L"แสดงแถบสถานะ"},
-        {L"settings.showmenu",      L"แสดงแถบเมนู"},
         {L"settings.action",        L"การดำเนินการ"},
         {L"settings.key",           L"ปุ่ม"},
         {L"settings.addkey",        L"เพิ่มปุ่ม..."},
@@ -4919,8 +4836,7 @@ static void LoadTh()
             L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน\r\n"
             L"\r\n"
             L"■ แถบต่างๆ\r\n"
-            L"  ・ใน \"{settings.tab.general}\" ของการตั้งค่า ซ่อนแถบที่อยู่และแถบเมนูได้\r\n"
-            L"  ・เมื่อซ่อนแถบเมนู กดแล้วปล่อย Alt เพื่อแสดงชั่วคราว\r\n"},
+            L"  ・ใน \"{settings.tab.general}\" ของการตั้งค่า ซ่อนแถบที่อยู่ได้\r\n"},
         {L"help.text.tree",
             L"■ สี่โหมด\r\n"
             L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"
@@ -4928,7 +4844,7 @@ static void LoadTh()
             L"    สามารถสร้างชั้นหนังสือเพื่อจัดระเบียบได้\r\n"
             L"  ・โหมดประวัติ: แสดงไฟล์บีบอัด วิดีโอ และเสียงที่เคยเปิด ล่าสุดก่อน\r\n"
             L"  ・โหมด ★: แสดงไฟล์ที่ติดดาวไว้\r\n"
-            L"  ・ในโหมดเรียบง่าย ปุ่มเล็กเหนือแผนผังโฟลเดอร์ใช้สลับโหมด เปิดการตั้งค่า และแสดงแถบเครื่องมือตัวแสดงได้ (กด Alt เพื่อแสดงแถบเมนู)\r\n"
+            L"  ・ในโหมดเรียบง่าย ปุ่มเล็กเหนือแผนผังโฟลเดอร์ใช้สลับโหมด เปิดการตั้งค่า และแสดงแถบเครื่องมือตัวแสดงได้\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ รายการโปรด\r\n"

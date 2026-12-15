@@ -1,6 +1,5 @@
 #include "update_check.h"
 #include "app.h"
-#include "menubar.h"
 #include "settings.h"
 #include "i18n.h"
 #include "shell_open.h"
@@ -109,16 +108,8 @@ static int Today()
     return (int)(t / 864000000000ULL);
 }
 
-void ApplyUpdateNotice(HWND hwnd)
-{
-    const AppSettings& s = GetCachedSettings();
-    const bool show = !IsPackagedApp() && s.checkUpdate && IsNewerVersion(s.latestVersion, KARIKARI_VERSION);
-    SetMenuUpdateNotice(hwnd, show ? StripVersionPrefix(s.latestVersion) : std::wstring());
-}
-
 void ScheduleStartupUpdateCheck(HWND hwnd)
 {
-    ApplyUpdateNotice(hwnd); // 前回までに見つけた分
     const AppSettings& s = GetCachedSettings();
     if (!IsPackagedApp() && s.checkUpdate && IsUpdateCheckDue(s.lastUpdateCheckDay, Today()))
         SetTimer(hwnd, kUpdateCheckTimer, 3000, nullptr); // 起動の邪魔をしない
@@ -138,14 +129,12 @@ void OnStartupUpdateChecked(HWND hwnd)
     AppSettings s;
     LoadSettings(s);
     s.lastUpdateCheckDay = Today();
-    s.latestVersion = r.version;
-    // 新しい版を初めて見つけた時は、小窓で知らせる（メニューバーの文字だけでは気づきにくい）。
+    // 新しい版を初めて見つけた時は、小窓で知らせる。
     // 同じ版は二度知らせない。全画面で読んでいる時は邪魔をせず、次の起動で知らせる
     const bool popup = s.checkUpdate && IsNewerVersion(r.version, KARIKARI_VERSION)
         && r.version != s.notifiedVersion && !g_app.isFullscreen;
     if (popup) s.notifiedVersion = r.version;
     SaveSettings(s);
-    ApplyUpdateNotice(hwnd);
     if (popup)
     {
         wchar_t text[512];

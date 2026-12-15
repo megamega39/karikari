@@ -1,5 +1,17 @@
 # 開発進捗メモ
 
+## 2026-12-16: メニューバーをなくす
+
+ユーザーの判断: 使わないので完全になくす。初めから隠してあり、設定で出すか、Alt で一時的に出すか、新しい版がある間だけ出ていた。
+- **更新の案内**: メニューバーの「新しい版があります」をやめ、起動時のポップアップ（同じ版は1回だけ）だけにする（ユーザー確認済み）。見逃した時はヘルプ画面の更新の確認で分かる
+- **バージョン情報**: ヘルプ画面のタブにあるのでそのまま
+- **消した物**: menubar.cpp/h（右クリックのメニューが使う `LabelWithKey` は context_menu.cpp へ）、`ApplyMenuBarVisibility`、`WM_INITMENUPOPUP`・`WM_EXITMENULOOP` の処理、ダークのメニューバー描画（`ThemeMenuBarMessage`・`ThemeHideMenuLine`）、`IDM_FILE_EXIT`・`IDM_HELP_ABOUT`・`IDM_HELP_UPDATE`、`ApplyUpdateNotice`、設定の「メニューバーを表示」と `showMenuBar`（古い settings.json の値は読まずに捨てる）、`menuPeek`
+- **Alt だけを押して離した時**: 今まではメニューを一時的に出していた。Windows にそのまま渡すと見えない「メニュー待ち」になって次のキーが効かなくなるので、飲み込む
+- **文言**: 使わなくなった `menu.file` などと `settings.showmenu` を12言語から削除（`menu.open`・`menu.open_folder` はキー割り当ての名前に使うので残す）。ヘルプの「メニューバーを隠せます」「Alt で一時的に出ます」「（メニューバーは Alt で出せます）」を直した
+- 試験: 起動してメニューが無い（`GetMenu` が 0）、Alt を押して離しても応答する、閉じられる
+- **後片付け**: Alt を離した時の区別（`g_suppressAltUp`: Alt 併用のキーの後、`g_altWithOtherKey`: Alt+何かの後）はメニューバーのためだったので消し、Alt を離した時はいつも Windows に渡さない形にまとめた。設定の `latestVersion`（メニューバーの案内のためだけに覚えていた最新版）も消した。二度知らせないための `notifiedVersion` は残す
+- 残した物: `menu.open`・`menu.open_folder`・`menu.simple_mode`（キー割り当て・ツールチップ・ヘルプで使う）、更新の確認の部品（ヘルプ画面とポップアップで使う）
+
 ## 2026-12-16: 設定「サムネイルの保存」に、上限を超えた時の説明を入れる
 
 ユーザーの希望: ディスクに保存するサムネイルが上限を超えたらどうなるか、説明を入れる。場所は設定画面に小さく。

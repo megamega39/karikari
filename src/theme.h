@@ -34,7 +34,5 @@ LRESULT ThemeToolbarDraw(NMTBCUSTOMDRAW* cd);
 LRESULT ThemeListDraw(NMLVCUSTOMDRAW* cd);
 LRESULT ThemeTreeDraw(NMTVCUSTOMDRAW* cd);
 void ThemeDrawBorder(HWND hwnd);                        // 枠線を塗り直す（WM_NCPAINT の後）
-bool ThemeMenuBarMessage(HWND hwnd, UINT msg, LPARAM lParam); // メニューバーを描いたら true
-void ThemeHideMenuLine(HWND hwnd);                      // メニューバーの下に残る白線を消す
 LRESULT ThemeCtlColor(UINT msg, HDC hdc); // WM_CTLCOLOR* の応答（ダークの時だけ使う）
 LRESULT ThemeGroupHeaderDraw(NMLVCUSTOMDRAW* cd); // 一覧のグループ見出し（ダークの時だけ使う）

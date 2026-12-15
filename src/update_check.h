@@ -75,4 +75,3 @@ constexpr UINT_PTR kUpdateCheckTimer = 9701;
 void ScheduleStartupUpdateCheck(HWND hwnd);  // ウィンドウ作成後に呼ぶ
 void OnUpdateCheckTimer(HWND hwnd);
 void OnStartupUpdateChecked(HWND hwnd);
-void ApplyUpdateNotice(HWND hwnd);           // 設定に合わせてメニューの案内を出し入れする

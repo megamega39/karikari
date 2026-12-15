@@ -61,9 +61,6 @@ enum NavCommand : UINT {
     IDM_NAV_SIMPLE_MODE,
     IDM_FILE_OPEN,
     IDM_FILE_OPEN_FOLDER,
-    IDM_FILE_EXIT,
-    IDM_HELP_ABOUT,
-    IDM_HELP_UPDATE,
     IDM_TREE_SORT = 250,
     IDM_BOOKSHELF_CLEAR = 251,
     IDM_BOOKSHELF_SORT = 252,
@@ -281,8 +278,6 @@ struct AppState {
     bool showNavBar = true;           // ナビゲーションバー（戻る/進む等）表示
     bool showAddressBar = true;       // アドレスバー表示
     bool showStatusBar = true;        // ステータスバー表示（設定）
-    bool showMenuBar = false;         // メニューバー表示（設定。初めは隠す）
-    bool menuPeek = false;            // メニューを隠している時に Alt で一時的に出している
     bool simpleMode = false;          // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false; // シンプルモードでもビューアーのツールバーを出す
     bool isFullscreen = false;

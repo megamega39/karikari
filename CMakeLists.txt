@@ -36,7 +36,6 @@ add_executable(karikari WIN32
     src/i18n.cpp
     src/fswatcher.cpp
     src/command.cpp
-    src/menubar.cpp
     src/help.cpp
     src/shell_open.cpp
     src/update_check.cpp

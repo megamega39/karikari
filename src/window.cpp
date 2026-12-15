@@ -7,7 +7,6 @@
 #include "viewer.h"
 #include "viewer_toolbar.h"
 #include "command.h"
-#include "menubar.h"
 #include <windowsx.h>
 #include "shelfview.h"
 #include "context_menu.h"
@@ -276,10 +275,6 @@ void RebuildUI()
 {
     // ナビバーツールチップを更新
     UpdateNavbarTooltips();
-
-    // メニューバーを現在の言語で再構築
-    if (g_app.wnd.hwndMain)
-        RebuildMainMenu(g_app.wnd.hwndMain);
 
     // ラベルテキストを現在の言語に更新
     if (g_app.wnd.hwndFolderLabel)
@@ -2190,16 +2185,6 @@ void SetMainTitle(const std::wstring& path)
     SetWindowTextW(g_app.wnd.hwndMain, title.c_str());
 }
 
-void ApplyMenuBarVisibility(HWND hwnd)
-{
-    // メニューは設定で出すか選べる（シンプルモードでも設定どおり。設定・ヘルプはツリーの上の小さなツールバーにもある）。
-    // 隠している時も、Alt で一時的に出している間、新しい版の案内がある間（案内はメニューバーにしか出ない）は出す。全画面では出さない
-    const bool want = !g_app.isFullscreen
-        && (g_app.showMenuBar || g_app.menuPeek || MenuHasUpdateNotice());
-    HMENU target = want ? GetMainMenu() : nullptr;
-    if (GetMenu(hwnd) != target) SetMenu(hwnd, target);
-}
-
 void ToggleFullscreen(HWND hwnd)
 {
     // 全画面に入る前にシンプルモード状態を記憶（表示の切り替えは下の LayoutChildren が行う）
@@ -2226,8 +2211,6 @@ void ToggleFullscreen(HWND hwnd)
         g_app.isFullscreen = true;
         LayoutChildren(hwnd);
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle & ~(WS_CAPTION | WS_THICKFRAME));
-        g_app.menuPeek = false;
-        ApplyMenuBarVisibility(hwnd); // メニューバーも非表示
         SetWindowPos(hwnd, HWND_TOP,
                      mi.rcMonitor.left, mi.rcMonitor.top,
                      mi.rcMonitor.right - mi.rcMonitor.left,
@@ -2242,7 +2225,6 @@ void ToggleFullscreen(HWND hwnd)
         if (s_wasSimpleMode) g_app.simpleMode = true;
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle);
         SetWindowLongW(hwnd, GWL_EXSTYLE, g_app.savedExStyle);
-        ApplyMenuBarVisibility(hwnd); // 全画面で外したメニューを、設定どおりに戻す
         SetWindowPos(hwnd, nullptr,
                      g_app.savedRect.left, g_app.savedRect.top,
                      g_app.savedRect.right - g_app.savedRect.left,
@@ -2835,19 +2817,6 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         return r;
     }
 
-    case 0x0091: // WM_UAHDRAWMENU（メニューバーの描画）
-    case 0x0092: // WM_UAHDRAWMENUITEM
-        if (ThemeIsDark() && ThemeMenuBarMessage(hwnd, msg, lParam)) return 0;
-        break;
-
-    case WM_NCPAINT:
-    case WM_NCACTIVATE:
-    {
-        const LRESULT r = DefWindowProcW(hwnd, msg, wParam, lParam);
-        if (ThemeIsDark()) ThemeHideMenuLine(hwnd);
-        return r;
-    }
-
     case WM_SETTINGCHANGE: // ハイコントラストの切り替え
         if (ThemeRefresh()) ApplyThemeToMainWindow();
         break;
@@ -2898,10 +2867,6 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             return (LRESULT)hWhiteBrush;
         }
     }
-
-    case WM_INITMENUPOPUP:
-        UpdateMenuCheckStates((HMENU)wParam);
-        return 0;
 
     case WM_COMMAND:
         // フィルターボックスのテキスト変更
@@ -3155,15 +3120,6 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     case WM_TOGGLE_FULLSCREEN:
         ToggleFullscreen(hwnd);
         return 0;
-
-    case WM_EXITMENULOOP:
-        // Alt で一時的に出したメニューを閉じたら、また隠す（wParam が TRUE なら右クリックのメニュー）
-        if (!wParam && g_app.menuPeek)
-        {
-            g_app.menuPeek = false;
-            ApplyMenuBarVisibility(hwnd);
-        }
-        break;
 
     case WM_FOLDER_CHANGED:
     {
@@ -3455,10 +3411,6 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
     g_app.wnd.hwndMain = hwnd;
 
     DragAcceptFiles(hwnd, TRUE);
-
-    // メニューバー（ファイル/表示/ヘルプ）
-    BuildMainMenu();
-    ApplyMenuBarVisibility(hwnd);
 
     // Step 1: ウィンドウ表示
     if (hasSettings && settings.maximized)

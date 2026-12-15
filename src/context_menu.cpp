@@ -18,7 +18,7 @@
 #include "orientation.h"
 #include "file_utils.h"
 #include "theme.h"
-#include "menubar.h"
+#include "settings.h"
 #include "text_format.h"
 #include "modal_loop.h"
 #include <algorithm>
@@ -26,6 +26,12 @@
 #include <wrl/client.h>
 
 using Microsoft::WRL::ComPtr;
+
+// メニューの文言に、今の割り当てを付ける
+static std::wstring LabelWithKey(const std::wstring& label, const wchar_t* actionName)
+{
+    return LabelWithKeyIn(GetKeyBindings(), label, actionName, KeyBindingToString);
+}
 
 // 前方宣言
 static void ToggleFullscreen(HWND hwnd);

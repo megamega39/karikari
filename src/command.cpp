@@ -18,7 +18,6 @@
 #include "media.h"
 #include "window.h"
 #include "help.h"
-#include "menubar.h"
 #include "i18n.h"
 #include "file_utils.h"
 #include "gesture_overlay.h"
@@ -398,14 +397,6 @@ void HandleCommand(HWND hwnd, UINT cmd)
         SendMessageW(hwnd, WM_KEYDOWN, VK_F1, 0); // F1 と同じ
         break;
 
-    case IDM_HELP_ABOUT:
-        ShowHelpDialog(hwnd, 5); // About タブ (TAB_ABOUT = TAB_COUNT - 1 = 5)
-        break;
-
-    case IDM_HELP_UPDATE:
-        OpenReleasePage(std::wstring(kReleasesUrl) + L"latest");
-        break;
-
     // ファイル（STA ワーカースレッドでダイアログ表示、メインスレッドは協調ポンプ）
     case IDM_FILE_OPEN:
     case IDM_FILE_OPEN_FOLDER:
@@ -414,10 +405,6 @@ void HandleCommand(HWND hwnd, UINT cmd)
         if (!path.empty()) NavigateTo(path);
         break;
     }
-    case IDM_FILE_EXIT:
-        DestroyWindow(hwnd);
-        break;
-
     case IDM_VIEW_FULLSCREEN:
         ToggleFullscreen(hwnd);
         break;
@@ -428,7 +415,6 @@ void HandleCommand(HWND hwnd, UINT cmd)
         g_app.simpleMode = !g_app.simpleMode;
         // 全画面モード中なら先に解除
         if (g_app.simpleMode && g_app.isFullscreen) ToggleFullscreen(hwnd);
-        ApplyMenuBarVisibility(hwnd); // 全画面を解いた時のため（メニューは設定どおり）
         LayoutChildren(hwnd);
         // 全画面への出入りでは一時的に外れるだけなので、ここでだけ保存する
         AppSettings ss;
@@ -697,8 +683,6 @@ void HandleKeyDown(HWND hwnd, WPARAM vk)
 // === キー・マウス割り当ての振り分け ===
 
 static bool g_swallowUp[(int)MouseCode::DoubleClick + 1] = {}; // 対応する UP を消費するボタン
-static bool g_suppressAltUp = false; // Alt 併用の実行後、Alt 解放でメニューを開かない
-static bool g_altWithOtherKey = false; // Alt を押している間にほかのキーを押した（隠したメニューを出さない）
 
 static bool IsWindowClass(HWND hwnd, const wchar_t* name)
 {
@@ -726,7 +710,6 @@ static bool RunCombo(const KeyCombo& kc, int count = 1)
 {
     std::wstring action = FindAction(kc);
     if (action.empty()) return false;
-    if (kc.alt) g_suppressAltUp = true;
     HWND main = g_app.wnd.hwndMain;
     for (int i = 0; i < count && IsWindow(main) && IsWindowEnabled(main); i++)
         ExecuteAction(main, action, GetFocus());
@@ -1137,31 +1120,14 @@ bool PreDispatchInput(const MSG& msg)
     {
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
-        if (msg.wParam == VK_MENU)
-        {
-            if (!(msg.lParam & (1 << 30))) g_suppressAltUp = g_altWithOtherKey = false; // 新しい押下
-            return false;
-        }
+        if (msg.wParam == VK_MENU) return false;
         if (msg.wParam == VK_ESCAPE && CancelStarDrag()) return true;
-        if (GetKeyState(VK_MENU) < 0) g_altWithOtherKey = true; // Alt+何か（Alt だけを押して離したのではない）
         return HandleBoundKey((UINT)msg.wParam);
     case WM_KEYUP:
     case WM_SYSKEYUP:
-        if (msg.wParam == VK_MENU && g_suppressAltUp)
-        {
-            g_suppressAltUp = false;
-            return true;
-        }
-        if (msg.wParam == VK_MENU && msg.message == WM_SYSKEYUP && !g_altWithOtherKey
-            && !GetMenu(main) && !g_app.isFullscreen)
-        {
-            // メニューを隠している時は、Alt だけを押して離すと一時的に出して選べる状態にする（閉じたら隠す）
-            g_app.menuPeek = true;
-            ApplyMenuBarVisibility(main);
-            PostMessageW(main, WM_SYSCOMMAND, SC_KEYMENU, 0);
-            return true;
-        }
-        return false;
+        // Alt を離した時は Windows に渡さない。渡すと（Alt+何かを割り当てで使った後も含めて）、
+        // メニューバーの無い窓で見えないメニュー待ちになり、次のキーが効かなくなる
+        return msg.wParam == VK_MENU;
 
     case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: return HandleButtonDown(msg, MouseCode::Left);
     case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: return HandleButtonDown(msg, MouseCode::Right);
