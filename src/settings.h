@@ -60,6 +60,7 @@ struct AppSettings {
     int gestureColor = 3;                 // 軌跡の色（GestureColorSetting。初期は赤 = kGestureColorRed）
     int gestureButton = 0;              // ジェスチャーのボタン（GestureButton*。左はビューアーだけ）
     bool reversePageButtons = false;      // ページ送りボタンを左右逆にする（左が 最後・次）
+    bool clickZones = false;              // 画像の端のクリックで前後のページ・本へ（左右＝ページ、上下＝書庫・フォルダ）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す
     bool checkUpdate = true;              // 起動時に更新を確認する

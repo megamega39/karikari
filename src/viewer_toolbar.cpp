@@ -43,6 +43,7 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uF0E2", true  },  // 18: Open archives as thumbnails (GridView)
     { L"\uE734", true  },  // 19: Star (FavoriteStar, 付いていない)
     { L"\uE735", true  },  // 20: Star (FavoriteStarFill, 付いている)
+    { L"\uE8B0", true  },  // 21: Click zones (Cursor)
 };
 
 // 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
@@ -220,6 +221,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_SPREAD,     12, 0 },
         { 1, 0,                    0, 8 },
         { 0, IDM_VIEW_ARCHIVE_LIST, 18, 0 },
+        { 0, IDM_VIEW_CLICK_ZONES, 21, 0 },
         { 0, IDM_VIEW_STAR,       19, 0 },
     };
     g_zoomLabelSepIndex = -1;
@@ -248,7 +250,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     UINT checkCmds[] = {
         IDM_VIEW_FIT_WINDOW, IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL,
         IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, IDM_VIEW_KEEP_ZOOM, IDM_VIEW_ENLARGE,
-        IDM_VIEW_ARCHIVE_LIST
+        IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES
     };
     for (UINT cmd : checkCmds)
     {
@@ -289,7 +291,7 @@ void ApplyPageButtonOrder(bool reverse)
 // 窓が狭い時は、右の組のボタンを使う回数が少ない組から隠す（順は viewer_toolbar_fit.h）。
 // 右の組の区切りは左から 9000（拡大の後）・9001（回転の後）・9002（鍵の後）・9003（見開きの後）
 static const std::vector<UINT> kHideGroups[kViewerHideGroups] = {
-    { IDM_VIEW_ARCHIVE_LIST },                                                  // ①（★との間の区切りは残す）
+    { IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES },                            // ①（★との間の区切りは残す）
     { IDM_VIEW_BINDING, IDM_VIEW_ROTATE_CW, kSepIdBase + 1 },                   // ②
     { IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL, IDM_VIEW_ENLARGE }, // ③ ウィンドウに合わせるは残す
     { IDM_VIEW_KEEP_ZOOM },                                                     // ④
@@ -404,6 +406,9 @@ void UpdateViewerToolbarState()
 
     // 書庫を開いたらサムネイル一覧を出す
     SetChecked(IDM_VIEW_ARCHIVE_LIST, GetCachedSettings().archiveOpenList);
+
+    // 画像の端のクリックでページを送る
+    SetChecked(IDM_VIEW_CLICK_ZONES, GetCachedSettings().clickZones);
 
     // 綴じ方向: アイコンを切り替え（→=LTR, ←=RTL）
     TBBUTTONINFOW tbi = {};

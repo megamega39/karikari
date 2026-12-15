@@ -88,6 +88,12 @@ static void LoadJa()
         {L"status.encrypted", L"パスワード付きの書庫には対応していません"},
         {L"status.nofiles", L"表示できるファイルがありません"},
         {L"status.notfound", L"ファイルが見つかりません"},
+        {L"viewer.zone.prevpage", L"前のページ"},
+        {L"viewer.zone.nextpage", L"次のページ"},
+        {L"viewer.zone.prevbook", L"前の書庫"},
+        {L"viewer.zone.nextbook", L"次の書庫"},
+        {L"viewer.zone.prevfolder", L"前のフォルダ"},
+        {L"viewer.zone.nextfolder", L"次のフォルダ"},
         {L"status.nospace", L"ディスクの空きが足りないため、中の書庫を開けません"},
         // ナビバー
         {L"nav.history",    L"履歴"},
@@ -203,6 +209,7 @@ static void LoadJa()
         {L"settings.wrap",          L"端でループする（最後から最初に戻る）"},
         {L"settings.spreadfirst",   L"見開き時に最初のページを単独表示する"},
         {L"settings.reversepage",   L"ページ送りボタンを左右逆にする（左が次のページ）"},
+        {L"settings.clickzones",    L"画像の端のクリックでページを送る"},
         {L"settings.gesture",      L"マウスジェスチャーを使う"},
         {L"settings.gesturetrail", L"ジェスチャーの軌跡を表示"},
         {L"settings.gesturecolor", L"軌跡の色"},
@@ -314,6 +321,8 @@ static void LoadJa()
             L"  ・左側のツリーやファイルリストからフォルダや書庫を選んで開けます\r\n"
             L"  ・← → キーやマウスホイールでページをめくれます\r\n"
             L"  ・Home / End で最初や最後のページに飛べます\r\n"
+            L"  ・ビューアーのツールバーのカーソルのボタンでオンにすると、画像の左右の端のクリックでページを、上下の端で書庫・フォルダを移れます\r\n"
+            L"  ・左上・右上の角では、最初・最後のページへ飛べます（右綴じでは左右が逆）\r\n"
             L"  ・ヘルプのキーは初期値です。設定の「{settings.tab.shortcuts}」で変えられます\r\n"
             L"\r\n"
             L"■ 書庫ファイルを開く\r\n"
@@ -504,6 +513,12 @@ static void LoadEn()
         {L"status.encrypted", L"Password-protected archives are not supported"},
         {L"status.nofiles", L"No files to show"},
         {L"status.notfound", L"File not found"},
+        {L"viewer.zone.prevpage", L"Previous page"},
+        {L"viewer.zone.nextpage", L"Next page"},
+        {L"viewer.zone.prevbook", L"Previous archive"},
+        {L"viewer.zone.nextbook", L"Next archive"},
+        {L"viewer.zone.prevfolder", L"Previous folder"},
+        {L"viewer.zone.nextfolder", L"Next folder"},
         {L"status.nospace", L"Not enough disk space to open the inner archive"},
         {L"nav.history",    L"History"},
         {L"nav.favorites",  L"Favorites"},
@@ -610,6 +625,7 @@ static void LoadEn()
         {L"settings.wrap",          L"Loop at edges (wrap from last to first)"},
         {L"settings.spreadfirst",   L"Show first page as single in spread mode"},
         {L"settings.reversepage",   L"Reverse the page buttons (left = next page)"},
+        {L"settings.clickzones",    L"Click the image edges to turn pages"},
         {L"settings.gesture",      L"Use mouse gestures"},
         {L"settings.gesturetrail", L"Show gesture trail"},
         {L"settings.gesturecolor", L"Trail color"},
@@ -721,6 +737,8 @@ static void LoadEn()
             L"  ・Select a folder or archive from the tree or file list on the left to open it\r\n"
             L"  ・Use the Left/Right arrow keys or mouse wheel to turn pages\r\n"
             L"  ・Press Home/End to jump to the first or last page\r\n"
+            L"  ・Turn on the cursor button on the viewer toolbar to click the left/right edges of the image to turn pages and the top/bottom edges to move between archives/folders\r\n"
+            L"  ・The top-left/top-right corners jump to the first/last page (reversed for right-to-left binding)\r\n"
             L"  ・Keys in this help are the defaults. Change them in Settings > {settings.tab.shortcuts}\r\n"
             L"\r\n"
             L"■ Opening Archives\r\n"
@@ -911,6 +929,12 @@ static void LoadZhCN()
         {L"status.encrypted", L"不支持带密码的压缩包"},
         {L"status.nofiles", L"没有可显示的文件"},
         {L"status.notfound", L"找不到文件"},
+        {L"viewer.zone.prevpage", L"上一页"},
+        {L"viewer.zone.nextpage", L"下一页"},
+        {L"viewer.zone.prevbook", L"上一个压缩包"},
+        {L"viewer.zone.nextbook", L"下一个压缩包"},
+        {L"viewer.zone.prevfolder", L"上一个文件夹"},
+        {L"viewer.zone.nextfolder", L"下一个文件夹"},
         {L"status.nospace", L"磁盘空间不足，无法打开内部压缩包"},
         {L"nav.history",    L"历史"},
         {L"nav.favorites",  L"收藏夹"},
@@ -1017,6 +1041,7 @@ static void LoadZhCN()
         {L"settings.wrap",          L"循环到开头"},
         {L"settings.spreadfirst",   L"双页首页单独显示"},
         {L"settings.reversepage",   L"左右反转翻页按钮（左侧为下一页）"},
+        {L"settings.clickzones",    L"点击图片边缘翻页"},
         {L"settings.gesture",      L"使用鼠标手势"},
         {L"settings.gesturetrail", L"显示手势轨迹"},
         {L"settings.gesturecolor", L"轨迹颜色"},
@@ -1128,6 +1153,8 @@ static void LoadZhCN()
             L"  ・从左侧的树形视图或文件列表中选择文件夹或压缩包打开\r\n"
             L"  ・使用 ← → 键或鼠标滚轮翻页\r\n"
             L"  ・按 Home / End 跳转到第一页或最后一页\r\n"
+            L"  ・开启查看器工具栏的光标按钮后，点击图片左右边缘可翻页，点击上下边缘可切换压缩包/文件夹\r\n"
+            L"  ・点击左上角/右上角可跳到第一页/最后一页（右开本时左右相反）\r\n"
             L"  ・帮助中的按键为默认值，可在设置的「{settings.tab.shortcuts}」中更改\r\n"
             L"\r\n"
             L"■ 打开压缩包\r\n"
@@ -1318,6 +1345,12 @@ static void LoadZhTW()
         {L"status.encrypted", L"不支援有密碼的壓縮檔"},
         {L"status.nofiles", L"沒有可顯示的檔案"},
         {L"status.notfound", L"找不到檔案"},
+        {L"viewer.zone.prevpage", L"上一頁"},
+        {L"viewer.zone.nextpage", L"下一頁"},
+        {L"viewer.zone.prevbook", L"上一個壓縮檔"},
+        {L"viewer.zone.nextbook", L"下一個壓縮檔"},
+        {L"viewer.zone.prevfolder", L"上一個資料夾"},
+        {L"viewer.zone.nextfolder", L"下一個資料夾"},
         {L"status.nospace", L"磁碟空間不足，無法開啟內部壓縮檔"},
         {L"nav.history",    L"歷史"},
         {L"nav.favorites",  L"我的最愛"},
@@ -1424,6 +1457,7 @@ static void LoadZhTW()
         {L"settings.wrap",          L"循環到開頭"},
         {L"settings.spreadfirst",   L"雙頁首頁單獨顯示"},
         {L"settings.reversepage",   L"左右反轉翻頁按鈕（左側為下一頁）"},
+        {L"settings.clickzones",    L"點擊圖片邊緣翻頁"},
         {L"settings.gesture",      L"使用滑鼠手勢"},
         {L"settings.gesturetrail", L"顯示手勢軌跡"},
         {L"settings.gesturecolor", L"軌跡顏色"},
@@ -1535,6 +1569,8 @@ static void LoadZhTW()
             L"  ・從左側的樹狀檢視或檔案清單中選擇資料夾或壓縮檔開啟\r\n"
             L"  ・使用 ← → 鍵或滑鼠滾輪翻頁\r\n"
             L"  ・按 Home / End 跳到第一頁或最後一頁\r\n"
+            L"  ・開啟檢視器工具列的游標按鈕後，點擊圖片左右邊緣可翻頁，點擊上下邊緣可切換壓縮檔/資料夾\r\n"
+            L"  ・點擊左上角/右上角可跳到第一頁/最後一頁（右翻本時左右相反）\r\n"
             L"  ・說明中的按鍵為預設值，可在設定的「{settings.tab.shortcuts}」中變更\r\n"
             L"\r\n"
             L"■ 開啟壓縮檔\r\n"
@@ -1725,6 +1761,12 @@ static void LoadKo()
         {L"status.encrypted", L"암호가 걸린 압축 파일은 지원하지 않습니다"},
         {L"status.nofiles", L"표시할 수 있는 파일이 없습니다"},
         {L"status.notfound", L"파일을 찾을 수 없습니다"},
+        {L"viewer.zone.prevpage", L"이전 페이지"},
+        {L"viewer.zone.nextpage", L"다음 페이지"},
+        {L"viewer.zone.prevbook", L"이전 압축 파일"},
+        {L"viewer.zone.nextbook", L"다음 압축 파일"},
+        {L"viewer.zone.prevfolder", L"이전 폴더"},
+        {L"viewer.zone.nextfolder", L"다음 폴더"},
         {L"status.nospace", L"디스크 공간이 부족하여 안쪽 압축 파일을 열 수 없습니다"},
         {L"nav.history",    L"기록"},
         {L"nav.favorites",  L"즐겨찾기"},
@@ -1831,6 +1873,7 @@ static void LoadKo()
         {L"settings.wrap",          L"끝에서 처음으로 순환"},
         {L"settings.spreadfirst",   L"양면 모드에서 첫 페이지 단독 표시"},
         {L"settings.reversepage",   L"페이지 버튼 좌우 반전 (왼쪽이 다음 페이지)"},
+        {L"settings.clickzones",    L"이미지 가장자리 클릭으로 페이지 넘기기"},
         {L"settings.gesture",      L"마우스 제스처 사용"},
         {L"settings.gesturetrail", L"제스처 궤적 표시"},
         {L"settings.gesturecolor", L"궤적 색"},
@@ -1942,6 +1985,8 @@ static void LoadKo()
             L"  ・왼쪽의 트리나 파일 목록에서 폴더 또는 압축 파일을 선택하여 열 수 있습니다\r\n"
             L"  ・← → 키 또는 마우스 휠로 페이지를 넘길 수 있습니다\r\n"
             L"  ・Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
+            L"  ・뷰어 도구 모음의 커서 버튼을 켜면 이미지 좌우 가장자리 클릭으로 페이지를, 위아래 가장자리로 압축 파일/폴더를 이동합니다\r\n"
+            L"  ・왼쪽 위/오른쪽 위 모서리로 첫 페이지/마지막 페이지로 이동합니다 (오른쪽 철에서는 반대)\r\n"
             L"  ・도움말의 키는 기본값이며 설정의 「{settings.tab.shortcuts}」에서 바꿀 수 있습니다\r\n"
             L"\r\n"
             L"■ 압축 파일 열기\r\n"
@@ -2132,6 +2177,12 @@ static void LoadEs()
         {L"status.encrypted", L"No se admiten archivos con contraseña"},
         {L"status.nofiles", L"No hay archivos que mostrar"},
         {L"status.notfound", L"No se encuentra el archivo"},
+        {L"viewer.zone.prevpage", L"Página anterior"},
+        {L"viewer.zone.nextpage", L"Página siguiente"},
+        {L"viewer.zone.prevbook", L"Archivo anterior"},
+        {L"viewer.zone.nextbook", L"Archivo siguiente"},
+        {L"viewer.zone.prevfolder", L"Carpeta anterior"},
+        {L"viewer.zone.nextfolder", L"Carpeta siguiente"},
         {L"status.nospace", L"No hay espacio en disco para abrir el archivo interior"},
         {L"nav.history",    L"Historial"},
         {L"nav.favorites",  L"Favoritos"},
@@ -2238,6 +2289,7 @@ static void LoadEs()
         {L"settings.wrap",          L"Repetir en los extremos"},
         {L"settings.spreadfirst",   L"Mostrar primera página sola en doble página"},
         {L"settings.reversepage",   L"Invertir los botones de página (izquierda = página siguiente)"},
+        {L"settings.clickzones",    L"Pasar página con clic en los bordes de la imagen"},
         {L"settings.gesture",      L"Usar gestos del ratón"},
         {L"settings.gesturetrail", L"Mostrar el trazo del gesto"},
         {L"settings.gesturecolor", L"Color del trazo"},
@@ -2349,6 +2401,8 @@ static void LoadEs()
             L"  ・Seleccione una carpeta o archivo comprimido desde el árbol o la lista de archivos a la izquierda\r\n"
             L"  ・Use las teclas ← → o la rueda del ratón para pasar páginas\r\n"
             L"  ・Presione Home / End para ir a la primera o última página\r\n"
+            L"  ・Active el botón del cursor en la barra del visor para pasar página con los bordes izquierdo/derecho de la imagen y cambiar de archivo/carpeta con los bordes superior/inferior\r\n"
+            L"  ・Las esquinas superior izquierda/derecha llevan a la primera/última página (al revés con encuadernación a la derecha)\r\n"
             L"  ・Las teclas de esta ayuda son las predeterminadas. Cámbielas en la configuración, \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir archivos comprimidos\r\n"
@@ -2539,6 +2593,12 @@ static void LoadPtBR()
         {L"status.encrypted", L"Arquivos com senha não são suportados"},
         {L"status.nofiles", L"Nenhum arquivo para exibir"},
         {L"status.notfound", L"Arquivo não encontrado"},
+        {L"viewer.zone.prevpage", L"Página anterior"},
+        {L"viewer.zone.nextpage", L"Próxima página"},
+        {L"viewer.zone.prevbook", L"Arquivo anterior"},
+        {L"viewer.zone.nextbook", L"Próximo arquivo"},
+        {L"viewer.zone.prevfolder", L"Pasta anterior"},
+        {L"viewer.zone.nextfolder", L"Próxima pasta"},
         {L"status.nospace", L"Espaço em disco insuficiente para abrir o arquivo interno"},
         {L"nav.history",    L"Histórico"},
         {L"nav.favorites",  L"Favoritos"},
@@ -2645,6 +2705,7 @@ static void LoadPtBR()
         {L"settings.wrap",          L"Repetir nas extremidades"},
         {L"settings.spreadfirst",   L"Mostrar primeira página sozinha"},
         {L"settings.reversepage",   L"Inverter os botões de página (esquerda = próxima página)"},
+        {L"settings.clickzones",    L"Virar a página clicando nas bordas da imagem"},
         {L"settings.gesture",      L"Usar gestos do mouse"},
         {L"settings.gesturetrail", L"Mostrar o traço do gesto"},
         {L"settings.gesturecolor", L"Cor do traço"},
@@ -2756,6 +2817,8 @@ static void LoadPtBR()
             L"  ・Selecione uma pasta ou arquivo compactado na árvore ou lista de arquivos à esquerda\r\n"
             L"  ・Use as teclas ← → ou a roda do mouse para virar páginas\r\n"
             L"  ・Pressione Home / End para ir à primeira ou última página\r\n"
+            L"  ・Ative o botão do cursor na barra do visualizador para virar a página clicando nas bordas esquerda/direita da imagem e trocar de arquivo/pasta pelas bordas de cima/baixo\r\n"
+            L"  ・Os cantos superior esquerdo/direito vão para a primeira/última página (invertido com encadernação à direita)\r\n"
             L"  ・As teclas desta ajuda são as padrão. Altere-as nas configurações, em \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir arquivos compactados\r\n"
@@ -2946,6 +3009,12 @@ static void LoadFr()
         {L"status.encrypted", L"Les archives protégées par mot de passe ne sont pas prises en charge"},
         {L"status.nofiles", L"Aucun fichier à afficher"},
         {L"status.notfound", L"Fichier introuvable"},
+        {L"viewer.zone.prevpage", L"Page précédente"},
+        {L"viewer.zone.nextpage", L"Page suivante"},
+        {L"viewer.zone.prevbook", L"Archive précédente"},
+        {L"viewer.zone.nextbook", L"Archive suivante"},
+        {L"viewer.zone.prevfolder", L"Dossier précédent"},
+        {L"viewer.zone.nextfolder", L"Dossier suivant"},
         {L"status.nospace", L"Espace disque insuffisant pour ouvrir l’archive intérieure"},
         {L"nav.history",    L"Historique"},
         {L"nav.favorites",  L"Favoris"},
@@ -3052,6 +3121,7 @@ static void LoadFr()
         {L"settings.wrap",          L"Boucler aux extrémités"},
         {L"settings.spreadfirst",   L"Première page seule en double page"},
         {L"settings.reversepage",   L"Inverser les boutons de page (gauche = page suivante)"},
+        {L"settings.clickzones",    L"Tourner les pages en cliquant sur les bords de l'image"},
         {L"settings.gesture",      L"Utiliser les gestes de la souris"},
         {L"settings.gesturetrail", L"Afficher le tracé du geste"},
         {L"settings.gesturecolor", L"Couleur du tracé"},
@@ -3163,6 +3233,8 @@ static void LoadFr()
             L"  ・Sélectionnez un dossier ou une archive dans l'arborescence ou la liste de fichiers à gauche\r\n"
             L"  ・Utilisez les touches ← → ou la molette de la souris pour tourner les pages\r\n"
             L"  ・Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
+            L"  ・Activez le bouton du curseur dans la barre de la visionneuse pour tourner les pages avec les bords gauche/droit de l'image et changer d'archive/dossier avec les bords haut/bas\r\n"
+            L"  ・Les coins supérieurs gauche/droit mènent à la première/dernière page (inversés en reliure à droite)\r\n"
             L"  ・Les touches indiquées sont celles par défaut. Modifiez-les dans « {settings.tab.shortcuts} » des paramètres\r\n"
             L"\r\n"
             L"■ Ouvrir des archives\r\n"
@@ -3353,6 +3425,12 @@ static void LoadDe()
         {L"status.encrypted", L"Passwortgeschützte Archive werden nicht unterstützt"},
         {L"status.nofiles", L"Keine anzeigbaren Dateien"},
         {L"status.notfound", L"Datei nicht gefunden"},
+        {L"viewer.zone.prevpage", L"Vorherige Seite"},
+        {L"viewer.zone.nextpage", L"Nächste Seite"},
+        {L"viewer.zone.prevbook", L"Vorheriges Archiv"},
+        {L"viewer.zone.nextbook", L"Nächstes Archiv"},
+        {L"viewer.zone.prevfolder", L"Vorheriger Ordner"},
+        {L"viewer.zone.nextfolder", L"Nächster Ordner"},
         {L"status.nospace", L"Nicht genug Speicherplatz, um das innere Archiv zu öffnen"},
         {L"nav.history",    L"Verlauf"},
         {L"nav.favorites",  L"Favoriten"},
@@ -3459,6 +3537,7 @@ static void LoadDe()
         {L"settings.wrap",          L"An Enden wiederholen"},
         {L"settings.spreadfirst",   L"Erste Seite einzeln anzeigen"},
         {L"settings.reversepage",   L"Seitentasten umkehren (links = nächste Seite)"},
+        {L"settings.clickzones",    L"Durch Klick auf die Bildränder blättern"},
         {L"settings.gesture",      L"Mausgesten verwenden"},
         {L"settings.gesturetrail", L"Gestenspur anzeigen"},
         {L"settings.gesturecolor", L"Spurfarbe"},
@@ -3570,6 +3649,8 @@ static void LoadDe()
             L"  ・Wählen Sie einen Ordner oder ein Archiv aus dem Baum oder der Dateiliste links\r\n"
             L"  ・Verwenden Sie die Tasten ← → oder das Mausrad zum Blättern\r\n"
             L"  ・Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
+            L"  ・Mit der Cursor-Schaltfläche in der Betrachter-Leiste einschalten: Klick auf den linken/rechten Bildrand blättert, oberer/unterer Rand wechselt Archiv/Ordner\r\n"
+            L"  ・Die Ecken oben links/rechts springen zur ersten/letzten Seite (bei Rechtsbindung umgekehrt)\r\n"
             L"  ・Die Tasten in dieser Hilfe sind die Vorgaben. Ändern Sie sie unter \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Archive öffnen\r\n"
@@ -3760,6 +3841,12 @@ static void LoadRu()
         {L"status.encrypted", L"Архивы с паролем не поддерживаются"},
         {L"status.nofiles", L"Нет файлов для показа"},
         {L"status.notfound", L"Файл не найден"},
+        {L"viewer.zone.prevpage", L"Предыдущая страница"},
+        {L"viewer.zone.nextpage", L"Следующая страница"},
+        {L"viewer.zone.prevbook", L"Предыдущий архив"},
+        {L"viewer.zone.nextbook", L"Следующий архив"},
+        {L"viewer.zone.prevfolder", L"Предыдущая папка"},
+        {L"viewer.zone.nextfolder", L"Следующая папка"},
         {L"status.nospace", L"Недостаточно места на диске, чтобы открыть вложенный архив"},
         {L"nav.history",    L"История"},
         {L"nav.favorites",  L"Избранное"},
@@ -3866,6 +3953,7 @@ static void LoadRu()
         {L"settings.wrap",          L"Зациклить на краях"},
         {L"settings.spreadfirst",   L"Первая страница отдельно"},
         {L"settings.reversepage",   L"Поменять местами кнопки страниц (слева — следующая)"},
+        {L"settings.clickzones",    L"Листать щелчком по краям изображения"},
         {L"settings.gesture",      L"Жесты мышью"},
         {L"settings.gesturetrail", L"Показывать след жеста"},
         {L"settings.gesturecolor", L"Цвет следа"},
@@ -3977,6 +4065,8 @@ static void LoadRu()
             L"  ・Выберите папку или архив в дереве или списке файлов слева\r\n"
             L"  ・Используйте клавиши ← → или колесо мыши для перелистывания\r\n"
             L"  ・Нажмите Home / End для перехода к первой или последней странице\r\n"
+            L"  ・Включите кнопку с курсором на панели просмотра: щелчок по левому/правому краю изображения листает страницы, по верхнему/нижнему — меняет архив/папку\r\n"
+            L"  ・Верхний левый/правый угол — переход на первую/последнюю страницу (при правом переплёте наоборот)\r\n"
             L"  ・Клавиши в справке указаны по умолчанию. Их можно изменить на вкладке «{settings.tab.shortcuts}»\r\n"
             L"\r\n"
             L"■ Открытие архивов\r\n"
@@ -4167,6 +4257,12 @@ static void LoadVi()
         {L"status.encrypted", L"Không hỗ trợ tệp nén có mật khẩu"},
         {L"status.nofiles", L"Không có tệp nào để hiển thị"},
         {L"status.notfound", L"Không tìm thấy tệp"},
+        {L"viewer.zone.prevpage", L"Trang trước"},
+        {L"viewer.zone.nextpage", L"Trang sau"},
+        {L"viewer.zone.prevbook", L"Tệp nén trước"},
+        {L"viewer.zone.nextbook", L"Tệp nén sau"},
+        {L"viewer.zone.prevfolder", L"Thư mục trước"},
+        {L"viewer.zone.nextfolder", L"Thư mục sau"},
         {L"status.nospace", L"Không đủ dung lượng đĩa để mở tệp nén bên trong"},
         {L"nav.history",    L"Lịch sử"},
         {L"nav.favorites",  L"Yêu thích"},
@@ -4273,6 +4369,7 @@ static void LoadVi()
         {L"settings.wrap",          L"Lặp ở cuối"},
         {L"settings.spreadfirst",   L"Trang đầu đơn trong chế độ đôi"},
         {L"settings.reversepage",   L"Đảo các nút chuyển trang (bên trái = trang sau)"},
+        {L"settings.clickzones",    L"Nhấp mép ảnh để lật trang"},
         {L"settings.gesture",      L"Dùng cử chỉ chuột"},
         {L"settings.gesturetrail", L"Hiện vệt cử chỉ"},
         {L"settings.gesturecolor", L"Màu vệt"},
@@ -4384,6 +4481,8 @@ static void LoadVi()
             L"  ・Chọn thư mục hoặc tệp nén từ cây hoặc danh sách tệp bên trái\r\n"
             L"  ・Sử dụng phím ← → hoặc con lăn chuột để lật trang\r\n"
             L"  ・Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
+            L"  ・Bật nút con trỏ trên thanh công cụ trình xem để nhấp mép trái/phải của ảnh mà lật trang, mép trên/dưới để chuyển tệp nén/thư mục\r\n"
+            L"  ・Góc trên trái/phải nhảy đến trang đầu/trang cuối (đảo ngược khi đóng gáy phải)\r\n"
             L"  ・Các phím trong trợ giúp là mặc định. Đổi trong cài đặt, mục \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Mở tệp nén\r\n"
@@ -4574,6 +4673,12 @@ static void LoadTh()
         {L"status.encrypted", L"ไม่รองรับไฟล์บีบอัดที่มีรหัสผ่าน"},
         {L"status.nofiles", L"ไม่มีไฟล์ที่แสดงได้"},
         {L"status.notfound", L"ไม่พบไฟล์"},
+        {L"viewer.zone.prevpage", L"หน้าก่อนหน้า"},
+        {L"viewer.zone.nextpage", L"หน้าถัดไป"},
+        {L"viewer.zone.prevbook", L"ไฟล์บีบอัดก่อนหน้า"},
+        {L"viewer.zone.nextbook", L"ไฟล์บีบอัดถัดไป"},
+        {L"viewer.zone.prevfolder", L"โฟลเดอร์ก่อนหน้า"},
+        {L"viewer.zone.nextfolder", L"โฟลเดอร์ถัดไป"},
         {L"status.nospace", L"พื้นที่ดิสก์ไม่พอสำหรับเปิดไฟล์บีบอัดด้านใน"},
         {L"nav.history",    L"ประวัติ"},
         {L"nav.favorites",  L"รายการโปรด"},
@@ -4680,6 +4785,7 @@ static void LoadTh()
         {L"settings.wrap",          L"วนซ้ำที่ปลาย"},
         {L"settings.spreadfirst",   L"หน้าแรกเดี่ยวในโหมดคู่"},
         {L"settings.reversepage",   L"สลับปุ่มเปลี่ยนหน้าซ้ายขวา (ซ้าย = หน้าถัดไป)"},
+        {L"settings.clickzones",    L"คลิกขอบภาพเพื่อเปลี่ยนหน้า"},
         {L"settings.gesture",      L"ใช้ท่าทางเมาส์"},
         {L"settings.gesturetrail", L"แสดงเส้นทางท่าทาง"},
         {L"settings.gesturecolor", L"สีเส้นทาง"},
@@ -4791,6 +4897,8 @@ static void LoadTh()
             L"  ・เลือกโฟลเดอร์หรือไฟล์บีบอัดจากต้นไม้หรือรายการไฟล์ทางซ้าย\r\n"
             L"  ・ใช้ปุ่ม ← → หรือล้อเลื่อนเมาส์เพื่อเปลี่ยนหน้า\r\n"
             L"  ・กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
+            L"  ・เปิดปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ แล้วคลิกขอบซ้าย/ขวาของภาพเพื่อเปลี่ยนหน้า ขอบบน/ล่างเพื่อเปลี่ยนไฟล์บีบอัด/โฟลเดอร์\r\n"
+            L"  ・มุมซ้ายบน/ขวาบนจะไปหน้าแรก/หน้าสุดท้าย (กลับด้านเมื่อเย็บเล่มด้านขวา)\r\n"
             L"  ・ปุ่มในวิธีใช้นี้เป็นค่าเริ่มต้น เปลี่ยนได้ที่ \"{settings.tab.shortcuts}\" ในการตั้งค่า\r\n"
             L"\r\n"
             L"■ เปิดไฟล์บีบอัด\r\n"

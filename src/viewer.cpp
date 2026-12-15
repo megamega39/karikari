@@ -21,6 +21,7 @@
 #include "settings.h"
 #include "sharp_region.h"
 #include "path_info.h"
+#include "click_zones.h"
 #include <unordered_set>
 #include <mutex>
 #include <atomic>
@@ -417,14 +418,21 @@ static void PaintSpread(ID2D1DeviceContext* rt)
 }
 
 // 見つからないファイルを、画面の中央に文字で知らせる（上に理由、下にパス。長いパスは折り返す）
-static void PaintMissing(ID2D1DeviceContext* rt, HWND hwnd)
+static IDWriteFactory* ViewerDWrite()
 {
     static ComPtr<IDWriteFactory> factory;
+    if (!factory && FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+            reinterpret_cast<IUnknown**>(factory.GetAddressOf())))) return nullptr;
+    return factory.Get();
+}
+
+static void PaintMissing(ID2D1DeviceContext* rt, HWND hwnd)
+{
     static ComPtr<IDWriteTextFormat> format;
     static UINT formatDpi = 0;
 
-    if (!factory && FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
-            reinterpret_cast<IUnknown**>(factory.GetAddressOf())))) return;
+    IDWriteFactory* factory = ViewerDWrite();
+    if (!factory) return;
     const UINT dpi = GetDpiForWindow(hwnd);
     const float unit = dpi / 96.0f; // 描く先の 1 は 1 ピクセル
     if (!format || formatDpi != dpi)
@@ -452,6 +460,124 @@ static void PaintMissing(ID2D1DeviceContext* rt, HWND hwnd)
     rt->DrawTextLayout(D2D1::Point2F(margin, 0), layout.Get(), brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
 }
 
+// === 画像の端のクリック（設定でオンの時） ===
+// 端に乗っている間だけ、その辺に半透明の帯と矢印・文字を出す。押して離すとその操作（click_zones.h）
+static ClickZone g_hoverZone = ClickZone::None; // 乗っている端（案内を出している所）
+static ClickZone g_downZone = ClickZone::None;  // 左ボタンを押した端
+static bool g_zoneTracking = false;             // WM_MOUSELEAVE を待っている
+
+static bool ClickZonesActive()
+{
+    return GetCachedSettings().clickZones && g_app.viewer.bitmap && g_app.viewer.missingPath.empty();
+}
+
+static ClickZone ClickZoneOf(HWND hwnd, int x, int y)
+{
+    if (!ClickZonesActive()) return ClickZone::None;
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    return ClickZoneAt(x, y, rc.right, rc.bottom);
+}
+
+static void SetHoverZone(HWND hwnd, ClickZone zone)
+{
+    if (g_hoverZone == zone) return;
+    g_hoverZone = zone;
+    InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+static void RunClickZone(ClickZone zone)
+{
+    switch (ClickZoneActionOf(zone, g_app.viewer.isRTL))
+    {
+    case ClickZoneAction::PrevPage: GoToPrevView(); break;
+    case ClickZoneAction::NextPage: GoToNextView(); break;
+    case ClickZoneAction::FirstPage: GoToFile(0); break;
+    case ClickZoneAction::LastPage:  GoToFile((int)g_app.nav.viewableFiles.size() - 1); break;
+    case ClickZoneAction::PrevBook:
+    case ClickZoneAction::NextBook:
+    {
+        const int dir = ClickZoneActionOf(zone, false) == ClickZoneAction::PrevBook ? -1 : 1;
+        if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
+            NavigateToSiblingArchive(dir);
+        else
+            NavigateToSiblingFolder(dir);
+        break;
+    }
+    default: break;
+    }
+}
+
+void ViewerClickZonesChanged()
+{
+    if (g_app.wnd.hwndViewer && !GetCachedSettings().clickZones) SetHoverZone(g_app.wnd.hwndViewer, ClickZone::None);
+}
+
+static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
+{
+    if (g_hoverZone == ClickZone::None || !ClickZonesActive()) return;
+    static ComPtr<IDWriteTextFormat> format;
+    static UINT formatDpi = 0;
+    IDWriteFactory* factory = ViewerDWrite();
+    if (!factory) return;
+    const UINT dpi = GetDpiForWindow(hwnd);
+    const float unit = dpi / 96.0f; // 描く先の 1 は 1 ピクセル
+    if (!format || formatDpi != dpi)
+    {
+        format.Reset();
+        if (FAILED(factory->CreateTextFormat(L"Yu Gothic UI", nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,
+                DWRITE_FONT_STRETCH_NORMAL, 13.0f * unit, L"", format.GetAddressOf()))) return;
+        format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        formatDpi = dpi;
+    }
+
+    const D2D1_SIZE_F size = rt->GetSize();
+    const float side = std::min(96.0f * unit, size.width / 4);   // 左右の帯の幅
+    const float edge = std::min(64.0f * unit, size.height * 0.15f); // 上下の帯の高さ
+    const float corner = size.height * 0.15f; // 上の角の高さ（場所と同じ。click_zones.h）
+    D2D1_RECT_F band = {};
+    const wchar_t* arrow = L"";
+    switch (g_hoverZone)
+    {
+    case ClickZone::Left:   band = D2D1::RectF(0, corner, side, size.height); arrow = L"◀"; break;
+    case ClickZone::Right:  band = D2D1::RectF(size.width - side, corner, size.width, size.height); arrow = L"▶"; break;
+    case ClickZone::TopLeft:  band = D2D1::RectF(0, 0, side, corner); arrow = L"|◀"; break;
+    case ClickZone::TopRight: band = D2D1::RectF(size.width - side, 0, size.width, corner); arrow = L"▶|"; break;
+    case ClickZone::Top:    band = D2D1::RectF(size.width / 4, 0, size.width * 3 / 4, edge); arrow = L"▲"; break;
+    case ClickZone::Bottom: band = D2D1::RectF(size.width / 4, size.height - edge, size.width * 3 / 4, size.height); arrow = L"▼"; break;
+    default: return;
+    }
+    const wchar_t* key = L"";
+    const bool book = g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty();
+    switch (ClickZoneActionOf(g_hoverZone, g_app.viewer.isRTL))
+    {
+    case ClickZoneAction::PrevPage: key = L"viewer.zone.prevpage"; break;
+    case ClickZoneAction::NextPage: key = L"viewer.zone.nextpage"; break;
+    case ClickZoneAction::FirstPage: key = L"kb.first_page"; break;
+    case ClickZoneAction::LastPage:  key = L"kb.last_page"; break;
+    case ClickZoneAction::PrevBook: key = book ? L"viewer.zone.prevbook" : L"viewer.zone.prevfolder"; break;
+    case ClickZoneAction::NextBook: key = book ? L"viewer.zone.nextbook" : L"viewer.zone.nextfolder"; break;
+    default: return;
+    }
+    const bool vertical = g_hoverZone != ClickZone::Top && g_hoverZone != ClickZone::Bottom;
+    const std::wstring label = I18nGet(key);
+    // 左右は矢印の下に文字、上下は矢印の横に文字
+    const std::wstring text = std::wstring(arrow) + (vertical ? L"\n" : L"  ") + label;
+
+    ComPtr<ID2D1SolidColorBrush> shade, ink;
+    if (FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0.35f), shade.GetAddressOf())) ||
+        FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.9f), ink.GetAddressOf()))) return;
+    ComPtr<IDWriteTextLayout> layout;
+    const float pad = 6.0f * unit;
+    if (FAILED(factory->CreateTextLayout(text.c_str(), (UINT32)text.size(), format.Get(),
+            std::max(1.0f, band.right - band.left - pad * 2), std::max(1.0f, band.bottom - band.top), layout.GetAddressOf()))) return;
+    layout->SetFontSize(20.0f * unit, { 0, (UINT32)wcslen(arrow) }); // 矢印を大きく
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    rt->FillRectangle(band, shade.Get());
+    rt->DrawTextLayout(D2D1::Point2F(band.left + pad, band.top), layout.Get(), ink.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+}
+
 static void OnViewerPaint(HWND hwnd)
 {
     if (!g_app.viewer.deviceContext || !g_app.viewer.swapChain) return;
@@ -466,6 +592,7 @@ static void OnViewerPaint(HWND hwnd)
         PaintMissing(g_app.viewer.deviceContext.Get(), hwnd);
     else
         PaintSingle(g_app.viewer.deviceContext.Get());
+    PaintClickZone(g_app.viewer.deviceContext.Get(), hwnd);
 
     HRESULT hr = g_app.viewer.deviceContext->EndDraw();
     if (hr == D2DERR_RECREATE_TARGET)
@@ -700,6 +827,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         g_app.viewer.panScrollStartX = g_app.viewer.scrollX;
         g_app.viewer.panScrollStartY = g_app.viewer.scrollY;
         g_app.viewer.isPanning = false; // まだ開始しない
+        g_downZone = ClickZoneOf(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam));
         SetCapture(hwnd);
         return 0;
     }
@@ -719,6 +847,8 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 if ((dx * dx + dy * dy) >= 25 && IsImageOverflowing())
                 {
                     g_app.viewer.isPanning = true;
+                    g_downZone = ClickZone::None; // 動かしたのでクリックではない
+                    SetHoverZone(hwnd, ClickZone::None);
                     SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
                 }
             }
@@ -735,23 +865,62 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 }
             }
         }
+        else
+        {
+            SetHoverZone(hwnd, ClickZoneOf(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam)));
+            if (g_hoverZone != ClickZone::None && !g_zoneTracking)
+            {
+                TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, hwnd, 0 };
+                g_zoneTracking = TrackMouseEvent(&tme) != FALSE;
+            }
+        }
         return 0;
     }
+
+    case WM_MOUSELEAVE:
+        g_zoneTracking = false;
+        SetHoverZone(hwnd, ClickZone::None);
+        return 0;
+
+    case WM_SETCURSOR:
+        if (LOWORD(lParam) == HTCLIENT && GetCapture() != hwnd)
+        {
+            POINT pt;
+            GetCursorPos(&pt);
+            ScreenToClient(hwnd, &pt);
+            if (ClickZoneOf(hwnd, pt.x, pt.y) != ClickZone::None)
+            {
+                SetCursor(LoadCursorW(nullptr, IDC_HAND));
+                return TRUE;
+            }
+        }
+        break;
 
     case WM_LBUTTONUP:
     {
         if (GetCapture() == hwnd)
         {
+            const bool panned = g_app.viewer.isPanning;
             g_app.viewer.isPanning = false;
             ReleaseCapture();
             SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+            // 端で押して、動かさずに同じ端で離したら、その操作
+            const ClickZone down = g_downZone;
+            g_downZone = ClickZone::None;
+            if (!panned && down != ClickZone::None && ClickZoneOf(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam)) == down)
+                RunClickZone(down);
         }
         return 0;
     }
 
     case WM_LBUTTONDBLCLK:
-        PostDoubleClick();
+    {
+        // 端では2回目のクリックとして、もう一度その操作（全画面にしない）。真ん中は今まで通り
+        const ClickZone zone = ClickZoneOf(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam));
+        if (zone != ClickZone::None) RunClickZone(zone);
+        else PostDoubleClick();
         return 0;
+    }
 
     case WM_RBUTTONUP:
     {

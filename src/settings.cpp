@@ -153,6 +153,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"simpleMode", s.simpleMode);
     JsonGetBool(json, L"simpleViewerToolbar", s.simpleViewerToolbar);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
+    JsonGetBool(json, L"clickZones", s.clickZones);
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
     JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
     JsonGetString(json, L"notifiedVersion", s.notifiedVersion);
@@ -249,6 +250,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"gestureColor\": " + std::to_wstring(s.gestureColor) + L",\n";
     json += L"  \"viewerContextMenu\": "+ std::wstring(s.viewerContextMenu ? L"true" : L"false") + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
+    json += L"  \"clickZones\": " + std::wstring(s.clickZones ? L"true" : L"false") + L",\n";
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"simpleViewerToolbar\": " + std::wstring(s.simpleViewerToolbar ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
@@ -425,6 +427,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"original_size")   return L"kb.original";
     if (action == L"toggle_enlarge")  return L"settings.enlarge";
     if (action == L"toggle_archive_list") return L"settings.archivelist";
+    if (action == L"toggle_click_zones") return L"settings.clickzones";
     if (action == L"toggle_binding")  return L"kb.binding";
     if (action == L"rotate_cw")       return L"kb.rotate";
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
