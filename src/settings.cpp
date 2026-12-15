@@ -365,6 +365,7 @@ static HWND g_hTab = nullptr;
 static std::vector<HWND> g_generalControls;
 static std::vector<HWND> g_shortcutControls;
 static std::vector<HWND> g_gestureControls;
+static std::vector<HWND> g_perfControls;
 static HWND g_hKeyList = nullptr;
 static HWND g_hGestureList = nullptr;
 static std::vector<GestureEntry> g_gestureRows; // 一覧の行と同じ並び
@@ -420,8 +421,9 @@ static HWND MkButton(HWND hDlg, int x, int y, int w, int h, int id, const wchar_
 static void ShowTabPage(int tabIndex)
 {
     for (auto h : g_generalControls) ShowWindow(h, tabIndex == 0 ? SW_SHOW : SW_HIDE);
-    for (auto h : g_shortcutControls) ShowWindow(h, tabIndex == 1 ? SW_SHOW : SW_HIDE);
-    for (auto h : g_gestureControls) ShowWindow(h, tabIndex == 2 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_perfControls) ShowWindow(h, tabIndex == 1 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_shortcutControls) ShowWindow(h, tabIndex == 2 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_gestureControls) ShowWindow(h, tabIndex == 3 ? SW_SHOW : SW_HIDE);
 }
 
 static std::wstring I18nKeyForAction(const std::wstring& action)
@@ -1245,10 +1247,12 @@ static void UpdateSettingsTexts(HWND hDlg)
     tci.mask = TCIF_TEXT;
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.general").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 0, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.perf").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 1, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 2, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    SendMessageW(g_hTab, TCM_SETITEMW, 3, (LPARAM)&tci);
 
     HWND theme = GetDlgItem(hDlg, IDC_THEME_COMBO);
     FillThemeCombo(theme, (int)SendMessageW(theme, CB_GETCURSEL, 0, 0));
@@ -1653,6 +1657,7 @@ void ShowSettingsDialog(HWND hwndParent)
     g_langOnOpen = I18nGetLang();
     g_shortcutControls.clear();
     g_gestureControls.clear();
+    g_perfControls.clear();
 
     int W = DW - S(10);
     int lh = S(18);   // ラベル高さ
@@ -1670,13 +1675,16 @@ void ShowSettingsDialog(HWND hwndParent)
     tci.mask = TCIF_TEXT;
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.general").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 0, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.perf").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 1, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 2, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    SendMessageW(g_hTab, TCM_INSERTITEMW, 3, (LPARAM)&tci);
 
     int tx = S(16), ty = S(36);
-    auto GL = [&](HWND h) { g_generalControls.push_back(h); return h; };
+    std::vector<HWND>* page = &g_generalControls; // 一般・パフォーマンスの部品を入れる先
+    auto GL = [&](HWND h) { page->push_back(h); return h; };
     auto TX = [](HWND h, const wchar_t* key) { g_settingsTexts.push_back({ h, key }); return h; };
 
     // === 一般タブ ===
@@ -1735,24 +1743,6 @@ void ShowSettingsDialog(HWND hwndParent)
     Section(L"settings.media");
     Check(IDC_AUTOPLAY, L"settings.autoplay");
 
-    Section(L"settings.perf");
-    NumberOf(IDC_CACHE_EDIT, L"settings.cache");
-
-    Section(L"settings.thumbdisksection");
-    Check(IDC_THUMB_DISK, L"settings.thumbdisk");
-    NumberOf(IDC_THUMB_DISK_MB, L"settings.thumbdiskmb");
-    {
-        // 使っている量と、消すボタン
-        const int bw = SettingsButtonWidth(hDlg, L"settings.thumbdiskclear", 90);
-        GL(MkLabel(hDlg, itemX, ty + S(4), right - bw - itemX - S(12), lh, L"", false));
-        SetWindowLongPtrW(g_generalControls.back(), GWLP_ID, IDC_THUMB_DISK_USED);
-        GL(TX(MkButton(hDlg, right - bw, ty, bw, S(26), IDC_THUMB_DISK_CLEAR, I18nGet(L"settings.thumbdiskclear").c_str()), L"settings.thumbdiskclear"));
-        ty += S(32);
-        // 上限を超えた時にどうなるか（1行）
-        GL(TX(MkLabel(hDlg, itemX, ty, right - itemX, lh, I18nGet(L"settings.thumbdisknote").c_str()), L"settings.thumbdisknote"));
-        ty += S(24);
-    }
-
     Section(L"settings.display");
     Number(IDC_THRESH_EDIT, L"settings.threshold", false, 0, 0, 0);
     NumberOf(IDC_THUMB_EDIT, L"settings.thumbsize");
@@ -1767,6 +1757,30 @@ void ShowSettingsDialog(HWND hwndParent)
         Section(L"settings.updates");
         Check(IDC_CHECK_UPDATE_ON_START, L"settings.checkupdate");
     }
+
+    // === パフォーマンスタブ（キャッシュとサムネイルの保存。一般が長くなったので分けた） ===
+    const int generalBottom = ty;
+    page = &g_perfControls;
+    ty = S(36);
+    firstSection = true;
+    Section(L"settings.memsection");
+    NumberOf(IDC_CACHE_EDIT, L"settings.cache");
+
+    Section(L"settings.thumbdisksection");
+    Check(IDC_THUMB_DISK, L"settings.thumbdisk");
+    NumberOf(IDC_THUMB_DISK_MB, L"settings.thumbdiskmb");
+    {
+        // 使っている量と、消すボタン
+        const int bw = SettingsButtonWidth(hDlg, L"settings.thumbdiskclear", 90);
+        GL(MkLabel(hDlg, itemX, ty + S(4), right - bw - itemX - S(12), lh, L"", false));
+        SetWindowLongPtrW(page->back(), GWLP_ID, IDC_THUMB_DISK_USED);
+        GL(TX(MkButton(hDlg, right - bw, ty, bw, S(26), IDC_THUMB_DISK_CLEAR, I18nGet(L"settings.thumbdiskclear").c_str()), L"settings.thumbdiskclear"));
+        ty += S(32);
+        // 上限を超えた時にどうなるか（1行）
+        GL(TX(MkLabel(hDlg, itemX, ty, right - itemX, lh, I18nGet(L"settings.thumbdisknote").c_str()), L"settings.thumbdisknote"));
+        ty += S(24);
+    }
+    ty = std::max(ty, generalBottom); // 窓の高さは、一般とパフォーマンスの高い方に合わせる
 
     // 高さを中身に合わせる（下に大きな空きを残さない）
     DH = ty + S(12) + S(44);
