@@ -58,6 +58,61 @@ int g_restoreIndex = -1;
 // ツリー選択デバウンス用
 static constexpr UINT_PTR kTreeNavTimer = 98;
 static constexpr UINT_PTR kTreeFilterTimer = 0x5446; // ツリーのフィルター（打ち終わりを待つ）
+static constexpr UINT_PTR kToolbarPeekTimer = 0x5450; // ツールバーを重ねている間、カーソルが帯にあるか見る
+
+// 設定 autoHideViewerToolbar: ビューアーのツールバーを画像の上に重ね、カーソルが帯に入った時だけ出す
+static bool g_tbOverlay = false; // 今の配置で重ねている
+static bool g_tbPeek = false;    // 今出している
+static RECT g_tbBand = {};       // 帯（メインの窓のクライアント座標）
+static HWND g_tbBandWnd = nullptr; // 重ねている時の帯の背景（ツールバーの後ろ・画像の手前）
+
+// 帯の背景はメインの窓の背景と同じ色（ダークはバーの色、ライトは窓の既定の色）
+static LRESULT CALLBACK ToolbarBandProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (msg == WM_ERASEBKGND)
+    {
+        RECT rc;
+        GetClientRect(hwnd, &rc);
+        HBRUSH br = ThemeIsDark() ? ThemeBrush(ThemeRole::Bar)
+            : (HBRUSH)GetClassLongPtrW(GetParent(hwnd), GCLP_HBRBACKGROUND);
+        FillRect((HDC)wParam, &rc, br ? br : GetSysColorBrush(COLOR_BTNFACE));
+        return 1;
+    }
+    if (msg == WM_PAINT)
+    {
+        PAINTSTRUCT ps;
+        BeginPaint(hwnd, &ps);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+static HWND ToolbarBandWindow(HWND parent)
+{
+    if (g_tbBandWnd) return g_tbBandWnd;
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc = ToolbarBandProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.lpszClassName = L"KarikariToolbarBand";
+    RegisterClassW(&wc); // 2回目は失敗するが、登録済みなので構わない
+    g_tbBandWnd = CreateWindowExW(0, wc.lpszClassName, L"", WS_CHILD | WS_CLIPSIBLINGS,
+        0, 0, 0, 0, parent, nullptr, wc.hInstance, nullptr);
+    return g_tbBandWnd;
+}
+
+// 重ねたツールバーを出す（帯の背景・ツールバーの順に手前へ）・隠す
+static void ShowOverlayToolbar(bool show)
+{
+    HWND wins[] = { g_tbBandWnd, g_app.wnd.hwndViewerTbLeft, g_app.wnd.hwndViewerTbRight };
+    for (HWND w : wins)
+    {
+        if (!w) continue;
+        if (show) SetWindowPos(w, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        else ShowWindow(w, SW_HIDE);
+    }
+}
 static std::wstring g_pendingTreePath;
 HTREEITEM g_treeRClickItem = nullptr; // 右クリックしたツリーアイテム
 bool g_treeEditAllowed = false; // プログラムからのラベル編集のみ許可
@@ -498,8 +553,8 @@ static void ApplyUiVisibility(bool show)
     set(w.hwndSideNav, v.sideNav);
     set(w.hwndSideNavRight, v.sideNav);
     set(w.hwndStatusBar, v.statusBar);
-    set(w.hwndViewerTbLeft, v.viewerToolbar);
-    set(w.hwndViewerTbRight, v.viewerToolbar);
+    set(w.hwndViewerTbLeft, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
+    set(w.hwndViewerTbRight, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
     set(w.hwndMainSplitter, v.sidebar);
     set(w.hwndSidebarSplitter, v.sidebar);
     set(w.hwndFilterBox, v.sidebar);
@@ -586,6 +641,10 @@ void LayoutChildren(HWND hwndParent)
         const int right = hw - g_sortNameW - kTreeSortDirW - g_treeButtons[shelf ? 1 : 0] * kTreeScrollBtnW - 2;
         g_treeFilterW = std::max(0, right - g_treeFilterX);
     }
+    // ツールバーを画像に重ねるか（動画は帯を取る。mpv の窓の上には重ねない）
+    g_tbOverlay = CurrentUiVisibility().viewerToolbar && GetCachedSettings().autoHideViewerToolbar && !g_app.nav.isMediaMode;
+    if (g_tbOverlay) SetTimer(hwndParent, kToolbarPeekTimer, 100, nullptr);
+    else { KillTimer(hwndParent, kToolbarPeekTimer); g_tbPeek = false; }
     ApplyUiVisibility(false);
 
     // 全画面時: ビューアー/メディアプレーヤーを全面配置
@@ -853,9 +912,17 @@ void LayoutChildren(HWND hwndParent)
             int rbW = GetToolbarWidth(g_app.wnd.hwndViewerTbRight);
             PlaceViewerToolbar(g_app.wnd.hwndViewerTbRight, rightX + rightW - rbW, rbW);
         }
+        g_tbBand = { rightX, mainY, rightX + rightW, mainY + kViewerToolbarH };
+        if (g_tbOverlay)
+        {
+            if (HWND band = ToolbarBandWindow(hwndParent))
+                MoveWindow(band, rightX, mainY, rightW, kViewerToolbarH, FALSE);
+            if (g_tbPeek) ShowOverlayToolbar(true); // 画像より手前に
+        }
     }
+    if (!g_tbOverlay && g_tbBandWnd) ShowWindow(g_tbBandWnd, SW_HIDE);
 
-    int viewerToolbarOffset = vis.viewerToolbar ? kViewerToolbarH : 0;
+    int viewerToolbarOffset = (vis.viewerToolbar && !g_tbOverlay) ? kViewerToolbarH : 0;
     int contentY = mainY + viewerToolbarOffset;
     int contentH = mainH - viewerToolbarOffset;
 
@@ -899,6 +966,33 @@ void LayoutChildren(HWND hwndParent)
     LayoutViewerToolbarLabels();
     ApplyUiVisibility(true);
     RepaintPlacedChildren();
+}
+
+// ツールバーを重ねている間: カーソルが帯（の上の karikari の窓）にあれば出し、外れたら隠す。
+// ボタンを押している間・メニューを開いている間は隠さない
+static void UpdateToolbarPeek(HWND hwnd)
+{
+    bool want = false;
+    if (g_tbOverlay)
+    {
+        POINT pt;
+        GetCursorPos(&pt);
+        const HWND under = WindowFromPoint(pt);
+        POINT cp = pt;
+        ScreenToClient(hwnd, &cp);
+        want = under && GetAncestor(under, GA_ROOT) == hwnd && PtInRect(&g_tbBand, cp);
+        if (!want && g_tbPeek)
+        {
+            const HWND cap = GetCapture();
+            GUITHREADINFO gi = { sizeof(gi) };
+            if ((cap && GetAncestor(cap, GA_ROOT) == hwnd)
+                || (GetGUIThreadInfo(GetCurrentThreadId(), &gi) && (gi.flags & GUI_INMENUMODE)))
+                want = true;
+        }
+    }
+    if (want == g_tbPeek) return;
+    g_tbPeek = want;
+    ShowOverlayToolbar(want);
 }
 
 // 日付グループ判定
@@ -3207,6 +3301,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_TIMER:
     {
+        if (wParam == kToolbarPeekTimer)
+        {
+            UpdateToolbarPeek(hwnd);
+            return 0;
+        }
         if (wParam == kUpdateCheckTimer)
         {
             OnUpdateCheckTimer(hwnd);

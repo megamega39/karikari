@@ -960,7 +960,7 @@ HWND CreateViewer(HWND parent, HINSTANCE hInst)
     HWND hwnd = CreateWindowExW(
         WS_EX_ACCEPTFILES,
         L"KarikariViewer", nullptr,
-        WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN,
+        WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, // 重ねたツールバー（autoHideViewerToolbar）の上に描かない
         0, 0, 100, 100,
         parent, (HMENU)(UINT_PTR)IDC_VIEWER, hInst, nullptr);
     g_app.wnd.hwndViewer = hwnd;
