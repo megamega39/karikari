@@ -33,6 +33,7 @@ karikari は、Windows 向けの画像・動画・音声ビューアです。左
 - 書庫・PDF を1冊の本として開き、見開きで表示（ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / LZH / PDF）。右綴じ・左綴じに対応
 - フォルダや本棚を開くと、中身を表紙で並べて表示。書庫を開くと、まず中のページをサムネイルで表示
 - マウスジェスチャー（右ボタンを押したまま動かす）で、戻る・進む・前後の書庫をその場で操作
+- 画像の端のクリックでページ送り（左右でページ、上下で前後の書庫、上の角で最初・最後のページ）
 - JPEG、PNG、WebP、AVIF、GIF アニメ、TIFF、JPEG XL、HEIC などに対応
 - MP4、MKV、WebM などの動画や、MP3、FLAC などの音声をそのまま再生
 - Direct2D による GPU 描画と先読みで、大きな画像もページ送りも速い
@@ -58,6 +59,7 @@ karikari is an image, video, and audio viewer for Windows. Browse folders and ar
 - Open archives and PDFs as a book in spread view (ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / LZH / PDF), right-to-left or left-to-right
 - Open a folder or a bookshelf and its contents appear as covers. Opening an archive first shows its pages as thumbnails
 - Mouse gestures (hold the right button and move) for back, forward, and the previous / next archive
+- Click the image edges to turn pages (left / right: pages, top / bottom: previous / next archive, top corners: first / last page)
 - JPEG, PNG, WebP, AVIF, animated GIF, TIFF, JPEG XL, HEIC and more
 - Play MP4, MKV, WebM videos and MP3, FLAC audio inline
 - GPU rendering with Direct2D and prefetching for fast page turns

@@ -367,10 +367,11 @@ static void LoadJa()
             L"  ・F11 キーで全画面に切り替えられます\r\n"
             L"  ・Esc キーで元に戻ります\r\n"
             L"  ・{menu.simple_mode}（X）: バーを隠し、サイドバーだけを残します\r\n"
-            L"  ・ダブルクリックでも全画面を切り替えられます\r\n"
+            L"  ・ダブルクリックでも全画面を切り替えられます（端のクリックをオンにした時の画像の端では、ページ送りになります）\r\n"
             L"\r\n"
             L"■ バーの表示\r\n"
-            L"  ・設定の「{settings.tab.general}」で、アドレスバーを隠せます\r\n"},
+            L"  ・設定の「{settings.tab.general}」で、アドレスバーとステータスバーを隠せます\r\n"
+            L"  ・同じ所の「{settings.autohidetoolbar}」をオンにすると、ツールバーはカーソルを右の画面のいちばん上に合わせた時だけ出て、画像は右の画面いっぱいに表示されます\r\n"},
         {L"help.text.tree",
             L"■ 4つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
@@ -785,10 +786,11 @@ static void LoadEn()
             L"  ・Press F11 to toggle fullscreen\r\n"
             L"  ・Press Esc to return to normal view\r\n"
             L"  ・{menu.simple_mode} (X): hides the bars and keeps only the sidebar\r\n"
-            L"  ・Double-click also toggles fullscreen\r\n"
+            L"  ・Double-click also toggles fullscreen (on the image edges, when edge clicks are on, it turns pages instead)\r\n"
             L"\r\n"
             L"■ Bars\r\n"
-            L"  ・In \"{settings.tab.general}\" in Settings, you can hide the address bar\r\n"},
+            L"  ・In \"{settings.tab.general}\" in Settings, you can hide the address bar and the status bar\r\n"
+            L"  ・Turn on \"{settings.autohidetoolbar}\" there to show the toolbar only when the cursor is at the very top of the right pane; the image then fills the whole right pane\r\n"},
         {L"help.text.tree",
             L"■ Four Modes\r\n"
             L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
@@ -1203,10 +1205,11 @@ static void LoadZhCN()
             L"  ・按 F11 切换全屏\r\n"
             L"  ・按 Esc 返回正常视图\r\n"
             L"  ・{menu.simple_mode}（X）：隐藏各栏，仅保留侧边栏\r\n"
-            L"  ・双击也可切换全屏\r\n"
+            L"  ・双击也可切换全屏（开启边缘点击时，在图片边缘双击会翻页）\r\n"
             L"\r\n"
             L"■ 栏的显示\r\n"
-            L"  ・在设置的「{settings.tab.general}」中可隐藏地址栏\r\n"},
+            L"  ・在设置的「{settings.tab.general}」中可隐藏地址栏和状态栏\r\n"
+            L"  ・在同一处开启「{settings.autohidetoolbar}」后，仅当光标移到右侧画面最上方时显示工具栏，图片会占满整个右侧画面\r\n"},
         {L"help.text.tree",
             L"■ 四种模式\r\n"
             L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
@@ -1621,10 +1624,11 @@ static void LoadZhTW()
             L"  ・按 F11 切換全螢幕\r\n"
             L"  ・按 Esc 返回正常檢視\r\n"
             L"  ・{menu.simple_mode}（X）：隱藏各列，僅保留側邊欄\r\n"
-            L"  ・按兩下也可切換全螢幕\r\n"
+            L"  ・按兩下也可切換全螢幕（開啟邊緣點擊時，在圖片邊緣按兩下會翻頁）\r\n"
             L"\r\n"
             L"■ 列的顯示\r\n"
-            L"  ・在設定的「{settings.tab.general}」中可隱藏網址列\r\n"},
+            L"  ・在設定的「{settings.tab.general}」中可隱藏網址列和狀態列\r\n"
+            L"  ・在同一處開啟「{settings.autohidetoolbar}」後，僅當游標移到右側畫面最上方時顯示工具列，圖片會佔滿整個右側畫面\r\n"},
         {L"help.text.tree",
             L"■ 四種模式\r\n"
             L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
@@ -2039,10 +2043,11 @@ static void LoadKo()
             L"  ・F11 키로 전체 화면을 전환합니다\r\n"
             L"  ・Esc 키로 일반 보기로 돌아갑니다\r\n"
             L"  ・{menu.simple_mode} (X): 바를 숨기고 사이드바만 남깁니다\r\n"
-            L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다\r\n"
+            L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다 (가장자리 클릭을 켠 경우 이미지 가장자리에서는 페이지를 넘깁니다)\r\n"
             L"\r\n"
             L"■ 바 표시\r\n"
-            L"  ・설정의 「{settings.tab.general}」에서 주소 표시줄을 숨길 수 있습니다\r\n"},
+            L"  ・설정의 「{settings.tab.general}」에서 주소 표시줄과 상태 표시줄을 숨길 수 있습니다\r\n"
+            L"  ・같은 곳의 「{settings.autohidetoolbar}」를 켜면 커서를 오른쪽 화면 맨 위에 올렸을 때만 도구 모음이 나타나고, 이미지는 오른쪽 화면 전체에 표시됩니다\r\n"},
         {L"help.text.tree",
             L"■ 네 가지 모드\r\n"
             L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
@@ -2457,10 +2462,11 @@ static void LoadEs()
             L"  ・Presione F11 para alternar pantalla completa\r\n"
             L"  ・Presione Esc para volver a la vista normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta las barras y deja solo la barra lateral\r\n"
-            L"  ・El doble clic también alterna la pantalla completa\r\n"
+            L"  ・El doble clic también alterna la pantalla completa (en los bordes de la imagen, con el clic en bordes activado, pasa página)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
-            L"  ・En \"{settings.tab.general}\" de la configuración puede ocultar la barra de direcciones\r\n"},
+            L"  ・En \"{settings.tab.general}\" de la configuración puede ocultar la barra de direcciones y la barra de estado\r\n"
+            L"  ・Active allí \"{settings.autohidetoolbar}\" para mostrar la barra solo con el cursor en la parte superior del panel derecho; la imagen ocupa todo el panel\r\n"},
         {L"help.text.tree",
             L"■ Cuatro modos\r\n"
             L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
@@ -2875,10 +2881,11 @@ static void LoadPtBR()
             L"  ・Pressione F11 para alternar tela cheia\r\n"
             L"  ・Pressione Esc para voltar à visualização normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta as barras e mantém só a barra lateral\r\n"
-            L"  ・O clique duplo também alterna a tela cheia\r\n"
+            L"  ・O clique duplo também alterna a tela cheia (nas bordas da imagem, com o clique nas bordas ativado, vira a página)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
-            L"  ・Em \"{settings.tab.general}\" nas configurações, você pode ocultar a barra de endereço\r\n"},
+            L"  ・Em \"{settings.tab.general}\" nas configurações, você pode ocultar a barra de endereço e a barra de status\r\n"
+            L"  ・Ative ali \"{settings.autohidetoolbar}\" para mostrar a barra só com o cursor no topo do painel direito; a imagem ocupa todo o painel\r\n"},
         {L"help.text.tree",
             L"■ Quatro modos\r\n"
             L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
@@ -3293,10 +3300,11 @@ static void LoadFr()
             L"  ・Appuyez sur F11 pour basculer en plein écran\r\n"
             L"  ・Appuyez sur Échap pour revenir à la vue normale\r\n"
             L"  ・{menu.simple_mode} (X) : masque les barres et garde la barre latérale\r\n"
-            L"  ・Le double-clic bascule aussi en plein écran\r\n"
+            L"  ・Le double-clic bascule aussi en plein écran (sur les bords de l'image, si le clic sur les bords est activé, il tourne la page)\r\n"
             L"\r\n"
             L"■ Barres\r\n"
-            L"  ・Dans « {settings.tab.general} » des paramètres, vous pouvez masquer la barre d'adresse\r\n"},
+            L"  ・Dans « {settings.tab.general} » des paramètres, vous pouvez masquer la barre d'adresse et la barre d'état\r\n"
+            L"  ・Activez-y « {settings.autohidetoolbar} » pour n'afficher la barre que lorsque le curseur est tout en haut du volet droit ; l'image occupe alors tout le volet\r\n"},
         {L"help.text.tree",
             L"■ Quatre modes\r\n"
             L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
@@ -3711,10 +3719,11 @@ static void LoadDe()
             L"  ・Drücken Sie F11, um den Vollbildmodus umzuschalten\r\n"
             L"  ・Drücken Sie Esc, um zur normalen Ansicht zurückzukehren\r\n"
             L"  ・{menu.simple_mode} (X): blendet die Leisten aus, nur die Seitenleiste bleibt\r\n"
-            L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus\r\n"
+            L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus (an den Bildrändern blättert er, wenn das Klicken auf die Ränder eingeschaltet ist)\r\n"
             L"\r\n"
             L"■ Leisten\r\n"
-            L"  ・Unter „{settings.tab.general}\" in den Einstellungen lässt sich die Adressleiste ausblenden\r\n"},
+            L"  ・Unter „{settings.tab.general}\" in den Einstellungen lassen sich Adressleiste und Statusleiste ausblenden\r\n"
+            L"  ・Mit „{settings.autohidetoolbar}\" an derselben Stelle erscheint die Leiste nur, wenn der Cursor ganz oben im rechten Bereich ist; das Bild füllt dann den ganzen Bereich\r\n"},
         {L"help.text.tree",
             L"■ Vier Modi\r\n"
             L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
@@ -4129,10 +4138,11 @@ static void LoadRu()
             L"  ・Нажмите F11 для переключения полноэкранного режима\r\n"
             L"  ・Нажмите Esc для возврата к обычному виду\r\n"
             L"  ・{menu.simple_mode} (X): скрывает панели, остаётся только боковая\r\n"
-            L"  ・Двойной щелчок тоже переключает полноэкранный режим\r\n"
+            L"  ・Двойной щелчок тоже переключает полноэкранный режим (на краях изображения при включённом листании щелчком он листает страницы)\r\n"
             L"\r\n"
             L"■ Панели\r\n"
-            L"  ・В разделе «{settings.tab.general}» настроек можно скрыть адресную строку\r\n"},
+            L"  ・В разделе «{settings.tab.general}» настроек можно скрыть адресную строку и строку состояния\r\n"
+            L"  ・Включите там «{settings.autohidetoolbar}», чтобы панель появлялась только при наведении курсора на самый верх правой области; изображение тогда занимает всю область\r\n"},
         {L"help.text.tree",
             L"■ Четыре режима\r\n"
             L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
@@ -4547,10 +4557,11 @@ static void LoadVi()
             L"  ・Nhấn F11 để chuyển đổi toàn màn hình\r\n"
             L"  ・Nhấn Esc để quay lại chế độ bình thường\r\n"
             L"  ・{menu.simple_mode} (X): ẩn các thanh, chỉ giữ thanh bên\r\n"
-            L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình\r\n"
+            L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình (ở mép ảnh, khi bật nhấp mép, sẽ lật trang)\r\n"
             L"\r\n"
             L"■ Các thanh\r\n"
-            L"  ・Trong \"{settings.tab.general}\" của Cài đặt, bạn có thể ẩn thanh địa chỉ\r\n"},
+            L"  ・Trong \"{settings.tab.general}\" của Cài đặt, bạn có thể ẩn thanh địa chỉ và thanh trạng thái\r\n"
+            L"  ・Bật \"{settings.autohidetoolbar}\" ở đó để thanh công cụ chỉ hiện khi đưa con trỏ lên trên cùng khung bên phải; ảnh sẽ lấp đầy cả khung\r\n"},
         {L"help.text.tree",
             L"■ Bốn chế độ\r\n"
             L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
@@ -4965,10 +4976,11 @@ static void LoadTh()
             L"  ・กด F11 เพื่อสลับเต็มจอ\r\n"
             L"  ・กด Esc เพื่อกลับสู่มุมมองปกติ\r\n"
             L"  ・{menu.simple_mode} (X): ซ่อนแถบต่างๆ เหลือเฉพาะแถบด้านข้าง\r\n"
-            L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน\r\n"
+            L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน (ที่ขอบภาพ เมื่อเปิดการคลิกขอบ จะเป็นการเปลี่ยนหน้าแทน)\r\n"
             L"\r\n"
             L"■ แถบต่างๆ\r\n"
-            L"  ・ใน \"{settings.tab.general}\" ของการตั้งค่า ซ่อนแถบที่อยู่ได้\r\n"},
+            L"  ・ใน \"{settings.tab.general}\" ของการตั้งค่า ซ่อนแถบที่อยู่และแถบสถานะได้\r\n"
+            L"  ・เปิด \"{settings.autohidetoolbar}\" ที่เดียวกัน แถบเครื่องมือจะแสดงเฉพาะเมื่อชี้เคอร์เซอร์ที่บนสุดของบานขวา และภาพจะเต็มบานขวา\r\n"},
         {L"help.text.tree",
             L"■ สี่โหมด\r\n"
             L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"
