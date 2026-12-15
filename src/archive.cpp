@@ -535,14 +535,65 @@ static std::vector<std::wstring> LzhNamesOf(const std::wstring& file)
         std::wstring w;
         if (!s.empty())
         {
-            const int n = MultiByteToWideChar(cp, 0, s.data(), (int)s.size(), nullptr, 0);
+            // UTF-8 として正しく読めれば UTF-8（Unix の lha で作った物）、だめなら本来の文字コード（Shift_JIS など）
+            UINT use = CP_UTF8;
+            DWORD flags = MB_ERR_INVALID_CHARS;
+            int n = MultiByteToWideChar(use, flags, s.data(), (int)s.size(), nullptr, 0);
+            if (n <= 0) { use = cp; flags = 0; n = MultiByteToWideChar(use, flags, s.data(), (int)s.size(), nullptr, 0); }
             if (n <= 0) return {};
             w.resize(n);
-            MultiByteToWideChar(cp, 0, s.data(), (int)s.size(), w.data(), n);
+            MultiByteToWideChar(use, flags, s.data(), (int)s.size(), w.data(), n);
         }
         while (!w.empty() && (w[0] == L'\\' || w[0] == L'/')) w.erase(0, 1);
         out.push_back(w);
     }
+    return out;
+}
+
+// ZIP の、UTF-8 の印が無く UTF-8 としても読めない名前（古い日本の ZIP は Shift_JIS）の読み直し用。
+// 7z.dll は印の無い名前を既定の文字コード＝UTF-8（karikari のマニフェスト）で読むので化ける。
+// 本来の文字コードを指定してもう一度開き、項目の順に名前を返す。数が違う・開けなければ空。
+// （初めから本来の文字コードで開くと、Mac などで作った「印なし・UTF-8」の ZIP が逆に化ける）
+static std::vector<std::wstring> ZipNamesWithSystemCodePage(const std::wstring& file, UInt32 expected)
+{
+    std::vector<std::wstring> out;
+    const UINT cp = SystemCodePage();
+    if (!cp || cp == CP_UTF8 || !g_CreateObject) return out;
+    const GUID iid = __uuidof(IInArchive);
+    IInArchive* arc = nullptr;
+    if (FAILED(g_CreateObject(&CLSID_CFormatZip, &iid, (void**)&arc)) || !arc) return out;
+    ISetProperties* setProps = nullptr;
+    if (FAILED(arc->QueryInterface(__uuidof(ISetProperties), (void**)&setProps)) || !setProps) { arc->Release(); return out; }
+    const wchar_t* names[] = { L"cp" };
+    PROPVARIANT value;
+    PropVariantInit(&value);
+    value.vt = VT_UI4;
+    value.ulVal = cp;
+    const HRESULT hrSet = setProps->SetProperties(names, &value, 1);
+    setProps->Release();
+    HANDLE hFile = FAILED(hrSet) ? INVALID_HANDLE_VALUE
+        : CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
+                      nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+    if (hFile == INVALID_HANDLE_VALUE) { arc->Release(); return out; }
+    FileInStream* stream = new FileInStream(hFile);
+    UInt64 maxCheck = 1 << 22;
+    const HRESULT hr = arc->Open(stream, &maxCheck, nullptr);
+    stream->Release();
+    UInt32 n = 0;
+    if (SUCCEEDED(hr) && SUCCEEDED(arc->GetNumberOfItems(&n)) && n == expected)
+    {
+        out.resize(n);
+        for (UInt32 i = 0; i < n; i++)
+        {
+            PROPVARIANT prop;
+            PropVariantInit(&prop);
+            arc->GetProperty(i, kpidPath, &prop);
+            if (prop.vt == VT_BSTR && prop.bstrVal) out[i] = prop.bstrVal;
+            PropVariantClear(&prop);
+        }
+    }
+    if (SUCCEEDED(hr)) arc->Close();
+    arc->Release();
     return out;
 }
 
@@ -847,23 +898,6 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         if (GetFileInformationByHandle(hFile, &info))
             stamp = { info.ftLastWriteTime, ((ULONGLONG)info.nFileSizeHigh << 32) | info.nFileSizeLow };
 
-        // ZIP の UTF-8 の印が無い名前（古い日本の ZIP は Shift_JIS）は、この PC の本来の文字コードで読む。
-        // 指定しないと 7z.dll は既定の文字コード＝UTF-8（karikari のマニフェスト）で読み、化ける
-        if (guid == &CLSID_CFormatZip && SystemCodePage())
-        {
-            ISetProperties* setProps = nullptr;
-            if (SUCCEEDED(arc->QueryInterface(__uuidof(ISetProperties), (void**)&setProps)) && setProps)
-            {
-                const wchar_t* names[] = { L"cp" };
-                PROPVARIANT value;
-                PropVariantInit(&value);
-                value.vt = VT_UI4;
-                value.ulVal = SystemCodePage();
-                setProps->SetProperties(names, &value, 1);
-                setProps->Release();
-            }
-        }
-
         FileInStream* stream = new FileInStream(hFile);
         UInt64 maxCheck = 1 << 22;
         hr = arc->Open(stream, &maxCheck, nullptr);
@@ -919,6 +953,8 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
     handle.entryList.reserve(numItems);
     // LZH の名前はこちらで読む。数が合わなければ 7z.dll の名前のまま
     std::vector<std::wstring> lzhNames;
+    std::vector<std::wstring> zipSysNames; // ZIP の読み直した名前（UTF-8 で読めない名前がある時だけ作る）
+    bool zipSysTried = false;
     if (openedGuid == &CLSID_CFormatLzh)
     {
         lzhNames = LzhNamesOf(file);
@@ -949,6 +985,11 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         if (prop.vt == VT_BSTR && prop.bstrVal) path = prop.bstrVal;
         PropVariantClear(&prop);
         if (!lzhNames.empty() && !lzhNames[i].empty()) path = lzhNames[i];
+        if (openedGuid == &CLSID_CFormatZip && path.find(L'\uFFFD') != std::wstring::npos)
+        {
+            if (!zipSysTried) { zipSysTried = true; zipSysNames = ZipNamesWithSystemCodePage(file, numItems); }
+            if (!zipSysNames.empty() && !zipSysNames[i].empty()) path = zipSysNames[i];
+        }
         if (path.empty()) continue;
         if (!IsValidEntryPath(path)) continue; // パストラバーサル防止
 
