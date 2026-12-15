@@ -909,6 +909,8 @@ void SetTreeSortMode(TreeSortMode mode, bool descending)
     GetClientRect(hwnd, &rc);
     const int height = std::max(1, (int)SendMessageW(hwnd, TVM_GETITEMHEIGHT, 0, 0));
     const bool selVisible = hSel && TreeView_GetItemRect(hwnd, hSel, &row, FALSE) && row.top >= 0 && row.bottom <= rc.bottom;
+    // 並べ替えると、ツリーは選択中の項目を見せようとして横へもずれる。横は並べ替える前の位置に保つ
+    const int scrollX = GetScrollPos(hwnd, SB_HORZ);
 
     // 並べ替えとスクロールの途中を見せず、終わってから1度だけ描く。
     // WM_SETREDRAW で止めると、再開したときにツリーが位置を決め直して動くのが見えてしまう
@@ -930,6 +932,8 @@ void SetTreeSortMode(TreeSortMode mode, bool descending)
         first = (int)(std::find(rows.begin(), rows.end(), hSel) - rows.begin()) - row.top / height;
     first = std::max(0, std::min(first, (int)rows.size() - 1));
     if (!rows.empty()) SendMessageW(hwnd, TVM_SELECTITEM, TVGN_FIRSTVISIBLE, (LPARAM)rows[first]);
+    if (GetScrollPos(hwnd, SB_HORZ) != scrollX)
+        SendMessageW(hwnd, WM_HSCROLL, MAKEWPARAM(SB_THUMBPOSITION, scrollX), 0);
     // 消してから上から順に描く様子も見せないよう、このときだけ裏で描いてから出す
     const DWORD ex = (DWORD)SendMessageW(hwnd, TVM_GETEXTENDEDSTYLE, 0, 0);
     TreeView_SetExtendedStyle(hwnd, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);
