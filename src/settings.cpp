@@ -1769,6 +1769,9 @@ void ShowSettingsDialog(HWND hwndParent)
         SetWindowLongPtrW(g_generalControls.back(), GWLP_ID, IDC_THUMB_DISK_USED);
         GL(TX(MkButton(hDlg, right - bw, ty, bw, S(26), IDC_THUMB_DISK_CLEAR, I18nGet(L"settings.thumbdiskclear").c_str()), L"settings.thumbdiskclear"));
         ty += S(32);
+        // 上限を超えた時にどうなるか（1行）
+        GL(TX(MkLabel(hDlg, itemX, ty, right - itemX, lh, I18nGet(L"settings.thumbdisknote").c_str()), L"settings.thumbdisknote"));
+        ty += S(24);
     }
 
     Section(L"settings.display");
