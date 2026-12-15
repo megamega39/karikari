@@ -1,5 +1,13 @@
 # 開発進捗メモ
 
+## 2026-12-16: Shift_JIS の名前の ZIP が化ける不具合を直す
+
+LZH 対応の試験で見つけた、前からの不具合。UTF-8 の印が無い ZIP（古い日本の ZIP は Shift_JIS）の日本語の名前が化けていた（「表紙の次.png」→「�…̎�.png」。0x5C の所で区切られてフォルダの扱いにもなる）。
+- **原因**: karikari のマニフェストは `activeCodePage = UTF-8`。7z.dll は印の無い名前を「既定の文字コード」で読むので、UTF-8 で読まれていた
+- **直し方**: ZIP で開く時、`Open` の前に `ISetProperties` で `cp` = この PC の本来の文字コード（`GetLocaleInfoEx(LOCALE_NAME_SYSTEM_DEFAULT, LOCALE_IDEFAULTCODEPAGE)`。マニフェストの影響を受けない。日本語の Windows なら 932）を渡す。UTF-8 の印のある名前には効かない
+- 7z.exe で `-mcp=932` / `-mcp=1252` を試して、ZIP は指定が効くことを先に確かめた
+- 試験: Shift_JIS の ZIP・UTF-8 の印の ZIP とも「表紙の次.png」と出る
+
 ## 2026-12-16: LZH（.lzh / .lha）の書庫に対応
 
 ユーザーの希望: Leeyes の利用者を取り込みたい。古い日本の書庫形式 LZH を開けるように。

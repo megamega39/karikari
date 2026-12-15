@@ -58,6 +58,12 @@ IArchiveExtractCallback : public IProgress {
     STDMETHOD(SetOperationResult)(Int32 resultEOperationResult) PURE;
 };
 
+// 書庫を開く前の指定（ZIP の名前の文字コード "cp" など）
+MIDL_INTERFACE("23170F69-40C1-278A-0000-000600030000")
+ISetProperties : public IUnknown {
+    STDMETHOD(SetProperties)(const wchar_t* const* names, const PROPVARIANT* values, UInt32 numProps) PURE;
+};
+
 MIDL_INTERFACE("23170F69-40C1-278A-0000-000600600000")
 IInArchive : public IUnknown {
     STDMETHOD(Open)(IInStream *stream, const UInt64 *maxCheckStartPosition, void *openArchiveCallback) PURE;
@@ -840,6 +846,23 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         BY_HANDLE_FILE_INFORMATION info = {};
         if (GetFileInformationByHandle(hFile, &info))
             stamp = { info.ftLastWriteTime, ((ULONGLONG)info.nFileSizeHigh << 32) | info.nFileSizeLow };
+
+        // ZIP の UTF-8 の印が無い名前（古い日本の ZIP は Shift_JIS）は、この PC の本来の文字コードで読む。
+        // 指定しないと 7z.dll は既定の文字コード＝UTF-8（karikari のマニフェスト）で読み、化ける
+        if (guid == &CLSID_CFormatZip && SystemCodePage())
+        {
+            ISetProperties* setProps = nullptr;
+            if (SUCCEEDED(arc->QueryInterface(__uuidof(ISetProperties), (void**)&setProps)) && setProps)
+            {
+                const wchar_t* names[] = { L"cp" };
+                PROPVARIANT value;
+                PropVariantInit(&value);
+                value.vt = VT_UI4;
+                value.ulVal = SystemCodePage();
+                setProps->SetProperties(names, &value, 1);
+                setProps->Release();
+            }
+        }
 
         FileInStream* stream = new FileInStream(hFile);
         UInt64 maxCheck = 1 << 22;
