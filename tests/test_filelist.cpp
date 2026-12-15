@@ -77,6 +77,12 @@ TEST(IsArchiveFile, TarExtensions) {
     EXPECT_TRUE(IsArchiveFileCheck(L"book.cbt"));
 }
 
+TEST(IsArchiveFile, LzhExtensions) {
+    EXPECT_TRUE(IsArchiveFileCheck(L"book.lzh"));
+    EXPECT_TRUE(IsArchiveFileCheck(L"book.LZH"));
+    EXPECT_TRUE(IsArchiveFileCheck(L"book.lha"));
+}
+
 TEST(IsImageFile, GifExtension) {
     EXPECT_TRUE(IsImageFileCheck(L"animation.gif"));
 }

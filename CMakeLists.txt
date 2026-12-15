@@ -134,6 +134,7 @@ if(BUILD_TESTS)
         tests/test_sharp.cpp
         tests/test_text_format.cpp
         tests/test_click_zones.cpp
+        tests/test_lzh_names.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

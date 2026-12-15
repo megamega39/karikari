@@ -35,6 +35,7 @@ static void LoadJa()
         {L"type.zip",        L"ZIP 書庫"},
         {L"type.7z",         L"7z 書庫"},
         {L"type.rar",        L"RAR 書庫"},
+        {L"type.lzh",        L"LZH 書庫"},
         {L"type.pdf",        L"PDF 文書"},
         // コンテキストメニュー
         {L"ctx.fullscreen",      L"全画面"},
@@ -327,7 +328,7 @@ static void LoadJa()
             L"  ・ヘルプのキーは初期値です。設定の「{settings.tab.shortcuts}」で変えられます\r\n"
             L"\r\n"
             L"■ 書庫ファイルを開く\r\n"
-            L"  ・ZIP、7z、RAR、CBZ、CBR、CB7 の書庫に対応しています\r\n"
+            L"  ・ZIP、7z、RAR、CBZ、CBR、CB7、LZH の書庫に対応しています\r\n"
             L"  ・PDF も書庫と同じように、1冊の本として開けます\r\n"
             L"  ・書庫を開いている時は、↑ ↓ キーで同じフォルダにある前後の書庫に移動できます\r\n"
             L"  ・全画面でフォルダを見ている時は、↑ ↓ キーで前後のフォルダに移動できます\r\n"
@@ -464,6 +465,7 @@ static void LoadEn()
         {L"type.zip",        L"ZIP Archive"},
         {L"type.7z",         L"7z Archive"},
         {L"type.rar",        L"RAR Archive"},
+        {L"type.lzh",        L"LZH Archive"},
         {L"type.pdf",        L"PDF Document"},
         {L"ctx.fullscreen",      L"Fullscreen"},
         {L"ctx.copyimage",       L"Copy Image"},
@@ -744,7 +746,7 @@ static void LoadEn()
             L"  ・Keys in this help are the defaults. Change them in Settings > {settings.tab.shortcuts}\r\n"
             L"\r\n"
             L"■ Opening Archives\r\n"
-            L"  ・Supports ZIP, 7z, RAR, CBZ, CBR, and CB7 archives\r\n"
+            L"  ・Supports ZIP, 7z, RAR, CBZ, CBR, CB7 and LZH archives\r\n"
             L"  ・PDF files open as books, just like archives\r\n"
             L"  ・While an archive is open, press Up/Down to move to the previous or next archive in the same folder\r\n"
             L"  ・When viewing a folder in fullscreen, Up/Down moves to the previous or next folder\r\n"
@@ -881,6 +883,7 @@ static void LoadZhCN()
         {L"type.zip",        L"ZIP 压缩包"},
         {L"type.7z",         L"7z 压缩包"},
         {L"type.rar",        L"RAR 压缩包"},
+        {L"type.lzh",        L"LZH 压缩包"},
         {L"type.pdf",        L"PDF 文档"},
         {L"ctx.fullscreen",      L"全屏"},
         {L"ctx.copyimage",       L"复制图片"},
@@ -1161,7 +1164,7 @@ static void LoadZhCN()
             L"  ・帮助中的按键为默认值，可在设置的「{settings.tab.shortcuts}」中更改\r\n"
             L"\r\n"
             L"■ 打开压缩包\r\n"
-            L"  ・支持 ZIP、7z、RAR、CBZ、CBR、CB7 压缩包\r\n"
+            L"  ・支持 ZIP、7z、RAR、CBZ、CBR、CB7、LZH 压缩包\r\n"
             L"  ・PDF 也可以像压缩包一样作为一本书打开\r\n"
             L"  ・打开压缩包时，按 ↑ ↓ 键切换到同一文件夹中的前后压缩包\r\n"
             L"  ・全屏查看文件夹时，按 ↑ ↓ 键切换到前后文件夹\r\n"
@@ -1298,6 +1301,7 @@ static void LoadZhTW()
         {L"type.zip",        L"ZIP 壓縮檔"},
         {L"type.7z",         L"7z 壓縮檔"},
         {L"type.rar",        L"RAR 壓縮檔"},
+        {L"type.lzh",        L"LZH 壓縮檔"},
         {L"type.pdf",        L"PDF 文件"},
         {L"ctx.fullscreen",      L"全螢幕"},
         {L"ctx.copyimage",       L"複製圖片"},
@@ -1578,7 +1582,7 @@ static void LoadZhTW()
             L"  ・說明中的按鍵為預設值，可在設定的「{settings.tab.shortcuts}」中變更\r\n"
             L"\r\n"
             L"■ 開啟壓縮檔\r\n"
-            L"  ・支援 ZIP、7z、RAR、CBZ、CBR、CB7 壓縮檔\r\n"
+            L"  ・支援 ZIP、7z、RAR、CBZ、CBR、CB7、LZH 壓縮檔\r\n"
             L"  ・PDF 也可以像壓縮檔一樣當作一本書開啟\r\n"
             L"  ・開啟壓縮檔時，按 ↑ ↓ 鍵切換到同一資料夾中的前後壓縮檔\r\n"
             L"  ・全螢幕檢視資料夾時，按 ↑ ↓ 鍵切換到前後資料夾\r\n"
@@ -1715,6 +1719,7 @@ static void LoadKo()
         {L"type.zip",        L"ZIP 압축 파일"},
         {L"type.7z",         L"7z 압축 파일"},
         {L"type.rar",        L"RAR 압축 파일"},
+        {L"type.lzh",        L"LZH 압축 파일"},
         {L"type.pdf",        L"PDF 문서"},
         {L"ctx.fullscreen",      L"전체 화면"},
         {L"ctx.copyimage",       L"이미지 복사"},
@@ -1995,7 +2000,7 @@ static void LoadKo()
             L"  ・도움말의 키는 기본값이며 설정의 「{settings.tab.shortcuts}」에서 바꿀 수 있습니다\r\n"
             L"\r\n"
             L"■ 압축 파일 열기\r\n"
-            L"  ・ZIP, 7z, RAR, CBZ, CBR, CB7 압축 파일을 지원합니다\r\n"
+            L"  ・ZIP, 7z, RAR, CBZ, CBR, CB7, LZH 압축 파일을 지원합니다\r\n"
             L"  ・PDF도 압축 파일처럼 한 권의 책으로 열 수 있습니다\r\n"
             L"  ・압축 파일을 연 상태에서 ↑ ↓ 키로 같은 폴더의 이전/다음 압축 파일로 이동합니다\r\n"
             L"  ・전체 화면으로 폴더를 볼 때는 ↑ ↓ 키로 이전/다음 폴더로 이동합니다\r\n"
@@ -2132,6 +2137,7 @@ static void LoadEs()
         {L"type.zip",        L"Archivo ZIP"},
         {L"type.7z",         L"Archivo 7z"},
         {L"type.rar",        L"Archivo RAR"},
+        {L"type.lzh",        L"Archivo LZH"},
         {L"type.pdf",        L"Documento PDF"},
         {L"ctx.fullscreen",      L"Pantalla completa"},
         {L"ctx.copyimage",       L"Copiar imagen"},
@@ -2412,7 +2418,7 @@ static void LoadEs()
             L"  ・Las teclas de esta ayuda son las predeterminadas. Cámbielas en la configuración, \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir archivos comprimidos\r\n"
-            L"  ・Compatible con archivos ZIP, 7z, RAR, CBZ, CBR y CB7\r\n"
+            L"  ・Compatible con archivos ZIP, 7z, RAR, CBZ, CBR, CB7 y LZH\r\n"
             L"  ・Los PDF se abren como un libro, igual que los archivos comprimidos\r\n"
             L"  ・Con un archivo comprimido abierto, use ↑ ↓ para ir al anterior o siguiente de la misma carpeta\r\n"
             L"  ・Al ver una carpeta en pantalla completa, ↑ ↓ pasa a la carpeta anterior o siguiente\r\n"
@@ -2549,6 +2555,7 @@ static void LoadPtBR()
         {L"type.zip",        L"Arquivo ZIP"},
         {L"type.7z",         L"Arquivo 7z"},
         {L"type.rar",        L"Arquivo RAR"},
+        {L"type.lzh",        L"Arquivo LZH"},
         {L"type.pdf",        L"Documento PDF"},
         {L"ctx.fullscreen",      L"Tela cheia"},
         {L"ctx.copyimage",       L"Copiar imagem"},
@@ -2829,7 +2836,7 @@ static void LoadPtBR()
             L"  ・As teclas desta ajuda são as padrão. Altere-as nas configurações, em \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir arquivos compactados\r\n"
-            L"  ・Suporta arquivos ZIP, 7z, RAR, CBZ, CBR e CB7\r\n"
+            L"  ・Suporta arquivos ZIP, 7z, RAR, CBZ, CBR, CB7 e LZH\r\n"
             L"  ・Arquivos PDF abrem como um livro, assim como os arquivos compactados\r\n"
             L"  ・Com um arquivo compactado aberto, use ↑ ↓ para ir ao anterior ou próximo da mesma pasta\r\n"
             L"  ・Ao ver uma pasta em tela cheia, ↑ ↓ passa para a pasta anterior ou próxima\r\n"
@@ -2966,6 +2973,7 @@ static void LoadFr()
         {L"type.zip",        L"Archive ZIP"},
         {L"type.7z",         L"Archive 7z"},
         {L"type.rar",        L"Archive RAR"},
+        {L"type.lzh",        L"Archive LZH"},
         {L"type.pdf",        L"Document PDF"},
         {L"ctx.fullscreen",      L"Plein écran"},
         {L"ctx.copyimage",       L"Copier l'image"},
@@ -3246,7 +3254,7 @@ static void LoadFr()
             L"  ・Les touches indiquées sont celles par défaut. Modifiez-les dans « {settings.tab.shortcuts} » des paramètres\r\n"
             L"\r\n"
             L"■ Ouvrir des archives\r\n"
-            L"  ・Prend en charge les archives ZIP, 7z, RAR, CBZ, CBR et CB7\r\n"
+            L"  ・Prend en charge les archives ZIP, 7z, RAR, CBZ, CBR, CB7 et LZH\r\n"
             L"  ・Les PDF s'ouvrent comme un livre, comme les archives\r\n"
             L"  ・Quand une archive est ouverte, ↑ ↓ passe à l'archive précédente ou suivante du même dossier\r\n"
             L"  ・En plein écran dans un dossier, ↑ ↓ passe au dossier précédent ou suivant\r\n"
@@ -3383,6 +3391,7 @@ static void LoadDe()
         {L"type.zip",        L"ZIP-Archiv"},
         {L"type.7z",         L"7z-Archiv"},
         {L"type.rar",        L"RAR-Archiv"},
+        {L"type.lzh",        L"LZH-Archiv"},
         {L"type.pdf",        L"PDF-Dokument"},
         {L"ctx.fullscreen",      L"Vollbild"},
         {L"ctx.copyimage",       L"Bild kopieren"},
@@ -3663,7 +3672,7 @@ static void LoadDe()
             L"  ・Die Tasten in dieser Hilfe sind die Vorgaben. Ändern Sie sie unter \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Archive öffnen\r\n"
-            L"  ・Unterstützt ZIP-, 7z-, RAR-, CBZ-, CBR- und CB7-Archive\r\n"
+            L"  ・Unterstützt ZIP-, 7z-, RAR-, CBZ-, CBR-, CB7- und LZH-Archive\r\n"
             L"  ・PDFs werden wie Archive als Buch geöffnet\r\n"
             L"  ・Bei geöffnetem Archiv wechseln ↑ ↓ zum vorherigen oder nächsten Archiv im selben Ordner\r\n"
             L"  ・Im Vollbild wechseln ↑ ↓ bei einem Ordner zum vorherigen oder nächsten Ordner\r\n"
@@ -3800,6 +3809,7 @@ static void LoadRu()
         {L"type.zip",        L"Архив ZIP"},
         {L"type.7z",         L"Архив 7z"},
         {L"type.rar",        L"Архив RAR"},
+        {L"type.lzh",        L"Архив LZH"},
         {L"type.pdf",        L"Документ PDF"},
         {L"ctx.fullscreen",      L"Полный экран"},
         {L"ctx.copyimage",       L"Копировать изображение"},
@@ -4080,7 +4090,7 @@ static void LoadRu()
             L"  ・Клавиши в справке указаны по умолчанию. Их можно изменить на вкладке «{settings.tab.shortcuts}»\r\n"
             L"\r\n"
             L"■ Открытие архивов\r\n"
-            L"  ・Поддерживаются архивы ZIP, 7z, RAR, CBZ, CBR и CB7\r\n"
+            L"  ・Поддерживаются архивы ZIP, 7z, RAR, CBZ, CBR, CB7 и LZH\r\n"
             L"  ・PDF открываются как книга, так же как архивы\r\n"
             L"  ・При открытом архиве ↑ ↓ переходят к предыдущему или следующему архиву в той же папке\r\n"
             L"  ・При просмотре папки на полном экране ↑ ↓ переходят к предыдущей или следующей папке\r\n"
@@ -4217,6 +4227,7 @@ static void LoadVi()
         {L"type.zip",        L"Tệp nén ZIP"},
         {L"type.7z",         L"Tệp nén 7z"},
         {L"type.rar",        L"Tệp nén RAR"},
+        {L"type.lzh",        L"Tệp nén LZH"},
         {L"type.pdf",        L"Tài liệu PDF"},
         {L"ctx.fullscreen",      L"Toàn màn hình"},
         {L"ctx.copyimage",       L"Sao chép ảnh"},
@@ -4497,7 +4508,7 @@ static void LoadVi()
             L"  ・Các phím trong trợ giúp là mặc định. Đổi trong cài đặt, mục \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Mở tệp nén\r\n"
-            L"  ・Hỗ trợ tệp ZIP, 7z, RAR, CBZ, CBR và CB7\r\n"
+            L"  ・Hỗ trợ tệp ZIP, 7z, RAR, CBZ, CBR, CB7 và LZH\r\n"
             L"  ・Tệp PDF cũng mở như một cuốn sách, giống tệp nén\r\n"
             L"  ・Khi đang mở tệp nén, nhấn ↑ ↓ để đến tệp nén trước hoặc sau trong cùng thư mục\r\n"
             L"  ・Khi xem thư mục toàn màn hình, nhấn ↑ ↓ để đến thư mục trước hoặc sau\r\n"
@@ -4634,6 +4645,7 @@ static void LoadTh()
         {L"type.zip",        L"ไฟล์ ZIP"},
         {L"type.7z",         L"ไฟล์ 7z"},
         {L"type.rar",        L"ไฟล์ RAR"},
+        {L"type.lzh",        L"ไฟล์ LZH"},
         {L"type.pdf",        L"เอกสาร PDF"},
         {L"ctx.fullscreen",      L"เต็มหน้าจอ"},
         {L"ctx.copyimage",       L"คัดลอกภาพ"},
@@ -4914,7 +4926,7 @@ static void LoadTh()
             L"  ・ปุ่มในวิธีใช้นี้เป็นค่าเริ่มต้น เปลี่ยนได้ที่ \"{settings.tab.shortcuts}\" ในการตั้งค่า\r\n"
             L"\r\n"
             L"■ เปิดไฟล์บีบอัด\r\n"
-            L"  ・รองรับไฟล์ ZIP, 7z, RAR, CBZ, CBR และ CB7\r\n"
+            L"  ・รองรับไฟล์ ZIP, 7z, RAR, CBZ, CBR, CB7 และ LZH\r\n"
             L"  ・เปิด PDF เป็นหนังสือได้เหมือนไฟล์บีบอัด\r\n"
             L"  ・เมื่อเปิดไฟล์บีบอัด กด ↑ ↓ เพื่อไปยังไฟล์บีบอัดก่อนหน้าหรือถัดไปในโฟลเดอร์เดียวกัน\r\n"
             L"  ・เมื่อดูโฟลเดอร์แบบเต็มจอ กด ↑ ↓ เพื่อไปยังโฟลเดอร์ก่อนหน้าหรือถัดไป\r\n"

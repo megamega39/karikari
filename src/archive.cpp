@@ -7,6 +7,7 @@
 #include "stream_cache.h"
 #include "viewer.h"
 #include "pdf.h"
+#include "lzh_names.h"
 #include <shlwapi.h>
 #include <objbase.h>
 #include <propidl.h>
@@ -83,6 +84,8 @@ static const GUID CLSID_CFormatRar5 =
     { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0xCC,0x00,0x00} };
 static const GUID CLSID_CFormatTar =
     { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0xEE,0x00,0x00} };
+static const GUID CLSID_CFormatLzh =
+    { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0x06,0x00,0x00} };
 
 // IInArchive の IID — __uuidof(IInArchive) を使用
 
@@ -489,6 +492,54 @@ static bool IsRar5File(const std::wstring& path)
            header[4] == 0x1A && header[5] == 0x07 && header[6] == 0x01 && header[7] == 0x00;
 }
 
+// この PC の本来の文字コード（古い書庫の名前の文字コード。日本語の Windows なら 932）。
+// karikari は UTF-8 で動く（マニフェスト）ので、GetACP / GetOEMCP ではなく地域の設定から読む。取れなければ 0
+static UINT SystemCodePage()
+{
+    static const UINT cp = [] {
+        DWORD v = 0;
+        if (!GetLocaleInfoEx(LOCALE_NAME_SYSTEM_DEFAULT, LOCALE_IDEFAULTCODEPAGE | LOCALE_RETURN_NUMBER,
+                reinterpret_cast<LPWSTR>(&v), sizeof(v) / sizeof(WCHAR))) return 0u;
+        return (UINT)v;
+    }();
+    return cp;
+}
+
+// LZH の名前を、ヘッダーから読んで本来の文字コードで文字にする（7z.dll の名前は UTF-8 で読まれて化けるため）。
+// 項目の順に並ぶ。読めなければ空
+static std::vector<std::wstring> LzhNamesOf(const std::wstring& file)
+{
+    std::vector<std::wstring> out;
+    const UINT cp = SystemCodePage();
+    if (!cp) return out;
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
+                           nullptr, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return out;
+    std::vector<std::string> raw;
+    const bool ok = ReadLzhNames([h](uint64_t pos, void* buf, size_t size) -> size_t {
+        LARGE_INTEGER li; li.QuadPart = (LONGLONG)pos;
+        DWORD got = 0;
+        if (!SetFilePointerEx(h, li, nullptr, FILE_BEGIN) || !ReadFile(h, buf, (DWORD)size, &got, nullptr)) return 0;
+        return got;
+    }, raw);
+    CloseHandle(h);
+    if (!ok) return out;
+    for (const std::string& s : raw)
+    {
+        std::wstring w;
+        if (!s.empty())
+        {
+            const int n = MultiByteToWideChar(cp, 0, s.data(), (int)s.size(), nullptr, 0);
+            if (n <= 0) return {};
+            w.resize(n);
+            MultiByteToWideChar(cp, 0, s.data(), (int)s.size(), w.data(), n);
+        }
+        while (!w.empty() && (w[0] == L'\\' || w[0] == L'/')) w.erase(0, 1);
+        out.push_back(w);
+    }
+    return out;
+}
+
 static const GUID* GetFormatGUID(const std::wstring& path)
 {
     const wchar_t* ext = PathFindExtensionW(path.c_str());
@@ -497,6 +548,7 @@ static const GUID* GetFormatGUID(const std::wstring& path)
     if (_wcsicmp(ext, L".rar") == 0 || _wcsicmp(ext, L".cbr") == 0)
         return IsRar5File(path) ? &CLSID_CFormatRar5 : &CLSID_CFormatRar;
     if (_wcsicmp(ext, L".tar") == 0 || _wcsicmp(ext, L".cbt") == 0) return &CLSID_CFormatTar;
+    if (_wcsicmp(ext, L".lzh") == 0 || _wcsicmp(ext, L".lha") == 0) return &CLSID_CFormatLzh;
     return &CLSID_CFormatZip; // zip, cbz
 }
 
@@ -763,7 +815,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
 
     // 試行するフォーマットGUIDリスト: 拡張子判定を最初に、失敗したら全形式を試す
     const GUID* allFormats[] = {
-        &CLSID_CFormatZip, &CLSID_CFormat7z, &CLSID_CFormatRar, &CLSID_CFormatRar5, &CLSID_CFormatTar
+        &CLSID_CFormatZip, &CLSID_CFormat7z, &CLSID_CFormatRar, &CLSID_CFormatRar5, &CLSID_CFormatTar, &CLSID_CFormatLzh
     };
     const std::wstring file = ResolveArchiveFile(archivePath); // 中の書庫なら、取り出したファイル
     if (file.empty()) return nullptr;
@@ -771,6 +823,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
     const GUID* primaryGuid = GetFormatGUID(file);
 
     IInArchive* archive = nullptr;
+    const GUID* openedGuid = nullptr;
     FileStamp stamp;
 
     // まず拡張子から推定したフォーマットで試行
@@ -793,7 +846,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         hr = arc->Open(stream, &maxCheck, nullptr);
         stream->Release();
 
-        if (SUCCEEDED(hr)) { archive = arc; return true; }
+        if (SUCCEEDED(hr)) { archive = arc; openedGuid = guid; return true; }
         arc->Release();
         return false;
     };
@@ -841,6 +894,13 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
     UInt32 numItems = 0;
     archive->GetNumberOfItems(&numItems);
     handle.entryList.reserve(numItems);
+    // LZH の名前はこちらで読む。数が合わなければ 7z.dll の名前のまま
+    std::vector<std::wstring> lzhNames;
+    if (openedGuid == &CLSID_CFormatLzh)
+    {
+        lzhNames = LzhNamesOf(file);
+        if (lzhNames.size() != numItems) lzhNames.clear();
+    }
 
     for (UInt32 i = 0; i < numItems; i++)
     {
@@ -865,6 +925,7 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         std::wstring path;
         if (prop.vt == VT_BSTR && prop.bstrVal) path = prop.bstrVal;
         PropVariantClear(&prop);
+        if (!lzhNames.empty() && !lzhNames[i].empty()) path = lzhNames[i];
         if (path.empty()) continue;
         if (!IsValidEntryPath(path)) continue; // パストラバーサル防止
 
