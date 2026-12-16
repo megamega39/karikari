@@ -193,7 +193,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         0, L"STATIC", L"0 / 0",
         WS_CHILD | WS_VISIBLE | SS_CENTER | SS_CENTERIMAGE,
         0, 0, 90, 28, hLeft, nullptr, hInst, nullptr);
-    static HFONT labelFont = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0,
+    static HFONT labelFont = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0,
         CLEARTYPE_QUALITY, 0, L"Segoe UI");
     SendMessageW(g_app.wnd.hwndPageCounter, WM_SETFONT, (WPARAM)labelFont, TRUE);
     ThemeAttachToolbar(hLeft);
