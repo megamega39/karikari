@@ -1,0 +1,68 @@
+﻿karikari — 画像・漫画・動画ビューア
+====================================
+
+karikari は、Windows 向けの画像・動画・音声ビューアです。
+左のツリーでフォルダや書庫を行き来しながら、右の画面で画像や動画をすぐに表示します。
+
+■ 主な機能
+・書庫・PDF を1冊の本として開き、見開きで表示
+  （ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / LZH / PDF）。右綴じ・左綴じに対応
+・フォルダや本棚を開くと、中身を表紙で並べて表示
+・マウスジェスチャー（右ボタンを押したまま動かす）で、戻る・進む・前後の書庫
+・画像の端のクリックでページ送り（ビューアーのツールバーのカーソルのボタンでオン）
+・JPEG、PNG、WebP、AVIF、GIF アニメ、TIFF、JPEG XL、HEIC などに対応
+・MP4、MKV、WebM などの動画や、MP3、FLAC などの音声もそのまま再生
+・Direct2D による GPU 描画と先読みで、大きな画像もページ送りも速い
+・ダークモード、本棚・お気に入り・履歴・★、キーとマウスの割り当て、12言語
+
+■ 動作環境
+・Windows 10 / 11（64bit）
+・JPEG XL と HEIC/HEIF は、Windows の画像拡張機能が必要です
+  （JPEG XL は新しい Windows 11 に標準、HEIC は「HEIF 画像拡張機能」）
+
+■ 使い方
+1. zip をすべて展開します（karikari.exe と DLL を離さないでください）
+2. karikari フォルダの中の karikari.exe を起動します
+
+  ← →            前 / 次のページ
+  ↑ ↓            前 / 次の書庫
+  Home / End      最初 / 最後のページ
+  1 / 2 / 3       単独 / 見開き / 自動
+  B               綴じ方向の切り替え
+  F11             全画面
+  右ボタンのドラッグ  マウスジェスチャー
+  F1              ヘルプ（操作の一覧）
+
+キーとマウスの割り当ては、設定（歯車のボタン）で変えられます。
+
+■ 設定の保存場所
+設定・本棚・履歴などは、karikari.exe と同じフォルダに保存します。
+書き込めない場所に置いた時は、%APPDATA%\karikari に保存します
+（その時、表紙のサムネイルは %LOCALAPPDATA%\karikari\thumbs）。
+レジストリは使いません。
+
+■ アンインストール
+karikari フォルダごと削除してください。
+%APPDATA%\karikari や %LOCALAPPDATA%\karikari があれば、それも削除してください。
+
+■ 更新の確認
+起動時に GitHub へ最新版の情報を確認します（1日1回程度）。
+取得するのは最新版の情報だけです。設定で止められます。
+
+■ ライセンス
+karikari は GNU General Public License v3.0 で配布しています（同梱の LICENSE.txt）。
+ソースコード: https://github.com/megamega39/karikari
+同梱のライブラリ: 7z.dll（7-Zip、GNU LGPL）、libmpv-2.dll（mpv、GNU LGPL / GPL）
+
+■ 不具合の報告・要望
+https://github.com/megamega39/karikari/issues
+
+------------------------------------------------------------
+
+karikari - image, comic and video viewer for Windows
+
+Requirements: Windows 10 / 11 (64-bit)
+Usage: Extract the whole zip, then run karikari\karikari.exe. Press F1 for help.
+Settings are saved next to karikari.exe (or in %APPDATA%\karikari if that
+folder is not writable). No registry entries. To uninstall, delete the folder.
+License: GNU GPL v3.0 (see LICENSE.txt). Source: https://github.com/megamega39/karikari

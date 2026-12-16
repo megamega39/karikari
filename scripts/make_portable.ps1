@@ -34,6 +34,7 @@ $sources = [ordered]@{
     '7z.dll'       = 'third_party\7z.dll'
     'libmpv-2.dll' = 'third_party\libmpv-2.dll'
     'LICENSE.txt'  = 'LICENSE'
+    'readme.txt'   = 'installer\readme.txt' # 利用者向けの説明書（Vector は同梱が条件）
 }
 foreach ($src in $sources.Values) {
     $item = Get-Item -LiteralPath (Join-Path $Root $src) -ErrorAction SilentlyContinue
