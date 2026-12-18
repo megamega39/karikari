@@ -1,5 +1,11 @@
 # 開発進捗メモ
 
+## 2026-12-18: 公開前の文章の直し（ポータブル版の説明書・mpv のライセンス・ストア文）
+
+- `installer/readme.txt`（zip に入る説明書）: 端のクリックを画面クリック操作（13 か所、初めからオン、既定の割り当て）に、ページゲージ・タッチ操作を足し、書庫に TAR.GZ・画像の EPUB、画像に SVG・PSD・APNG を足した。同梱のライブラリに、exe に組み込んだ libwebp（BSD）・lunasvg・plutovg（MIT）を足した。BOM 付き UTF-8・改行はそのまま
+- mpv のライセンスを「LGPL / GPL」から「GNU GPL」に（README の英語・日本語と readme.txt）。同梱の libmpv-2.dll の中の文字列で調べた: mpv-winbuild-cmake のビルド（mpv v0.41.0-457）で、meson の設定に `-Dgpl=false` が無く（mpv の既定は GPL）、`-Drubberband=enabled`、x264・x265 も入っている。どれも GPL なのでこのビルドは GPL。v2/v3 の別は文字列から確かめられなかったので書かない（karikari は GPLv3 なので配布に問題はない）
+- `docs/store_listing.md`（日本語・英語の説明）も同じく画面クリック操作・ページゲージ・新しい形式に。Store には次に出す時に入れる
+
 ## 2026-12-18: README を 1.8.1 の後の変更に合わせる
 
 - 特徴: 「端のクリックでページ送り」を「画面クリック操作」（13 か所、初めからオン、既定の割り当て、画像だけ表示）に書き換え。ページゲージ・タッチ操作を足し、画像に SVG・PSD・APNG、書庫に TAR.GZ を足した（英語・日本語）

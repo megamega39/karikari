@@ -140,7 +140,7 @@ karikari includes the following libraries. Thank you to their authors.
 | Library | Used for | License |
 |---|---|---|
 | [7-Zip](https://www.7-zip.org/) (7z.dll) | Archives | GNU LGPL (with the unRAR restriction) |
-| [mpv](https://mpv.io/) (libmpv) | Video and audio | GPLv2+ / LGPLv2.1+ (depends on the build) |
+| [mpv](https://mpv.io/) (libmpv) | Video and audio | GNU GPL (the bundled build includes x264, x265, Rubber Band and others) |
 | [libwebp](https://chromium.googlesource.com/webm/libwebp) | Animated WebP | BSD 3-Clause |
 | [lunasvg](https://github.com/sammycage/lunasvg) / [plutovg](https://github.com/sammycage/plutovg) | SVG | MIT |
 
@@ -292,7 +292,7 @@ karikari には次のライブラリが入っています。作者の皆さん�
 | ライブラリ | 使い道 | ライセンス |
 |---|---|---|
 | [7-Zip](https://www.7-zip.org/)（7z.dll） | 書庫 | GNU LGPL（unRAR の制限付き） |
-| [mpv](https://mpv.io/)（libmpv） | 動画・音声 | GPLv2+ / LGPLv2.1+（ビルドによる） |
+| [mpv](https://mpv.io/)（libmpv） | 動画・音声 | GNU GPL（同梱のビルドは x264・x265・Rubber Band などを含むため） |
 | [libwebp](https://chromium.googlesource.com/webm/libwebp) | 動く WebP | BSD 3-Clause |
 | [lunasvg](https://github.com/sammycage/lunasvg) / [plutovg](https://github.com/sammycage/plutovg) | SVG | MIT |
 

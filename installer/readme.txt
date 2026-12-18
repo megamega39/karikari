@@ -6,11 +6,14 @@ karikari は、Windows 向けの画像・動画・音声ビューアです。
 
 ■ 主な機能
 ・書庫・PDF を1冊の本として開き、見開きで表示
-  （ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / LZH / PDF）。右綴じ・左綴じに対応
+  （ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / TAR.GZ など / LZH / PDF / 画像の EPUB）。右綴じ・左綴じに対応
 ・フォルダや本棚を開くと、中身を表紙で並べて表示
 ・マウスジェスチャー（右ボタンを押したまま動かす）で、戻る・進む・前後の書庫
-・画像の端のクリックでページ送り（ビューアーのツールバーのカーソルのボタンでオン）
-・JPEG、PNG、WebP、AVIF、GIF アニメ、TIFF、JPEG XL、HEIC などに対応
+・画面クリック操作: 画像を 13 か所に分け、場所ごとに操作を割り当て（初めからオン）。
+  既定は左右でページ、上下の真ん中で前後の書庫、下の段に本棚・履歴・サムネイル一覧・★
+・ビューアーの下にカーソルを寄せるとページゲージ（ページの小さな絵付き）
+・タッチ操作（ピンチで拡大・縮小、払ってページ、ドラッグで移動）
+・JPEG、PNG（動く APNG も）、WebP、AVIF、GIF アニメ、TIFF、SVG、PSD、JPEG XL、HEIC などに対応
 ・MP4、MKV、WebM などの動画や、MP3、FLAC などの音声もそのまま再生
 ・Direct2D による GPU 描画と先読みで、大きな画像もページ送りも速い
 ・ダークモード、本棚・お気に入り・履歴・★、キーとマウスの割り当て、12言語
@@ -52,7 +55,8 @@ karikari フォルダごと削除してください。
 ■ ライセンス
 karikari は GNU General Public License v3.0 で配布しています（同梱の LICENSE.txt）。
 ソースコード: https://github.com/megamega39/karikari
-同梱のライブラリ: 7z.dll（7-Zip、GNU LGPL）、libmpv-2.dll（mpv、GNU LGPL / GPL）
+同梱のライブラリ: 7z.dll（7-Zip、GNU LGPL）、libmpv-2.dll（mpv、GNU GPL）
+karikari.exe に組み込み: libwebp（BSD）、lunasvg・plutovg（MIT）
 
 ■ 不具合の報告・要望
 https://github.com/megamega39/karikari/issues

@@ -30,11 +30,12 @@ Partner Center の申請画面に入れる内容の下書き。パッケージ�
 **説明**
 karikari は、Windows 向けの画像・動画・音声ビューアです。左のツリーでフォルダや書庫を行き来し、右の画面で画像や動画をすぐに表示します。
 
-- 書庫・PDF を1冊の本として開き、見開きで表示（ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / LZH / PDF）。右綴じ・左綴じに対応
+- 書庫・PDF を1冊の本として開き、見開きで表示（ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / TAR.GZ など / LZH / PDF / 画像の EPUB）。右綴じ・左綴じに対応
 - フォルダや本棚を開くと、中身を表紙で並べて表示。書庫を開くと、まず中のページをサムネイルで表示
 - マウスジェスチャー（右ボタンを押したまま動かす）で、戻る・進む・前後の書庫をその場で操作
-- 画像の端のクリックでページ送り（左右でページ、上下で前後の書庫、上の角で最初・最後のページ）
-- JPEG、PNG、WebP、AVIF、GIF アニメ、TIFF、JPEG XL、HEIC などに対応
+- 画面クリック操作: 画像を 13 か所に分け、場所ごとに操作を割り当て（左右でページ、上下の真ん中で前後の書庫、下の段に本棚・履歴・サムネイル一覧・★など）
+- ビューアーの下にカーソルを寄せるとページゲージ（ページの小さな絵付き）。タッチ操作にも対応
+- JPEG、PNG（動く APNG も）、WebP、AVIF、GIF アニメ、TIFF、SVG、PSD、JPEG XL、HEIC などに対応
 - MP4、MKV、WebM などの動画や、MP3、FLAC などの音声をそのまま再生
 - Direct2D による GPU 描画と先読みで、大きな画像もページ送りも速い
 - ダークモード、本棚・お気に入り・履歴、キーとマウスとジェスチャーの割り当て、12言語に対応
@@ -56,11 +57,12 @@ A fast viewer for images, comics, and videos. Browse folders and archives in a t
 **Description**
 karikari is an image, video, and audio viewer for Windows. Browse folders and archives in the tree on the left, and see images and videos instantly on the right.
 
-- Open archives and PDFs as a book in spread view (ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / LZH / PDF), right-to-left or left-to-right
+- Open archives and PDFs as a book in spread view (ZIP / CBZ / RAR / CBR / 7z / CB7 / TAR / CBT / TAR.GZ and more / LZH / PDF / image-based EPUB), right-to-left or left-to-right
 - Open a folder or a bookshelf and its contents appear as covers. Opening an archive first shows its pages as thumbnails
 - Mouse gestures (hold the right button and move) for back, forward, and the previous / next archive
-- Click the image edges to turn pages (left / right: pages, top / bottom: previous / next archive, top corners: first / last page)
-- JPEG, PNG, WebP, AVIF, animated GIF, TIFF, JPEG XL, HEIC and more
+- Screen clicks: the image is split into 13 areas, each with its own action (left / right: pages, top / bottom centers: previous / next archive, bottom row: bookshelf, history, thumbnail list, stars and more)
+- Move the cursor to the bottom of the viewer for a page gauge with page previews. Touch is supported too
+- JPEG, PNG (including animated APNG), WebP, AVIF, animated GIF, TIFF, SVG, PSD, JPEG XL, HEIC and more
 - Play MP4, MKV, WebM videos and MP3, FLAC audio inline
 - GPU rendering with Direct2D and prefetching for fast page turns
 - Dark mode, bookshelf / favorites / history, custom keys, mouse and gestures, 12 languages
