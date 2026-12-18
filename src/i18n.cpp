@@ -26,6 +26,8 @@ static void LoadJa()
         {L"type.file",       L"ファイル"},
         {L"type.jpeg",       L"JPEG 画像"},
         {L"type.png",        L"PNG 画像"},
+        {L"type.svg",        L"SVG 画像"},
+        {L"type.psd",        L"PSD 画像"},
         {L"type.gif",        L"GIF 画像"},
         {L"type.bmp",        L"BMP 画像"},
         {L"type.webp",       L"WebP 画像"},
@@ -212,7 +214,7 @@ static void LoadJa()
         {L"settings.nav",           L"ナビゲーション"},
         {L"settings.wrap",          L"端でループする（最後から最初に戻る）"},
         {L"settings.spreadfirst",   L"見開き時に最初のページを単独表示する"},
-        {L"settings.reversepage",   L"ページ送りボタンと画像の端のクリックで、右を次のページにする"},
+        {L"settings.reversepage",   L"ページ送りボタンと画面クリック操作の左右で、右を次のページにする"},
         {L"settings.clickzones",    L"画像のクリックで操作する"},
         {L"settings.gesture",      L"マウスジェスチャーを使う"},
         {L"settings.gesturetrail", L"ジェスチャーの軌跡を表示"},
@@ -232,7 +234,7 @@ static void LoadJa()
         {L"settings.tab.click", L"画面クリック操作"},
         {L"settings.zone.default", L"既定"},
         {L"settings.zone.none", L"なし"},
-        {L"settings.zone.help", L"画像を 9 つに分けた場所ごとに、左クリックの操作を選べます（上下の段は高さの 15%、左右の列は幅の 1/4）。"},
+        {L"settings.zone.help", L"画像を 13 か所に分けた場所ごとに、左クリックの操作を選べます（上下の段は高さの 15% で横に 5 つ、真ん中の段は左右の列が幅の 1/4）。"},
         {L"settings.zone.prevbook", L"前の書庫・フォルダ"},
         {L"settings.zone.nextbook", L"次の書庫・フォルダ"},
         {L"settings.gesture.add", L"追加"},
@@ -334,14 +336,15 @@ static void LoadJa()
             L"  ・左側のツリーやファイルリストからフォルダや書庫を選んで開けます\r\n"
             L"  ・← → キーやマウスホイールでページをめくれます\r\n"
             L"  ・Home / End で最初や最後のページに飛べます\r\n"
-            L"  ・ビューアーのツールバーのカーソルのボタンでオンにすると、画像の左右の端のクリックでページを、上下の端で書庫・フォルダを移れます\r\n"
-            L"  ・左の端で次、右の端で前のページ、左上・右上の角で最後・最初のページへ飛べます（「{settings.reversepage}」をオンにすると左右が逆）\r\n"
-            L"  ・場所ごとの操作は、設定の「{settings.tab.click}」タブで 9 つのマスごとに変えられます\r\n"
+            L"  ・「{settings.clickzones}」は初めからオンです（ビューアーのツールバーのカーソルのボタンで切り替え）。画像を 13 か所に分け、場所ごとに操作が決まっています\r\n"
+            L"  ・既定では、左右でページ（左が次）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「{kb.image_only}」と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★\r\n"
+            L"  ・「{settings.reversepage}」をオンにすると、ページと最初・最後のページの左右が逆になります\r\n"
+            L"  ・場所ごとの操作は、設定の「{settings.tab.click}」タブで 13 か所それぞれ変えられます\r\n"
             L"  ・ヘルプのキーは初期値です。設定の「{settings.tab.shortcuts}」で変えられます\r\n"
             L"\r\n"
             L"■ 書庫ファイルを開く\r\n"
-            L"  ・ZIP、7z、RAR、CBZ、CBR、CB7、LZH の書庫に対応しています\r\n"
-            L"  ・PDF も書庫と同じように、1冊の本として開けます\r\n"
+            L"  ・ZIP、7z、RAR、TAR（tar.gz なども）、CBZ、CBR、CB7、CBT、LZH の書庫に対応しています\r\n"
+            L"  ・PDF と画像の EPUB も書庫と同じように、1冊の本として開けます\r\n"
             L"  ・書庫を開いている時は、↑ ↓ キーで同じフォルダにある前後の書庫に移動できます\r\n"
             L"  ・全画面でフォルダを見ている時は、↑ ↓ キーで前後のフォルダに移動できます\r\n"
             L"\r\n"
@@ -379,11 +382,18 @@ static void LoadJa()
             L"  ・F11 キーで全画面に切り替えられます\r\n"
             L"  ・Esc キーで元に戻ります\r\n"
             L"  ・{menu.simple_mode}（X）: バーを隠し、サイドバーだけを残します\r\n"
-            L"  ・ダブルクリックでも全画面を切り替えられます（端のクリックをオンにした時の画像の端では、ページ送りになります）\r\n"
+            L"  ・ダブルクリックでも全画面を切り替えられます（操作を割り当てた場所では全画面にならず、その操作になります。既定では真ん中で全画面になります）\r\n"
             L"\r\n"
             L"■ バーの表示\r\n"
             L"  ・設定の「{settings.tab.general}」で、アドレスバーとステータスバーを隠せます\r\n"
-            L"  ・同じ所の「{settings.autohidetoolbar}」をオンにすると、ツールバーはカーソルを右の画面のいちばん上に合わせた時だけ出て、画像は右の画面いっぱいに表示されます\r\n"},
+            L"  ・同じ所の「{settings.autohidetoolbar}」をオンにすると、ツールバーはカーソルを右の画面のいちばん上に合わせた時だけ出て、画像は右の画面いっぱいに表示されます\r\n"
+            L"\r\n"
+            L"■ ページゲージ\r\n"
+            L"  ・ビューアーの下にカーソルを寄せると帯が出ます。押すかドラッグでそのページへ飛べ、ページの小さな絵と番号が出ます\r\n"
+            L"  ・設定の「{settings.tab.general}」の「{settings.pagegauge}」で切れます\r\n"
+            L"\r\n"
+            L"■ タッチ操作\r\n"
+            L"  ・ピンチで拡大・縮小、横に払って前後のページへ、拡大中はドラッグで画像を動かせます\r\n"},
         {L"help.text.tree",
             L"■ 4つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
@@ -469,6 +479,8 @@ static void LoadEn()
         {L"type.file",       L"File"},
         {L"type.jpeg",       L"JPEG Image"},
         {L"type.png",        L"PNG Image"},
+        {L"type.svg",        L"SVG Image"},
+        {L"type.psd",        L"PSD Image"},
         {L"type.gif",        L"GIF Image"},
         {L"type.bmp",        L"BMP Image"},
         {L"type.webp",       L"WebP Image"},
@@ -643,7 +655,7 @@ static void LoadEn()
         {L"settings.nav",           L"Navigation"},
         {L"settings.wrap",          L"Loop at edges (wrap from last to first)"},
         {L"settings.spreadfirst",   L"Show first page as single in spread mode"},
-        {L"settings.reversepage",   L"Make the right side go to the next page (page buttons and image edge clicks)"},
+        {L"settings.reversepage",   L"Make the right side go to the next page (page buttons and left/right screen clicks)"},
         {L"settings.clickzones",    L"Use clicks on the image"},
         {L"settings.gesture",      L"Use mouse gestures"},
         {L"settings.gesturetrail", L"Show gesture trail"},
@@ -663,7 +675,7 @@ static void LoadEn()
         {L"settings.tab.click", L"Screen clicks"},
         {L"settings.zone.default", L"Default"},
         {L"settings.zone.none", L"None"},
-        {L"settings.zone.help", L"Choose a left-click action for each of the 9 areas of the image (top and bottom rows are 15% of the height, left and right columns 1/4 of the width)."},
+        {L"settings.zone.help", L"Choose a left-click action for each of the 13 areas of the image (the top and bottom rows are 15% of the height with 5 areas each; in the middle row, the left and right columns are 1/4 of the width)."},
         {L"settings.zone.prevbook", L"Previous archive / folder"},
         {L"settings.zone.nextbook", L"Next archive / folder"},
         {L"settings.gesture.add", L"Add"},
@@ -765,14 +777,15 @@ static void LoadEn()
             L"  ・Select a folder or archive from the tree or file list on the left to open it\r\n"
             L"  ・Use the Left/Right arrow keys or mouse wheel to turn pages\r\n"
             L"  ・Press Home/End to jump to the first or last page\r\n"
-            L"  ・Turn on the cursor button on the viewer toolbar to click the left/right edges of the image to turn pages and the top/bottom edges to move between archives/folders\r\n"
-            L"  ・The left edge goes to the next page and the right edge to the previous one; the top-left/top-right corners jump to the last/first page (reversed when \"{settings.reversepage}\" is on)\r\n"
-            L"  ・You can change the action of each of the 9 areas in the \u201c{settings.tab.click}\u201d tab of the settings\r\n"
+            L"  ・“{settings.clickzones}” is on by default (toggle it with the cursor button on the viewer toolbar). The image is split into 13 areas, each with its own action\r\n"
+            L"  ・By default: left/right turn pages (left is next), the top-left/top-right corners jump to the last/first page, the top/bottom centers move to the previous/next archive or folder, the inner top areas run “{kb.image_only}” and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars\r\n"
+            L"  ・Turning on “{settings.reversepage}” swaps left and right for pages and for the first/last page\r\n"
+            L"  ・You can change the action of each of the 13 areas in the “{settings.tab.click}” tab of the settings\r\n"
             L"  ・Keys in this help are the defaults. Change them in Settings > {settings.tab.shortcuts}\r\n"
             L"\r\n"
             L"■ Opening Archives\r\n"
-            L"  ・Supports ZIP, 7z, RAR, CBZ, CBR, CB7 and LZH archives\r\n"
-            L"  ・PDF files open as books, just like archives\r\n"
+            L"  ・Supports ZIP, 7z, RAR, TAR (including tar.gz and similar), CBZ, CBR, CB7, CBT and LZH archives\r\n"
+            L"  ・PDF files and image-based EPUB files open as books, just like archives\r\n"
             L"  ・While an archive is open, press Up/Down to move to the previous or next archive in the same folder\r\n"
             L"  ・When viewing a folder in fullscreen, Up/Down moves to the previous or next folder\r\n"
             L"\r\n"
@@ -810,11 +823,18 @@ static void LoadEn()
             L"  ・Press F11 to toggle fullscreen\r\n"
             L"  ・Press Esc to return to normal view\r\n"
             L"  ・{menu.simple_mode} (X): hides the bars and keeps only the sidebar\r\n"
-            L"  ・Double-click also toggles fullscreen (on the image edges, when edge clicks are on, it turns pages instead)\r\n"
+            L"  ・Double-click also toggles fullscreen (areas with a screen-click action run that action instead; by default only the center toggles fullscreen)\r\n"
             L"\r\n"
             L"■ Bars\r\n"
             L"  ・In \"{settings.tab.general}\" in Settings, you can hide the address bar and the status bar\r\n"
-            L"  ・Turn on \"{settings.autohidetoolbar}\" there to show the toolbar only when the cursor is at the very top of the right pane; the image then fills the whole right pane\r\n"},
+            L"  ・Turn on \"{settings.autohidetoolbar}\" there to show the toolbar only when the cursor is at the very top of the right pane; the image then fills the whole right pane\r\n"
+            L"\r\n"
+            L"■ Page gauge\r\n"
+            L"  ・Move the cursor to the bottom of the viewer to show a gauge. Click or drag to jump to a page; a small preview and the page number appear\r\n"
+            L"  ・Turn it off with “{settings.pagegauge}” in the “{settings.tab.general}” tab of the settings\r\n"
+            L"\r\n"
+            L"■ Touch\r\n"
+            L"  ・Pinch to zoom, swipe sideways for the previous/next page, and drag to move a zoomed image\r\n"},
         {L"help.text.tree",
             L"■ Four Modes\r\n"
             L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
@@ -900,6 +920,8 @@ static void LoadZhCN()
         {L"type.file",       L"文件"},
         {L"type.jpeg",       L"JPEG 图片"},
         {L"type.png",        L"PNG 图片"},
+        {L"type.svg",        L"SVG 图片"},
+        {L"type.psd",        L"PSD 图片"},
         {L"type.gif",        L"GIF 图片"},
         {L"type.bmp",        L"BMP 图片"},
         {L"type.webp",       L"WebP 图片"},
@@ -1074,7 +1096,7 @@ static void LoadZhCN()
         {L"settings.nav",           L"导航"},
         {L"settings.wrap",          L"循环到开头"},
         {L"settings.spreadfirst",   L"双页首页单独显示"},
-        {L"settings.reversepage",   L"翻页按钮和图片边缘点击以右侧为下一页"},
+        {L"settings.reversepage",   L"翻页按钮和屏幕点击的左右以右侧为下一页"},
         {L"settings.clickzones",    L"通过点击图片进行操作"},
         {L"settings.gesture",      L"使用鼠标手势"},
         {L"settings.gesturetrail", L"显示手势轨迹"},
@@ -1094,7 +1116,7 @@ static void LoadZhCN()
         {L"settings.tab.click", L"屏幕点击操作"},
         {L"settings.zone.default", L"默认"},
         {L"settings.zone.none", L"无"},
-        {L"settings.zone.help", L"可为图片的 9 个区域分别选择左键点击的操作（上下两行为高度的 15%，左右两列为宽度的 1/4）。"},
+        {L"settings.zone.help", L"可为图片的 13 个区域分别选择左键点击的操作（上下两行为高度的 15%，各分 5 个；中间一行的左右两列为宽度的 1/4）。"},
         {L"settings.zone.prevbook", L"上一个压缩包・文件夹"},
         {L"settings.zone.nextbook", L"下一个压缩包・文件夹"},
         {L"settings.gesture.add", L"添加"},
@@ -1196,14 +1218,15 @@ static void LoadZhCN()
             L"  ・从左侧的树形视图或文件列表中选择文件夹或压缩包打开\r\n"
             L"  ・使用 ← → 键或鼠标滚轮翻页\r\n"
             L"  ・按 Home / End 跳转到第一页或最后一页\r\n"
-            L"  ・开启查看器工具栏的光标按钮后，点击图片左右边缘可翻页，点击上下边缘可切换压缩包/文件夹\r\n"
-            L"  ・左边缘为下一页、右边缘为上一页，左上角/右上角跳到最后一页/第一页（开启「{settings.reversepage}」时左右相反）\r\n"
-            L"  ・可在设置的「{settings.tab.click}」选项卡中更改 9 个区域各自的操作\r\n"
+            L"  ・「{settings.clickzones}」默认开启（用查看器工具栏的光标按钮切换）。图片分为 13 个区域，每个区域有各自的操作\r\n"
+            L"  ・默认：左右翻页（左为下一页），左上角/右上角跳到最后一页/第一页，上下中间切换上一个/下一个压缩包・文件夹，上方内侧为「{kb.image_only}」和返回上级文件夹，下方一行为书架・历史・缩略图列表・★\r\n"
+            L"  ・开启「{settings.reversepage}」后，翻页和第一页/最后一页的左右相反\r\n"
+            L"  ・可在设置的「{settings.tab.click}」选项卡中更改 13 个区域各自的操作\r\n"
             L"  ・帮助中的按键为默认值，可在设置的「{settings.tab.shortcuts}」中更改\r\n"
             L"\r\n"
             L"■ 打开压缩包\r\n"
-            L"  ・支持 ZIP、7z、RAR、CBZ、CBR、CB7、LZH 压缩包\r\n"
-            L"  ・PDF 也可以像压缩包一样作为一本书打开\r\n"
+            L"  ・支持 ZIP、7z、RAR、TAR（含 tar.gz 等）、CBZ、CBR、CB7、CBT、LZH 压缩包\r\n"
+            L"  ・PDF 和图片 EPUB 也可以像压缩包一样作为一本书打开\r\n"
             L"  ・打开压缩包时，按 ↑ ↓ 键切换到同一文件夹中的前后压缩包\r\n"
             L"  ・全屏查看文件夹时，按 ↑ ↓ 键切换到前后文件夹\r\n"
             L"\r\n"
@@ -1241,11 +1264,18 @@ static void LoadZhCN()
             L"  ・按 F11 切换全屏\r\n"
             L"  ・按 Esc 返回正常视图\r\n"
             L"  ・{menu.simple_mode}（X）：隐藏各栏，仅保留侧边栏\r\n"
-            L"  ・双击也可切换全屏（开启边缘点击时，在图片边缘双击会翻页）\r\n"
+            L"  ・双击也可切换全屏（分配了操作的区域会执行该操作；默认仅中间可切换全屏）\r\n"
             L"\r\n"
             L"■ 栏的显示\r\n"
             L"  ・在设置的「{settings.tab.general}」中可隐藏地址栏和状态栏\r\n"
-            L"  ・在同一处开启「{settings.autohidetoolbar}」后，仅当光标移到右侧画面最上方时显示工具栏，图片会占满整个右侧画面\r\n"},
+            L"  ・在同一处开启「{settings.autohidetoolbar}」后，仅当光标移到右侧画面最上方时显示工具栏，图片会占满整个右侧画面\r\n"
+            L"\r\n"
+            L"■ 页面进度条\r\n"
+            L"  ・光标移到查看器底部时显示进度条。点击或拖动可跳到该页，并显示该页的小图和页码\r\n"
+            L"  ・可在设置的「{settings.tab.general}」中通过「{settings.pagegauge}」关闭\r\n"
+            L"\r\n"
+            L"■ 触摸操作\r\n"
+            L"  ・双指捏合缩放，横向滑动切换上一页/下一页，放大时拖动可移动图片\r\n"},
         {L"help.text.tree",
             L"■ 四种模式\r\n"
             L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
@@ -1331,6 +1361,8 @@ static void LoadZhTW()
         {L"type.file",       L"檔案"},
         {L"type.jpeg",       L"JPEG 圖片"},
         {L"type.png",        L"PNG 圖片"},
+        {L"type.svg",        L"SVG 圖片"},
+        {L"type.psd",        L"PSD 圖片"},
         {L"type.gif",        L"GIF 圖片"},
         {L"type.bmp",        L"BMP 圖片"},
         {L"type.webp",       L"WebP 圖片"},
@@ -1505,7 +1537,7 @@ static void LoadZhTW()
         {L"settings.nav",           L"導覽"},
         {L"settings.wrap",          L"循環到開頭"},
         {L"settings.spreadfirst",   L"雙頁首頁單獨顯示"},
-        {L"settings.reversepage",   L"翻頁按鈕和圖片邊緣點擊以右側為下一頁"},
+        {L"settings.reversepage",   L"翻頁按鈕和螢幕點擊的左右以右側為下一頁"},
         {L"settings.clickzones",    L"透過點擊圖片進行操作"},
         {L"settings.gesture",      L"使用滑鼠手勢"},
         {L"settings.gesturetrail", L"顯示手勢軌跡"},
@@ -1525,7 +1557,7 @@ static void LoadZhTW()
         {L"settings.tab.click", L"螢幕點擊操作"},
         {L"settings.zone.default", L"預設"},
         {L"settings.zone.none", L"無"},
-        {L"settings.zone.help", L"可為圖片的 9 個區域分別選擇左鍵點擊的操作（上下兩列為高度的 15%，左右兩欄為寬度的 1/4）。"},
+        {L"settings.zone.help", L"可為圖片的 13 個區域分別選擇左鍵點擊的操作（上下兩列為高度的 15%，各分 5 個；中間一列的左右兩欄為寬度的 1/4）。"},
         {L"settings.zone.prevbook", L"上一個壓縮檔・資料夾"},
         {L"settings.zone.nextbook", L"下一個壓縮檔・資料夾"},
         {L"settings.gesture.add", L"新增"},
@@ -1627,14 +1659,15 @@ static void LoadZhTW()
             L"  ・從左側的樹狀檢視或檔案清單中選擇資料夾或壓縮檔開啟\r\n"
             L"  ・使用 ← → 鍵或滑鼠滾輪翻頁\r\n"
             L"  ・按 Home / End 跳到第一頁或最後一頁\r\n"
-            L"  ・開啟檢視器工具列的游標按鈕後，點擊圖片左右邊緣可翻頁，點擊上下邊緣可切換壓縮檔/資料夾\r\n"
-            L"  ・左邊緣為下一頁、右邊緣為上一頁，左上角/右上角跳到最後一頁/第一頁（開啟「{settings.reversepage}」時左右相反）\r\n"
-            L"  ・可在設定的「{settings.tab.click}」分頁中變更 9 個區域各自的操作\r\n"
+            L"  ・「{settings.clickzones}」預設開啟（用檢視器工具列的游標按鈕切換）。圖片分為 13 個區域，每個區域有各自的操作\r\n"
+            L"  ・預設：左右翻頁（左為下一頁），左上角/右上角跳到最後一頁/第一頁，上下中間切換上一個/下一個壓縮檔・資料夾，上方內側為「{kb.image_only}」和回到上層資料夾，下方一列為書架・歷史・縮圖清單・★\r\n"
+            L"  ・開啟「{settings.reversepage}」後，翻頁和第一頁/最後一頁的左右相反\r\n"
+            L"  ・可在設定的「{settings.tab.click}」分頁中變更 13 個區域各自的操作\r\n"
             L"  ・說明中的按鍵為預設值，可在設定的「{settings.tab.shortcuts}」中變更\r\n"
             L"\r\n"
             L"■ 開啟壓縮檔\r\n"
-            L"  ・支援 ZIP、7z、RAR、CBZ、CBR、CB7、LZH 壓縮檔\r\n"
-            L"  ・PDF 也可以像壓縮檔一樣當作一本書開啟\r\n"
+            L"  ・支援 ZIP、7z、RAR、TAR（含 tar.gz 等）、CBZ、CBR、CB7、CBT、LZH 壓縮檔\r\n"
+            L"  ・PDF 和圖片 EPUB 也可以像壓縮檔一樣當作一本書開啟\r\n"
             L"  ・開啟壓縮檔時，按 ↑ ↓ 鍵切換到同一資料夾中的前後壓縮檔\r\n"
             L"  ・全螢幕檢視資料夾時，按 ↑ ↓ 鍵切換到前後資料夾\r\n"
             L"\r\n"
@@ -1672,11 +1705,18 @@ static void LoadZhTW()
             L"  ・按 F11 切換全螢幕\r\n"
             L"  ・按 Esc 返回正常檢視\r\n"
             L"  ・{menu.simple_mode}（X）：隱藏各列，僅保留側邊欄\r\n"
-            L"  ・按兩下也可切換全螢幕（開啟邊緣點擊時，在圖片邊緣按兩下會翻頁）\r\n"
+            L"  ・按兩下也可切換全螢幕（指定了操作的區域會執行該操作；預設僅中間可切換全螢幕）\r\n"
             L"\r\n"
             L"■ 列的顯示\r\n"
             L"  ・在設定的「{settings.tab.general}」中可隱藏網址列和狀態列\r\n"
-            L"  ・在同一處開啟「{settings.autohidetoolbar}」後，僅當游標移到右側畫面最上方時顯示工具列，圖片會佔滿整個右側畫面\r\n"},
+            L"  ・在同一處開啟「{settings.autohidetoolbar}」後，僅當游標移到右側畫面最上方時顯示工具列，圖片會佔滿整個右側畫面\r\n"
+            L"\r\n"
+            L"■ 頁面進度條\r\n"
+            L"  ・游標移到檢視器底部時顯示進度條。點擊或拖曳可跳到該頁，並顯示該頁的小圖和頁碼\r\n"
+            L"  ・可在設定的「{settings.tab.general}」中透過「{settings.pagegauge}」關閉\r\n"
+            L"\r\n"
+            L"■ 觸控操作\r\n"
+            L"  ・雙指捏合縮放，橫向滑動切換上一頁/下一頁，放大時拖曳可移動圖片\r\n"},
         {L"help.text.tree",
             L"■ 四種模式\r\n"
             L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
@@ -1762,6 +1802,8 @@ static void LoadKo()
         {L"type.file",       L"파일"},
         {L"type.jpeg",       L"JPEG 이미지"},
         {L"type.png",        L"PNG 이미지"},
+        {L"type.svg",        L"SVG 이미지"},
+        {L"type.psd",        L"PSD 이미지"},
         {L"type.gif",        L"GIF 이미지"},
         {L"type.bmp",        L"BMP 이미지"},
         {L"type.webp",       L"WebP 이미지"},
@@ -1936,7 +1978,7 @@ static void LoadKo()
         {L"settings.nav",           L"탐색"},
         {L"settings.wrap",          L"끝에서 처음으로 순환"},
         {L"settings.spreadfirst",   L"양면 모드에서 첫 페이지 단독 표시"},
-        {L"settings.reversepage",   L"페이지 버튼과 이미지 가장자리 클릭에서 오른쪽을 다음 페이지로"},
+        {L"settings.reversepage",   L"페이지 버튼과 화면 클릭의 좌우에서 오른쪽을 다음 페이지로"},
         {L"settings.clickzones",    L"이미지 클릭으로 조작"},
         {L"settings.gesture",      L"마우스 제스처 사용"},
         {L"settings.gesturetrail", L"제스처 궤적 표시"},
@@ -1956,7 +1998,7 @@ static void LoadKo()
         {L"settings.tab.click", L"화면 클릭 조작"},
         {L"settings.zone.default", L"기본값"},
         {L"settings.zone.none", L"없음"},
-        {L"settings.zone.help", L"이미지를 9개로 나눈 영역마다 왼쪽 클릭 동작을 고를 수 있습니다 (위아래 줄은 높이의 15%, 좌우 열은 너비의 1/4)."},
+        {L"settings.zone.help", L"이미지를 13개로 나눈 영역마다 왼쪽 클릭 동작을 고를 수 있습니다 (위아래 줄은 높이의 15%로 각각 5개, 가운데 줄의 좌우 열은 너비의 1/4)."},
         {L"settings.zone.prevbook", L"이전 압축 파일·폴더"},
         {L"settings.zone.nextbook", L"다음 압축 파일·폴더"},
         {L"settings.gesture.add", L"추가"},
@@ -2058,14 +2100,15 @@ static void LoadKo()
             L"  ・왼쪽의 트리나 파일 목록에서 폴더 또는 압축 파일을 선택하여 열 수 있습니다\r\n"
             L"  ・← → 키 또는 마우스 휠로 페이지를 넘길 수 있습니다\r\n"
             L"  ・Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
-            L"  ・뷰어 도구 모음의 커서 버튼을 켜면 이미지 좌우 가장자리 클릭으로 페이지를, 위아래 가장자리로 압축 파일/폴더를 이동합니다\r\n"
-            L"  ・왼쪽 가장자리는 다음, 오른쪽은 이전 페이지, 왼쪽 위/오른쪽 위 모서리는 마지막/첫 페이지로 이동합니다 (「{settings.reversepage}」를 켜면 반대)\r\n"
-            L"  ・설정의 「{settings.tab.click}」 탭에서 9개 영역의 동작을 각각 바꿀 수 있습니다\r\n"
+            L"  ・「{settings.clickzones}」는 처음부터 켜져 있습니다 (뷰어 도구 모음의 커서 버튼으로 전환). 이미지를 13개 영역으로 나누어 영역마다 동작이 정해져 있습니다\r\n"
+            L"  ・기본값: 좌우는 페이지 (왼쪽이 다음), 왼쪽 위/오른쪽 위 모서리는 마지막/첫 페이지, 위아래 가운데는 이전/다음 압축 파일·폴더, 위쪽 안쪽은 「{kb.image_only}」와 상위 폴더로, 아래 줄은 책장·기록·썸네일 목록·★\r\n"
+            L"  ・「{settings.reversepage}」를 켜면 페이지와 첫/마지막 페이지의 좌우가 반대가 됩니다\r\n"
+            L"  ・설정의 「{settings.tab.click}」 탭에서 13개 영역의 동작을 각각 바꿀 수 있습니다\r\n"
             L"  ・도움말의 키는 기본값이며 설정의 「{settings.tab.shortcuts}」에서 바꿀 수 있습니다\r\n"
             L"\r\n"
             L"■ 압축 파일 열기\r\n"
-            L"  ・ZIP, 7z, RAR, CBZ, CBR, CB7, LZH 압축 파일을 지원합니다\r\n"
-            L"  ・PDF도 압축 파일처럼 한 권의 책으로 열 수 있습니다\r\n"
+            L"  ・ZIP, 7z, RAR, TAR (tar.gz 등 포함), CBZ, CBR, CB7, CBT, LZH 압축 파일을 지원합니다\r\n"
+            L"  ・PDF와 이미지 EPUB도 압축 파일처럼 한 권의 책으로 열 수 있습니다\r\n"
             L"  ・압축 파일을 연 상태에서 ↑ ↓ 키로 같은 폴더의 이전/다음 압축 파일로 이동합니다\r\n"
             L"  ・전체 화면으로 폴더를 볼 때는 ↑ ↓ 키로 이전/다음 폴더로 이동합니다\r\n"
             L"\r\n"
@@ -2103,11 +2146,18 @@ static void LoadKo()
             L"  ・F11 키로 전체 화면을 전환합니다\r\n"
             L"  ・Esc 키로 일반 보기로 돌아갑니다\r\n"
             L"  ・{menu.simple_mode} (X): 바를 숨기고 사이드바만 남깁니다\r\n"
-            L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다 (가장자리 클릭을 켠 경우 이미지 가장자리에서는 페이지를 넘깁니다)\r\n"
+            L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다 (동작을 지정한 영역에서는 그 동작을 합니다. 기본값에서는 가운데에서만 전체 화면 전환)\r\n"
             L"\r\n"
             L"■ 바 표시\r\n"
             L"  ・설정의 「{settings.tab.general}」에서 주소 표시줄과 상태 표시줄을 숨길 수 있습니다\r\n"
-            L"  ・같은 곳의 「{settings.autohidetoolbar}」를 켜면 커서를 오른쪽 화면 맨 위에 올렸을 때만 도구 모음이 나타나고, 이미지는 오른쪽 화면 전체에 표시됩니다\r\n"},
+            L"  ・같은 곳의 「{settings.autohidetoolbar}」를 켜면 커서를 오른쪽 화면 맨 위에 올렸을 때만 도구 모음이 나타나고, 이미지는 오른쪽 화면 전체에 표시됩니다\r\n"
+            L"\r\n"
+            L"■ 페이지 게이지\r\n"
+            L"  ・커서를 뷰어 아래쪽으로 가져가면 게이지가 나타납니다. 클릭하거나 드래그하면 그 페이지로 이동하며, 페이지의 작은 그림과 번호가 표시됩니다\r\n"
+            L"  ・설정의 「{settings.tab.general}」에서 「{settings.pagegauge}」로 끌 수 있습니다\r\n"
+            L"\r\n"
+            L"■ 터치 조작\r\n"
+            L"  ・핀치로 확대·축소, 옆으로 밀어 이전/다음 페이지, 확대 중에는 드래그로 이미지를 이동합니다\r\n"},
         {L"help.text.tree",
             L"■ 네 가지 모드\r\n"
             L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
@@ -2193,6 +2243,8 @@ static void LoadEs()
         {L"type.file",       L"Archivo"},
         {L"type.jpeg",       L"Imagen JPEG"},
         {L"type.png",        L"Imagen PNG"},
+        {L"type.svg",        L"Imagen SVG"},
+        {L"type.psd",        L"Imagen PSD"},
         {L"type.gif",        L"Imagen GIF"},
         {L"type.bmp",        L"Imagen BMP"},
         {L"type.webp",       L"Imagen WebP"},
@@ -2367,7 +2419,7 @@ static void LoadEs()
         {L"settings.nav",           L"Navegación"},
         {L"settings.wrap",          L"Repetir en los extremos"},
         {L"settings.spreadfirst",   L"Mostrar primera página sola en doble página"},
-        {L"settings.reversepage",   L"Usar la derecha para la página siguiente (botones de página y clic en los bordes)"},
+        {L"settings.reversepage",   L"Usar la derecha para la página siguiente (botones de página y clics izquierda/derecha en pantalla)"},
         {L"settings.clickzones",    L"Usar clics sobre la imagen"},
         {L"settings.gesture",      L"Usar gestos del ratón"},
         {L"settings.gesturetrail", L"Mostrar el trazo del gesto"},
@@ -2387,7 +2439,7 @@ static void LoadEs()
         {L"settings.tab.click", L"Clics en pantalla"},
         {L"settings.zone.default", L"Predeterminado"},
         {L"settings.zone.none", L"Ninguno"},
-        {L"settings.zone.help", L"Elija la acción del clic izquierdo para cada una de las 9 zonas de la imagen (filas superior e inferior: 15% de la altura; columnas izquierda y derecha: 1/4 del ancho)."},
+        {L"settings.zone.help", L"Elija la acción del clic izquierdo para cada una de las 13 zonas de la imagen (filas superior e inferior: 15% de la altura, con 5 zonas cada una; en la fila central, columnas izquierda y derecha: 1/4 del ancho)."},
         {L"settings.zone.prevbook", L"Archivo comprimido / carpeta anterior"},
         {L"settings.zone.nextbook", L"Archivo comprimido / carpeta siguiente"},
         {L"settings.gesture.add", L"Añadir"},
@@ -2489,14 +2541,15 @@ static void LoadEs()
             L"  ・Seleccione una carpeta o archivo comprimido desde el árbol o la lista de archivos a la izquierda\r\n"
             L"  ・Use las teclas ← → o la rueda del ratón para pasar páginas\r\n"
             L"  ・Presione Home / End para ir a la primera o última página\r\n"
-            L"  ・Active el botón del cursor en la barra del visor para pasar página con los bordes izquierdo/derecho de la imagen y cambiar de archivo/carpeta con los bordes superior/inferior\r\n"
-            L"  ・El borde izquierdo pasa a la página siguiente y el derecho a la anterior; las esquinas superior izquierda/derecha llevan a la última/primera página (al revés con \"{settings.reversepage}\" activado)\r\n"
-            L"  ・Puede cambiar la acción de cada una de las 9 zonas en la pestaña «{settings.tab.click}» de la configuración\r\n"
+            L"  ・«{settings.clickzones}» está activado de forma predeterminada (cámbielo con el botón del cursor en la barra del visor). La imagen se divide en 13 zonas, cada una con su acción\r\n"
+            L"  ・Predeterminado: izquierda/derecha pasan página (izquierda = siguiente), las esquinas superior izquierda/derecha llevan a la última/primera página, los centros superior/inferior cambian al archivo comprimido o carpeta anterior/siguiente, las zonas interiores superiores ejecutan «{kb.image_only}» y suben a la carpeta superior, y la fila inferior abre la estantería, el historial, la lista de miniaturas y las estrellas\r\n"
+            L"  ・Al activar «{settings.reversepage}» se invierten izquierda y derecha para las páginas y para la primera/última página\r\n"
+            L"  ・Puede cambiar la acción de cada una de las 13 zonas en la pestaña «{settings.tab.click}» de la configuración\r\n"
             L"  ・Las teclas de esta ayuda son las predeterminadas. Cámbielas en la configuración, \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir archivos comprimidos\r\n"
-            L"  ・Compatible con archivos ZIP, 7z, RAR, CBZ, CBR, CB7 y LZH\r\n"
-            L"  ・Los PDF se abren como un libro, igual que los archivos comprimidos\r\n"
+            L"  ・Compatible con archivos ZIP, 7z, RAR, TAR (incluidos tar.gz y similares), CBZ, CBR, CB7, CBT y LZH\r\n"
+            L"  ・Los PDF y los EPUB de imágenes se abren como un libro, igual que los archivos comprimidos\r\n"
             L"  ・Con un archivo comprimido abierto, use ↑ ↓ para ir al anterior o siguiente de la misma carpeta\r\n"
             L"  ・Al ver una carpeta en pantalla completa, ↑ ↓ pasa a la carpeta anterior o siguiente\r\n"
             L"\r\n"
@@ -2534,11 +2587,18 @@ static void LoadEs()
             L"  ・Presione F11 para alternar pantalla completa\r\n"
             L"  ・Presione Esc para volver a la vista normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta las barras y deja solo la barra lateral\r\n"
-            L"  ・El doble clic también alterna la pantalla completa (en los bordes de la imagen, con el clic en bordes activado, pasa página)\r\n"
+            L"  ・El doble clic también alterna la pantalla completa (en las zonas con una acción asignada se ejecuta esa acción; de forma predeterminada solo el centro alterna la pantalla completa)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
             L"  ・En \"{settings.tab.general}\" de la configuración puede ocultar la barra de direcciones y la barra de estado\r\n"
-            L"  ・Active allí \"{settings.autohidetoolbar}\" para mostrar la barra solo con el cursor en la parte superior del panel derecho; la imagen ocupa todo el panel\r\n"},
+            L"  ・Active allí \"{settings.autohidetoolbar}\" para mostrar la barra solo con el cursor en la parte superior del panel derecho; la imagen ocupa todo el panel\r\n"
+            L"\r\n"
+            L"■ Indicador de páginas\r\n"
+            L"  ・Lleve el cursor a la parte inferior del visor para mostrar el indicador. Haga clic o arrastre para ir a una página; aparecen una miniatura y el número de página\r\n"
+            L"  ・Se desactiva con «{settings.pagegauge}» en la pestaña «{settings.tab.general}» de la configuración\r\n"
+            L"\r\n"
+            L"■ Táctil\r\n"
+            L"  ・Pellizque para hacer zoom, deslice de lado para la página anterior/siguiente y arrastre para mover una imagen ampliada\r\n"},
         {L"help.text.tree",
             L"■ Cuatro modos\r\n"
             L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
@@ -2624,6 +2684,8 @@ static void LoadPtBR()
         {L"type.file",       L"Arquivo"},
         {L"type.jpeg",       L"Imagem JPEG"},
         {L"type.png",        L"Imagem PNG"},
+        {L"type.svg",        L"Imagem SVG"},
+        {L"type.psd",        L"Imagem PSD"},
         {L"type.gif",        L"Imagem GIF"},
         {L"type.bmp",        L"Imagem BMP"},
         {L"type.webp",       L"Imagem WebP"},
@@ -2798,7 +2860,7 @@ static void LoadPtBR()
         {L"settings.nav",           L"Navegação"},
         {L"settings.wrap",          L"Repetir nas extremidades"},
         {L"settings.spreadfirst",   L"Mostrar primeira página sozinha"},
-        {L"settings.reversepage",   L"Usar a direita para a próxima página (botões de página e clique nas bordas)"},
+        {L"settings.reversepage",   L"Usar a direita para a próxima página (botões de página e cliques esquerda/direita na tela)"},
         {L"settings.clickzones",    L"Usar cliques na imagem"},
         {L"settings.gesture",      L"Usar gestos do mouse"},
         {L"settings.gesturetrail", L"Mostrar o traço do gesto"},
@@ -2818,7 +2880,7 @@ static void LoadPtBR()
         {L"settings.tab.click", L"Cliques na tela"},
         {L"settings.zone.default", L"Padrão"},
         {L"settings.zone.none", L"Nenhum"},
-        {L"settings.zone.help", L"Escolha a ação do clique esquerdo para cada uma das 9 áreas da imagem (linhas de cima e de baixo: 15% da altura; colunas esquerda e direita: 1/4 da largura)."},
+        {L"settings.zone.help", L"Escolha a ação do clique esquerdo para cada uma das 13 áreas da imagem (linhas de cima e de baixo: 15% da altura, com 5 áreas cada; na linha do meio, colunas esquerda e direita: 1/4 da largura)."},
         {L"settings.zone.prevbook", L"Arquivo compactado / pasta anterior"},
         {L"settings.zone.nextbook", L"Próximo arquivo compactado / pasta"},
         {L"settings.gesture.add", L"Adicionar"},
@@ -2920,14 +2982,15 @@ static void LoadPtBR()
             L"  ・Selecione uma pasta ou arquivo compactado na árvore ou lista de arquivos à esquerda\r\n"
             L"  ・Use as teclas ← → ou a roda do mouse para virar páginas\r\n"
             L"  ・Pressione Home / End para ir à primeira ou última página\r\n"
-            L"  ・Ative o botão do cursor na barra do visualizador para virar a página clicando nas bordas esquerda/direita da imagem e trocar de arquivo/pasta pelas bordas de cima/baixo\r\n"
-            L"  ・A borda esquerda vai para a próxima página e a direita para a anterior; os cantos superior esquerdo/direito vão para a última/primeira página (invertido com \"{settings.reversepage}\" ativado)\r\n"
-            L"  ・Você pode mudar a ação de cada uma das 9 áreas na aba \u201c{settings.tab.click}\u201d das configurações\r\n"
+            L"  ・“{settings.clickzones}” vem ativado por padrão (alterne com o botão do cursor na barra do visualizador). A imagem é dividida em 13 áreas, cada uma com sua ação\r\n"
+            L"  ・Padrão: esquerda/direita viram a página (esquerda = próxima), os cantos superior esquerdo/direito vão para a última/primeira página, os centros de cima/baixo trocam para o arquivo compactado ou pasta anterior/seguinte, as áreas internas de cima executam “{kb.image_only}” e sobem para a pasta pai, e a linha de baixo abre a estante, o histórico, a lista de miniaturas e as estrelas\r\n"
+            L"  ・Ativar “{settings.reversepage}” inverte esquerda e direita para as páginas e para a primeira/última página\r\n"
+            L"  ・Você pode mudar a ação de cada uma das 13 áreas na aba “{settings.tab.click}” das configurações\r\n"
             L"  ・As teclas desta ajuda são as padrão. Altere-as nas configurações, em \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir arquivos compactados\r\n"
-            L"  ・Suporta arquivos ZIP, 7z, RAR, CBZ, CBR, CB7 e LZH\r\n"
-            L"  ・Arquivos PDF abrem como um livro, assim como os arquivos compactados\r\n"
+            L"  ・Suporta arquivos ZIP, 7z, RAR, TAR (incluindo tar.gz e similares), CBZ, CBR, CB7, CBT e LZH\r\n"
+            L"  ・Arquivos PDF e EPUB de imagens abrem como um livro, assim como os arquivos compactados\r\n"
             L"  ・Com um arquivo compactado aberto, use ↑ ↓ para ir ao anterior ou próximo da mesma pasta\r\n"
             L"  ・Ao ver uma pasta em tela cheia, ↑ ↓ passa para a pasta anterior ou próxima\r\n"
             L"\r\n"
@@ -2965,11 +3028,18 @@ static void LoadPtBR()
             L"  ・Pressione F11 para alternar tela cheia\r\n"
             L"  ・Pressione Esc para voltar à visualização normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta as barras e mantém só a barra lateral\r\n"
-            L"  ・O clique duplo também alterna a tela cheia (nas bordas da imagem, com o clique nas bordas ativado, vira a página)\r\n"
+            L"  ・O clique duplo também alterna a tela cheia (nas áreas com uma ação atribuída, executa essa ação; por padrão só o centro alterna a tela cheia)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
             L"  ・Em \"{settings.tab.general}\" nas configurações, você pode ocultar a barra de endereço e a barra de status\r\n"
-            L"  ・Ative ali \"{settings.autohidetoolbar}\" para mostrar a barra só com o cursor no topo do painel direito; a imagem ocupa todo o painel\r\n"},
+            L"  ・Ative ali \"{settings.autohidetoolbar}\" para mostrar a barra só com o cursor no topo do painel direito; a imagem ocupa todo o painel\r\n"
+            L"\r\n"
+            L"■ Indicador de páginas\r\n"
+            L"  ・Leve o cursor à parte de baixo do visualizador para mostrar o indicador. Clique ou arraste para ir a uma página; aparecem uma miniatura e o número da página\r\n"
+            L"  ・Desative em “{settings.pagegauge}” na aba “{settings.tab.general}” das configurações\r\n"
+            L"\r\n"
+            L"■ Toque\r\n"
+            L"  ・Faça pinça para dar zoom, deslize para o lado para a página anterior/próxima e arraste para mover uma imagem ampliada\r\n"},
         {L"help.text.tree",
             L"■ Quatro modos\r\n"
             L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
@@ -3055,6 +3125,8 @@ static void LoadFr()
         {L"type.file",       L"Fichier"},
         {L"type.jpeg",       L"Image JPEG"},
         {L"type.png",        L"Image PNG"},
+        {L"type.svg",        L"Image SVG"},
+        {L"type.psd",        L"Image PSD"},
         {L"type.gif",        L"Image GIF"},
         {L"type.bmp",        L"Image BMP"},
         {L"type.webp",       L"Image WebP"},
@@ -3229,7 +3301,7 @@ static void LoadFr()
         {L"settings.nav",           L"Navigation"},
         {L"settings.wrap",          L"Boucler aux extrémités"},
         {L"settings.spreadfirst",   L"Première page seule en double page"},
-        {L"settings.reversepage",   L"Utiliser la droite pour la page suivante (boutons de page et clic sur les bords)"},
+        {L"settings.reversepage",   L"Utiliser la droite pour la page suivante (boutons de page et clics gauche/droite à l'écran)"},
         {L"settings.clickzones",    L"Utiliser les clics sur l'image"},
         {L"settings.gesture",      L"Utiliser les gestes de la souris"},
         {L"settings.gesturetrail", L"Afficher le tracé du geste"},
@@ -3249,7 +3321,7 @@ static void LoadFr()
         {L"settings.tab.click", L"Clics sur l'écran"},
         {L"settings.zone.default", L"Par défaut"},
         {L"settings.zone.none", L"Aucune"},
-        {L"settings.zone.help", L"Choisissez l'action du clic gauche pour chacune des 9 zones de l'image (rangées du haut et du bas : 15 % de la hauteur ; colonnes gauche et droite : 1/4 de la largeur)."},
+        {L"settings.zone.help", L"Choisissez l'action du clic gauche pour chacune des 13 zones de l'image (rangées du haut et du bas : 15 % de la hauteur, 5 zones chacune ; dans la rangée du milieu, colonnes gauche et droite : 1/4 de la largeur)."},
         {L"settings.zone.prevbook", L"Archive / dossier précédent"},
         {L"settings.zone.nextbook", L"Archive / dossier suivant"},
         {L"settings.gesture.add", L"Ajouter"},
@@ -3351,14 +3423,15 @@ static void LoadFr()
             L"  ・Sélectionnez un dossier ou une archive dans l'arborescence ou la liste de fichiers à gauche\r\n"
             L"  ・Utilisez les touches ← → ou la molette de la souris pour tourner les pages\r\n"
             L"  ・Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
-            L"  ・Activez le bouton du curseur dans la barre de la visionneuse pour tourner les pages avec les bords gauche/droit de l'image et changer d'archive/dossier avec les bords haut/bas\r\n"
-            L"  ・Le bord gauche passe à la page suivante et le droit à la précédente ; les coins supérieurs gauche/droit mènent à la dernière/première page (inversés si « {settings.reversepage} » est activé)\r\n"
-            L"  ・Vous pouvez changer l'action de chacune des 9 zones dans l'onglet « {settings.tab.click} » des paramètres\r\n"
+            L"  ・« {settings.clickzones} » est activé par défaut (basculez-le avec le bouton du curseur dans la barre de la visionneuse). L'image est divisée en 13 zones, chacune avec son action\r\n"
+            L"  ・Par défaut : gauche/droite tournent les pages (gauche = suivante), les coins supérieurs gauche/droit mènent à la dernière/première page, les centres haut/bas passent à l'archive ou au dossier précédent/suivant, les zones intérieures du haut lancent « {kb.image_only} » et remontent au dossier parent, et la rangée du bas ouvre la bibliothèque, l'historique, la liste des miniatures et les étoiles\r\n"
+            L"  ・Activer « {settings.reversepage} » inverse la gauche et la droite pour les pages et pour la première/dernière page\r\n"
+            L"  ・Vous pouvez changer l'action de chacune des 13 zones dans l'onglet « {settings.tab.click} » des paramètres\r\n"
             L"  ・Les touches indiquées sont celles par défaut. Modifiez-les dans « {settings.tab.shortcuts} » des paramètres\r\n"
             L"\r\n"
             L"■ Ouvrir des archives\r\n"
-            L"  ・Prend en charge les archives ZIP, 7z, RAR, CBZ, CBR, CB7 et LZH\r\n"
-            L"  ・Les PDF s'ouvrent comme un livre, comme les archives\r\n"
+            L"  ・Prend en charge les archives ZIP, 7z, RAR, TAR (y compris tar.gz et similaires), CBZ, CBR, CB7, CBT et LZH\r\n"
+            L"  ・Les PDF et les EPUB d'images s'ouvrent comme un livre, comme les archives\r\n"
             L"  ・Quand une archive est ouverte, ↑ ↓ passe à l'archive précédente ou suivante du même dossier\r\n"
             L"  ・En plein écran dans un dossier, ↑ ↓ passe au dossier précédent ou suivant\r\n"
             L"\r\n"
@@ -3396,11 +3469,18 @@ static void LoadFr()
             L"  ・Appuyez sur F11 pour basculer en plein écran\r\n"
             L"  ・Appuyez sur Échap pour revenir à la vue normale\r\n"
             L"  ・{menu.simple_mode} (X) : masque les barres et garde la barre latérale\r\n"
-            L"  ・Le double-clic bascule aussi en plein écran (sur les bords de l'image, si le clic sur les bords est activé, il tourne la page)\r\n"
+            L"  ・Le double-clic bascule aussi en plein écran (dans les zones ayant une action, il exécute cette action ; par défaut, seul le centre bascule en plein écran)\r\n"
             L"\r\n"
             L"■ Barres\r\n"
             L"  ・Dans « {settings.tab.general} » des paramètres, vous pouvez masquer la barre d'adresse et la barre d'état\r\n"
-            L"  ・Activez-y « {settings.autohidetoolbar} » pour n'afficher la barre que lorsque le curseur est tout en haut du volet droit ; l'image occupe alors tout le volet\r\n"},
+            L"  ・Activez-y « {settings.autohidetoolbar} » pour n'afficher la barre que lorsque le curseur est tout en haut du volet droit ; l'image occupe alors tout le volet\r\n"
+            L"\r\n"
+            L"■ Jauge de pages\r\n"
+            L"  ・Approchez le curseur du bas de la visionneuse pour afficher une jauge. Cliquez ou faites glisser pour aller à une page ; une miniature et le numéro de page s'affichent\r\n"
+            L"  ・Désactivez-la avec « {settings.pagegauge} » dans l'onglet « {settings.tab.general} » des paramètres\r\n"
+            L"\r\n"
+            L"■ Tactile\r\n"
+            L"  ・Pincez pour zoomer, balayez latéralement pour la page précédente/suivante et faites glisser pour déplacer une image agrandie\r\n"},
         {L"help.text.tree",
             L"■ Quatre modes\r\n"
             L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
@@ -3486,6 +3566,8 @@ static void LoadDe()
         {L"type.file",       L"Datei"},
         {L"type.jpeg",       L"JPEG-Bild"},
         {L"type.png",        L"PNG-Bild"},
+        {L"type.svg",        L"SVG-Bild"},
+        {L"type.psd",        L"PSD-Bild"},
         {L"type.gif",        L"GIF-Bild"},
         {L"type.bmp",        L"BMP-Bild"},
         {L"type.webp",       L"WebP-Bild"},
@@ -3660,7 +3742,7 @@ static void LoadDe()
         {L"settings.nav",           L"Navigation"},
         {L"settings.wrap",          L"An Enden wiederholen"},
         {L"settings.spreadfirst",   L"Erste Seite einzeln anzeigen"},
-        {L"settings.reversepage",   L"Rechts zur nächsten Seite (Seitentasten und Klick auf die Bildränder)"},
+        {L"settings.reversepage",   L"Rechts zur nächsten Seite (Seitentasten und Bildschirmklicks links/rechts)"},
         {L"settings.clickzones",    L"Klicks auf das Bild verwenden"},
         {L"settings.gesture",      L"Mausgesten verwenden"},
         {L"settings.gesturetrail", L"Gestenspur anzeigen"},
@@ -3680,7 +3762,7 @@ static void LoadDe()
         {L"settings.tab.click", L"Bildschirmklicks"},
         {L"settings.zone.default", L"Standard"},
         {L"settings.zone.none", L"Keine"},
-        {L"settings.zone.help", L"Wählen Sie für jeden der 9 Bereiche des Bildes die Aktion des Linksklicks (obere und untere Reihe: 15 % der Höhe; linke und rechte Spalte: 1/4 der Breite)."},
+        {L"settings.zone.help", L"Wählen Sie für jeden der 13 Bereiche des Bildes die Aktion des Linksklicks (obere und untere Reihe: 15 % der Höhe mit je 5 Bereichen; in der mittleren Reihe linke und rechte Spalte: 1/4 der Breite)."},
         {L"settings.zone.prevbook", L"Vorheriges Archiv / vorheriger Ordner"},
         {L"settings.zone.nextbook", L"Nächstes Archiv / nächster Ordner"},
         {L"settings.gesture.add", L"Hinzufügen"},
@@ -3782,14 +3864,15 @@ static void LoadDe()
             L"  ・Wählen Sie einen Ordner oder ein Archiv aus dem Baum oder der Dateiliste links\r\n"
             L"  ・Verwenden Sie die Tasten ← → oder das Mausrad zum Blättern\r\n"
             L"  ・Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
-            L"  ・Mit der Cursor-Schaltfläche in der Betrachter-Leiste einschalten: Klick auf den linken/rechten Bildrand blättert, oberer/unterer Rand wechselt Archiv/Ordner\r\n"
-            L"  ・Der linke Rand blättert vor, der rechte zurück; die Ecken oben links/rechts springen zur letzten/ersten Seite (umgekehrt, wenn „{settings.reversepage}\" eingeschaltet ist)\r\n"
-            L"  ・Die Aktion jedes der 9 Bereiche können Sie in den Einstellungen im Reiter \u201e{settings.tab.click}\u201c ändern\r\n"
+            L"  ・„{settings.clickzones}“ ist von Anfang an eingeschaltet (umschalten mit der Cursor-Schaltfläche in der Betrachter-Leiste). Das Bild ist in 13 Bereiche geteilt, jeder mit eigener Aktion\r\n"
+            L"  ・Standard: links/rechts blättern (links = nächste Seite), die Ecken oben links/rechts springen zur letzten/ersten Seite, die Mitte oben/unten wechselt zum vorherigen/nächsten Archiv oder Ordner, die inneren oberen Bereiche führen „{kb.image_only}“ aus und gehen zum übergeordneten Ordner, die untere Reihe öffnet Bücherregal, Verlauf, Miniaturliste und Sterne\r\n"
+            L"  ・Mit „{settings.reversepage}“ werden links und rechts für Seiten und für die erste/letzte Seite getauscht\r\n"
+            L"  ・Die Aktion jedes der 13 Bereiche können Sie in den Einstellungen im Reiter „{settings.tab.click}“ ändern\r\n"
             L"  ・Die Tasten in dieser Hilfe sind die Vorgaben. Ändern Sie sie unter \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Archive öffnen\r\n"
-            L"  ・Unterstützt ZIP-, 7z-, RAR-, CBZ-, CBR-, CB7- und LZH-Archive\r\n"
-            L"  ・PDFs werden wie Archive als Buch geöffnet\r\n"
+            L"  ・Unterstützt ZIP-, 7z-, RAR-, TAR- (auch tar.gz usw.), CBZ-, CBR-, CB7-, CBT- und LZH-Archive\r\n"
+            L"  ・PDFs und Bild-EPUBs werden wie Archive als Buch geöffnet\r\n"
             L"  ・Bei geöffnetem Archiv wechseln ↑ ↓ zum vorherigen oder nächsten Archiv im selben Ordner\r\n"
             L"  ・Im Vollbild wechseln ↑ ↓ bei einem Ordner zum vorherigen oder nächsten Ordner\r\n"
             L"\r\n"
@@ -3827,11 +3910,18 @@ static void LoadDe()
             L"  ・Drücken Sie F11, um den Vollbildmodus umzuschalten\r\n"
             L"  ・Drücken Sie Esc, um zur normalen Ansicht zurückzukehren\r\n"
             L"  ・{menu.simple_mode} (X): blendet die Leisten aus, nur die Seitenleiste bleibt\r\n"
-            L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus (an den Bildrändern blättert er, wenn das Klicken auf die Ränder eingeschaltet ist)\r\n"
+            L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus (in Bereichen mit zugewiesener Aktion wird diese ausgeführt; standardmäßig schaltet nur die Mitte in den Vollbildmodus)\r\n"
             L"\r\n"
             L"■ Leisten\r\n"
             L"  ・Unter „{settings.tab.general}\" in den Einstellungen lassen sich Adressleiste und Statusleiste ausblenden\r\n"
-            L"  ・Mit „{settings.autohidetoolbar}\" an derselben Stelle erscheint die Leiste nur, wenn der Cursor ganz oben im rechten Bereich ist; das Bild füllt dann den ganzen Bereich\r\n"},
+            L"  ・Mit „{settings.autohidetoolbar}\" an derselben Stelle erscheint die Leiste nur, wenn der Cursor ganz oben im rechten Bereich ist; das Bild füllt dann den ganzen Bereich\r\n"
+            L"\r\n"
+            L"■ Seitenanzeige\r\n"
+            L"  ・Bewegen Sie den Cursor an den unteren Rand des Betrachters, um eine Seitenanzeige einzublenden. Klicken oder ziehen Sie, um zu einer Seite zu springen; ein kleines Vorschaubild und die Seitenzahl erscheinen\r\n"
+            L"  ・Ausschalten mit „{settings.pagegauge}“ im Reiter „{settings.tab.general}“ der Einstellungen\r\n"
+            L"\r\n"
+            L"■ Touch\r\n"
+            L"  ・Mit zwei Fingern zoomen, seitlich wischen für die vorherige/nächste Seite, im vergrößerten Bild ziehen zum Verschieben\r\n"},
         {L"help.text.tree",
             L"■ Vier Modi\r\n"
             L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
@@ -3917,6 +4007,8 @@ static void LoadRu()
         {L"type.file",       L"Файл"},
         {L"type.jpeg",       L"Изображение JPEG"},
         {L"type.png",        L"Изображение PNG"},
+        {L"type.svg",        L"Изображение SVG"},
+        {L"type.psd",        L"Изображение PSD"},
         {L"type.gif",        L"Изображение GIF"},
         {L"type.bmp",        L"Изображение BMP"},
         {L"type.webp",       L"Изображение WebP"},
@@ -4091,7 +4183,7 @@ static void LoadRu()
         {L"settings.nav",           L"Навигация"},
         {L"settings.wrap",          L"Зациклить на краях"},
         {L"settings.spreadfirst",   L"Первая страница отдельно"},
-        {L"settings.reversepage",   L"Справа — следующая страница (кнопки страниц и щелчок по краям)"},
+        {L"settings.reversepage",   L"Справа — следующая страница (кнопки страниц и щелчки слева/справа по экрану)"},
         {L"settings.clickzones",    L"Управление щелчками по изображению"},
         {L"settings.gesture",      L"Жесты мышью"},
         {L"settings.gesturetrail", L"Показывать след жеста"},
@@ -4111,7 +4203,7 @@ static void LoadRu()
         {L"settings.tab.click", L"Щелчки по экрану"},
         {L"settings.zone.default", L"По умолчанию"},
         {L"settings.zone.none", L"Нет"},
-        {L"settings.zone.help", L"Выберите действие левого щелчка для каждой из 9 областей изображения (верхний и нижний ряды — 15% высоты, левый и правый столбцы — 1/4 ширины)."},
+        {L"settings.zone.help", L"Выберите действие левого щелчка для каждой из 13 областей изображения (верхний и нижний ряды — 15% высоты, по 5 областей; в среднем ряду левый и правый столбцы — 1/4 ширины)."},
         {L"settings.zone.prevbook", L"Предыдущий архив / папка"},
         {L"settings.zone.nextbook", L"Следующий архив / папка"},
         {L"settings.gesture.add", L"Добавить"},
@@ -4213,14 +4305,15 @@ static void LoadRu()
             L"  ・Выберите папку или архив в дереве или списке файлов слева\r\n"
             L"  ・Используйте клавиши ← → или колесо мыши для перелистывания\r\n"
             L"  ・Нажмите Home / End для перехода к первой или последней странице\r\n"
-            L"  ・Включите кнопку с курсором на панели просмотра: щелчок по левому/правому краю изображения листает страницы, по верхнему/нижнему — меняет архив/папку\r\n"
-            L"  ・Левый край — следующая страница, правый — предыдущая; верхний левый/правый угол — последняя/первая страница (наоборот, если включено «{settings.reversepage}»)\r\n"
-            L"  ・Действие каждой из 9 областей можно изменить на вкладке «{settings.tab.click}» в настройках\r\n"
+            L"  ・«{settings.clickzones}» включено по умолчанию (переключается кнопкой с курсором на панели просмотра). Изображение разделено на 13 областей, у каждой своё действие\r\n"
+            L"  ・По умолчанию: слева/справа — листание (слева — следующая), верхний левый/правый угол — последняя/первая страница, центр сверху/снизу — предыдущий/следующий архив или папка, внутренние верхние области — «{kb.image_only}» и переход в родительскую папку, нижний ряд — книжная полка, история, список миниатюр и звёзды\r\n"
+            L"  ・Если включить «{settings.reversepage}», лево и право меняются местами для страниц и для первой/последней страницы\r\n"
+            L"  ・Действие каждой из 13 областей можно изменить на вкладке «{settings.tab.click}» в настройках\r\n"
             L"  ・Клавиши в справке указаны по умолчанию. Их можно изменить на вкладке «{settings.tab.shortcuts}»\r\n"
             L"\r\n"
             L"■ Открытие архивов\r\n"
-            L"  ・Поддерживаются архивы ZIP, 7z, RAR, CBZ, CBR, CB7 и LZH\r\n"
-            L"  ・PDF открываются как книга, так же как архивы\r\n"
+            L"  ・Поддерживаются архивы ZIP, 7z, RAR, TAR (включая tar.gz и подобные), CBZ, CBR, CB7, CBT и LZH\r\n"
+            L"  ・PDF и EPUB с изображениями открываются как книга, так же как архивы\r\n"
             L"  ・При открытом архиве ↑ ↓ переходят к предыдущему или следующему архиву в той же папке\r\n"
             L"  ・При просмотре папки на полном экране ↑ ↓ переходят к предыдущей или следующей папке\r\n"
             L"\r\n"
@@ -4258,11 +4351,18 @@ static void LoadRu()
             L"  ・Нажмите F11 для переключения полноэкранного режима\r\n"
             L"  ・Нажмите Esc для возврата к обычному виду\r\n"
             L"  ・{menu.simple_mode} (X): скрывает панели, остаётся только боковая\r\n"
-            L"  ・Двойной щелчок тоже переключает полноэкранный режим (на краях изображения при включённом листании щелчком он листает страницы)\r\n"
+            L"  ・Двойной щелчок тоже переключает полноэкранный режим (в областях с назначенным действием выполняется это действие; по умолчанию полноэкранный режим переключается только в центре)\r\n"
             L"\r\n"
             L"■ Панели\r\n"
             L"  ・В разделе «{settings.tab.general}» настроек можно скрыть адресную строку и строку состояния\r\n"
-            L"  ・Включите там «{settings.autohidetoolbar}», чтобы панель появлялась только при наведении курсора на самый верх правой области; изображение тогда занимает всю область\r\n"},
+            L"  ・Включите там «{settings.autohidetoolbar}», чтобы панель появлялась только при наведении курсора на самый верх правой области; изображение тогда занимает всю область\r\n"
+            L"\r\n"
+            L"■ Шкала страниц\r\n"
+            L"  ・Подведите курсор к нижней части области просмотра, чтобы показать шкалу. Щёлкните или перетащите, чтобы перейти к странице; появятся миниатюра и номер страницы\r\n"
+            L"  ・Отключается параметром «{settings.pagegauge}» на вкладке «{settings.tab.general}» в настройках\r\n"
+            L"\r\n"
+            L"■ Сенсорное управление\r\n"
+            L"  ・Сведение пальцев — масштаб, свайп вбок — предыдущая/следующая страница, при увеличении перетаскивание сдвигает изображение\r\n"},
         {L"help.text.tree",
             L"■ Четыре режима\r\n"
             L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
@@ -4348,6 +4448,8 @@ static void LoadVi()
         {L"type.file",       L"Tệp"},
         {L"type.jpeg",       L"Ảnh JPEG"},
         {L"type.png",        L"Ảnh PNG"},
+        {L"type.svg",        L"Ảnh SVG"},
+        {L"type.psd",        L"Ảnh PSD"},
         {L"type.gif",        L"Ảnh GIF"},
         {L"type.bmp",        L"Ảnh BMP"},
         {L"type.webp",       L"Ảnh WebP"},
@@ -4522,7 +4624,7 @@ static void LoadVi()
         {L"settings.nav",           L"Điều hướng"},
         {L"settings.wrap",          L"Lặp ở cuối"},
         {L"settings.spreadfirst",   L"Trang đầu đơn trong chế độ đôi"},
-        {L"settings.reversepage",   L"Bên phải là trang sau (nút chuyển trang và nhấp mép ảnh)"},
+        {L"settings.reversepage",   L"Bên phải là trang sau (nút chuyển trang và nhấp trái/phải trên màn hình)"},
         {L"settings.clickzones",    L"Thao tác bằng cách nhấp vào ảnh"},
         {L"settings.gesture",      L"Dùng cử chỉ chuột"},
         {L"settings.gesturetrail", L"Hiện vệt cử chỉ"},
@@ -4542,7 +4644,7 @@ static void LoadVi()
         {L"settings.tab.click", L"Nhấp màn hình"},
         {L"settings.zone.default", L"Mặc định"},
         {L"settings.zone.none", L"Không"},
-        {L"settings.zone.help", L"Chọn thao tác nhấp chuột trái cho từng vùng trong 9 vùng của ảnh (hàng trên và dưới: 15% chiều cao; cột trái và phải: 1/4 chiều rộng)."},
+        {L"settings.zone.help", L"Chọn thao tác nhấp chuột trái cho từng vùng trong 13 vùng của ảnh (hàng trên và dưới: 15% chiều cao, mỗi hàng 5 vùng; ở hàng giữa, cột trái và phải: 1/4 chiều rộng)."},
         {L"settings.zone.prevbook", L"Tệp nén / thư mục trước"},
         {L"settings.zone.nextbook", L"Tệp nén / thư mục sau"},
         {L"settings.gesture.add", L"Thêm"},
@@ -4644,14 +4746,15 @@ static void LoadVi()
             L"  ・Chọn thư mục hoặc tệp nén từ cây hoặc danh sách tệp bên trái\r\n"
             L"  ・Sử dụng phím ← → hoặc con lăn chuột để lật trang\r\n"
             L"  ・Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
-            L"  ・Bật nút con trỏ trên thanh công cụ trình xem để nhấp mép trái/phải của ảnh mà lật trang, mép trên/dưới để chuyển tệp nén/thư mục\r\n"
-            L"  ・Mép trái sang trang sau, mép phải về trang trước; góc trên trái/phải nhảy đến trang cuối/trang đầu (đảo ngược khi bật \"{settings.reversepage}\")\r\n"
-            L"  ・Có thể đổi thao tác của từng vùng trong 9 vùng ở thẻ \u201c{settings.tab.click}\u201d của cài đặt\r\n"
+            L"  ・“{settings.clickzones}” được bật sẵn (chuyển bằng nút con trỏ trên thanh công cụ trình xem). Ảnh được chia thành 13 vùng, mỗi vùng có thao tác riêng\r\n"
+            L"  ・Mặc định: trái/phải để lật trang (trái là trang sau), góc trên trái/phải đến trang cuối/trang đầu, giữa trên/dưới chuyển tệp nén hoặc thư mục trước/sau, các vùng phía trong hàng trên chạy “{kb.image_only}” và lên thư mục cha, hàng dưới mở giá sách, lịch sử, danh sách hình thu nhỏ và dấu sao\r\n"
+            L"  ・Bật “{settings.reversepage}” sẽ đảo trái/phải cho lật trang và cho trang đầu/cuối\r\n"
+            L"  ・Có thể đổi thao tác của từng vùng trong 13 vùng ở thẻ “{settings.tab.click}” của cài đặt\r\n"
             L"  ・Các phím trong trợ giúp là mặc định. Đổi trong cài đặt, mục \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Mở tệp nén\r\n"
-            L"  ・Hỗ trợ tệp ZIP, 7z, RAR, CBZ, CBR, CB7 và LZH\r\n"
-            L"  ・Tệp PDF cũng mở như một cuốn sách, giống tệp nén\r\n"
+            L"  ・Hỗ trợ tệp ZIP, 7z, RAR, TAR (cả tar.gz v.v.), CBZ, CBR, CB7, CBT và LZH\r\n"
+            L"  ・Tệp PDF và EPUB dạng ảnh cũng mở như một cuốn sách, giống tệp nén\r\n"
             L"  ・Khi đang mở tệp nén, nhấn ↑ ↓ để đến tệp nén trước hoặc sau trong cùng thư mục\r\n"
             L"  ・Khi xem thư mục toàn màn hình, nhấn ↑ ↓ để đến thư mục trước hoặc sau\r\n"
             L"\r\n"
@@ -4689,11 +4792,18 @@ static void LoadVi()
             L"  ・Nhấn F11 để chuyển đổi toàn màn hình\r\n"
             L"  ・Nhấn Esc để quay lại chế độ bình thường\r\n"
             L"  ・{menu.simple_mode} (X): ẩn các thanh, chỉ giữ thanh bên\r\n"
-            L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình (ở mép ảnh, khi bật nhấp mép, sẽ lật trang)\r\n"
+            L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình (ở vùng đã gán thao tác sẽ chạy thao tác đó; mặc định chỉ vùng giữa chuyển toàn màn hình)\r\n"
             L"\r\n"
             L"■ Các thanh\r\n"
             L"  ・Trong \"{settings.tab.general}\" của Cài đặt, bạn có thể ẩn thanh địa chỉ và thanh trạng thái\r\n"
-            L"  ・Bật \"{settings.autohidetoolbar}\" ở đó để thanh công cụ chỉ hiện khi đưa con trỏ lên trên cùng khung bên phải; ảnh sẽ lấp đầy cả khung\r\n"},
+            L"  ・Bật \"{settings.autohidetoolbar}\" ở đó để thanh công cụ chỉ hiện khi đưa con trỏ lên trên cùng khung bên phải; ảnh sẽ lấp đầy cả khung\r\n"
+            L"\r\n"
+            L"■ Thanh trang\r\n"
+            L"  ・Đưa con trỏ xuống dưới cùng trình xem để hiện thanh trang. Nhấp hoặc kéo để đến trang đó; ảnh nhỏ và số trang sẽ hiện ra\r\n"
+            L"  ・Tắt bằng “{settings.pagegauge}” ở thẻ “{settings.tab.general}” của cài đặt\r\n"
+            L"\r\n"
+            L"■ Cảm ứng\r\n"
+            L"  ・Chụm hai ngón để thu phóng, vuốt ngang để sang trang trước/sau, kéo để di chuyển ảnh khi phóng to\r\n"},
         {L"help.text.tree",
             L"■ Bốn chế độ\r\n"
             L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
@@ -4779,6 +4889,8 @@ static void LoadTh()
         {L"type.file",       L"ไฟล์"},
         {L"type.jpeg",       L"ภาพ JPEG"},
         {L"type.png",        L"ภาพ PNG"},
+        {L"type.svg",        L"ภาพ SVG"},
+        {L"type.psd",        L"ภาพ PSD"},
         {L"type.gif",        L"ภาพ GIF"},
         {L"type.bmp",        L"ภาพ BMP"},
         {L"type.webp",       L"ภาพ WebP"},
@@ -4953,7 +5065,7 @@ static void LoadTh()
         {L"settings.nav",           L"การนำทาง"},
         {L"settings.wrap",          L"วนซ้ำที่ปลาย"},
         {L"settings.spreadfirst",   L"หน้าแรกเดี่ยวในโหมดคู่"},
-        {L"settings.reversepage",   L"ให้ด้านขวาเป็นหน้าถัดไป (ปุ่มเปลี่ยนหน้าและการคลิกขอบภาพ)"},
+        {L"settings.reversepage",   L"ให้ด้านขวาเป็นหน้าถัดไป (ปุ่มเปลี่ยนหน้าและการคลิกซ้าย/ขวาบนหน้าจอ)"},
         {L"settings.clickzones",    L"ควบคุมด้วยการคลิกบนภาพ"},
         {L"settings.gesture",      L"ใช้ท่าทางเมาส์"},
         {L"settings.gesturetrail", L"แสดงเส้นทางท่าทาง"},
@@ -4973,7 +5085,7 @@ static void LoadTh()
         {L"settings.tab.click", L"การคลิกหน้าจอ"},
         {L"settings.zone.default", L"ค่าเริ่มต้น"},
         {L"settings.zone.none", L"ไม่มี"},
-        {L"settings.zone.help", L"เลือกการทำงานของคลิกซ้ายสำหรับแต่ละพื้นที่ทั้ง 9 ของภาพ (แถวบนและล่าง: 15% ของความสูง คอลัมน์ซ้ายและขวา: 1/4 ของความกว้าง)"},
+        {L"settings.zone.help", L"เลือกการทำงานของคลิกซ้ายสำหรับแต่ละพื้นที่ทั้ง 13 ของภาพ (แถวบนและล่าง: 15% ของความสูง แถวละ 5 พื้นที่ ส่วนแถวกลาง คอลัมน์ซ้ายและขวา: 1/4 ของความกว้าง)"},
         {L"settings.zone.prevbook", L"ไฟล์บีบอัด / โฟลเดอร์ก่อนหน้า"},
         {L"settings.zone.nextbook", L"ไฟล์บีบอัด / โฟลเดอร์ถัดไป"},
         {L"settings.gesture.add", L"เพิ่ม"},
@@ -5075,14 +5187,15 @@ static void LoadTh()
             L"  ・เลือกโฟลเดอร์หรือไฟล์บีบอัดจากต้นไม้หรือรายการไฟล์ทางซ้าย\r\n"
             L"  ・ใช้ปุ่ม ← → หรือล้อเลื่อนเมาส์เพื่อเปลี่ยนหน้า\r\n"
             L"  ・กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
-            L"  ・เปิดปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ แล้วคลิกขอบซ้าย/ขวาของภาพเพื่อเปลี่ยนหน้า ขอบบน/ล่างเพื่อเปลี่ยนไฟล์บีบอัด/โฟลเดอร์\r\n"
-            L"  ・ขอบซ้ายไปหน้าถัดไป ขอบขวาไปหน้าก่อน มุมซ้ายบน/ขวาบนไปหน้าสุดท้าย/หน้าแรก (กลับด้านเมื่อเปิด \"{settings.reversepage}\")\r\n"
-            L"  ・เปลี่ยนการทำงานของแต่ละพื้นที่ทั้ง 9 ได้ที่แท็บ \u201c{settings.tab.click}\u201d ในการตั้งค่า\r\n"
+            L"  ・“{settings.clickzones}” เปิดอยู่ตั้งแต่แรก (สลับด้วยปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ) ภาพถูกแบ่งเป็น 13 พื้นที่ แต่ละพื้นที่มีการทำงานของตัวเอง\r\n"
+            L"  ・ค่าเริ่มต้น: ซ้าย/ขวาเปลี่ยนหน้า (ซ้ายคือหน้าถัดไป) มุมซ้ายบน/ขวาบนไปหน้าสุดท้าย/หน้าแรก กึ่งกลางบน/ล่างไปไฟล์บีบอัดหรือโฟลเดอร์ก่อนหน้า/ถัดไป พื้นที่ด้านในของแถวบนคือ “{kb.image_only}” และไปโฟลเดอร์แม่ แถวล่างเปิดชั้นหนังสือ ประวัติ รายการภาพย่อ และดาว\r\n"
+            L"  ・เมื่อเปิด “{settings.reversepage}” ซ้ายและขวาของการเปลี่ยนหน้าและหน้าแรก/หน้าสุดท้ายจะสลับกัน\r\n"
+            L"  ・เปลี่ยนการทำงานของแต่ละพื้นที่ทั้ง 13 ได้ที่แท็บ “{settings.tab.click}” ในการตั้งค่า\r\n"
             L"  ・ปุ่มในวิธีใช้นี้เป็นค่าเริ่มต้น เปลี่ยนได้ที่ \"{settings.tab.shortcuts}\" ในการตั้งค่า\r\n"
             L"\r\n"
             L"■ เปิดไฟล์บีบอัด\r\n"
-            L"  ・รองรับไฟล์ ZIP, 7z, RAR, CBZ, CBR, CB7 และ LZH\r\n"
-            L"  ・เปิด PDF เป็นหนังสือได้เหมือนไฟล์บีบอัด\r\n"
+            L"  ・รองรับไฟล์ ZIP, 7z, RAR, TAR (รวม tar.gz ฯลฯ), CBZ, CBR, CB7, CBT และ LZH\r\n"
+            L"  ・เปิด PDF และ EPUB แบบภาพเป็นหนังสือได้เหมือนไฟล์บีบอัด\r\n"
             L"  ・เมื่อเปิดไฟล์บีบอัด กด ↑ ↓ เพื่อไปยังไฟล์บีบอัดก่อนหน้าหรือถัดไปในโฟลเดอร์เดียวกัน\r\n"
             L"  ・เมื่อดูโฟลเดอร์แบบเต็มจอ กด ↑ ↓ เพื่อไปยังโฟลเดอร์ก่อนหน้าหรือถัดไป\r\n"
             L"\r\n"
@@ -5120,11 +5233,18 @@ static void LoadTh()
             L"  ・กด F11 เพื่อสลับเต็มจอ\r\n"
             L"  ・กด Esc เพื่อกลับสู่มุมมองปกติ\r\n"
             L"  ・{menu.simple_mode} (X): ซ่อนแถบต่างๆ เหลือเฉพาะแถบด้านข้าง\r\n"
-            L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน (ที่ขอบภาพ เมื่อเปิดการคลิกขอบ จะเป็นการเปลี่ยนหน้าแทน)\r\n"
+            L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน (ในพื้นที่ที่กำหนดการทำงานไว้จะทำงานนั้นแทน ค่าเริ่มต้นสลับเต็มหน้าจอได้เฉพาะตรงกลาง)\r\n"
             L"\r\n"
             L"■ แถบต่างๆ\r\n"
             L"  ・ใน \"{settings.tab.general}\" ของการตั้งค่า ซ่อนแถบที่อยู่และแถบสถานะได้\r\n"
-            L"  ・เปิด \"{settings.autohidetoolbar}\" ที่เดียวกัน แถบเครื่องมือจะแสดงเฉพาะเมื่อชี้เคอร์เซอร์ที่บนสุดของบานขวา และภาพจะเต็มบานขวา\r\n"},
+            L"  ・เปิด \"{settings.autohidetoolbar}\" ที่เดียวกัน แถบเครื่องมือจะแสดงเฉพาะเมื่อชี้เคอร์เซอร์ที่บนสุดของบานขวา และภาพจะเต็มบานขวา\r\n"
+            L"\r\n"
+            L"■ แถบหน้า\r\n"
+            L"  ・เลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพเพื่อแสดงแถบหน้า คลิกหรือลากเพื่อไปยังหน้านั้น พร้อมภาพย่อและหมายเลขหน้า\r\n"
+            L"  ・ปิดได้ด้วย “{settings.pagegauge}” ในแท็บ “{settings.tab.general}” ของการตั้งค่า\r\n"
+            L"\r\n"
+            L"■ การสัมผัส\r\n"
+            L"  ・จีบนิ้วเพื่อซูม ปัดไปด้านข้างเพื่อไปหน้าก่อน/ถัดไป และลากเพื่อเลื่อนภาพที่ขยายอยู่\r\n"},
         {L"help.text.tree",
             L"■ สี่โหมด\r\n"
             L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"
