@@ -62,10 +62,10 @@ TEST(ClickZones, DefaultsKeepOldBehavior)
     // 上下の段の内側と下の外側は、向きによらない操作
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopLeft, true), L"image_only");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopRight, false), L"nav_up");
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarLeft, true), L"nav_back");
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomLeft, false), L"stars");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarLeft, true), L"bookshelf");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomLeft, false), L"history");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomRight, false), L"page_list");
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarRight, true), L"nav_forward");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarRight, true), L"stars");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Top, true), kZonePrevBook);
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Bottom, false), kZoneNextBook);
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Center, false), L"");

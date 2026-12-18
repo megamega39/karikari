@@ -45,10 +45,10 @@ inline std::wstring ClickZoneDefaultAction(ClickZone zone, bool reversed)
     // 作者が使っている割り当てを既定にした（左右の向きでは入れ替えない）
     case ClickZone::TopLeft:        return L"image_only";
     case ClickZone::TopRight:       return L"nav_up";
-    case ClickZone::BottomFarLeft:  return L"nav_back";
-    case ClickZone::BottomLeft:     return L"stars";
+    case ClickZone::BottomFarLeft:  return L"bookshelf";
+    case ClickZone::BottomLeft:     return L"history";
     case ClickZone::BottomRight:    return L"page_list";
-    case ClickZone::BottomFarRight: return L"nav_forward";
+    case ClickZone::BottomFarRight: return L"stars";
     case ClickZone::Top:    return kZonePrevBook;
     case ClickZone::Bottom: return kZoneNextBook;
     default:                return L"";
