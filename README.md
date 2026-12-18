@@ -10,13 +10,15 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 
 ## Features
 
-- **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / LZH / PDF / EPUB (image-based) as a book in spread view. Right-to-left and left-to-right binding. Archives that contain other archives open like folders
+- **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / LZH / TAR.GZ / PDF / EPUB (image-based) as a book in spread view. Right-to-left and left-to-right binding. Archives that contain other archives open like folders
 - **Folder tree** — Browse folders freely with the tree view on the left, just like a file explorer
 - **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. The star screen and the history screen show covers too. Archives show their first page, and folders show their first image. Covers are kept on disk, so they appear right away next time
 - **Archive thumbnails** — Opening an archive first shows its pages as thumbnails. Change the thumbnail size with Ctrl+Wheel or by scrolling while pressing the wheel
 - **Mouse gestures** — Hold the right button and move to go back, forward, up, to the previous / next archive, or to the first / last page. Gestures can be changed, and the left button can be used too
-- **Click the edges to turn pages** — Turn it on with the cursor button on the viewer toolbar. Click the left / right edges of the image to turn pages, the top / bottom edges to move to the previous / next archive or folder, and the top corners to jump to the first / last page. By default the left side goes forward, as in manga; this can be switched in Settings (it also applies to the page buttons)
-- **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF and more. Animated GIF and WebP playback included
+- **Screen clicks** — Left-click areas of the image to operate. The image is split into 13 areas (5 across in the top and bottom rows, 3 in the middle row), and each can have its own action. On by default (toggle it with the cursor button on the viewer toolbar). By default: left / right turn pages (left goes forward, as in manga; this can be switched in Settings), the top-left / top-right corners jump to the last / first page, the top and bottom centers move to the previous / next archive or folder, the inner top areas switch to "Image only" (simple mode + hidden sidebar in one click) and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars
+- **Page gauge** — Move the cursor to the bottom of the viewer to show a gauge. Click or drag to jump to a page, with a small preview of that page (can be turned off in Settings)
+- **Touch** — Pinch to zoom, swipe sideways to turn pages, and drag to move a zoomed image
+- **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF, SVG, PSD and more. Animated GIF, WebP and PNG (APNG) playback included
 - **Video & audio player** — Play MP4, MKV, WebM videos and MP3, FLAC, WAV audio inline. Speed control, loop, and volume adjustment
 - **Fast rendering** — GPU-accelerated drawing with Direct2D for smooth display of large images
 - **Zoom** — Zoom with Ctrl+Wheel or by scrolling while pressing the wheel. Optionally keep the zoom when changing pages. PDFs stay sharp when zoomed
@@ -61,10 +63,10 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 
 | Type | Formats |
 |------|---------|
-| Image | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO, SVG, PSD/PSB, JFIF, JPEG XL\*, HEIC/HEIF\* |
+| Image | JPEG (.jpg .jpeg .jpe .jif .jfif), PNG (including animated APNG), BMP (.bmp .dib), GIF, WebP, AVIF, TIFF, ICO, SVG, PSD/PSB (the merged image), JPEG XL\*, HEIC/HEIF\* |
 | Video | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, M2TS, MPG, MPEG, 3GP |
 | Audio | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
-| Archive | ZIP, 7z, RAR (v4/v5), TAR, LZH, CBZ, CBR, CB7, CBT, PDF, EPUB (images only) |
+| Archive | ZIP, 7z, RAR (v4/v5), TAR, TAR.GZ / TGZ, TAR.BZ2 / TBZ2, TAR.XZ / TXZ, LZH, CBZ, CBR, CB7, CBT, PDF, EPUB (images only) |
 
 \* JPEG XL and HEIC/HEIF need the matching Windows image extension (JPEG XL is built into recent Windows 11; HEIC needs "HEIF Image Extensions").
 
@@ -86,6 +88,8 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 | `Double-click` | Fullscreen |
 | `Ctrl+Wheel` | Zoom |
 | `Scroll while pressing the wheel` | Zoom |
+| `Pinch` (touch screen) | Zoom |
+| `Swipe sideways` (touch screen) | Previous / next page (moves the image when zoomed) |
 | `Space` | Play / pause |
 | `Ctrl+C` | Copy image |
 | `Ctrl+R` | Rotate |
@@ -129,6 +133,17 @@ Add, change or remove gestures in the "Mouse gestures" tab of Settings (draw the
 
 karikari checks GitHub for updates at startup (about once a day; can be turned off in Settings). It only downloads information about the latest release.
 
+## Third-party software
+
+karikari includes the following libraries. Thank you to their authors.
+
+| Library | Used for | License |
+|---|---|---|
+| [7-Zip](https://www.7-zip.org/) (7z.dll) | Archives | GNU LGPL (with the unRAR restriction) |
+| [mpv](https://mpv.io/) (libmpv) | Video and audio | GPLv2+ / LGPLv2.1+ (depends on the build) |
+| [libwebp](https://chromium.googlesource.com/webm/libwebp) | Animated WebP | BSD 3-Clause |
+| [lunasvg](https://github.com/sammycage/lunasvg) / [plutovg](https://github.com/sammycage/plutovg) | SVG | MIT |
+
 ## License
 
 [GPL-3.0](LICENSE)
@@ -147,13 +162,15 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 
 ## 特徴
 
-- **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / LZH / PDF / EPUB（画像の物）を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応。書庫の中に書庫がある時は、フォルダのように中へ入れる
+- **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / LZH / TAR.GZ / PDF / EPUB（画像の物）を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応。書庫の中に書庫がある時は、フォルダのように中へ入れる
 - **フォルダツリー** — 左側のツリービューでフォルダを自由に行き来。エクスプローラー感覚でファイルを探せる
 - **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。★画面と履歴画面でも表紙が並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示。表紙はディスクに残すので、次からはすぐ出る
 - **書庫のサムネイル一覧** — 書庫を開くと、まず中のページがサムネイルで並ぶ。Ctrl+ホイールか、ホイールを押し込みながら回して大きさを変えられる
 - **マウスジェスチャー** — 右ボタンを押したまま動かして、戻る・進む・上へ・前後の書庫・最初と最後のページ。割り当ては変えられ、左ボタンでも描ける
-- **端のクリックでページ送り** — ビューアーのツールバーのカーソルのボタンでオン。画像の左右の端でページ、上下の端で前後の書庫・フォルダ、上の角で最初・最後のページ。最初は漫画と同じく左が次で、設定で逆にできる（ページ送りボタンも同じ）
-- **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF など主要フォーマットに対応。GIF・WebP のアニメーション再生にも対応
+- **画面クリック操作** — 画像の場所を左クリックして操作。画像を 13 か所（上下の段は横 5 つ、真ん中の段は 3 つ）に分け、場所ごとに操作を選べる。初めからオン（ビューアーのツールバーのカーソルのボタンで切り替え）。既定は、左右でページ（漫画と同じく左が次。設定で逆にできる）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「画像だけ表示」（シンプルモードとサイドバーを隠すを 1 回で切り替え）と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★
+- **ページゲージ** — ビューアーの下にカーソルを寄せると帯が出る。押すかドラッグでそのページへ飛べ、ページの小さな絵も出る（設定で切れる）
+- **タッチ操作** — ピンチで拡大・縮小、横に払ってページ、拡大中はドラッグで画像を動かす
+- **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF, SVG, PSD など主要フォーマットに対応。GIF・WebP・PNG（APNG）のアニメーション再生にも対応
 - **動画・音声プレイヤー** — MP4, MKV, WebM などの動画や MP3, FLAC, WAV などの音声もそのまま再生。速度変更・ループ・音量調節付き
 - **高速描画** — Direct2D によるGPU描画で大きな画像もなめらかに表示
 - **拡大表示** — Ctrl+ホイールか、ホイールを押し込みながら回して拡大。ページを替えても拡大率を保つ設定も。PDF は拡大しても文字がくっきり
@@ -267,6 +284,17 @@ winget install megamega39.karikari
 ## 更新の確認
 
 起動時に GitHub へ更新を確認します（1日1回程度。設定で止められます）。取得するのは最新版の情報だけです。
+
+## 使っているライブラリ
+
+karikari には次のライブラリが入っています。作者の皆さんに感謝します。
+
+| ライブラリ | 使い道 | ライセンス |
+|---|---|---|
+| [7-Zip](https://www.7-zip.org/)（7z.dll） | 書庫 | GNU LGPL（unRAR の制限付き） |
+| [mpv](https://mpv.io/)（libmpv） | 動画・音声 | GPLv2+ / LGPLv2.1+（ビルドによる） |
+| [libwebp](https://chromium.googlesource.com/webm/libwebp) | 動く WebP | BSD 3-Clause |
+| [lunasvg](https://github.com/sammycage/lunasvg) / [plutovg](https://github.com/sammycage/plutovg) | SVG | MIT |
 
 ## ライセンス
 
