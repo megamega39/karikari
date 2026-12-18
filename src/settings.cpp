@@ -18,6 +18,8 @@
 #include "thumb_disk.h"
 #include "file_utils.h"
 #include "text_format.h"
+#include "click_zones.h"
+#include "viewer.h"
 #include <shlwapi.h>
 #include <windowsx.h>
 #include <commctrl.h>
@@ -156,6 +158,30 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"simpleViewerToolbar", s.simpleViewerToolbar);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"clickZones", s.clickZones);
+    {
+        // マスの操作は「,」で区切った1つの文字列（操作の名前に「,」は無い）
+        std::wstring zones;
+        if (JsonGetString(json, L"clickZoneActions", zones))
+        {
+            std::vector<std::wstring> items;
+            size_t start = 0;
+            while (start <= zones.size())
+            {
+                size_t end = zones.find(L',', start);
+                if (end == std::wstring::npos) end = zones.size();
+                items.push_back(zones.substr(start, end - start));
+                start = end + 1;
+            }
+            if (items.size() == 9)
+            {
+                // 前の 3×3 の形: 上下の角は、上下の段の左右 2 つずつへ移す
+                static const int kFrom9[kClickZoneCount] = { 0, 0, 1, 2, 2, 3, 4, 5, 6, 6, 7, 8, 8 };
+                for (int i = 0; i < kClickZoneCount; i++) s.clickZoneActions[i] = items[kFrom9[i]];
+            }
+            else
+                for (int i = 0; i < kClickZoneCount && i < (int)items.size(); i++) s.clickZoneActions[i] = items[i];
+        }
+    }
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
     JsonGetInt(json, L"lastUpdateCheckDay", s.lastUpdateCheckDay);
     JsonGetString(json, L"notifiedVersion", s.notifiedVersion);
@@ -255,6 +281,11 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"viewerContextMenu\": "+ std::wstring(s.viewerContextMenu ? L"true" : L"false") + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
     json += L"  \"clickZones\": " + std::wstring(s.clickZones ? L"true" : L"false") + L",\n";
+    {
+        std::wstring zones;
+        for (int i = 0; i < kClickZoneCount; i++) zones += (i ? L"," : L"") + s.clickZoneActions[i];
+        json += L"  \"clickZoneActions\": \"" + EscapeJsonPath(zones) + L"\",\n";
+    }
     json += L"  \"simpleMode\": " + std::wstring(s.simpleMode ? L"true" : L"false") + L",\n";
     json += L"  \"simpleViewerToolbar\": " + std::wstring(s.simpleViewerToolbar ? L"true" : L"false") + L",\n";
     json += L"  \"checkUpdate\": " + std::wstring(s.checkUpdate ? L"true" : L"false") + L",\n";
@@ -361,6 +392,8 @@ enum {
     IDC_SHOW_STATUS = 252,
     IDC_AUTOHIDE_TOOLBAR = 253,
     IDC_PAGE_GAUGE = 254,
+    IDC_CLICK_ZONES = 255,
+    IDC_ZONE_FIRST = 256, // マスのコンボ（256〜268。click_zones.h の並び）
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -368,6 +401,7 @@ static HWND g_hTab = nullptr;
 static std::vector<HWND> g_generalControls;
 static std::vector<HWND> g_shortcutControls;
 static std::vector<HWND> g_gestureControls;
+static std::vector<HWND> g_clickControls;
 static std::vector<HWND> g_perfControls;
 static HWND g_hKeyList = nullptr;
 static HWND g_hGestureList = nullptr;
@@ -427,6 +461,7 @@ static void ShowTabPage(int tabIndex)
     for (auto h : g_perfControls) ShowWindow(h, tabIndex == 1 ? SW_SHOW : SW_HIDE);
     for (auto h : g_shortcutControls) ShowWindow(h, tabIndex == 2 ? SW_SHOW : SW_HIDE);
     for (auto h : g_gestureControls) ShowWindow(h, tabIndex == 3 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_clickControls) ShowWindow(h, tabIndex == 4 ? SW_SHOW : SW_HIDE);
 }
 
 static std::wstring I18nKeyForAction(const std::wstring& action)
@@ -450,6 +485,8 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
 
 std::wstring ActionDisplayName(const std::wstring& action)
 {
+    if (action == kZonePrevBook) return I18nGet(L"settings.zone.prevbook");
+    if (action == kZoneNextBook) return I18nGet(L"settings.zone.nextbook");
     const std::wstring& s = I18nGet(I18nKeyForAction(action));
     if (!s.empty()) return s;
     for (auto& kb : GetKeyBindings())
@@ -1240,6 +1277,49 @@ static void ShowThumbDiskUsage(HWND hDlg)
     SetDlgItemTextW(hDlg, IDC_THUMB_DISK_USED, text.c_str());
 }
 
+// === クリックのタブ: マスのコンボ ===
+// 中身は「既定（その操作）」「なし」と、キー割り当てと同じ操作の並び
+static std::vector<std::wstring> g_zoneActions; // コンボの 3 番目からの操作の名前
+
+// マスの選択肢に出す操作（ユーザーの指摘で、画像を見ている時のページ・本・移動・表示の切替だけにしぼる）
+static const wchar_t* const kZoneActions[] = {
+    L"prev_page", L"next_page", L"first_page", L"last_page", L"prev_archive", L"next_archive",
+    L"nav_back", L"nav_forward", L"nav_up",
+    L"simple_mode", L"toggle_sidebar", L"toggle_bars",
+};
+
+static void FillZoneCombo(HWND combo, int zone, const std::wstring& value)
+{
+    if (g_zoneActions.empty())
+        for (auto* a : kZoneActions) g_zoneActions.push_back(a);
+    SendMessageW(combo, CB_RESETCONTENT, 0, 0);
+    const std::wstring def = ClickZoneDefaultAction(static_cast<ClickZone>(zone), GetCachedSettings().reversePageButtons);
+    const std::wstring defName = def.empty() ? I18nGet(L"settings.zone.none") : ActionDisplayName(def);
+    SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)(I18nGet(L"settings.zone.default") + L" (" + defName + L")").c_str());
+    SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)I18nGet(L"settings.zone.none").c_str());
+    int sel = value == kZoneNone ? 1 : 0;
+    for (size_t i = 0; i < g_zoneActions.size(); i++)
+    {
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)ActionDisplayName(g_zoneActions[i]).c_str());
+        if (!value.empty() && value == g_zoneActions[i]) sel = (int)i + 2;
+    }
+    SendMessageW(combo, CB_SETCURSEL, sel, 0);
+}
+
+static std::wstring ZoneComboValue(HWND combo)
+{
+    const int sel = (int)SendMessageW(combo, CB_GETCURSEL, 0, 0);
+    if (sel == 1) return kZoneNone;
+    if (sel >= 2 && sel - 2 < (int)g_zoneActions.size()) return g_zoneActions[sel - 2];
+    return L""; // 既定
+}
+
+static void FillZoneCombos(HWND hDlg, const std::wstring (&values)[kClickZoneCount])
+{
+    for (int i = 0; i < kClickZoneCount; i++)
+        FillZoneCombo(GetDlgItem(hDlg, IDC_ZONE_FIRST + i), i, values[i]);
+}
+
 static void UpdateSettingsTexts(HWND hDlg)
 {
     SetWindowTextW(hDlg, I18nGet(L"ui.settings").c_str());
@@ -1256,6 +1336,13 @@ static void UpdateSettingsTexts(HWND hDlg)
     SendMessageW(g_hTab, TCM_SETITEMW, 2, (LPARAM)&tci);
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 3, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.click").c_str();
+    SendMessageW(g_hTab, TCM_SETITEMW, 4, (LPARAM)&tci);
+    {
+        std::wstring zones[kClickZoneCount];
+        for (int i = 0; i < kClickZoneCount; i++) zones[i] = ZoneComboValue(GetDlgItem(hDlg, IDC_ZONE_FIRST + i));
+        FillZoneCombos(hDlg, zones); // 言語を替えた時に名前を出し直す
+    }
 
     HWND theme = GetDlgItem(hDlg, IDC_THEME_COMBO);
     FillThemeCombo(theme, (int)SendMessageW(theme, CB_GETCURSEL, 0, 0));
@@ -1330,6 +1417,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_SHOW_STATUS,   &AppSettings::showStatusBar },
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
+    { IDC_CLICK_ZONES,   &AppSettings::clickZones },
     { IDC_GESTURE,       &AppSettings::mouseGesture },
     { IDC_GESTURE_TRAIL, &AppSettings::gestureTrail },
     { IDC_VIEWER_MENU,   &AppSettings::viewerContextMenu },
@@ -1409,6 +1497,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         CheckDlgButton(hDlg, IDC_CHECK_UPDATE_ON_START, s.checkUpdate ? BST_CHECKED : BST_UNCHECKED);
         FillGestureButtonCombo(GetDlgItem(hDlg, IDC_GESTURE_BUTTON), s.gestureButton);
         FillGestureColorCombo(GetDlgItem(hDlg, IDC_GESTURE_COLOR), s.gestureColor);
+        FillZoneCombos(hDlg, s.clickZoneActions);
         PutSettingsToDialog(hDlg, s);
         ShowThumbDiskUsage(hDlg);
 
@@ -1522,6 +1611,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_BUTTON, CB_SETCURSEL, def.gestureButton, 0);
                 SendDlgItemMessageW(hDlg, IDC_GESTURE_COLOR, CB_SETCURSEL, def.gestureColor, 0);
                 PutSettingsToDialog(hDlg, def);
+                FillZoneCombos(hDlg, def.clickZoneActions);
                 PreviewAddressBar(def.showAddressBar);
                 PreviewStatusBar(def.showStatusBar);
                 wchar_t threshBuf[32];
@@ -1551,6 +1641,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 s.checkUpdate = (IsDlgButtonChecked(hDlg, IDC_CHECK_UPDATE_ON_START) == BST_CHECKED);
 
             TakeSettingsFromDialog(hDlg, s);
+            for (int i = 0; i < kClickZoneCount; i++)
+                s.clickZoneActions[i] = ZoneComboValue(GetDlgItem(hDlg, IDC_ZONE_FIRST + i));
 
             wchar_t threshBuf[32];
             GetDlgItemTextW(hDlg, IDC_THRESH_EDIT, threshBuf, 32);
@@ -1592,6 +1684,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             else
                 InvalidateRect(g_app.wnd.hwndMain, nullptr, TRUE); // 再描画のみ
             InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE); // 拡大設定の反映（親の再描画には含まれない）
+            ViewerClickZonesChanged(); // クリックの割り当て・オフにした時に案内を出し直す
+            UpdateViewerToolbarState(); // 「画像のクリックで操作する」のボタンの押し込み
 
             CloseSettingsDialog(hDlg);
 
@@ -1661,6 +1755,8 @@ void ShowSettingsDialog(HWND hwndParent)
     g_langOnOpen = I18nGetLang();
     g_shortcutControls.clear();
     g_gestureControls.clear();
+    g_clickControls.clear();
+    g_zoneActions.clear();
     g_perfControls.clear();
 
     int W = DW - S(10);
@@ -1685,6 +1781,8 @@ void ShowSettingsDialog(HWND hwndParent)
     SendMessageW(g_hTab, TCM_INSERTITEMW, 2, (LPARAM)&tci);
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 3, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.click").c_str();
+    SendMessageW(g_hTab, TCM_INSERTITEMW, 4, (LPARAM)&tci);
 
     int tx = S(16), ty = S(36);
     std::vector<HWND>* page = &g_generalControls; // 一般・パフォーマンスの部品を入れる先
@@ -1857,6 +1955,28 @@ void ShowSettingsDialog(HWND hwndParent)
         const int w = SettingsButtonWidth(hDlg, k.key, k.minW);
         GC(TX(MkButton(hDlg, bx, btnY, w, S(26), k.id, I18nGet(k.key).c_str()), k.key));
         bx += w + S(6);
+    }
+
+    // === クリックのタブ（画像の 13 マスに左クリックの操作を割り当てる。click_zones.h） ===
+    {
+        auto CC = [&](HWND h) { g_clickControls.push_back(h); return h; };
+        CC(TX(MkCheck(hDlg, tx + S(4), S(36), W - S(28), ch, IDC_CLICK_ZONES, I18nGet(L"settings.clickzones").c_str()), L"settings.clickzones"));
+        CC(TX(MkLabel(hDlg, tx + S(4), S(66), W - S(28), S(36), I18nGet(L"settings.zone.help").c_str()), L"settings.zone.help"));
+        // 画面の形の並び: 上下の段は 5 つ、真ん中の段は 3 つを 1・3・5 番目の位置に（大きさは実際の割合ではなく、そろえて並べる）
+        const int gridL = tx + S(4), gridW = W - S(28), gap = S(6);
+        const int cellW = (gridW - gap * 4) / 5;
+        const int gridT = S(110), rowH = S(44);
+        CC(CreateWindowExW(0, L"STATIC", L"", WS_CHILD | SS_ETCHEDFRAME,
+            gridL - S(4), gridT - S(8), gridW + S(8), rowH * 3 + S(8), hDlg, nullptr, g_app.hInstance, nullptr));
+        for (int i = 0; i < kClickZoneCount; i++)
+        {
+            const int left = static_cast<int>(ClickZone::Left), bottom = static_cast<int>(ClickZone::BottomFarLeft);
+            const int row = i < left ? 0 : i < bottom ? 1 : 2;
+            const int col = row == 0 ? i : row == 1 ? (i - left) * 2 : i - bottom;
+            HWND combo = CC(MkCombo(hDlg, gridL + col * (cellW + gap), gridT + row * rowH, cellW, S(320), IDC_ZONE_FIRST + i));
+            SendMessageW(combo, CB_SETDROPPEDWIDTH, std::max(cellW, S(240)), 0);
+            SendMessageW(combo, CB_SETMINVISIBLE, 20, 0);
+        }
     }
 
     // === デフォルト/OK/キャンセル ===

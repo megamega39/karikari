@@ -517,6 +517,13 @@ void HandleCommand(HWND hwnd, UINT cmd)
     }
 }
 
+static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused);
+
+void RunViewerAction(const std::wstring& action)
+{
+    if (!action.empty()) ExecuteAction(g_app.wnd.hwndMain, action, g_app.wnd.hwndViewer);
+}
+
 static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
 {
     // ナビゲーション

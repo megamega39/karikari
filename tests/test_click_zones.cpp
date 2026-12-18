@@ -1,45 +1,46 @@
 #include <gtest/gtest.h>
 #include "click_zones.h"
 
-TEST(ClickZones, LeftRightQuarters)
+TEST(ClickZones, MiddleRowQuarterHalfQuarter)
 {
     EXPECT_EQ(ClickZoneAt(0, 50, 400, 100), ClickZone::Left);
     EXPECT_EQ(ClickZoneAt(99, 50, 400, 100), ClickZone::Left);
-    EXPECT_EQ(ClickZoneAt(100, 50, 400, 100), ClickZone::None);
-    EXPECT_EQ(ClickZoneAt(299, 50, 400, 100), ClickZone::None);
+    EXPECT_EQ(ClickZoneAt(100, 50, 400, 100), ClickZone::Center);
+    EXPECT_EQ(ClickZoneAt(299, 50, 400, 100), ClickZone::Center);
     EXPECT_EQ(ClickZoneAt(300, 50, 400, 100), ClickZone::Right);
     EXPECT_EQ(ClickZoneAt(399, 50, 400, 100), ClickZone::Right);
 }
 
-TEST(ClickZones, TopBottomInMiddleColumn)
+TEST(ClickZones, TopRowFiveColumns)
 {
-    EXPECT_EQ(ClickZoneAt(200, 0, 400, 100), ClickZone::Top);
-    EXPECT_EQ(ClickZoneAt(200, 14, 400, 100), ClickZone::Top);
-    EXPECT_EQ(ClickZoneAt(200, 15, 400, 100), ClickZone::None);
-    EXPECT_EQ(ClickZoneAt(200, 84, 400, 100), ClickZone::None);
-    EXPECT_EQ(ClickZoneAt(200, 85, 400, 100), ClickZone::Bottom);
+    // 1/8・1/8・1/2・1/8・1/8（幅 400 で 50・50・200・50・50）
+    EXPECT_EQ(ClickZoneAt(0, 0, 400, 100), ClickZone::TopFarLeft);
+    EXPECT_EQ(ClickZoneAt(49, 0, 400, 100), ClickZone::TopFarLeft);
+    EXPECT_EQ(ClickZoneAt(50, 0, 400, 100), ClickZone::TopLeft);
+    EXPECT_EQ(ClickZoneAt(99, 0, 400, 100), ClickZone::TopLeft);
+    EXPECT_EQ(ClickZoneAt(100, 0, 400, 100), ClickZone::Top);
+    EXPECT_EQ(ClickZoneAt(299, 0, 400, 100), ClickZone::Top);
+    EXPECT_EQ(ClickZoneAt(300, 0, 400, 100), ClickZone::TopRight);
+    EXPECT_EQ(ClickZoneAt(349, 0, 400, 100), ClickZone::TopRight);
+    EXPECT_EQ(ClickZoneAt(350, 0, 400, 100), ClickZone::TopFarRight);
+    EXPECT_EQ(ClickZoneAt(399, 14, 400, 100), ClickZone::TopFarRight);
+}
+
+TEST(ClickZones, BottomRowFiveColumns)
+{
+    EXPECT_EQ(ClickZoneAt(0, 99, 400, 100), ClickZone::BottomFarLeft);
+    EXPECT_EQ(ClickZoneAt(60, 85, 400, 100), ClickZone::BottomLeft);
     EXPECT_EQ(ClickZoneAt(200, 99, 400, 100), ClickZone::Bottom);
+    EXPECT_EQ(ClickZoneAt(320, 99, 400, 100), ClickZone::BottomRight);
+    EXPECT_EQ(ClickZoneAt(399, 99, 400, 100), ClickZone::BottomFarRight);
 }
 
-TEST(ClickZones, TopCornersAndBottomCorners)
+TEST(ClickZones, RowsFifteenPercent)
 {
-    // 上の角は左右の端の上 15%
-    EXPECT_EQ(ClickZoneAt(0, 0, 400, 100), ClickZone::TopLeft);
-    EXPECT_EQ(ClickZoneAt(99, 14, 400, 100), ClickZone::TopLeft);
-    EXPECT_EQ(ClickZoneAt(99, 15, 400, 100), ClickZone::Left);
-    EXPECT_EQ(ClickZoneAt(300, 14, 400, 100), ClickZone::TopRight);
-    EXPECT_EQ(ClickZoneAt(300, 15, 400, 100), ClickZone::Right);
-    // 下の角は左右の端のまま
-    EXPECT_EQ(ClickZoneAt(0, 99, 400, 100), ClickZone::Left);
-    EXPECT_EQ(ClickZoneAt(399, 99, 400, 100), ClickZone::Right);
-}
-
-TEST(ClickZones, CornerActionsFollowReversedButtons)
-{
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::TopLeft, false), ClickZoneAction::FirstPage);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::TopRight, false), ClickZoneAction::LastPage);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::TopLeft, true), ClickZoneAction::LastPage);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::TopRight, true), ClickZoneAction::FirstPage);
+    EXPECT_EQ(ClickZoneAt(200, 14, 400, 100), ClickZone::Top);
+    EXPECT_EQ(ClickZoneAt(200, 15, 400, 100), ClickZone::Center);
+    EXPECT_EQ(ClickZoneAt(200, 84, 400, 100), ClickZone::Center);
+    EXPECT_EQ(ClickZoneAt(200, 85, 400, 100), ClickZone::Bottom);
 }
 
 TEST(ClickZones, OutsideOrEmpty)
@@ -49,13 +50,28 @@ TEST(ClickZones, OutsideOrEmpty)
     EXPECT_EQ(ClickZoneAt(10, 10, 0, 0), ClickZone::None);
 }
 
-TEST(ClickZones, ActionsFollowReversedButtons)
+TEST(ClickZones, DefaultsKeepOldBehavior)
 {
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::Left, false), ClickZoneAction::PrevPage);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::Right, false), ClickZoneAction::NextPage);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::Left, true), ClickZoneAction::NextPage);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::Right, true), ClickZoneAction::PrevPage);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::Top, true), ClickZoneAction::PrevBook);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::Bottom, false), ClickZoneAction::NextBook);
-    EXPECT_EQ(ClickZoneActionOf(ClickZone::None, false), ClickZoneAction::None);
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Left, false), L"prev_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Right, false), L"next_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Left, true), L"next_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Right, true), L"prev_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarLeft, false), L"prev_page"); // 下の左右は左右と同じ
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomLeft, false), L"prev_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarRight, true), L"prev_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopFarLeft, false), L"first_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopLeft, false), L"first_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopRight, true), L"first_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopFarRight, false), L"last_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Top, true), kZonePrevBook);
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Bottom, false), kZoneNextBook);
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Center, false), L"");
+}
+
+TEST(ClickZones, SettingOverridesDefault)
+{
+    EXPECT_EQ(ClickZoneActionFor(ClickZone::Left, L"", false), L"prev_page");
+    EXPECT_EQ(ClickZoneActionFor(ClickZone::Left, L"none", false), L"");
+    EXPECT_EQ(ClickZoneActionFor(ClickZone::Center, L"image_only", false), L"image_only");
+    EXPECT_EQ(ClickZoneActionFor(ClickZone::None, L"image_only", false), L"");
 }

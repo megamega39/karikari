@@ -211,7 +211,7 @@ static void LoadJa()
         {L"settings.wrap",          L"端でループする（最後から最初に戻る）"},
         {L"settings.spreadfirst",   L"見開き時に最初のページを単独表示する"},
         {L"settings.reversepage",   L"ページ送りボタンと画像の端のクリックで、右を次のページにする"},
-        {L"settings.clickzones",    L"画像の端のクリックでページを送る"},
+        {L"settings.clickzones",    L"画像のクリックで操作する"},
         {L"settings.gesture",      L"マウスジェスチャーを使う"},
         {L"settings.gesturetrail", L"ジェスチャーの軌跡を表示"},
         {L"settings.gesturecolor", L"軌跡の色"},
@@ -227,6 +227,12 @@ static void LoadJa()
         {L"settings.gesturebutton.left", L"左ボタン（ビューアーのみ）"},
         {L"settings.gesturebutton.both", L"右と左（左はビューアーのみ）"},
         {L"settings.tab.gesture", L"マウスジェスチャー"},
+        {L"settings.tab.click", L"クリック"},
+        {L"settings.zone.default", L"既定"},
+        {L"settings.zone.none", L"なし"},
+        {L"settings.zone.help", L"画像を 9 つに分けた場所ごとに、左クリックの操作を選べます（上下の段は高さの 15%、左右の列は幅の 1/4）。"},
+        {L"settings.zone.prevbook", L"前の書庫・フォルダ"},
+        {L"settings.zone.nextbook", L"次の書庫・フォルダ"},
         {L"settings.gesture.add", L"追加"},
         {L"settings.gesture.edit", L"変更"},
         {L"settings.gesture.remove", L"削除"},
@@ -328,6 +334,7 @@ static void LoadJa()
             L"  ・Home / End で最初や最後のページに飛べます\r\n"
             L"  ・ビューアーのツールバーのカーソルのボタンでオンにすると、画像の左右の端のクリックでページを、上下の端で書庫・フォルダを移れます\r\n"
             L"  ・左の端で次、右の端で前のページ、左上・右上の角で最後・最初のページへ飛べます（「{settings.reversepage}」をオンにすると左右が逆）\r\n"
+            L"  ・場所ごとの操作は、設定の「{settings.tab.click}」タブで 9 つのマスごとに変えられます\r\n"
             L"  ・ヘルプのキーは初期値です。設定の「{settings.tab.shortcuts}」で変えられます\r\n"
             L"\r\n"
             L"■ 書庫ファイルを開く\r\n"
@@ -633,7 +640,7 @@ static void LoadEn()
         {L"settings.wrap",          L"Loop at edges (wrap from last to first)"},
         {L"settings.spreadfirst",   L"Show first page as single in spread mode"},
         {L"settings.reversepage",   L"Make the right side go to the next page (page buttons and image edge clicks)"},
-        {L"settings.clickzones",    L"Click the image edges to turn pages"},
+        {L"settings.clickzones",    L"Use clicks on the image"},
         {L"settings.gesture",      L"Use mouse gestures"},
         {L"settings.gesturetrail", L"Show gesture trail"},
         {L"settings.gesturecolor", L"Trail color"},
@@ -649,6 +656,12 @@ static void LoadEn()
         {L"settings.gesturebutton.left", L"Left button (viewer only)"},
         {L"settings.gesturebutton.both", L"Right and left (left in viewer only)"},
         {L"settings.tab.gesture", L"Mouse gestures"},
+        {L"settings.tab.click", L"Click"},
+        {L"settings.zone.default", L"Default"},
+        {L"settings.zone.none", L"None"},
+        {L"settings.zone.help", L"Choose a left-click action for each of the 9 areas of the image (top and bottom rows are 15% of the height, left and right columns 1/4 of the width)."},
+        {L"settings.zone.prevbook", L"Previous archive / folder"},
+        {L"settings.zone.nextbook", L"Next archive / folder"},
         {L"settings.gesture.add", L"Add"},
         {L"settings.gesture.edit", L"Edit"},
         {L"settings.gesture.remove", L"Remove"},
@@ -750,6 +763,7 @@ static void LoadEn()
             L"  ・Press Home/End to jump to the first or last page\r\n"
             L"  ・Turn on the cursor button on the viewer toolbar to click the left/right edges of the image to turn pages and the top/bottom edges to move between archives/folders\r\n"
             L"  ・The left edge goes to the next page and the right edge to the previous one; the top-left/top-right corners jump to the last/first page (reversed when \"{settings.reversepage}\" is on)\r\n"
+            L"  ・You can change the action of each of the 9 areas in the \u201c{settings.tab.click}\u201d tab of the settings\r\n"
             L"  ・Keys in this help are the defaults. Change them in Settings > {settings.tab.shortcuts}\r\n"
             L"\r\n"
             L"■ Opening Archives\r\n"
@@ -1055,7 +1069,7 @@ static void LoadZhCN()
         {L"settings.wrap",          L"循环到开头"},
         {L"settings.spreadfirst",   L"双页首页单独显示"},
         {L"settings.reversepage",   L"翻页按钮和图片边缘点击以右侧为下一页"},
-        {L"settings.clickzones",    L"点击图片边缘翻页"},
+        {L"settings.clickzones",    L"通过点击图片进行操作"},
         {L"settings.gesture",      L"使用鼠标手势"},
         {L"settings.gesturetrail", L"显示手势轨迹"},
         {L"settings.gesturecolor", L"轨迹颜色"},
@@ -1071,6 +1085,12 @@ static void LoadZhCN()
         {L"settings.gesturebutton.left", L"左键（仅查看器）"},
         {L"settings.gesturebutton.both", L"右键和左键（左键仅查看器）"},
         {L"settings.tab.gesture", L"鼠标手势"},
+        {L"settings.tab.click", L"点击"},
+        {L"settings.zone.default", L"默认"},
+        {L"settings.zone.none", L"无"},
+        {L"settings.zone.help", L"可为图片的 9 个区域分别选择左键点击的操作（上下两行为高度的 15%，左右两列为宽度的 1/4）。"},
+        {L"settings.zone.prevbook", L"上一个压缩包・文件夹"},
+        {L"settings.zone.nextbook", L"下一个压缩包・文件夹"},
         {L"settings.gesture.add", L"添加"},
         {L"settings.gesture.edit", L"修改"},
         {L"settings.gesture.remove", L"删除"},
@@ -1172,6 +1192,7 @@ static void LoadZhCN()
             L"  ・按 Home / End 跳转到第一页或最后一页\r\n"
             L"  ・开启查看器工具栏的光标按钮后，点击图片左右边缘可翻页，点击上下边缘可切换压缩包/文件夹\r\n"
             L"  ・左边缘为下一页、右边缘为上一页，左上角/右上角跳到最后一页/第一页（开启「{settings.reversepage}」时左右相反）\r\n"
+            L"  ・可在设置的「{settings.tab.click}」选项卡中更改 9 个区域各自的操作\r\n"
             L"  ・帮助中的按键为默认值，可在设置的「{settings.tab.shortcuts}」中更改\r\n"
             L"\r\n"
             L"■ 打开压缩包\r\n"
@@ -1477,7 +1498,7 @@ static void LoadZhTW()
         {L"settings.wrap",          L"循環到開頭"},
         {L"settings.spreadfirst",   L"雙頁首頁單獨顯示"},
         {L"settings.reversepage",   L"翻頁按鈕和圖片邊緣點擊以右側為下一頁"},
-        {L"settings.clickzones",    L"點擊圖片邊緣翻頁"},
+        {L"settings.clickzones",    L"透過點擊圖片進行操作"},
         {L"settings.gesture",      L"使用滑鼠手勢"},
         {L"settings.gesturetrail", L"顯示手勢軌跡"},
         {L"settings.gesturecolor", L"軌跡顏色"},
@@ -1493,6 +1514,12 @@ static void LoadZhTW()
         {L"settings.gesturebutton.left", L"左鍵（僅檢視器）"},
         {L"settings.gesturebutton.both", L"右鍵和左鍵（左鍵僅檢視器）"},
         {L"settings.tab.gesture", L"滑鼠手勢"},
+        {L"settings.tab.click", L"點擊"},
+        {L"settings.zone.default", L"預設"},
+        {L"settings.zone.none", L"無"},
+        {L"settings.zone.help", L"可為圖片的 9 個區域分別選擇左鍵點擊的操作（上下兩列為高度的 15%，左右兩欄為寬度的 1/4）。"},
+        {L"settings.zone.prevbook", L"上一個壓縮檔・資料夾"},
+        {L"settings.zone.nextbook", L"下一個壓縮檔・資料夾"},
         {L"settings.gesture.add", L"新增"},
         {L"settings.gesture.edit", L"修改"},
         {L"settings.gesture.remove", L"刪除"},
@@ -1594,6 +1621,7 @@ static void LoadZhTW()
             L"  ・按 Home / End 跳到第一頁或最後一頁\r\n"
             L"  ・開啟檢視器工具列的游標按鈕後，點擊圖片左右邊緣可翻頁，點擊上下邊緣可切換壓縮檔/資料夾\r\n"
             L"  ・左邊緣為下一頁、右邊緣為上一頁，左上角/右上角跳到最後一頁/第一頁（開啟「{settings.reversepage}」時左右相反）\r\n"
+            L"  ・可在設定的「{settings.tab.click}」分頁中變更 9 個區域各自的操作\r\n"
             L"  ・說明中的按鍵為預設值，可在設定的「{settings.tab.shortcuts}」中變更\r\n"
             L"\r\n"
             L"■ 開啟壓縮檔\r\n"
@@ -1899,7 +1927,7 @@ static void LoadKo()
         {L"settings.wrap",          L"끝에서 처음으로 순환"},
         {L"settings.spreadfirst",   L"양면 모드에서 첫 페이지 단독 표시"},
         {L"settings.reversepage",   L"페이지 버튼과 이미지 가장자리 클릭에서 오른쪽을 다음 페이지로"},
-        {L"settings.clickzones",    L"이미지 가장자리 클릭으로 페이지 넘기기"},
+        {L"settings.clickzones",    L"이미지 클릭으로 조작"},
         {L"settings.gesture",      L"마우스 제스처 사용"},
         {L"settings.gesturetrail", L"제스처 궤적 표시"},
         {L"settings.gesturecolor", L"궤적 색"},
@@ -1915,6 +1943,12 @@ static void LoadKo()
         {L"settings.gesturebutton.left", L"왼쪽 버튼 (뷰어만)"},
         {L"settings.gesturebutton.both", L"오른쪽과 왼쪽 (왼쪽은 뷰어만)"},
         {L"settings.tab.gesture", L"마우스 제스처"},
+        {L"settings.tab.click", L"클릭"},
+        {L"settings.zone.default", L"기본값"},
+        {L"settings.zone.none", L"없음"},
+        {L"settings.zone.help", L"이미지를 9개로 나눈 영역마다 왼쪽 클릭 동작을 고를 수 있습니다 (위아래 줄은 높이의 15%, 좌우 열은 너비의 1/4)."},
+        {L"settings.zone.prevbook", L"이전 압축 파일·폴더"},
+        {L"settings.zone.nextbook", L"다음 압축 파일·폴더"},
         {L"settings.gesture.add", L"추가"},
         {L"settings.gesture.edit", L"변경"},
         {L"settings.gesture.remove", L"삭제"},
@@ -2016,6 +2050,7 @@ static void LoadKo()
             L"  ・Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
             L"  ・뷰어 도구 모음의 커서 버튼을 켜면 이미지 좌우 가장자리 클릭으로 페이지를, 위아래 가장자리로 압축 파일/폴더를 이동합니다\r\n"
             L"  ・왼쪽 가장자리는 다음, 오른쪽은 이전 페이지, 왼쪽 위/오른쪽 위 모서리는 마지막/첫 페이지로 이동합니다 (「{settings.reversepage}」를 켜면 반대)\r\n"
+            L"  ・설정의 「{settings.tab.click}」 탭에서 9개 영역의 동작을 각각 바꿀 수 있습니다\r\n"
             L"  ・도움말의 키는 기본값이며 설정의 「{settings.tab.shortcuts}」에서 바꿀 수 있습니다\r\n"
             L"\r\n"
             L"■ 압축 파일 열기\r\n"
@@ -2321,7 +2356,7 @@ static void LoadEs()
         {L"settings.wrap",          L"Repetir en los extremos"},
         {L"settings.spreadfirst",   L"Mostrar primera página sola en doble página"},
         {L"settings.reversepage",   L"Usar la derecha para la página siguiente (botones de página y clic en los bordes)"},
-        {L"settings.clickzones",    L"Pasar página con clic en los bordes de la imagen"},
+        {L"settings.clickzones",    L"Usar clics sobre la imagen"},
         {L"settings.gesture",      L"Usar gestos del ratón"},
         {L"settings.gesturetrail", L"Mostrar el trazo del gesto"},
         {L"settings.gesturecolor", L"Color del trazo"},
@@ -2337,6 +2372,12 @@ static void LoadEs()
         {L"settings.gesturebutton.left", L"Botón izquierdo (solo visor)"},
         {L"settings.gesturebutton.both", L"Derecho e izquierdo (izquierdo solo en visor)"},
         {L"settings.tab.gesture", L"Gestos del ratón"},
+        {L"settings.tab.click", L"Clic"},
+        {L"settings.zone.default", L"Predeterminado"},
+        {L"settings.zone.none", L"Ninguno"},
+        {L"settings.zone.help", L"Elija la acción del clic izquierdo para cada una de las 9 zonas de la imagen (filas superior e inferior: 15% de la altura; columnas izquierda y derecha: 1/4 del ancho)."},
+        {L"settings.zone.prevbook", L"Archivo comprimido / carpeta anterior"},
+        {L"settings.zone.nextbook", L"Archivo comprimido / carpeta siguiente"},
         {L"settings.gesture.add", L"Añadir"},
         {L"settings.gesture.edit", L"Editar"},
         {L"settings.gesture.remove", L"Quitar"},
@@ -2438,6 +2479,7 @@ static void LoadEs()
             L"  ・Presione Home / End para ir a la primera o última página\r\n"
             L"  ・Active el botón del cursor en la barra del visor para pasar página con los bordes izquierdo/derecho de la imagen y cambiar de archivo/carpeta con los bordes superior/inferior\r\n"
             L"  ・El borde izquierdo pasa a la página siguiente y el derecho a la anterior; las esquinas superior izquierda/derecha llevan a la última/primera página (al revés con \"{settings.reversepage}\" activado)\r\n"
+            L"  ・Puede cambiar la acción de cada una de las 9 zonas en la pestaña «{settings.tab.click}» de la configuración\r\n"
             L"  ・Las teclas de esta ayuda son las predeterminadas. Cámbielas en la configuración, \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir archivos comprimidos\r\n"
@@ -2743,7 +2785,7 @@ static void LoadPtBR()
         {L"settings.wrap",          L"Repetir nas extremidades"},
         {L"settings.spreadfirst",   L"Mostrar primeira página sozinha"},
         {L"settings.reversepage",   L"Usar a direita para a próxima página (botões de página e clique nas bordas)"},
-        {L"settings.clickzones",    L"Virar a página clicando nas bordas da imagem"},
+        {L"settings.clickzones",    L"Usar cliques na imagem"},
         {L"settings.gesture",      L"Usar gestos do mouse"},
         {L"settings.gesturetrail", L"Mostrar o traço do gesto"},
         {L"settings.gesturecolor", L"Cor do traço"},
@@ -2759,6 +2801,12 @@ static void LoadPtBR()
         {L"settings.gesturebutton.left", L"Botão esquerdo (só visualizador)"},
         {L"settings.gesturebutton.both", L"Direito e esquerdo (esquerdo só no visualizador)"},
         {L"settings.tab.gesture", L"Gestos do mouse"},
+        {L"settings.tab.click", L"Clique"},
+        {L"settings.zone.default", L"Padrão"},
+        {L"settings.zone.none", L"Nenhum"},
+        {L"settings.zone.help", L"Escolha a ação do clique esquerdo para cada uma das 9 áreas da imagem (linhas de cima e de baixo: 15% da altura; colunas esquerda e direita: 1/4 da largura)."},
+        {L"settings.zone.prevbook", L"Arquivo compactado / pasta anterior"},
+        {L"settings.zone.nextbook", L"Próximo arquivo compactado / pasta"},
         {L"settings.gesture.add", L"Adicionar"},
         {L"settings.gesture.edit", L"Editar"},
         {L"settings.gesture.remove", L"Remover"},
@@ -2860,6 +2908,7 @@ static void LoadPtBR()
             L"  ・Pressione Home / End para ir à primeira ou última página\r\n"
             L"  ・Ative o botão do cursor na barra do visualizador para virar a página clicando nas bordas esquerda/direita da imagem e trocar de arquivo/pasta pelas bordas de cima/baixo\r\n"
             L"  ・A borda esquerda vai para a próxima página e a direita para a anterior; os cantos superior esquerdo/direito vão para a última/primeira página (invertido com \"{settings.reversepage}\" ativado)\r\n"
+            L"  ・Você pode mudar a ação de cada uma das 9 áreas na aba \u201c{settings.tab.click}\u201d das configurações\r\n"
             L"  ・As teclas desta ajuda são as padrão. Altere-as nas configurações, em \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir arquivos compactados\r\n"
@@ -3165,7 +3214,7 @@ static void LoadFr()
         {L"settings.wrap",          L"Boucler aux extrémités"},
         {L"settings.spreadfirst",   L"Première page seule en double page"},
         {L"settings.reversepage",   L"Utiliser la droite pour la page suivante (boutons de page et clic sur les bords)"},
-        {L"settings.clickzones",    L"Tourner les pages en cliquant sur les bords de l'image"},
+        {L"settings.clickzones",    L"Utiliser les clics sur l'image"},
         {L"settings.gesture",      L"Utiliser les gestes de la souris"},
         {L"settings.gesturetrail", L"Afficher le tracé du geste"},
         {L"settings.gesturecolor", L"Couleur du tracé"},
@@ -3181,6 +3230,12 @@ static void LoadFr()
         {L"settings.gesturebutton.left", L"Bouton gauche (visionneuse seulement)"},
         {L"settings.gesturebutton.both", L"Droit et gauche (gauche dans la visionneuse)"},
         {L"settings.tab.gesture", L"Gestes de la souris"},
+        {L"settings.tab.click", L"Clic"},
+        {L"settings.zone.default", L"Par défaut"},
+        {L"settings.zone.none", L"Aucune"},
+        {L"settings.zone.help", L"Choisissez l'action du clic gauche pour chacune des 9 zones de l'image (rangées du haut et du bas : 15 % de la hauteur ; colonnes gauche et droite : 1/4 de la largeur)."},
+        {L"settings.zone.prevbook", L"Archive / dossier précédent"},
+        {L"settings.zone.nextbook", L"Archive / dossier suivant"},
         {L"settings.gesture.add", L"Ajouter"},
         {L"settings.gesture.edit", L"Modifier"},
         {L"settings.gesture.remove", L"Supprimer"},
@@ -3282,6 +3337,7 @@ static void LoadFr()
             L"  ・Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
             L"  ・Activez le bouton du curseur dans la barre de la visionneuse pour tourner les pages avec les bords gauche/droit de l'image et changer d'archive/dossier avec les bords haut/bas\r\n"
             L"  ・Le bord gauche passe à la page suivante et le droit à la précédente ; les coins supérieurs gauche/droit mènent à la dernière/première page (inversés si « {settings.reversepage} » est activé)\r\n"
+            L"  ・Vous pouvez changer l'action de chacune des 9 zones dans l'onglet « {settings.tab.click} » des paramètres\r\n"
             L"  ・Les touches indiquées sont celles par défaut. Modifiez-les dans « {settings.tab.shortcuts} » des paramètres\r\n"
             L"\r\n"
             L"■ Ouvrir des archives\r\n"
@@ -3587,7 +3643,7 @@ static void LoadDe()
         {L"settings.wrap",          L"An Enden wiederholen"},
         {L"settings.spreadfirst",   L"Erste Seite einzeln anzeigen"},
         {L"settings.reversepage",   L"Rechts zur nächsten Seite (Seitentasten und Klick auf die Bildränder)"},
-        {L"settings.clickzones",    L"Durch Klick auf die Bildränder blättern"},
+        {L"settings.clickzones",    L"Klicks auf das Bild verwenden"},
         {L"settings.gesture",      L"Mausgesten verwenden"},
         {L"settings.gesturetrail", L"Gestenspur anzeigen"},
         {L"settings.gesturecolor", L"Spurfarbe"},
@@ -3603,6 +3659,12 @@ static void LoadDe()
         {L"settings.gesturebutton.left", L"Linke Taste (nur Betrachter)"},
         {L"settings.gesturebutton.both", L"Rechts und links (links nur im Betrachter)"},
         {L"settings.tab.gesture", L"Mausgesten"},
+        {L"settings.tab.click", L"Klick"},
+        {L"settings.zone.default", L"Standard"},
+        {L"settings.zone.none", L"Keine"},
+        {L"settings.zone.help", L"Wählen Sie für jeden der 9 Bereiche des Bildes die Aktion des Linksklicks (obere und untere Reihe: 15 % der Höhe; linke und rechte Spalte: 1/4 der Breite)."},
+        {L"settings.zone.prevbook", L"Vorheriges Archiv / vorheriger Ordner"},
+        {L"settings.zone.nextbook", L"Nächstes Archiv / nächster Ordner"},
         {L"settings.gesture.add", L"Hinzufügen"},
         {L"settings.gesture.edit", L"Ändern"},
         {L"settings.gesture.remove", L"Entfernen"},
@@ -3704,6 +3766,7 @@ static void LoadDe()
             L"  ・Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
             L"  ・Mit der Cursor-Schaltfläche in der Betrachter-Leiste einschalten: Klick auf den linken/rechten Bildrand blättert, oberer/unterer Rand wechselt Archiv/Ordner\r\n"
             L"  ・Der linke Rand blättert vor, der rechte zurück; die Ecken oben links/rechts springen zur letzten/ersten Seite (umgekehrt, wenn „{settings.reversepage}\" eingeschaltet ist)\r\n"
+            L"  ・Die Aktion jedes der 9 Bereiche können Sie in den Einstellungen im Reiter \u201e{settings.tab.click}\u201c ändern\r\n"
             L"  ・Die Tasten in dieser Hilfe sind die Vorgaben. Ändern Sie sie unter \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Archive öffnen\r\n"
@@ -4009,7 +4072,7 @@ static void LoadRu()
         {L"settings.wrap",          L"Зациклить на краях"},
         {L"settings.spreadfirst",   L"Первая страница отдельно"},
         {L"settings.reversepage",   L"Справа — следующая страница (кнопки страниц и щелчок по краям)"},
-        {L"settings.clickzones",    L"Листать щелчком по краям изображения"},
+        {L"settings.clickzones",    L"Управление щелчками по изображению"},
         {L"settings.gesture",      L"Жесты мышью"},
         {L"settings.gesturetrail", L"Показывать след жеста"},
         {L"settings.gesturecolor", L"Цвет следа"},
@@ -4025,6 +4088,12 @@ static void LoadRu()
         {L"settings.gesturebutton.left", L"Левая кнопка (только просмотр)"},
         {L"settings.gesturebutton.both", L"Правая и левая (левая только в просмотре)"},
         {L"settings.tab.gesture", L"Жесты мышью"},
+        {L"settings.tab.click", L"Щелчки"},
+        {L"settings.zone.default", L"По умолчанию"},
+        {L"settings.zone.none", L"Нет"},
+        {L"settings.zone.help", L"Выберите действие левого щелчка для каждой из 9 областей изображения (верхний и нижний ряды — 15% высоты, левый и правый столбцы — 1/4 ширины)."},
+        {L"settings.zone.prevbook", L"Предыдущий архив / папка"},
+        {L"settings.zone.nextbook", L"Следующий архив / папка"},
         {L"settings.gesture.add", L"Добавить"},
         {L"settings.gesture.edit", L"Изменить"},
         {L"settings.gesture.remove", L"Удалить"},
@@ -4126,6 +4195,7 @@ static void LoadRu()
             L"  ・Нажмите Home / End для перехода к первой или последней странице\r\n"
             L"  ・Включите кнопку с курсором на панели просмотра: щелчок по левому/правому краю изображения листает страницы, по верхнему/нижнему — меняет архив/папку\r\n"
             L"  ・Левый край — следующая страница, правый — предыдущая; верхний левый/правый угол — последняя/первая страница (наоборот, если включено «{settings.reversepage}»)\r\n"
+            L"  ・Действие каждой из 9 областей можно изменить на вкладке «{settings.tab.click}» в настройках\r\n"
             L"  ・Клавиши в справке указаны по умолчанию. Их можно изменить на вкладке «{settings.tab.shortcuts}»\r\n"
             L"\r\n"
             L"■ Открытие архивов\r\n"
@@ -4431,7 +4501,7 @@ static void LoadVi()
         {L"settings.wrap",          L"Lặp ở cuối"},
         {L"settings.spreadfirst",   L"Trang đầu đơn trong chế độ đôi"},
         {L"settings.reversepage",   L"Bên phải là trang sau (nút chuyển trang và nhấp mép ảnh)"},
-        {L"settings.clickzones",    L"Nhấp mép ảnh để lật trang"},
+        {L"settings.clickzones",    L"Thao tác bằng cách nhấp vào ảnh"},
         {L"settings.gesture",      L"Dùng cử chỉ chuột"},
         {L"settings.gesturetrail", L"Hiện vệt cử chỉ"},
         {L"settings.gesturecolor", L"Màu vệt"},
@@ -4447,6 +4517,12 @@ static void LoadVi()
         {L"settings.gesturebutton.left", L"Nút trái (chỉ trình xem)"},
         {L"settings.gesturebutton.both", L"Phải và trái (trái chỉ trong trình xem)"},
         {L"settings.tab.gesture", L"Cử chỉ chuột"},
+        {L"settings.tab.click", L"Nhấp chuột"},
+        {L"settings.zone.default", L"Mặc định"},
+        {L"settings.zone.none", L"Không"},
+        {L"settings.zone.help", L"Chọn thao tác nhấp chuột trái cho từng vùng trong 9 vùng của ảnh (hàng trên và dưới: 15% chiều cao; cột trái và phải: 1/4 chiều rộng)."},
+        {L"settings.zone.prevbook", L"Tệp nén / thư mục trước"},
+        {L"settings.zone.nextbook", L"Tệp nén / thư mục sau"},
         {L"settings.gesture.add", L"Thêm"},
         {L"settings.gesture.edit", L"Sửa"},
         {L"settings.gesture.remove", L"Xóa"},
@@ -4548,6 +4624,7 @@ static void LoadVi()
             L"  ・Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
             L"  ・Bật nút con trỏ trên thanh công cụ trình xem để nhấp mép trái/phải của ảnh mà lật trang, mép trên/dưới để chuyển tệp nén/thư mục\r\n"
             L"  ・Mép trái sang trang sau, mép phải về trang trước; góc trên trái/phải nhảy đến trang cuối/trang đầu (đảo ngược khi bật \"{settings.reversepage}\")\r\n"
+            L"  ・Có thể đổi thao tác của từng vùng trong 9 vùng ở thẻ \u201c{settings.tab.click}\u201d của cài đặt\r\n"
             L"  ・Các phím trong trợ giúp là mặc định. Đổi trong cài đặt, mục \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Mở tệp nén\r\n"
@@ -4853,7 +4930,7 @@ static void LoadTh()
         {L"settings.wrap",          L"วนซ้ำที่ปลาย"},
         {L"settings.spreadfirst",   L"หน้าแรกเดี่ยวในโหมดคู่"},
         {L"settings.reversepage",   L"ให้ด้านขวาเป็นหน้าถัดไป (ปุ่มเปลี่ยนหน้าและการคลิกขอบภาพ)"},
-        {L"settings.clickzones",    L"คลิกขอบภาพเพื่อเปลี่ยนหน้า"},
+        {L"settings.clickzones",    L"ควบคุมด้วยการคลิกบนภาพ"},
         {L"settings.gesture",      L"ใช้ท่าทางเมาส์"},
         {L"settings.gesturetrail", L"แสดงเส้นทางท่าทาง"},
         {L"settings.gesturecolor", L"สีเส้นทาง"},
@@ -4869,6 +4946,12 @@ static void LoadTh()
         {L"settings.gesturebutton.left", L"ปุ่มซ้าย (เฉพาะตัวแสดงภาพ)"},
         {L"settings.gesturebutton.both", L"ขวาและซ้าย (ซ้ายเฉพาะตัวแสดงภาพ)"},
         {L"settings.tab.gesture", L"ท่าทางเมาส์"},
+        {L"settings.tab.click", L"การคลิก"},
+        {L"settings.zone.default", L"ค่าเริ่มต้น"},
+        {L"settings.zone.none", L"ไม่มี"},
+        {L"settings.zone.help", L"เลือกการทำงานของคลิกซ้ายสำหรับแต่ละพื้นที่ทั้ง 9 ของภาพ (แถวบนและล่าง: 15% ของความสูง คอลัมน์ซ้ายและขวา: 1/4 ของความกว้าง)"},
+        {L"settings.zone.prevbook", L"ไฟล์บีบอัด / โฟลเดอร์ก่อนหน้า"},
+        {L"settings.zone.nextbook", L"ไฟล์บีบอัด / โฟลเดอร์ถัดไป"},
         {L"settings.gesture.add", L"เพิ่ม"},
         {L"settings.gesture.edit", L"แก้ไข"},
         {L"settings.gesture.remove", L"ลบ"},
@@ -4970,6 +5053,7 @@ static void LoadTh()
             L"  ・กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
             L"  ・เปิดปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ แล้วคลิกขอบซ้าย/ขวาของภาพเพื่อเปลี่ยนหน้า ขอบบน/ล่างเพื่อเปลี่ยนไฟล์บีบอัด/โฟลเดอร์\r\n"
             L"  ・ขอบซ้ายไปหน้าถัดไป ขอบขวาไปหน้าก่อน มุมซ้ายบน/ขวาบนไปหน้าสุดท้าย/หน้าแรก (กลับด้านเมื่อเปิด \"{settings.reversepage}\")\r\n"
+            L"  ・เปลี่ยนการทำงานของแต่ละพื้นที่ทั้ง 9 ได้ที่แท็บ \u201c{settings.tab.click}\u201d ในการตั้งค่า\r\n"
             L"  ・ปุ่มในวิธีใช้นี้เป็นค่าเริ่มต้น เปลี่ยนได้ที่ \"{settings.tab.shortcuts}\" ในการตั้งค่า\r\n"
             L"\r\n"
             L"■ เปิดไฟล์บีบอัด\r\n"

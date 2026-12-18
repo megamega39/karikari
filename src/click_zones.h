@@ -1,34 +1,59 @@
 #pragma once
-// 画像の端をクリックして操作する時の、場所の決め方と操作の割り当て。Windows に頼らない
+// 画像のクリックで操作する時の、場所（3×3 の 9 マス）の決め方と、各マスの操作。Windows に頼らない
+#include <string>
 
-enum class ClickZone { None, Left, Right, Top, Bottom, TopLeft, TopRight };
-enum class ClickZoneAction { None, PrevPage, NextPage, PrevBook, NextBook, FirstPage, LastPage };
+// 並びは設定（AppSettings::clickZoneActions）の番号と同じ。上の段の左から右へ、真ん中の段、下の段
+enum class ClickZone {
+    TopFarLeft, TopLeft, Top, TopRight, TopFarRight,
+    Left, Center, Right,
+    BottomFarLeft, BottomLeft, Bottom, BottomRight, BottomFarRight,
+    None
+};
+constexpr int kClickZoneCount = 13;
 
-// 窓の中の位置 (x, y) がどの端か。左右は幅の 1/4 ずつ、上下は（左右の端を除いた真ん中の列で）高さの 15% ずつ。
-// 左右の端の上 15% は角（最初・最後のページ）。下の角は左右の端
+// 窓の中の位置 (x, y) がどのマスか。行は 上 15%・真ん中 70%・下 15%。
+// 上下の段は 1/8・1/8・1/2・1/8・1/8 の 5 つ、真ん中の段は 1/4・1/2・1/4 の 3 つ
 inline ClickZone ClickZoneAt(int x, int y, int w, int h)
 {
     if (w <= 0 || h <= 0 || x < 0 || y < 0 || x >= w || y >= h) return ClickZone::None;
-    const bool top = y * 100 < h * 15;
-    if (x * 4 < w) return top ? ClickZone::TopLeft : ClickZone::Left;
-    if (x * 4 >= w * 3) return top ? ClickZone::TopRight : ClickZone::Right;
-    if (top) return ClickZone::Top;
-    if (y * 100 >= h * 85) return ClickZone::Bottom;
-    return ClickZone::None;
+    const int row = y * 100 < h * 15 ? 0 : y * 100 >= h * 85 ? 2 : 1;
+    if (row == 1)
+    {
+        const int col = x * 4 < w ? 0 : x * 4 >= w * 3 ? 2 : 1;
+        return static_cast<ClickZone>(static_cast<int>(ClickZone::Left) + col);
+    }
+    const int e = x * 8 / w; // 0〜7
+    const int col = e == 0 ? 0 : e == 1 ? 1 : e == 6 ? 3 : e == 7 ? 4 : 2;
+    return static_cast<ClickZone>((row == 0 ? 0 : static_cast<int>(ClickZone::BottomFarLeft)) + col);
 }
 
-// 端の操作。reversed（設定「ページ送りボタンを左右逆にする」。ボタンと同じ向きにする）では左が次のページ、
-// 右が前のページ。上は前の本（書庫・フォルダ）、下は次の本。左上・右上の角は最初・最後のページ（reversed では逆）
-inline ClickZoneAction ClickZoneActionOf(ClickZone zone, bool reversed)
+// 前の本・次の本（書庫の時は書庫、フォルダの時はフォルダを移る。ふつうの「前の書庫」と違う動きなので専用の名前）
+constexpr const wchar_t* kZonePrevBook = L"zone_prev_book";
+constexpr const wchar_t* kZoneNextBook = L"zone_next_book";
+constexpr const wchar_t* kZoneNone = L"none"; // 設定の「なし」
+
+// 「既定」の操作。reversed（設定「ページ送りボタンを左右逆にする」）では左が次のページ、右が前のページ、
+// 上の左右（2 つずつ）の最初・最後のページも入れ替わる。下の左右（2 つずつ）は左右と同じ。上は前の本、下は次の本。真ん中は何もしない（空）
+inline std::wstring ClickZoneDefaultAction(ClickZone zone, bool reversed)
 {
     switch (zone)
     {
-    case ClickZone::Left:   return reversed ? ClickZoneAction::NextPage : ClickZoneAction::PrevPage;
-    case ClickZone::Right:  return reversed ? ClickZoneAction::PrevPage : ClickZoneAction::NextPage;
-    case ClickZone::Top:    return ClickZoneAction::PrevBook;
-    case ClickZone::Bottom: return ClickZoneAction::NextBook;
-    case ClickZone::TopLeft:  return reversed ? ClickZoneAction::LastPage : ClickZoneAction::FirstPage;
-    case ClickZone::TopRight: return reversed ? ClickZoneAction::FirstPage : ClickZoneAction::LastPage;
-    default:                return ClickZoneAction::None;
+    case ClickZone::Left: case ClickZone::BottomFarLeft: case ClickZone::BottomLeft:
+        return reversed ? L"next_page" : L"prev_page";
+    case ClickZone::Right: case ClickZone::BottomRight: case ClickZone::BottomFarRight:
+        return reversed ? L"prev_page" : L"next_page";
+    case ClickZone::TopFarLeft: case ClickZone::TopLeft:   return reversed ? L"last_page" : L"first_page";
+    case ClickZone::TopRight: case ClickZone::TopFarRight: return reversed ? L"first_page" : L"last_page";
+    case ClickZone::Top:    return kZonePrevBook;
+    case ClickZone::Bottom: return kZoneNextBook;
+    default:                return L"";
     }
+}
+
+// マスの操作。setting は設定の値（空＝既定、"none"＝なし、それ以外は操作の名前）。空を返したら何もしない
+inline std::wstring ClickZoneActionFor(ClickZone zone, const std::wstring& setting, bool reversed)
+{
+    if (zone == ClickZone::None || setting == kZoneNone) return L"";
+    if (setting.empty()) return ClickZoneDefaultAction(zone, reversed);
+    return setting;
 }

@@ -12,3 +12,5 @@ bool HandleAppCommand(HWND hwnd, LPARAM lParam);
 constexpr UINT WM_INPUT_DBLCLICK = WM_APP + 51;
 void PostDoubleClick();
 void HandleDoubleClick();
+// 画像のクリック（9 マス）に割り当てた操作を実行する。ビューアーにフォーカスがあるものとして
+void RunViewerAction(const std::wstring& action);

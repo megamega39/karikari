@@ -780,13 +780,22 @@ static bool ClickZonesActive()
     return GetCachedSettings().clickZones && g_app.viewer.bitmap && g_app.viewer.missingPath.empty();
 }
 
+// マスに割り当てた操作（空なら何もしない）
+static std::wstring ZoneAction(ClickZone zone)
+{
+    if (zone == ClickZone::None) return L"";
+    const AppSettings& s = GetCachedSettings();
+    return ClickZoneActionFor(zone, s.clickZoneActions[(int)zone], s.reversePageButtons);
+}
+
 static ClickZone ClickZoneOf(HWND hwnd, int x, int y)
 {
     if (!ClickZonesActive()) return ClickZone::None;
     if (InPageGauge(hwnd, y)) return ClickZone::None; // 下の帯はページゲージが優先
     RECT rc;
     GetClientRect(hwnd, &rc);
-    return ClickZoneAt(x, y, rc.right, rc.bottom);
+    const ClickZone zone = ClickZoneAt(x, y, rc.right, rc.bottom);
+    return ZoneAction(zone).empty() ? ClickZone::None : zone; // 「なし」のマスは押せない所と同じ（パン・ダブルクリック）
 }
 
 static void SetHoverZone(HWND hwnd, ClickZone zone)
@@ -798,34 +807,32 @@ static void SetHoverZone(HWND hwnd, ClickZone zone)
 
 static void RunClickZone(ClickZone zone)
 {
-    switch (ClickZoneActionOf(zone, GetCachedSettings().reversePageButtons))
+    const std::wstring action = ZoneAction(zone);
+    if (action == kZonePrevBook || action == kZoneNextBook)
     {
-    case ClickZoneAction::PrevPage: GoToPrevView(); break;
-    case ClickZoneAction::NextPage: GoToNextView(); break;
-    case ClickZoneAction::FirstPage: GoToFile(0); break;
-    case ClickZoneAction::LastPage:  GoToFile((int)g_app.nav.viewableFiles.size() - 1); break;
-    case ClickZoneAction::PrevBook:
-    case ClickZoneAction::NextBook:
-    {
-        const int dir = ClickZoneActionOf(zone, false) == ClickZoneAction::PrevBook ? -1 : 1;
+        // 前の本・次の本: 書庫の時は書庫、フォルダの時はフォルダを移る
+        const int dir = action == kZonePrevBook ? -1 : 1;
         if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
             NavigateToSiblingArchive(dir);
         else
             NavigateToSiblingFolder(dir);
-        break;
+        return;
     }
-    default: break;
-    }
+    RunViewerAction(action);
 }
 
 void ViewerClickZonesChanged()
 {
-    if (g_app.wnd.hwndViewer && !GetCachedSettings().clickZones) SetHoverZone(g_app.wnd.hwndViewer, ClickZone::None);
+    if (!g_app.wnd.hwndViewer) return;
+    SetHoverZone(g_app.wnd.hwndViewer, ClickZone::None);
+    InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
 }
 
 static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
 {
     if (g_hoverZone == ClickZone::None || !ClickZonesActive()) return;
+    const std::wstring action = ZoneAction(g_hoverZone);
+    if (action.empty()) return;
     static ComPtr<IDWriteTextFormat> format;
     static UINT formatDpi = 0;
     IDWriteFactory* factory = ViewerDWrite();
@@ -842,38 +849,57 @@ static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
         formatDpi = dpi;
     }
 
+    // マスの範囲（click_zones.h と同じ割合）。左右は端から 96px まで、上下の真ん中は 64px までの帯にする
     const D2D1_SIZE_F size = rt->GetSize();
-    const float side = std::min(96.0f * unit, size.width / 4);   // 左右の帯の幅
-    const float edge = std::min(64.0f * unit, size.height * 0.15f); // 上下の帯の高さ
-    const float corner = size.height * 0.15f; // 上の角の高さ（場所と同じ。click_zones.h）
+    const float W = size.width, H = size.height;
+    const float side = std::min(96.0f * unit, W / 4);
+    const float edge = std::min(64.0f * unit, H * 0.15f);
+    const float top = H * 0.15f, bottom = H * 0.85f;
+    const int z = (int)g_hoverZone;
+    const int left = (int)ClickZone::Left, bottomFirst = (int)ClickZone::BottomFarLeft;
+    const int row = z < left ? 0 : z < bottomFirst ? 1 : 2;
+    const bool centerCol = g_hoverZone == ClickZone::Top || g_hoverZone == ClickZone::Center || g_hoverZone == ClickZone::Bottom;
     D2D1_RECT_F band = {};
-    const wchar_t* arrow = L"";
-    switch (g_hoverZone)
+    if (row == 1)
     {
-    case ClickZone::Left:   band = D2D1::RectF(0, corner, side, size.height); arrow = L"◀"; break;
-    case ClickZone::Right:  band = D2D1::RectF(size.width - side, corner, size.width, size.height); arrow = L"▶"; break;
-    case ClickZone::TopLeft:  band = D2D1::RectF(0, 0, side, corner); arrow = L"|◀"; break;
-    case ClickZone::TopRight: band = D2D1::RectF(size.width - side, 0, size.width, corner); arrow = L"▶|"; break;
-    case ClickZone::Top:    band = D2D1::RectF(size.width / 4, 0, size.width * 3 / 4, edge); arrow = L"▲"; break;
-    case ClickZone::Bottom: band = D2D1::RectF(size.width / 4, size.height - edge, size.width * 3 / 4, size.height); arrow = L"▼"; break;
-    default: return;
+        band.top = top; band.bottom = bottom;
+        if (g_hoverZone == ClickZone::Left) { band.left = 0; band.right = side; }
+        else if (g_hoverZone == ClickZone::Right) { band.left = W - side; band.right = W; }
+        else { band.left = W / 4; band.right = W * 3 / 4; }
     }
-    const wchar_t* key = L"";
+    else
+    {
+        // 上下の段の 5 つ: 1/8・1/8・1/2・1/8・1/8
+        static const float kEdges[6] = { 0.0f, 0.125f, 0.25f, 0.75f, 0.875f, 1.0f };
+        const int col = z - (row == 0 ? 0 : bottomFirst);
+        band.left = W * kEdges[col];
+        band.right = W * kEdges[col + 1];
+        const float h = centerCol ? edge : top;
+        band.top = row == 0 ? 0 : H - h;
+        band.bottom = row == 0 ? h : H;
+    }
+    if (g_hoverZone == ClickZone::Center) // 真ん中は画像を覆わないよう、真ん中に小さな札だけ
+    {
+        const float w = std::min(220.0f * unit, size.width / 2), h = 40.0f * unit;
+        band = D2D1::RectF(size.width / 2 - w / 2, size.height / 2 - h / 2, size.width / 2 + w / 2, size.height / 2 + h / 2);
+    }
+
+    // ページ・本の移動は、場所に合わせた矢印も出す
     const bool book = g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty();
-    switch (ClickZoneActionOf(g_hoverZone, GetCachedSettings().reversePageButtons))
-    {
-    case ClickZoneAction::PrevPage: key = L"viewer.zone.prevpage"; break;
-    case ClickZoneAction::NextPage: key = L"viewer.zone.nextpage"; break;
-    case ClickZoneAction::FirstPage: key = L"kb.first_page"; break;
-    case ClickZoneAction::LastPage:  key = L"kb.last_page"; break;
-    case ClickZoneAction::PrevBook: key = book ? L"viewer.zone.prevbook" : L"viewer.zone.prevfolder"; break;
-    case ClickZoneAction::NextBook: key = book ? L"viewer.zone.nextbook" : L"viewer.zone.nextfolder"; break;
-    default: return;
-    }
-    const bool vertical = g_hoverZone != ClickZone::Top && g_hoverZone != ClickZone::Bottom;
-    const std::wstring label = I18nGet(key);
-    // 左右は矢印の下に文字、上下は矢印の横に文字
-    const std::wstring text = std::wstring(arrow) + (vertical ? L"\n" : L"  ") + label;
+    std::wstring label;
+    const wchar_t* arrow = L"";
+    static const wchar_t* const kArrows[kClickZoneCount] = {
+        L"|◀", L"|◀", L"▲", L"▶|", L"▶|", L"◀", L"", L"▶", L"◀", L"◀", L"▼", L"▶", L"▶" };
+    if (action == L"prev_page") label = I18nGet(L"viewer.zone.prevpage");
+    else if (action == L"next_page") label = I18nGet(L"viewer.zone.nextpage");
+    else if (action == kZonePrevBook) label = I18nGet(book ? L"viewer.zone.prevbook" : L"viewer.zone.prevfolder");
+    else if (action == kZoneNextBook) label = I18nGet(book ? L"viewer.zone.nextbook" : L"viewer.zone.nextfolder");
+    else label = ActionDisplayName(action);
+    if (action == L"prev_page" || action == L"next_page" || action == L"first_page" || action == L"last_page" ||
+        action == kZonePrevBook || action == kZoneNextBook)
+        arrow = kArrows[(int)g_hoverZone];
+    const bool vertical = !centerCol; // 左右の列は矢印の下に文字、真ん中の列は矢印の横に文字
+    const std::wstring text = *arrow ? std::wstring(arrow) + (vertical ? L"\n" : L"  ") + label : label;
 
     ComPtr<ID2D1SolidColorBrush> shade, ink;
     if (FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0.35f), shade.GetAddressOf())) ||
@@ -882,9 +908,12 @@ static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
     const float pad = 6.0f * unit;
     if (FAILED(factory->CreateTextLayout(text.c_str(), (UINT32)text.size(), format.Get(),
             std::max(1.0f, band.right - band.left - pad * 2), std::max(1.0f, band.bottom - band.top), layout.GetAddressOf()))) return;
-    layout->SetFontSize(20.0f * unit, { 0, (UINT32)wcslen(arrow) }); // 矢印を大きく
+    if (*arrow) layout->SetFontSize(20.0f * unit, { 0, (UINT32)wcslen(arrow) }); // 矢印を大きく
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
-    rt->FillRectangle(band, shade.Get());
+    if (g_hoverZone == ClickZone::Center)
+        rt->FillRoundedRectangle(D2D1::RoundedRect(band, 6.0f * unit, 6.0f * unit), shade.Get());
+    else
+        rt->FillRectangle(band, shade.Get());
     rt->DrawTextLayout(D2D1::Point2F(band.left + pad, band.top), layout.Get(), ink.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
 }
 
@@ -1278,9 +1307,16 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
             StartGaugeDrag(hwnd, (short)LOWORD(lParam));
             return 0;
         }
-        // 端では2回目のクリックとして、もう一度その操作（全画面にしない）。真ん中は今まで通り
+        // 割り当てのあるマスでは全画面にしない。ページ・本の移動は2回目のクリックとしてもう一度（速く続けて押した時）。
+        // 切り替えなどの操作は2回続けると元に戻ってしまうので、2回目は何もしない。割り当ての無い所は今まで通り
         const ClickZone zone = ClickZoneOf(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam));
-        if (zone != ClickZone::None) RunClickZone(zone);
+        if (zone != ClickZone::None)
+        {
+            const std::wstring action = ZoneAction(zone);
+            if (action == L"prev_page" || action == L"next_page" || action == L"prev_archive" || action == L"next_archive" ||
+                action == kZonePrevBook || action == kZoneNextBook)
+                RunClickZone(zone);
+        }
         else PostDoubleClick();
         return 0;
     }
