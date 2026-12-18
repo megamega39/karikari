@@ -1284,7 +1284,7 @@ static std::vector<std::wstring> g_zoneActions; // コンボの 3 番目から�
 // マスの選択肢に出す操作（ユーザーの指摘で、画像を見ている時のページ・本・移動・表示の切替だけにしぼる）
 static const wchar_t* const kZoneActions[] = {
     L"prev_page", L"next_page", L"first_page", L"last_page", L"prev_archive", L"next_archive",
-    L"nav_back", L"nav_forward", L"nav_up",
+    L"nav_back", L"nav_forward", L"nav_up", L"page_list",
     L"image_only", L"simple_mode", L"toggle_sidebar", L"toggle_bars",
     L"bookshelf", L"history", L"stars",
 };

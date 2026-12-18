@@ -646,6 +646,12 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"original_size")  ViewerSetScaleMode(Original);
     else if (action == L"toggle_enlarge") HandleCommand(hwnd, IDM_VIEW_ENLARGE);
     else if (action == L"toggle_archive_list") HandleCommand(hwnd, IDM_VIEW_ARCHIVE_LIST);
+    else if (action == L"page_list")
+    {
+        // 見ている書庫のページ・フォルダの中身のサムネイルの並びを出す（見ていた所を選んだ状態で）
+        if (g_app.nav.inArchiveMode) ShelfViewReturnToArchive(true);
+        else ShelfViewReturnToFolder();
+    }
     else if (action == L"toggle_click_zones") HandleCommand(hwnd, IDM_VIEW_CLICK_ZONES);
     else if (action == L"view_single")    ViewerSetViewMode(1);
     else if (action == L"view_spread")    ViewerSetViewMode(2);
