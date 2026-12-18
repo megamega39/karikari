@@ -163,8 +163,9 @@ struct WindowHandles {
 };
 
 // 1ページ分のアニメーション状態
+struct ApngFile; // apng.h
 struct AnimState {
-    enum Type { None, Gif, WebP } type = None;
+    enum Type { None, Gif, WebP, Apng } type = None;
     // GIF
     std::shared_ptr<const std::vector<BYTE>> gifData; // 書庫内GIFの元データ（デコーダが参照し続けるため保持）
     ComPtr<IWICBitmapDecoder> gifDecoder;
@@ -177,6 +178,10 @@ struct AnimState {
     std::vector<BYTE> webpFileData;
     UINT webpCanvasW = 0, webpCanvasH = 0;
     int webpPrevTimestamp = 0;
+    // APNG（コマごとの PNG を WIC で読み、描く先に重ねる。apng.h）
+    std::shared_ptr<const ApngFile> apng;
+    std::vector<BYTE> apngCanvas, apngPrev; // 描く先と、「前に戻す」コマの前の描く先（PBGRA）
+    UINT apngFrame = 0;                     // 次に描くコマ
     // タイミング
     int nextDelay = 100;
     int elapsed = 0;

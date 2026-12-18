@@ -24,6 +24,7 @@
 #include "click_zones.h"
 #include "page_gauge.h"
 #include "touch_math.h"
+#include "apng.h"
 #include <unordered_set>
 #include <list>
 #include <mutex>
@@ -51,6 +52,10 @@ void AnimStateReset(AnimState& a) {
     a.gifData.reset();
     a.gifCanvasW = a.gifCanvasH = 0;
     a.gifFrameCount = a.gifCurrentFrame = 0;
+    a.apng.reset();
+    a.apngCanvas.clear(); a.apngCanvas.shrink_to_fit();
+    a.apngPrev.clear(); a.apngPrev.shrink_to_fit();
+    a.apngFrame = 0;
     a.type = AnimState::None;
     a.nextDelay = 100;
     a.elapsed = 0;
@@ -62,6 +67,7 @@ static std::atomic<int> g_asyncDecodeGeneration{0};
 static constexpr UINT_PTR kAnimTimerId = 42;
 static bool GifDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int& outDelay);
 static bool WebPDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int& outDelay);
+static bool ApngDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int& outDelay);
 
 static IWICImagingFactory* GetAsyncWicFactory();
 static void AlignToReadingStart(D2D1_SIZE_F view, float w, float h);
@@ -1200,6 +1206,8 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                     ok = GifDecodeNextFrame(a1, g_app.viewer.bitmap, delay);
                 else if (a1.type == AnimState::WebP)
                     ok = WebPDecodeNextFrame(a1, g_app.viewer.bitmap, delay);
+                else if (a1.type == AnimState::Apng)
+                    ok = ApngDecodeNextFrame(a1, g_app.viewer.bitmap, delay);
                 if (ok) a1.nextDelay = delay;
                 needRepaint = true;
             }
@@ -1219,6 +1227,8 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                     ok = GifDecodeNextFrame(a2, g_app.viewer.bitmap2, delay);
                 else if (a2.type == AnimState::WebP)
                     ok = WebPDecodeNextFrame(a2, g_app.viewer.bitmap2, delay);
+                else if (a2.type == AnimState::Apng)
+                    ok = ApngDecodeNextFrame(a2, g_app.viewer.bitmap2, delay);
                 if (ok) a2.nextDelay = delay;
                 needRepaint = true;
             }
@@ -1854,11 +1864,123 @@ static bool TryLoadGifAnimation(const std::wstring& path, AnimState& anim, ComPt
     return true;
 }
 
+// === APNG（動く PNG） ===
+// 動く PNG らしいか。ファイルは先頭 64KB だけ、書庫の中は展開済みのバイトで見る（普通の PNG のページで全部を読み直さない）
+static bool LooksLikeApng(const std::wstring& path)
+{
+    std::wstring arcPath, entryPath;
+    if (SplitArchivePath(path, arcPath, entryPath))
+    {
+        auto cached = StreamCacheGet(path);
+        return cached && ApngIsAnimated(cached->data(), cached->size());
+    }
+    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
+        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (hFile == INVALID_HANDLE_VALUE) return false;
+    std::vector<BYTE> head(64 * 1024);
+    DWORD read = 0;
+    const BOOL ok = ReadFile(hFile, head.data(), (DWORD)head.size(), &read, nullptr);
+    CloseHandle(hFile);
+    return ok && ApngIsAnimated(head.data(), read);
+}
+
+// コマの PNG を WIC で読んで PBGRA（隙間なし）にする
+static bool DecodeApngFramePixels(const ApngFrame& f, std::vector<BYTE>& out)
+{
+    auto& v = g_app.viewer;
+    ComPtr<IWICStream> stream;
+    ComPtr<IWICBitmapDecoder> decoder;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    ComPtr<IWICBitmapSource> converted;
+    if (FAILED(v.wicFactory->CreateStream(stream.GetAddressOf()))) return false;
+    if (FAILED(stream->InitializeFromMemory(const_cast<BYTE*>(f.png.data()), (DWORD)f.png.size()))) return false;
+    if (FAILED(v.wicFactory->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf()))) return false;
+    if (FAILED(decoder->GetFrame(0, frame.GetAddressOf()))) return false;
+    UINT w = 0, h = 0;
+    frame->GetSize(&w, &h);
+    if (w != f.w || h != f.h) return false;
+    if (FAILED(WICConvertBitmapSource(GUID_WICPixelFormat32bppPBGRA, frame.Get(), converted.GetAddressOf()))) return false;
+    out.resize((size_t)w * h * 4);
+    return SUCCEEDED(converted->CopyPixels(nullptr, w * 4, (UINT)out.size(), out.data()));
+}
+
+// 次のコマを描く先に重ねて、D2D のビットマップにする
+static bool ApngDecodeNextFrame(AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp, int& outDelay)
+{
+    if (!anim.apng || anim.apng->frames.empty() || !g_app.viewer.deviceContext) return false;
+    const ApngFile& file = *anim.apng;
+    const UINT W = file.width, H = file.height;
+    UINT i = anim.apngFrame % (UINT)file.frames.size();
+    if (i == 0)
+        std::fill(anim.apngCanvas.begin(), anim.apngCanvas.end(), (BYTE)0); // 最初に戻る時は空から
+    else
+    {
+        // 前のコマの後始末
+        const ApngFrame& p = file.frames[i - 1];
+        if (p.dispose == 1 || (p.dispose == 2 && anim.apngPrev.size() != anim.apngCanvas.size()))
+            ApngClear(anim.apngCanvas.data(), W, p.x, p.y, p.w, p.h);
+        else if (p.dispose == 2)
+            anim.apngCanvas = anim.apngPrev;
+    }
+    const ApngFrame& f = file.frames[i];
+    if (f.dispose == 2 && i > 0) anim.apngPrev = anim.apngCanvas; // 1 コマ目の「前に戻す」は「消す」と同じ
+    else anim.apngPrev.clear();
+
+    std::vector<BYTE> pixels;
+    if (DecodeApngFramePixels(f, pixels))
+        ApngBlend(anim.apngCanvas.data(), W, pixels.data(), f.x, f.y, f.w, f.h, f.blend);
+    outDelay = f.delayMs;
+    anim.apngFrame = (i + 1) % (UINT)file.frames.size();
+
+    const UINT stride = W * 4;
+    if (outBmp)
+    {
+        const auto sz = outBmp->GetPixelSize();
+        if (sz.width == W && sz.height == H && SUCCEEDED(outBmp->CopyFromMemory(nullptr, anim.apngCanvas.data(), stride)))
+            return true;
+    }
+    const D2D1_BITMAP_PROPERTIES props = D2D1::BitmapProperties(
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
+    ComPtr<ID2D1Bitmap> bmp;
+    if (FAILED(g_app.viewer.deviceContext->CreateBitmap(D2D1::SizeU(W, H), anim.apngCanvas.data(), stride, props, bmp.GetAddressOf())))
+        return false;
+    outBmp = bmp;
+    return true;
+}
+
+static bool TryLoadApngAnimation(const std::wstring& path, AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp)
+{
+    if (!g_app.viewer.wicFactory || !g_app.viewer.deviceContext || !LooksLikeApng(path)) return false;
+    std::vector<BYTE> bytes;
+    std::wstring arcPath, entryPath;
+    if (SplitArchivePath(path, arcPath, entryPath))
+    {
+        auto cached = StreamCacheGet(path);
+        if (cached) bytes.assign(cached->begin(), cached->end());
+        else if (!ExtractToMemory(arcPath, entryPath, bytes)) return false;
+    }
+    else if (!ReadFileToBytes(path, bytes)) return false;
+
+    auto file = std::make_shared<ApngFile>(ParseApng(bytes.data(), bytes.size()));
+    if (file->frames.size() < 2 || !IsAnimSizeAllowed(file->width, file->height)) return false;
+    anim.apng = file;
+    anim.apngCanvas.assign((size_t)file->width * file->height * 4, 0);
+    anim.apngPrev.clear();
+    anim.apngFrame = 0;
+    int delay = 100;
+    if (!ApngDecodeNextFrame(anim, outBmp, delay)) { AnimStateReset(anim); return false; }
+    anim.type = AnimState::Apng;
+    anim.nextDelay = delay;
+    anim.elapsed = 0;
+    return true;
+}
+
 // === アニメーション試行（WebP→GIF の順） ===
 bool TryLoadAnimation(const std::wstring& path, AnimState& anim, ComPtr<ID2D1Bitmap>& outBmp)
 {
     const wchar_t* ext = PathFindExtensionW(path.c_str());
     if (!ext) return false;
+    if (_wcsicmp(ext, L".png") == 0) return TryLoadApngAnimation(path, anim, outBmp);
     if (_wcsicmp(ext, L".webp") == 0) return TryLoadWebPAnimation(path, anim, outBmp);
     if (_wcsicmp(ext, L".gif") == 0) return TryLoadGifAnimation(path, anim, outBmp);
     return false;
@@ -1942,7 +2064,7 @@ void ViewerStartAnimationIfNeeded(const std::wstring& path1, const std::wstring&
 {
     auto isAnimExt = [](const std::wstring& p) {
         const wchar_t* ext = PathFindExtensionW(p.c_str());
-        return ext && (_wcsicmp(ext, L".gif") == 0 || _wcsicmp(ext, L".webp") == 0);
+        return ext && (_wcsicmp(ext, L".gif") == 0 || _wcsicmp(ext, L".webp") == 0 || _wcsicmp(ext, L".png") == 0);
     };
     bool a1 = false, a2 = false;
     if (isAnimExt(path1))

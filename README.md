@@ -198,7 +198,7 @@ winget install megamega39.karikari
 
 | 種類 | フォーマット |
 |------|------------|
-| 画像 | JPEG（.jpg .jpeg .jpe .jif .jfif）, PNG, BMP（.bmp .dib）, GIF, WebP, AVIF, TIFF, ICO, JPEG XL\*, HEIC/HEIF\* |
+| 画像 | JPEG（.jpg .jpeg .jpe .jif .jfif）, PNG（動く APNG も）, BMP（.bmp .dib）, GIF, WebP, AVIF, TIFF, ICO, JPEG XL\*, HEIC/HEIF\* |
 | 動画 | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, M2TS, MPG, MPEG, 3GP |
 | 音声 | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
 | 書庫 | ZIP, 7z, RAR (v4/v5), TAR, TAR.GZ / TGZ, TAR.BZ2 / TBZ2, TAR.XZ / TXZ, LZH, CBZ, CBR, CB7, CBT, PDF, EPUB（画像のみ） |
