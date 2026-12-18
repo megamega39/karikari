@@ -551,7 +551,21 @@ static void ToggleImageOnly(HWND hwnd)
 
 void RunViewerAction(const std::wstring& action)
 {
-    if (!action.empty()) ExecuteAction(g_app.wnd.hwndMain, action, g_app.wnd.hwndViewer);
+    if (action.empty()) return;
+    // 本棚・履歴・★は、もうそのモードでも（ボタンのように通常へ戻さず）右に一覧を出す
+    const int mode = GetTreeMode();
+    if (action == L"bookshelf" && mode == 1)
+    {
+        // 今見ている本の棚の並び（分からなければ棚の一覧）
+        HTREEITEM sel = g_app.wnd.hwndTree ? TreeView_GetSelection(g_app.wnd.hwndTree) : nullptr;
+        const std::wstring cat = ShelfIdOfTreeItem(sel);
+        SelectBookshelfNode(cat.empty() ? L"BOOKSHELF_ROOT" : L"CAT:" + cat);
+        ShowShelfLevel(cat);
+        return;
+    }
+    if (action == L"history" && mode == 2) { ShowHistoryScreen(); return; }
+    if (action == L"stars" && mode == 3) { ShowStarsScreen(); return; }
+    ExecuteAction(g_app.wnd.hwndMain, action, g_app.wnd.hwndViewer);
 }
 
 static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)

@@ -1286,6 +1286,7 @@ static const wchar_t* const kZoneActions[] = {
     L"prev_page", L"next_page", L"first_page", L"last_page", L"prev_archive", L"next_archive",
     L"nav_back", L"nav_forward", L"nav_up",
     L"image_only", L"simple_mode", L"toggle_sidebar", L"toggle_bars",
+    L"bookshelf", L"history", L"stars",
 };
 
 static void FillZoneCombo(HWND combo, int zone, const std::wstring& value)
