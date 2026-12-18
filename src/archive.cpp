@@ -94,6 +94,13 @@ static const GUID CLSID_CFormatTar =
     { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0xEE,0x00,0x00} };
 static const GUID CLSID_CFormatLzh =
     { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0x06,0x00,0x00} };
+// 圧縮しただけの入れ物（中身は 1 つ）
+static const GUID CLSID_CFormatGZip =
+    { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0xEF,0x00,0x00} };
+static const GUID CLSID_CFormatBZip2 =
+    { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0x02,0x00,0x00} };
+static const GUID CLSID_CFormatXz =
+    { 0x23170F69, 0x40C1, 0x278A, {0x10,0x00,0x00,0x01,0x10,0x0C,0x00,0x00} };
 
 // IInArchive の IID — __uuidof(IInArchive) を使用
 
@@ -609,6 +616,9 @@ static const GUID* GetFormatGUID(const std::wstring& path)
         return IsRar5File(path) ? &CLSID_CFormatRar5 : &CLSID_CFormatRar;
     if (_wcsicmp(ext, L".tar") == 0 || _wcsicmp(ext, L".cbt") == 0) return &CLSID_CFormatTar;
     if (_wcsicmp(ext, L".lzh") == 0 || _wcsicmp(ext, L".lha") == 0) return &CLSID_CFormatLzh;
+    if (_wcsicmp(ext, L".gz") == 0 || _wcsicmp(ext, L".tgz") == 0) return &CLSID_CFormatGZip;
+    if (_wcsicmp(ext, L".bz2") == 0 || _wcsicmp(ext, L".tbz2") == 0 || _wcsicmp(ext, L".tbz") == 0) return &CLSID_CFormatBZip2;
+    if (_wcsicmp(ext, L".xz") == 0 || _wcsicmp(ext, L".txz") == 0) return &CLSID_CFormatXz;
     return &CLSID_CFormatZip; // zip, cbz
 }
 
@@ -933,7 +943,8 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
 
     // 試行するフォーマットGUIDリスト: 拡張子判定を最初に、失敗したら全形式を試す
     const GUID* allFormats[] = {
-        &CLSID_CFormatZip, &CLSID_CFormat7z, &CLSID_CFormatRar, &CLSID_CFormatRar5, &CLSID_CFormatTar, &CLSID_CFormatLzh
+        &CLSID_CFormatZip, &CLSID_CFormat7z, &CLSID_CFormatRar, &CLSID_CFormatRar5, &CLSID_CFormatTar, &CLSID_CFormatLzh,
+        &CLSID_CFormatGZip, &CLSID_CFormatBZip2, &CLSID_CFormatXz
     };
     const std::wstring file = ResolveArchiveFile(archivePath); // 中の書庫なら、取り出したファイル
     if (file.empty()) return nullptr;
@@ -1050,6 +1061,12 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         {
             if (!zipSysTried) { zipSysTried = true; zipSysNames = ZipNamesWithSystemCodePage(file, numItems); }
             if (!zipSysNames.empty() && !zipSysNames[i].empty()) path = zipSysNames[i];
+        }
+        if (path.empty() && (openedGuid == &CLSID_CFormatGZip || openedGuid == &CLSID_CFormatBZip2 || openedGuid == &CLSID_CFormatXz))
+        {
+            // 圧縮しただけの入れ物で中身の名前が無い時は、書庫の名前から作る（x.tar.gz → x.tar）
+            const size_t cut = archivePath.find_last_of(std::wstring(L"\\") + kArchiveSep);
+            path = StreamEntryName(cut == std::wstring::npos ? archivePath : archivePath.substr(cut + 1));
         }
         if (path.empty()) continue;
         if (!IsValidEntryPath(path)) continue; // パストラバーサル防止

@@ -6,12 +6,15 @@
 inline const wchar_t* const kImageExts[] = {
     L".jpg", L".jpeg", L".png", L".bmp", L".gif",
     L".webp", L".avif", L".tiff", L".tif", L".ico",
-    L".jfif", L".jxl", L".heic", L".heif" // JPEG XL・HEIC は Windows の画像拡張機能が入っていれば読める
+    L".jfif", L".jxl", L".heic", L".heif", // JPEG XL・HEIC は Windows の画像拡張機能が入っていれば読める
+    L".jpe", L".jif", L".dib", // JPEG・BMP の別の拡張子（WIC は中身で形式を決める）
 };
 
 // 書庫拡張子リスト
 inline const wchar_t* const kArchiveExts[] = {
     L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7", L".pdf", L".tar", L".cbt", L".lzh", L".lha", L".epub",
+    // 圧縮しただけの入れ物（tar.gz などは中の tar が 1 つ並ぶ。archive_utils.h StreamEntryName）
+    L".gz", L".tgz", L".bz2", L".tbz2", L".tbz", L".xz", L".txz",
 };
 
 // 動画・音声の拡張子リスト

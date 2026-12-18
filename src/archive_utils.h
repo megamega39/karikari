@@ -192,3 +192,18 @@ inline bool IsLegacyEntryCacheName(const std::wstring& name)
         if (!((name[i] >= L'0' && name[i] <= L'9') || (name[i] >= L'a' && name[i] <= L'f'))) return false;
     return true;
 }
+
+// 圧縮しただけの入れ物（gzip・bzip2・xz）の中身の名前を、書庫の名前から作る（gzip は名前を持たないことがある）。
+// 「x.tar.gz」→「x.tar」、「x.tgz」「x.tbz2」「x.tbz」「x.txz」→「x.tar」、「x.jpg.gz」→「x.jpg」。
+// archiveName はファイル名（フォルダや書庫の区切りより後）。当てはまらなければ空
+inline std::wstring StreamEntryName(const std::wstring& archiveName)
+{
+    const size_t dot = archiveName.find_last_of(L'.');
+    if (dot == std::wstring::npos || dot == 0) return L"";
+    std::wstring ext = archiveName.substr(dot);
+    for (auto& c : ext) c = (wchar_t)std::towlower(c);
+    const std::wstring stem = archiveName.substr(0, dot);
+    if (ext == L".tgz" || ext == L".tbz2" || ext == L".tbz" || ext == L".txz") return stem + L".tar";
+    if (ext == L".gz" || ext == L".bz2" || ext == L".xz") return stem;
+    return L"";
+}

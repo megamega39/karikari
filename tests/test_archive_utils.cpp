@@ -221,3 +221,27 @@ TEST(NestedArchiveList, ListsOneLevelOnly) {
     EXPECT_EQ(d[2].name, L"c.zip");
     EXPECT_TRUE(ListArchiveFolder(e, L"none\\", show).empty());
 }
+
+// === StreamEntryName: 圧縮しただけの入れ物の中身の名前 ===
+TEST(StreamEntryName, CompressedTar) {
+    EXPECT_EQ(StreamEntryName(L"book.tar.gz"), L"book.tar");
+    EXPECT_EQ(StreamEntryName(L"book.tar.xz"), L"book.tar");
+    EXPECT_EQ(StreamEntryName(L"book.tar.bz2"), L"book.tar");
+}
+
+TEST(StreamEntryName, ShortTarNames) {
+    EXPECT_EQ(StreamEntryName(L"book.tgz"), L"book.tar");
+    EXPECT_EQ(StreamEntryName(L"book.TBZ2"), L"book.tar");
+    EXPECT_EQ(StreamEntryName(L"book.tbz"), L"book.tar");
+    EXPECT_EQ(StreamEntryName(L"book.txz"), L"book.tar");
+}
+
+TEST(StreamEntryName, SingleFile) {
+    EXPECT_EQ(StreamEntryName(L"page.jpg.gz"), L"page.jpg");
+}
+
+TEST(StreamEntryName, NotAStream) {
+    EXPECT_EQ(StreamEntryName(L"book.zip"), L"");
+    EXPECT_EQ(StreamEntryName(L"noext"), L"");
+    EXPECT_EQ(StreamEntryName(L".gz"), L"");
+}
