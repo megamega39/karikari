@@ -134,6 +134,7 @@ if(BUILD_TESTS)
         tests/test_sharp.cpp
         tests/test_text_format.cpp
         tests/test_click_zones.cpp
+        tests/test_touch_math.cpp
         tests/test_lzh_names.cpp
         tests/test_page_gauge.cpp
         tests/test_epub.cpp

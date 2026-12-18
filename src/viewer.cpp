@@ -23,6 +23,7 @@
 #include "path_info.h"
 #include "click_zones.h"
 #include "page_gauge.h"
+#include "touch_math.h"
 #include <unordered_set>
 #include <list>
 #include <mutex>
@@ -997,6 +998,90 @@ static bool IsImageOverflowing()
 
 bool ViewerCanPan() { return IsImageOverflowing(); }
 
+// タッチのジェスチャー。処理したら true（ハンドルを閉じる）
+static bool HandleTouchGesture(HWND hwnd, LPARAM lParam)
+{
+    static bool panning = false, swiping = false, ignoring = false;
+    static POINT panLast = {}, panStart = {};
+    static ULONGLONG zoomLastDist = 0;
+
+    GESTUREINFO gi = { sizeof(GESTUREINFO) };
+    if (!GetGestureInfo((HGESTUREINFO)lParam, &gi)) return false;
+    POINT pt = { gi.ptsLocation.x, gi.ptsLocation.y };
+    ScreenToClient(hwnd, &pt);
+    const bool begin = (gi.dwFlags & GF_BEGIN) != 0, end = (gi.dwFlags & GF_END) != 0;
+    if (!g_app.viewer.bitmap || g_app.nav.isMediaMode) return false;
+
+    if (gi.dwID == GID_ZOOM)
+    {
+        if (begin) { zoomLastDist = gi.ullArguments; ignoring = false; }
+        else if (zoomLastDist > 0 && gi.ullArguments > 0)
+        {
+            const float oldZoom = g_app.viewer.zoom;
+            const float newZoom = std::clamp(oldZoom * (float)gi.ullArguments / (float)zoomLastDist, kZoomMin, kZoomMax);
+            zoomLastDist = gi.ullArguments;
+            if (newZoom != oldZoom)
+            {
+                // 指の間の真ん中の下にある所が動かないように
+                RECT rc;
+                GetClientRect(hwnd, &rc);
+                const float ratio = newZoom / oldZoom;
+                g_app.viewer.scrollX = ZoomScrollAround((float)pt.x, (float)rc.right, g_app.viewer.scrollX, ratio);
+                g_app.viewer.scrollY = ZoomScrollAround((float)pt.y, (float)rc.bottom, g_app.viewer.scrollY, ratio);
+                g_app.viewer.zoom = newZoom;
+                InvalidateRect(hwnd, nullptr, FALSE);
+                UpdateZoomLabel();
+            }
+        }
+        if (end && !IsImageOverflowing())
+        {
+            // 窓に収まったなら、ずれた位置で止めずに真ん中へ
+            g_app.viewer.scrollX = g_app.viewer.scrollY = 0.0f;
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        CloseGestureInfoHandle((HGESTUREINFO)lParam);
+        return true;
+    }
+
+    if (gi.dwID == GID_PAN)
+    {
+        if (begin)
+        {
+            // 下の帯（ページゲージ）の上では何もしない
+            ignoring = InPageGauge(hwnd, pt.y);
+            panning = !ignoring && IsImageOverflowing(); // はみ出していれば動かす、そうでなければ払ってめくる
+            swiping = !ignoring && !panning;
+            panStart = panLast = pt;
+        }
+        if (ignoring) { if (end) ignoring = false; return false; }
+        if (panning && !begin)
+        {
+            g_app.viewer.scrollX += (float)(pt.x - panLast.x);
+            g_app.viewer.scrollY += (float)(pt.y - panLast.y);
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        panLast = pt;
+        if (end)
+        {
+            if (swiping)
+            {
+                RECT rc;
+                GetClientRect(hwnd, &rc);
+                const int dir = SwipeDirection((float)(pt.x - panStart.x), (float)(pt.y - panStart.y),
+                                               (float)rc.right, GetDpiForWindow(hwnd) / 96.0f);
+                // 左へ払う＝右端のクリック、右へ払う＝左端のクリックと同じページ送り（綴じ方向の設定にそろう）
+                if (dir != 0)
+                    RunViewerAction(ClickZoneDefaultAction(dir < 0 ? ClickZone::Right : ClickZone::Left,
+                                                           GetCachedSettings().reversePageButtons));
+            }
+            panning = swiping = false;
+        }
+        CloseGestureInfoHandle((HGESTUREINFO)lParam);
+        return true;
+    }
+    return false;
+}
+
 static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg)
@@ -1165,6 +1250,25 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         g_app.viewer.animTimer = SetTimer(hwnd, kAnimTimerId, next, nullptr);
         return 0;
     }
+
+    // === タッチ（ピンチで拡大・縮小、1 本指で動かす・払ってページをめくる）。タップは Windows がクリックに置き換える ===
+    case WM_GESTURENOTIFY:
+    {
+        GESTURECONFIG configs[] = {
+            { GID_ZOOM, GC_ZOOM, 0 },
+            { GID_PAN, GC_PAN | GC_PAN_WITH_SINGLE_FINGER_VERTICALLY | GC_PAN_WITH_SINGLE_FINGER_HORIZONTALLY,
+              GC_PAN_WITH_GUTTER | GC_PAN_WITH_INERTIA },
+            { GID_ROTATE, 0, GC_ROTATE },
+            { GID_TWOFINGERTAP, 0, GC_TWOFINGERTAP },
+            { GID_PRESSANDTAP, 0, GC_PRESSANDTAP },
+        };
+        SetGestureConfig(hwnd, 0, _countof(configs), configs, sizeof(GESTURECONFIG));
+        break; // DefWindowProc へ
+    }
+
+    case WM_GESTURE:
+        if (HandleTouchGesture(hwnd, lParam)) return 0;
+        break; // 処理しなかった物は DefWindowProc へ（そこで閉じられる）
 
     case WM_LBUTTONDOWN:
     {
