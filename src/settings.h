@@ -55,6 +55,7 @@ struct AppSettings {
     bool showAddressBar = true;           // アドレスバー表示（バーを隠す・シンプルモードとは別に、これだけ隠せる）
     bool showStatusBar = true;            // ステータスバー表示（アドレスバーと同じく、これだけ隠せる）
     bool autoHideViewerToolbar = false;   // ビューアーのツールバーは、カーソルが帯に入った時だけ画像の上に出す
+    bool pageGauge = true;                // 画像だけを表示している時、下にカーソルを寄せるとページゲージを出す
     bool mouseGesture = true;             // 右ボタンを押したまま動かすマウスジェスチャー（ビューアーと右の一覧）
     bool gestureTrail = true;             // ジェスチャーの軌跡を描く
     bool viewerContextMenu = false;       // 右の画面（ビューアーと右のサムネイル一覧）で右クリックした時にメニューを出す

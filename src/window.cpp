@@ -646,6 +646,7 @@ void LayoutChildren(HWND hwndParent)
     if (g_tbOverlay) SetTimer(hwndParent, kToolbarPeekTimer, 100, nullptr);
     else { KillTimer(hwndParent, kToolbarPeekTimer); g_tbPeek = false; }
     ApplyUiVisibility(false);
+    ViewerPageGaugeChanged(); // サイドバーを出した・設定を切った時に、出していたページゲージを消す
 
     // 全画面時: ビューアー/メディアプレーヤーを全面配置
     if (g_app.isFullscreen)

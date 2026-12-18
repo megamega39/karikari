@@ -984,6 +984,7 @@ static void StartLeftPending(const MSG& msg)
     if (GetKeyState(VK_CONTROL) < 0 || GetKeyState(VK_SHIFT) < 0 || GetKeyState(VK_MENU) < 0) return;
     const bool onViewer = g_app.wnd.hwndViewer && (msg.hwnd == g_app.wnd.hwndViewer || IsChild(g_app.wnd.hwndViewer, msg.hwnd));
     if (onViewer && ViewerCanPan()) return; // 拡大中などは今まで通り画像を動かす
+    if (onViewer && ViewerPageGaugeAt(msg.pt)) return; // ページゲージのドラッグ
     g_leftPending.active = true;
     g_leftPending.hwnd = msg.hwnd;
     g_leftPending.tracker.Start(msg.pt);

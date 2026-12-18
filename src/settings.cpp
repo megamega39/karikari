@@ -144,6 +144,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showAddressBar", s.showAddressBar);
     JsonGetBool(json, L"showStatusBar", s.showStatusBar);
     JsonGetBool(json, L"autoHideViewerToolbar", s.autoHideViewerToolbar);
+    JsonGetBool(json, L"pageGauge", s.pageGauge);
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
     JsonGetBool(json, L"gestureTrail", s.gestureTrail);
     JsonGetInt(json, L"gestureButton", s.gestureButton);
@@ -246,6 +247,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"showAddressBar\": " + std::wstring(s.showAddressBar ? L"true" : L"false") + L",\n";
     json += L"  \"showStatusBar\": " + std::wstring(s.showStatusBar ? L"true" : L"false") + L",\n";
     json += L"  \"autoHideViewerToolbar\": " + std::wstring(s.autoHideViewerToolbar ? L"true" : L"false") + L",\n";
+    json += L"  \"pageGauge\": " + std::wstring(s.pageGauge ? L"true" : L"false") + L",\n";
     json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
     json += L"  \"gestureTrail\": " + std::wstring(s.gestureTrail ? L"true" : L"false") + L",\n";
     json += L"  \"gestureButton\": " + std::to_wstring(s.gestureButton) + L",\n";
@@ -358,6 +360,7 @@ enum {
     IDC_THUMB_DISK_CLEAR = 251,
     IDC_SHOW_STATUS = 252,
     IDC_AUTOHIDE_TOOLBAR = 253,
+    IDC_PAGE_GAUGE = 254,
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -1326,6 +1329,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_SHOW_ADDRESS,  &AppSettings::showAddressBar },
     { IDC_SHOW_STATUS,   &AppSettings::showStatusBar },
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
+    { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
     { IDC_GESTURE,       &AppSettings::mouseGesture },
     { IDC_GESTURE_TRAIL, &AppSettings::gestureTrail },
     { IDC_VIEWER_MENU,   &AppSettings::viewerContextMenu },
@@ -1751,6 +1755,7 @@ void ShowSettingsDialog(HWND hwndParent)
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
     Check(IDC_SHOW_STATUS, L"settings.showstatus");
     Check(IDC_AUTOHIDE_TOOLBAR, L"settings.autohidetoolbar");
+    Check(IDC_PAGE_GAUGE, L"settings.pagegauge");
 
     if (!IsPackagedApp()) // ストア版は更新をストアが配る
     {

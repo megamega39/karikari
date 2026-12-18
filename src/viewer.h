@@ -48,6 +48,8 @@ enum LoadError { LoadFailed = 1, LoadEncrypted = 2 };
 void ViewerShowLoadError(const std::wstring& path, int error); // 前の画像を消し、理由を表示する
 void ViewerShowMissing(const std::wstring& path); // 前の画像を消し、見つからないことを画面の中央に出す
 void ViewerClickZonesChanged();                    // 設定で端のクリックを切り替えた時（オフなら案内を消す）
+void ViewerPageGaugeChanged();                    // ページゲージを出せる状態が変わった時（出せなくなったら消す）
+bool ViewerPageGaugeAt(POINT screenPt);           // その位置がページゲージの帯の中か（左のジェスチャーにしない）
 void ViewerClearMissing();                        // その文字を消す（別の物を開く時）
 
 struct AsyncSpreadDoneMsg {

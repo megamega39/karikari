@@ -22,7 +22,9 @@
 #include "sharp_region.h"
 #include "path_info.h"
 #include "click_zones.h"
+#include "page_gauge.h"
 #include <unordered_set>
+#include <list>
 #include <mutex>
 #include <atomic>
 #include <dwrite.h>
@@ -464,7 +466,314 @@ static void PaintMissing(ID2D1DeviceContext* rt, HWND hwnd)
 // 端に乗っている間だけ、その辺に半透明の帯と矢印・文字を出す。押して離すとその操作（click_zones.h）
 static ClickZone g_hoverZone = ClickZone::None; // 乗っている端（案内を出している所）
 static ClickZone g_downZone = ClickZone::None;  // 左ボタンを押した端
-static bool g_zoneTracking = false;             // WM_MOUSELEAVE を待っている
+static bool g_zoneTracking = false;             // WM_MOUSELEAVE を待っている（端・ページゲージ）
+
+// === ページゲージ（設定 pageGauge。サイドバーを隠して画像だけを表示している時） ===
+// 下の帯にカーソルが入っている間だけ、画像の上に半透明で重ねる。押してドラッグし、離した所のページを開く（page_gauge.h）
+static bool g_gaugeHover = false;     // 帯に乗っている（出している）
+static bool g_gaugeDragging = false;  // 左ボタンで動かしている
+static int g_gaugeDragIndex = 0;      // 動かしている間のページ
+
+static bool PageGaugeActive()
+{
+    return GetCachedSettings().pageGauge
+        && !g_app.nav.isMediaMode && g_app.viewer.bitmap && g_app.viewer.missingPath.empty()
+        && g_app.nav.viewableFiles.size() >= 2 && g_app.nav.currentFileIndex >= 0;
+}
+
+static float GaugeUnit(HWND hwnd) { return GetDpiForWindow(hwnd) / 96.0f; } // 描く先の 1 は 1 ピクセル
+static int GaugeStripH(HWND hwnd) { return (int)(48 * GaugeUnit(hwnd)); }
+static float GaugeMargin(HWND hwnd) { return 24 * GaugeUnit(hwnd); }
+
+static bool InPageGauge(HWND hwnd, int y)
+{
+    if (!PageGaugeActive()) return false;
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    return PageGaugeInStrip(y, rc.bottom, GaugeStripH(hwnd));
+}
+
+static int GaugeIndexAt(HWND hwnd, int x)
+{
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    return PageGaugeIndexAt((float)x, (float)rc.right, GaugeMargin(hwnd),
+                            (int)g_app.nav.viewableFiles.size(), g_app.viewer.isRTL);
+}
+
+// --- ページゲージのプレビュー（カーソルを当てた・ドラッグ中のページの小さな絵） ---
+// 絵はファイル一覧のサムネイルと同じ MakePathThumbnail で裏で作る。1つずつ作り、作っている間に別のページを
+// 当てたら、終わった時に一番新しい物だけを続けて作る。作った絵は最近の 64 枚まで覚える
+constexpr UINT WM_GAUGE_PREVIEW_DONE = WM_APP + 71;
+constexpr COLORREF kGaugePreviewBk = RGB(24, 24, 24); // 枠の地（サムネイルの余白も同じ色で塗る）
+constexpr size_t kGaugePreviewMax = 64;
+static int g_gaugeHoverIndex = -1; // カーソルを当てているページ（-1 は無し）
+static std::list<std::pair<std::wstring, ComPtr<ID2D1Bitmap>>> g_previewLru; // 前ほど新しい
+static std::unordered_map<std::wstring, std::list<std::pair<std::wstring, ComPtr<ID2D1Bitmap>>>::iterator> g_previewMap;
+static bool g_previewBusy = false;  // 裏で作っている
+static std::wstring g_previewNext;  // 作り終わったら次に作るページ
+static int g_previewGen = 0;        // 捨てた後に届いた結果を使わない
+
+struct GaugePreviewJob { std::wstring path, key; int size; int gen; HWND hwnd; };
+struct GaugePreviewDone { std::wstring key; HBITMAP bmp; int gen; };
+
+// プレビューの長い辺。480px（DPI 倍）で、窓が低い時はビューアーの高さの 60% まで。
+// 40px 刻みに丸める（鍵に入るので、窓の大きさを少し変えるたびに作り直さない）
+static int GaugePreviewSize(HWND hwnd)
+{
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    int s = std::min((int)(480 * GaugeUnit(hwnd)), (int)(rc.bottom * 0.6f));
+    s = s / 40 * 40;
+    return std::max(80, s);
+}
+static std::wstring GaugePreviewKey(HWND hwnd, const std::wstring& path)
+{
+    return path + L"|" + std::to_wstring(GaugePreviewSize(hwnd)); // 拡大率が変わったら別の絵
+}
+
+static ID2D1Bitmap* GaugePreviewFind(const std::wstring& key)
+{
+    auto it = g_previewMap.find(key);
+    if (it == g_previewMap.end()) return nullptr;
+    g_previewLru.splice(g_previewLru.begin(), g_previewLru, it->second);
+    return it->second->second.Get();
+}
+
+static void GaugePreviewReset() // デバイスロスト（D2D の絵は作り直す）
+{
+    g_previewMap.clear();
+    g_previewLru.clear();
+    g_previewNext.clear();
+    ++g_previewGen;
+}
+
+static void StartGaugePreview(HWND hwnd, const std::wstring& path)
+{
+    auto* job = new GaugePreviewJob{ path, GaugePreviewKey(hwnd, path), GaugePreviewSize(hwnd), g_previewGen, hwnd };
+    g_previewBusy = true;
+    if (!TaskSubmit([](void* ctx) {
+            std::unique_ptr<GaugePreviewJob> j(static_cast<GaugePreviewJob*>(ctx));
+            static const std::atomic<bool> kNoCancel{ false };
+            HBITMAP bmp = MakePathThumbnail(j->path, j->size, j->size, kNoCancel, kGaugePreviewBk);
+            auto* done = new GaugePreviewDone{ j->key, bmp, j->gen };
+            if (!PostMessageW(j->hwnd, WM_GAUGE_PREVIEW_DONE, 0, (LPARAM)done))
+            {
+                if (bmp) DeleteObject(bmp);
+                delete done;
+            }
+        }, job))
+    {
+        delete job;
+        g_previewBusy = false;
+    }
+}
+
+static void RequestGaugePreview(HWND hwnd, int index)
+{
+    if (index < 0 || index >= (int)g_app.nav.viewableFiles.size()) return;
+    const std::wstring& path = g_app.nav.viewableFiles[index];
+    if (g_previewMap.count(GaugePreviewKey(hwnd, path))) return;
+    if (g_previewBusy) { g_previewNext = path; return; }
+    StartGaugePreview(hwnd, path);
+}
+
+// HBITMAP（32bpp の DIB）を D2D の絵に
+static ComPtr<ID2D1Bitmap> GaugePreviewToD2D(HBITMAP bmp)
+{
+    ComPtr<ID2D1Bitmap> out;
+    BITMAP bm = {};
+    if (!g_app.viewer.deviceContext || !GetObjectW(bmp, sizeof(bm), &bm) || bm.bmWidth <= 0 || bm.bmHeight <= 0) return out;
+    // 並びの向きは GetObject では当てにならない（上から下の DIB でも biHeight が正で返る）ので、
+    // GetDIBits で「上から下・32bpp」を指定して取り出す
+    const UINT w = (UINT)bm.bmWidth, h = (UINT)bm.bmHeight, pitch = w * 4;
+    std::vector<BYTE> pixels((size_t)pitch * h);
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = (LONG)w;
+    bi.bmiHeader.biHeight = -(LONG)h;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    HDC dc = GetDC(nullptr);
+    const int lines = GetDIBits(dc, bmp, 0, h, pixels.data(), &bi, DIB_RGB_COLORS);
+    ReleaseDC(nullptr, dc);
+    if (lines != (int)h) return out;
+    const BYTE* bits = pixels.data();
+    // MakePathThumbnail が四角に合わせて塗った余白（kGaugePreviewBk）を切り落とし、絵の形にする
+    const DWORD bk = 0x181818u; // kGaugePreviewBk（RGB 24,24,24）の BGRA の並び
+    auto px = [&](UINT x, UINT y) { return *reinterpret_cast<const DWORD*>(bits + (size_t)y * pitch + x * 4) & 0xFFFFFFu; };
+    auto rowBlank = [&](UINT y) { for (UINT x = 0; x < w; x++) if (px(x, y) != bk) return false; return true; };
+    UINT t = 0, b = h, l = 0, r = w;
+    while (t < b && rowBlank(t)) t++;
+    while (b > t && rowBlank(b - 1)) b--;
+    auto colBlank = [&](UINT x) { for (UINT y = t; y < b; y++) if (px(x, y) != bk) return false; return true; };
+    while (l < r && colBlank(l)) l++;
+    while (r > l && colBlank(r - 1)) r--;
+    if (t >= b || l >= r) { t = 0; b = h; l = 0; r = w; } // 全部が地の色（真っ暗な絵）なら切らない
+    const D2D1_BITMAP_PROPERTIES props = D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE));
+    g_app.viewer.deviceContext->CreateBitmap(D2D1::SizeU(r - l, b - t), bits + (size_t)t * pitch + l * 4, pitch, props, out.GetAddressOf());
+    return out;
+}
+
+static void OnGaugePreviewDone(HWND hwnd, GaugePreviewDone* d)
+{
+    std::unique_ptr<GaugePreviewDone> done(d);
+    g_previewBusy = false;
+    if (done->bmp)
+    {
+        if (done->gen == g_previewGen && !g_previewMap.count(done->key))
+        {
+            if (ComPtr<ID2D1Bitmap> b = GaugePreviewToD2D(done->bmp))
+            {
+                g_previewLru.emplace_front(done->key, b);
+                g_previewMap[done->key] = g_previewLru.begin();
+                while (g_previewLru.size() > kGaugePreviewMax)
+                {
+                    g_previewMap.erase(g_previewLru.back().first);
+                    g_previewLru.pop_back();
+                }
+                if (g_gaugeHover || g_gaugeDragging) InvalidateRect(hwnd, nullptr, FALSE);
+            }
+        }
+        DeleteObject(done->bmp);
+    }
+    if (!g_previewNext.empty())
+    {
+        const std::wstring next = std::move(g_previewNext);
+        g_previewNext.clear();
+        if (!g_previewMap.count(GaugePreviewKey(hwnd, next))) StartGaugePreview(hwnd, next);
+    }
+}
+
+static void SetGaugeHover(HWND hwnd, bool hover)
+{
+    if (!hover) g_gaugeHoverIndex = -1;
+    if (g_gaugeHover == hover) return;
+    g_gaugeHover = hover;
+    InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+// 帯の中でカーソルを動かした時。当てているページが変わったら、その絵を頼んで描き直す
+static void SetGaugeHoverIndex(HWND hwnd, int index)
+{
+    if (g_gaugeHoverIndex == index) return;
+    g_gaugeHoverIndex = index;
+    RequestGaugePreview(hwnd, index);
+    InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+static void StartGaugeDrag(HWND hwnd, int x)
+{
+    g_gaugeDragging = true;
+    g_gaugeHover = true;
+    g_gaugeDragIndex = GaugeIndexAt(hwnd, x);
+    RequestGaugePreview(hwnd, g_gaugeDragIndex);
+    SetCapture(hwnd);
+    InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+bool ViewerPageGaugeAt(POINT screenPt)
+{
+    HWND hwnd = g_app.wnd.hwndViewer;
+    if (!hwnd) return false;
+    ScreenToClient(hwnd, &screenPt);
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    return screenPt.x >= 0 && screenPt.x < rc.right && InPageGauge(hwnd, screenPt.y);
+}
+
+void ViewerPageGaugeChanged()
+{
+    HWND hwnd = g_app.wnd.hwndViewer;
+    if (!hwnd || PageGaugeActive()) return;
+    if (g_gaugeDragging)
+    {
+        g_gaugeDragging = false;
+        if (GetCapture() == hwnd) ReleaseCapture();
+    }
+    SetGaugeHover(hwnd, false);
+}
+
+static void PaintPageGauge(ID2D1DeviceContext* rt, HWND hwnd)
+{
+    if ((!g_gaugeHover && !g_gaugeDragging) || !PageGaugeActive()) return;
+    static ComPtr<IDWriteTextFormat> format;
+    static UINT formatDpi = 0;
+    IDWriteFactory* factory = ViewerDWrite();
+    if (!factory) return;
+    const UINT dpi = GetDpiForWindow(hwnd);
+    const float unit = dpi / 96.0f;
+    if (!format || formatDpi != dpi)
+    {
+        format.Reset();
+        if (FAILED(factory->CreateTextFormat(L"Yu Gothic UI", nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,
+                DWRITE_FONT_STRETCH_NORMAL, 13.0f * unit, L"", format.GetAddressOf()))) return;
+        format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        formatDpi = dpi;
+    }
+
+    const int count = (int)g_app.nav.viewableFiles.size();
+    const int index = g_gaugeDragging ? g_gaugeDragIndex : g_app.nav.currentFileIndex;
+    const bool rtl = g_app.viewer.isRTL;
+    const D2D1_SIZE_F size = rt->GetSize();
+    const float strip = (float)GaugeStripH(hwnd);
+    const float margin = GaugeMargin(hwnd);
+    const float top = size.height - strip;
+    const float railY = size.height - 14.0f * unit; // 下の方にレール、上の方に文字
+    const float railH = 4.0f * unit;
+
+    ComPtr<ID2D1SolidColorBrush> shade, rail, ink;
+    if (FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0.55f), shade.GetAddressOf())) ||
+        FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.3f), rail.GetAddressOf())) ||
+        FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.95f), ink.GetAddressOf()))) return;
+
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    rt->FillRectangle(D2D1::RectF(0, top, size.width, size.height), shade.Get());
+    const float left = margin, right = std::max(margin, size.width - margin);
+    rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(left, railY - railH / 2, right, railY + railH / 2), railH / 2, railH / 2), rail.Get());
+    const float knobX = PageGaugeKnobX(index, size.width, margin, count, rtl);
+    const float start = rtl ? right : left; // 1ページ目の端から今のページまでを塗る
+    rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(std::min(start, knobX), railY - railH / 2, std::max(start, knobX), railY + railH / 2),
+        railH / 2, railH / 2), ink.Get());
+    const float knobR = 7.0f * unit;
+    rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(knobX, railY), knobR, knobR), ink.Get());
+
+    // プレビュー: ドラッグ中はそのページ、当てているだけの時はカーソルの所のページ。
+    // そのページの位置（つまみと同じ計算）の真上、帯のすぐ上に、絵と「12 / 200」
+    const int shown = g_gaugeDragging ? g_gaugeDragIndex : g_gaugeHoverIndex;
+    if (shown < 0 || shown >= count) return;
+    // 枠は絵の形（余白を切った大きさ）に合わせる。絵がまだ無い時は番号の行だけ
+    ID2D1Bitmap* pic = GaugePreviewFind(GaugePreviewKey(hwnd, g_app.nav.viewableFiles[shown]));
+    const float labelH = 24.0f * unit, gap = 6.0f * unit, edge = 4.0f * unit;
+    float picW = 0, picH = 0;
+    if (pic)
+    {
+        const D2D1_SIZE_U ps = pic->GetPixelSize();
+        picW = (float)ps.width;
+        picH = (float)ps.height;
+    }
+    const float boxW = std::max(picW, 100.0f * unit);
+    float boxL = PageGaugeKnobX(shown, size.width, margin, count, rtl) - boxW / 2;
+    if (boxL > size.width - boxW - edge) boxL = size.width - boxW - edge;
+    if (boxL < edge) boxL = edge;
+    const float boxB = top - gap, boxT = boxB - picH - labelH;
+    const D2D1_ROUNDED_RECT box = D2D1::RoundedRect(D2D1::RectF(boxL, boxT, boxL + boxW, boxB), 4.0f * unit, 4.0f * unit);
+    ComPtr<ID2D1SolidColorBrush> ground, frame;
+    if (FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(24 / 255.0f, 24 / 255.0f, 24 / 255.0f, 1.0f) /* kGaugePreviewBk */, ground.GetAddressOf())) ||
+        FAILED(rt->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.25f), frame.GetAddressOf()))) return;
+    rt->FillRoundedRectangle(box, ground.Get());
+    if (pic)
+    {
+        const float picL = boxL + (boxW - picW) / 2; // 絵が番号の行より細い時は真ん中に
+        rt->DrawBitmap(pic, D2D1::RectF(picL, boxT, picL + picW, boxT + picH), 1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+    }
+    rt->DrawRoundedRectangle(box, frame.Get(), 1.0f);
+    wchar_t buf[32];
+    swprintf_s(buf, _countof(buf), L"%d / %d", shown + 1, count);
+    rt->DrawTextW(buf, (UINT32)wcslen(buf), format.Get(), D2D1::RectF(boxL, boxB - labelH, boxL + boxW, boxB), ink.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+}
 
 static bool ClickZonesActive()
 {
@@ -474,6 +783,7 @@ static bool ClickZonesActive()
 static ClickZone ClickZoneOf(HWND hwnd, int x, int y)
 {
     if (!ClickZonesActive()) return ClickZone::None;
+    if (InPageGauge(hwnd, y)) return ClickZone::None; // 下の帯はページゲージが優先
     RECT rc;
     GetClientRect(hwnd, &rc);
     return ClickZoneAt(x, y, rc.right, rc.bottom);
@@ -593,6 +903,7 @@ static void OnViewerPaint(HWND hwnd)
     else
         PaintSingle(g_app.viewer.deviceContext.Get());
     PaintClickZone(g_app.viewer.deviceContext.Get(), hwnd);
+    PaintPageGauge(g_app.viewer.deviceContext.Get(), hwnd);
 
     HRESULT hr = g_app.viewer.deviceContext->EndDraw();
     if (hr == D2DERR_RECREATE_TARGET)
@@ -605,6 +916,7 @@ static void OnViewerPaint(HWND hwnd)
         g_app.viewer.bitmap.Reset();
         g_app.viewer.bitmap2.Reset();
         SharpReset();
+        GaugePreviewReset();
         CacheClear(); // キャッシュ内の無効ビットマップを全削除
         if (SUCCEEDED(InitD2D()))
             CreateViewerRenderTarget(hwnd);
@@ -685,6 +997,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 g_app.viewer.d3dDevice.Reset();
                 g_app.viewer.bitmap.Reset();
                 g_app.viewer.bitmap2.Reset();
+                GaugePreviewReset();
                 CacheClear();
                 if (SUCCEEDED(InitD2D()))
                     CreateViewerRenderTarget(hwnd);
@@ -725,6 +1038,10 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_REFINE_DONE:
         OnRefineDone(hwnd, reinterpret_cast<RefineDoneMsg*>(lParam));
+        return 0;
+
+    case WM_GAUGE_PREVIEW_DONE:
+        OnGaugePreviewDone(hwnd, reinterpret_cast<GaugePreviewDone*>(lParam));
         return 0;
 
     case WM_SHARP_DONE:
@@ -822,6 +1139,12 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_LBUTTONDOWN:
     {
+        if (InPageGauge(hwnd, (short)HIWORD(lParam))) // 下の帯ではパン・端のクリックの代わりにページゲージ
+        {
+            g_downZone = ClickZone::None;
+            StartGaugeDrag(hwnd, (short)LOWORD(lParam));
+            return 0;
+        }
         // パン開始準備（左のジェスチャーは ViewerCanPan が false の時だけ。command.cpp）（5px threshold で実際のパン開始を判定）
         g_app.viewer.panStart = { (short)LOWORD(lParam), (short)HIWORD(lParam) };
         g_app.viewer.panScrollStartX = g_app.viewer.scrollX;
@@ -834,6 +1157,17 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_MOUSEMOVE:
     {
+        if (g_gaugeDragging)
+        {
+            const int i = GaugeIndexAt(hwnd, (short)LOWORD(lParam));
+            if (i != g_gaugeDragIndex)
+            {
+                g_gaugeDragIndex = i;
+                RequestGaugePreview(hwnd, i);
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            return 0;
+        }
         if (GetCapture() == hwnd)
         {
             int mx = (short)LOWORD(lParam);
@@ -867,8 +1201,10 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         }
         else
         {
+            SetGaugeHover(hwnd, InPageGauge(hwnd, (short)HIWORD(lParam)));
+            if (g_gaugeHover) SetGaugeHoverIndex(hwnd, GaugeIndexAt(hwnd, (short)LOWORD(lParam)));
             SetHoverZone(hwnd, ClickZoneOf(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam)));
-            if (g_hoverZone != ClickZone::None && !g_zoneTracking)
+            if ((g_hoverZone != ClickZone::None || g_gaugeHover) && !g_zoneTracking)
             {
                 TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, hwnd, 0 };
                 g_zoneTracking = TrackMouseEvent(&tme) != FALSE;
@@ -880,7 +1216,16 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
     case WM_MOUSELEAVE:
         g_zoneTracking = false;
         SetHoverZone(hwnd, ClickZone::None);
+        if (!g_gaugeDragging) SetGaugeHover(hwnd, false);
         return 0;
+
+    case WM_CAPTURECHANGED:
+        if (g_gaugeDragging && (HWND)lParam != hwnd) // 離す前に捕捉を失った（ページは開かない）
+        {
+            g_gaugeDragging = false;
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        break;
 
     case WM_SETCURSOR:
         if (LOWORD(lParam) == HTCLIENT && GetCapture() != hwnd)
@@ -888,7 +1233,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
             POINT pt;
             GetCursorPos(&pt);
             ScreenToClient(hwnd, &pt);
-            if (ClickZoneOf(hwnd, pt.x, pt.y) != ClickZone::None)
+            if (InPageGauge(hwnd, pt.y) || ClickZoneOf(hwnd, pt.x, pt.y) != ClickZone::None)
             {
                 SetCursor(LoadCursorW(nullptr, IDC_HAND));
                 return TRUE;
@@ -898,6 +1243,19 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_LBUTTONUP:
     {
+        if (g_gaugeDragging)
+        {
+            g_gaugeDragging = false; // 捕捉を外す前に（WM_CAPTURECHANGED で取り消しにしない）
+            if (GetCapture() == hwnd) ReleaseCapture();
+            const int index = g_gaugeDragIndex;
+            g_gaugeHover = InPageGauge(hwnd, (short)HIWORD(lParam));
+            g_gaugeHoverIndex = g_gaugeHover ? GaugeIndexAt(hwnd, (short)LOWORD(lParam)) : -1;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            if (PageGaugeActive() && index != g_app.nav.currentFileIndex
+                && index >= 0 && index < (int)g_app.nav.viewableFiles.size())
+                GoToFile(index);
+            return 0;
+        }
         if (GetCapture() == hwnd)
         {
             const bool panned = g_app.viewer.isPanning;
@@ -915,6 +1273,11 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_LBUTTONDBLCLK:
     {
+        if (InPageGauge(hwnd, (short)HIWORD(lParam))) // ページゲージでは2回目の押下として扱う（全画面にしない）
+        {
+            StartGaugeDrag(hwnd, (short)LOWORD(lParam));
+            return 0;
+        }
         // 端では2回目のクリックとして、もう一度その操作（全画面にしない）。真ん中は今まで通り
         const ClickZone zone = ClickZoneOf(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam));
         if (zone != ClickZone::None) RunClickZone(zone);
