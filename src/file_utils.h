@@ -11,7 +11,7 @@ inline const wchar_t* const kImageExts[] = {
 
 // 書庫拡張子リスト
 inline const wchar_t* const kArchiveExts[] = {
-    L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7", L".pdf", L".tar", L".cbt", L".lzh", L".lha",
+    L".zip", L".7z", L".rar", L".cbz", L".cbr", L".cb7", L".pdf", L".tar", L".cbt", L".lzh", L".lha", L".epub",
 };
 
 // 動画・音声の拡張子リスト
@@ -57,6 +57,13 @@ inline bool IsImageFileCheck(const std::wstring& path)
 inline bool IsArchiveFileCheck(const std::wstring& path)
 {
     return HasExtensionCheck(path, kArchiveExts);
+}
+
+// EPUB（中身は ZIP。ページは中に書かれた順。epub.h）
+inline bool IsEpubFileCheck(const std::wstring& path)
+{
+    static const wchar_t* const exts[] = { L".epub" };
+    return HasExtensionCheck(path, exts);
 }
 
 // ファイルサイズフォーマット

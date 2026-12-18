@@ -185,8 +185,9 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
             if (!OpenArchiveAndGetEntries(path, entries) || entries.empty())
             { CoUninitialize(); delete params; return; }
             std::wstring firstImage;
+            const bool epub = IsEpubFileCheck(path); // EPUB は中に書かれたページの順の最初
             for (int i = 0; i < (int)entries.size(); i++)
-                if (IsImageFile(entries[i].path) && (firstImage.empty() || NaturalPathLess(entries[i].path, firstImage)))
+                if (IsImageFile(entries[i].path) && (firstImage.empty() || (!epub && NaturalPathLess(entries[i].path, firstImage))))
                     firstImage = entries[i].path; // 並び順の先頭（＝表紙）
             if (firstImage.empty() || !ExtractToMemory(path, firstImage, buffer))
             { CoUninitialize(); delete params; return; }

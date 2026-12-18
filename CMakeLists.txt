@@ -136,6 +136,7 @@ if(BUILD_TESTS)
         tests/test_click_zones.cpp
         tests/test_lzh_names.cpp
         tests/test_page_gauge.cpp
+        tests/test_epub.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

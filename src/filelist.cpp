@@ -389,7 +389,7 @@ std::wstring GetFileType(const std::wstring& name, bool isDir)
         { L".7z",   L"type.7z" },   { L".cb7",  L"type.7z" },
         { L".rar",  L"type.rar" },  { L".cbr",  L"type.rar" },
         { L".lzh",  L"type.lzh" },  { L".lha",  L"type.lzh" },
-        { L".pdf",  L"type.pdf" },
+        { L".pdf",  L"type.pdf" },  { L".epub", L"type.epub" },
     };
     for (auto& m : map)
         if (_wcsicmp(ext, m.ext) == 0) return I18nGet(m.key);
@@ -859,9 +859,11 @@ static HBITMAP MakePathThumbnailUncached(const std::wstring& path, int cx, int c
         if (OpenArchiveAndGetEntries(path, entries))
         {
             // 格納順ではなく並び順の先頭（＝表紙）を使う
+            // EPUB は並びの最初（中に書かれたページの順。表紙）
             const ArchiveEntryRef* first = nullptr;
+            const bool epub = IsEpubFileCheck(path);
             for (auto& e : entries)
-                if (IsImageFile(e.path) && (!first || NaturalPathLess(e.path, first->path))) first = &e;
+                if (IsImageFile(e.path) && (!first || (!epub && NaturalPathLess(e.path, first->path)))) first = &e;
             if (first)
             {
                 std::vector<BYTE> buffer;

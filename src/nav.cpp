@@ -105,6 +105,7 @@ static ArchiveListing ListArchivePlace(const std::wstring& place, const std::vec
             if (seenNames.insert(ToLowerW(e.path)).second) add(e.path, e.path, false, e.size);
         }
     }
+    if (IsEpubFileCheck(archivePath)) return out; // EPUB は渡された順（中に書かれたページの順）のまま
     std::sort(out.items.begin(), out.items.end(), [](const FileItem& a, const FileItem& b) {
         if (a.isDirectory != b.isDirectory) return a.isDirectory;
         return NaturalPathCompare(a.name, b.name) < 0;

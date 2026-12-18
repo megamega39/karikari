@@ -10,7 +10,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 
 ## Features
 
-- **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / LZH / PDF as a book in spread view. Right-to-left and left-to-right binding. Archives that contain other archives open like folders
+- **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / LZH / PDF / EPUB (image-based) as a book in spread view. Right-to-left and left-to-right binding. Archives that contain other archives open like folders
 - **Folder tree** — Browse folders freely with the tree view on the left, just like a file explorer
 - **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. The star screen and the history screen show covers too. Archives show their first page, and folders show their first image. Covers are kept on disk, so they appear right away next time
 - **Archive thumbnails** — Opening an archive first shows its pages as thumbnails. Change the thumbnail size with Ctrl+Wheel or by scrolling while pressing the wheel
@@ -64,7 +64,7 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 | Image | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO, JFIF, JPEG XL\*, HEIC/HEIF\* |
 | Video | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, M2TS, MPG, MPEG, 3GP |
 | Audio | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
-| Archive | ZIP, 7z, RAR (v4/v5), TAR, LZH, CBZ, CBR, CB7, CBT, PDF |
+| Archive | ZIP, 7z, RAR (v4/v5), TAR, LZH, CBZ, CBR, CB7, CBT, PDF, EPUB (images only) |
 
 \* JPEG XL and HEIC/HEIF need the matching Windows image extension (JPEG XL is built into recent Windows 11; HEIC needs "HEIF Image Extensions").
 
@@ -147,7 +147,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 
 ## 特徴
 
-- **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / LZH / PDF を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応。書庫の中に書庫がある時は、フォルダのように中へ入れる
+- **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / LZH / PDF / EPUB（画像の物）を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応。書庫の中に書庫がある時は、フォルダのように中へ入れる
 - **フォルダツリー** — 左側のツリービューでフォルダを自由に行き来。エクスプローラー感覚でファイルを探せる
 - **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。★画面と履歴画面でも表紙が並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示。表紙はディスクに残すので、次からはすぐ出る
 - **書庫のサムネイル一覧** — 書庫を開くと、まず中のページがサムネイルで並ぶ。Ctrl+ホイールか、ホイールを押し込みながら回して大きさを変えられる
@@ -201,7 +201,7 @@ winget install megamega39.karikari
 | 画像 | JPEG, PNG, BMP, GIF, WebP, AVIF, TIFF, ICO, JFIF, JPEG XL\*, HEIC/HEIF\* |
 | 動画 | MP4, MKV, AVI, MOV, WMV, WebM, FLV, M4V, TS, M2TS, MPG, MPEG, 3GP |
 | 音声 | MP3, WAV, OGG, FLAC, M4A, AAC, WMA, Opus |
-| 書庫 | ZIP, 7z, RAR (v4/v5), TAR, LZH, CBZ, CBR, CB7, CBT, PDF |
+| 書庫 | ZIP, 7z, RAR (v4/v5), TAR, LZH, CBZ, CBR, CB7, CBT, PDF, EPUB（画像のみ） |
 
 \* JPEG XL と HEIC/HEIF は Windows の画像拡張機能が必要です（JPEG XL は新しい Windows 11 に標準、HEIC は「HEIF 画像拡張機能」）。
 

@@ -8,6 +8,8 @@
 #include "viewer.h"
 #include "pdf.h"
 #include "lzh_names.h"
+#include "epub.h"
+#include "natural_sort.h"
 #include <shlwapi.h>
 #include <objbase.h>
 #include <propidl.h>
@@ -122,6 +124,7 @@ struct CachedArchiveHandle {
     std::vector<ArchiveEntry> entryList;
     std::unordered_map<UInt32, ULONGLONG> sizes; // index → 展開後サイズ
     std::set<UInt32> encrypted;
+    std::vector<ArchiveEntry> epubPages; // EPUB の時だけ: ページの画像を本来の順に（BuildEpubPages）
 };
 
 static constexpr int kMaxArchiveCache = 3;
@@ -840,6 +843,64 @@ static std::set<std::wstring> g_solidArchives; // 開いたことのあるソリ
 
 static constexpr ULONGLONG kReplaceCheckMs = 500; // 展開のたびに照合すると遅いため間隔を空ける
 
+// === EPUB（中身は ZIP）のページの順番 ===
+// 中の小さなファイル（container.xml・OPF・各ページの XHTML）を取り出して spine の順に画像を並べる（epub.h）。
+// 読めなければ中の画像を名前の順に。開いた時に一度だけ作り、ハンドルに覚える
+static constexpr ULONGLONG kEpubTextMax = 4ull * 1024 * 1024; // XML として読む大きさの上限
+
+static bool ExtractEntryText(IInArchive* archive, const CachedArchiveHandle& handle, const std::wstring& path, std::string& out)
+{
+    out.clear();
+    auto it = handle.entryIndexMap.find(NormalizePath(path));
+    if (it == handle.entryIndexMap.end() || handle.encrypted.count(it->second)) return false;
+    auto size = handle.sizes.find(it->second);
+    if (size != handle.sizes.end() && size->second > kEpubTextMax) return false;
+    std::vector<BYTE> buffer;
+    const UInt32 index = it->second;
+    MemoryExtractCallback* cb = new MemoryExtractCallback(buffer);
+    const HRESULT hr = archive->Extract(&index, 1, 0, cb);
+    cb->Release();
+    if (FAILED(hr) || buffer.empty()) return false;
+    out.assign(reinterpret_cast<const char*>(buffer.data()), buffer.size());
+    return true;
+}
+
+static void BuildEpubPages(IInArchive* archive, CachedArchiveHandle& handle)
+{
+    handle.epubPages.clear();
+    std::unordered_set<UInt32> used;
+    auto addImage = [&](const std::wstring& path) {
+        auto it = handle.entryIndexMap.find(NormalizePath(path));
+        if (it == handle.entryIndexMap.end() || !used.insert(it->second).second) return; // 書庫に無い・2回目
+        for (auto& e : handle.entryList)
+            if (e.index == it->second) { if (IsImageFileCheck(e.path)) handle.epubPages.push_back(e); break; }
+    };
+    std::string text;
+    if (ExtractEntryText(archive, handle, L"META-INF/container.xml", text))
+    {
+        const std::wstring opfPath = EpubRootfilePath(text);
+        if (!opfPath.empty() && ExtractEntryText(archive, handle, opfPath, text))
+        {
+            for (auto& item : EpubSpineItems(text, opfPath))
+            {
+                if (ExtractAborted()) { handle.epubPages.clear(); return; }
+                if (item.image) addImage(item.path);
+                else if (ExtractEntryText(archive, handle, item.path, text))
+                {
+                    const std::wstring img = EpubFirstImage(text, item.path);
+                    if (!img.empty()) addImage(img);
+                }
+            }
+        }
+    }
+    if (!handle.epubPages.empty()) return;
+    // 読めなかった: 中の画像を名前の順に（ふつうの書庫と同じ）
+    for (auto& e : handle.entryList)
+        if (IsImageFileCheck(e.path)) handle.epubPages.push_back(e);
+    std::sort(handle.epubPages.begin(), handle.epubPages.end(),
+              [](const ArchiveEntry& a, const ArchiveEntry& b) { return NaturalPathLess(a.path, b.path); });
+}
+
 // recheck: 間隔に関わらず照合する（書庫を開き直すとき）
 static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool recheck)
 {
@@ -1019,6 +1080,8 @@ static IInArchive* GetCachedArchive(const std::wstring& archivePath, bool rechec
         else g_solidArchives.erase(NormalizePath(archivePath));
     }
 
+    if (IsEpubFileCheck(archivePath)) BuildEpubPages(archive, handle);
+
     g_currentHandle = &handle;
 
     return archive;
@@ -1127,8 +1190,10 @@ static bool OpenArchiveLocked(const std::wstring& archivePath, std::vector<Archi
     if (!archive || !g_currentHandle) return false;
 
     outEntries.clear();
-    outEntries.reserve(g_currentHandle->entryList.size());
-    for (auto& e : g_currentHandle->entryList)
+    // EPUB はページの画像だけを本来の順に（ふつうの書庫は全部を格納順に。並べ替えは一覧の側）
+    const auto& list = IsEpubFileCheck(archivePath) ? g_currentHandle->epubPages : g_currentHandle->entryList;
+    outEntries.reserve(list.size());
+    for (auto& e : list)
         outEntries.push_back({ e.path, e.size });
 
     return !outEntries.empty();
