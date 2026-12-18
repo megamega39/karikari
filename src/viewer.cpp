@@ -25,6 +25,7 @@
 #include "page_gauge.h"
 #include "touch_math.h"
 #include "apng.h"
+#include "svg.h"
 #include <unordered_set>
 #include <list>
 #include <mutex>
@@ -2519,6 +2520,20 @@ static bool GetImageSize(const std::wstring& path, UINT& w, UINT& h, bool cacheO
 
     ComPtr<IWICBitmapDecoder> decoder;
     HRESULT hr;
+
+    if (IsSvgPath(path))
+    {
+        // 書庫の中は展開済みの時だけ（ここで展開しない）
+        std::wstring a, e;
+        bool ok = false;
+        if (SplitArchivePath(path, a, e)) { auto c = StreamCacheGet(path); ok = c && GetSvgSize(c->data(), c->size(), w, h); }
+        else ok = GetSvgFileSize(path, w, h);
+        if (!ok) return false;
+        if (outFrameCount) *outFrameCount = 1;
+        std::lock_guard<std::mutex> lock(g_sizeCacheMutex);
+        g_sizeCache[path] = { w, h, 1 };
+        return true;
+    }
 
     // 書庫内パスの場合: StreamCacheからメモリデコードでサイズ取得
     std::wstring arcPath, entryPath;

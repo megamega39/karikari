@@ -12,6 +12,7 @@ add_executable(karikari WIN32
     src/window.cpp
     src/viewer.cpp
     src/decoder.cpp
+    src/svg.cpp
     src/orientation.cpp
     src/navbar.cpp
     src/addressbar.cpp
@@ -50,6 +51,18 @@ add_executable(karikari WIN32
     src/karikari.manifest
     res/karikari.rc
 )
+
+# lunasvg（SVG を描く。MIT。plutovg も一緒に入る。静的にリンクする）
+include(FetchContent)
+FetchContent_Declare(
+    lunasvg
+    GIT_REPOSITORY https://github.com/sammycage/lunasvg.git
+    GIT_TAG v3.5.0
+)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(LUNASVG_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(lunasvg)
+target_link_libraries(karikari PRIVATE lunasvg::lunasvg)
 
 # libwebp (WebPアニメーション対応)
 set(WEBP_DIR ${CMAKE_SOURCE_DIR}/third_party/libwebp/libwebp-1.5.0-windows-x64)
@@ -136,6 +149,7 @@ if(BUILD_TESTS)
         tests/test_click_zones.cpp
         tests/test_touch_math.cpp
         tests/test_apng.cpp
+        tests/test_svg_utils.cpp
         tests/test_lzh_names.cpp
         tests/test_page_gauge.cpp
         tests/test_epub.cpp

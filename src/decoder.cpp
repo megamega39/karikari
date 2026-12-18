@@ -2,6 +2,7 @@
 #include "viewer.h"
 #include "decode_size.h"
 #include "orientation.h"
+#include "svg.h"
 #include <d2d1_1.h>
 #include <d2d1_3.h>
 #include <d3d11.h>
@@ -130,9 +131,25 @@ static HRESULT LoadFirstFrame(const std::wstring& path, IWICImagingFactory* fact
     return decoder->GetFrame(0, ppFrame);
 }
 
+// SVG は画面（箱）に収まる大きさで描く
+static HRESULT DecodeSvgToD2D(const BYTE* data, size_t size, ID2D1RenderTarget* rt, ID2D1Bitmap** ppBitmap)
+{
+    const auto rtSize = rt->GetSize();
+    ComPtr<IWICBitmap> wic;
+    HRESULT hr = RenderSvgToWic(data, size, g_app.viewer.wicFactory.Get(), (UINT)rtSize.width, (UINT)rtSize.height, 0, wic.GetAddressOf());
+    if (FAILED(hr)) return hr;
+    return WicBitmapToD2D(wic.Get(), rt, ppBitmap);
+}
+
 HRESULT DecodeImage(const std::wstring& path, ID2D1RenderTarget* rt, ID2D1Bitmap** ppBitmap)
 {
     if (!g_app.viewer.wicFactory || !rt) return E_FAIL;
+    if (IsSvgPath(path))
+    {
+        std::vector<BYTE> bytes;
+        if (!ReadSvgBytes(path, bytes)) return E_FAIL;
+        return DecodeSvgToD2D(bytes.data(), bytes.size(), rt, ppBitmap);
+    }
 
     ComPtr<IWICBitmapFrameDecode> frame;
     HRESULT hr = LoadFirstFrame(path, g_app.viewer.wicFactory.Get(), frame.GetAddressOf());
@@ -145,6 +162,7 @@ HRESULT DecodeImageFromMemory(const BYTE* data, size_t size, ID2D1RenderTarget* 
 {
     if (!g_app.viewer.wicFactory || !rt || !data || size == 0) return E_FAIL;
     if (size > MAXDWORD) return E_INVALIDARG; // 4GB超のデータはWICストリーム非対応
+    if (IsSvgData(data, size)) return DecodeSvgToD2D(data, size, rt, ppBitmap);
 
     ComPtr<IWICStream> stream;
     HRESULT hr = g_app.viewer.wicFactory->CreateStream(stream.GetAddressOf());
@@ -239,6 +257,13 @@ HRESULT DecodeToWicBitmap(const std::wstring& path, IWICImagingFactory* factory,
 {
     if (reduced) *reduced = false;
     if (!factory) return E_FAIL;
+    if (IsSvgPath(path))
+    {
+        std::vector<BYTE> bytes;
+        if (!ReadSvgBytes(path, bytes)) return E_FAIL;
+        return RenderSvgToWic(bytes.data(), bytes.size(), factory, g_app.viewer.cachedViewW.load(std::memory_order_relaxed),
+                              g_app.viewer.cachedViewH.load(std::memory_order_relaxed), 0, ppWicBmp);
+    }
 
     ComPtr<IWICBitmapDecoder> decoder;
     HRESULT hr = factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
@@ -259,6 +284,9 @@ HRESULT DecodeMemoryToWicBitmap(const BYTE* data, size_t size, IWICImagingFactor
     if (reduced) *reduced = false;
     if (!factory || !data || size == 0) return E_FAIL;
     if (size > MAXDWORD) return E_INVALIDARG;
+    if (IsSvgData(data, size))
+        return RenderSvgToWic(data, size, factory, g_app.viewer.cachedViewW.load(std::memory_order_relaxed),
+                              g_app.viewer.cachedViewH.load(std::memory_order_relaxed), 0, ppWicBmp);
 
     ComPtr<IWICStream> stream;
     HRESULT hr = factory->CreateStream(stream.GetAddressOf());

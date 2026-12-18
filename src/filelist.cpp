@@ -3,6 +3,7 @@
 #include "shelfview.h"
 #include "file_utils.h"
 #include "orientation.h"
+#include "svg.h"
 #include "nav.h"
 #include "natural_sort.h"
 #include "task_pool.h"
@@ -607,14 +608,11 @@ static HRESULT CreateDecoderFromMemory(IWICImagingFactory* wic, const BYTE* data
         WICDecodeMetadataCacheOnDemand, ppDecoder);
 }
 
-static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
-                                     IWICImagingFactory* factory = nullptr,
-                                     const BYTE* memData = nullptr, size_t memSize = 0,
-                                     COLORREF bk = CLR_INVALID) // 余白の色。CLR_INVALID なら一覧の地の色
+// WIC で読み、cx×cy に収まる大きさの BGRA（向き反映済み）にする
+static bool ThumbSourceFromWic(const std::wstring& path, int cx, int cy, IWICImagingFactory* wic,
+                               const BYTE* memData, size_t memSize,
+                               ComPtr<IWICBitmapSource>& oriented, UINT& outW, UINT& outH)
 {
-    IWICImagingFactory* wic = factory ? factory : g_app.viewer.wicFactory.Get();
-    if (!wic) return nullptr;
-
     ComPtr<IWICBitmapDecoder> decoder;
     HRESULT hr;
     if (memData && memSize > 0)
@@ -622,11 +620,11 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
     else
         hr = wic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
             WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf());
-    if (FAILED(hr)) return nullptr;
+    if (FAILED(hr)) return false;
 
     ComPtr<IWICBitmapFrameDecode> frame;
     decoder->GetFrame(0, frame.GetAddressOf());
-    if (!frame) return nullptr;
+    if (!frame) return false;
 
     UINT imgW, imgH;
     frame->GetSize(&imgW, &imgH);
@@ -682,7 +680,7 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
     {
         ComPtr<IWICBitmapScaler> scaler;
         wic->CreateBitmapScaler(scaler.GetAddressOf());
-        if (!scaler) return nullptr;
+        if (!scaler) return false;
         scaler->Initialize(frame.Get(), dstW, dstH,
             (scale > 0.5f) ? WICBitmapInterpolationModeLinear : WICBitmapInterpolationModeFant);
         scaledSource = scaler;
@@ -690,13 +688,43 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
 
     ComPtr<IWICFormatConverter> converter;
     wic->CreateFormatConverter(converter.GetAddressOf());
-    if (!converter) return nullptr;
+    if (!converter) return false;
     converter->Initialize(scaledSource.Get(), GUID_WICPixelFormat32bppBGRA,
         WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
 
-    ComPtr<IWICBitmapSource> oriented;
-    if (FAILED(ApplyOrientation(converter.Get(), orientation, wic, oriented))) return nullptr;
+    if (FAILED(ApplyOrientation(converter.Get(), orientation, wic, oriented))) return false;
     if (swapped) std::swap(dstW, dstH);
+    outW = dstW; outH = dstH;
+    return true;
+}
+
+static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
+                                     IWICImagingFactory* factory = nullptr,
+                                     const BYTE* memData = nullptr, size_t memSize = 0,
+                                     COLORREF bk = CLR_INVALID) // 余白の色。CLR_INVALID なら一覧の地の色
+{
+    IWICImagingFactory* wic = factory ? factory : g_app.viewer.wicFactory.Get();
+    if (!wic) return nullptr;
+
+    ComPtr<IWICBitmapSource> oriented;
+    UINT dstW = 0, dstH = 0;
+    const bool svg = (memData && memSize > 0) ? IsSvgData(memData, memSize) : IsSvgPath(path);
+    if (svg)
+    {
+        // 透明の所が黒くならないよう、余白と同じ色で塗ってから描く
+        const COLORREF c = bk != CLR_INVALID ? bk : (ThemeIsDark() ? ThemeColor(ThemeRole::Panel) : RGB(255, 255, 255));
+        const UINT32 bg = ((UINT32)GetRValue(c) << 24) | ((UINT32)GetGValue(c) << 16) | ((UINT32)GetBValue(c) << 8) | 0xFF;
+        std::vector<BYTE> bytes;
+        const BYTE* d = memData;
+        size_t n = memSize;
+        if (!(memData && memSize > 0)) { if (!ReadSvgBytes(path, bytes)) return nullptr; d = bytes.data(); n = bytes.size(); }
+        ComPtr<IWICBitmap> bmp;
+        if (FAILED(RenderSvgToWic(d, n, wic, (UINT)cx, (UINT)cy, bg, bmp.GetAddressOf()))) return nullptr;
+        bmp->GetSize(&dstW, &dstH);
+        oriented = bmp;
+    }
+    else if (!ThumbSourceFromWic(path, cx, cy, wic, memData, memSize, oriented, dstW, dstH))
+        return nullptr;
 
     BITMAPINFO bmi = {};
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);

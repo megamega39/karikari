@@ -16,6 +16,7 @@
 #include "window.h"
 #include "utils.h"
 #include "orientation.h"
+#include "svg.h"
 #include "file_utils.h"
 #include "theme.h"
 #include "settings.h"
@@ -205,7 +206,18 @@ void CopyImageToClipboard(HWND hwnd)
     UINT orientation = 1;
     std::wstring arcPath, entryPath;
 
-    if (SplitArchivePath(g_app.nav.currentPath, arcPath, entryPath))
+    if (IsSvgPath(g_app.nav.currentPath))
+    {
+        // SVG は白地で、元の大きさに描く
+        ComPtr<IWICBitmap> bmp;
+        if (!ReadSvgBytes(g_app.nav.currentPath, buf) ||
+            FAILED(RenderSvgToWic(buf.data(), buf.size(), g_app.viewer.wicFactory.Get(), 0, 0, 0xFFFFFFFFu, bmp.GetAddressOf())))
+            return;
+        if (FAILED(g_app.viewer.wicFactory->CreateFormatConverter(converter.GetAddressOf()))) return;
+        converter->Initialize(bmp.Get(), GUID_WICPixelFormat32bppBGRA,
+            WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
+    }
+    else if (SplitArchivePath(g_app.nav.currentPath, arcPath, entryPath))
     {
         // 書庫内画像: メモリ展開 → WIC デコード
         if (!ExtractToMemory(arcPath, entryPath, buf)) return;

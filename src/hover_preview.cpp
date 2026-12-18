@@ -6,6 +6,7 @@
 #include "filelist.h"
 #include "stream_cache.h"
 #include "orientation.h"
+#include "svg.h"
 #include <wincodec.h>
 #include <wrl/client.h>
 #include <list>
@@ -200,16 +201,38 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
             hr = factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf());
         }
 
-        if (FAILED(hr) || !decoder || gen != g_hoverGeneration.load())
-        { CoUninitialize(); delete params; return; }
-        hr = decoder->GetFrame(0, frame.GetAddressOf());
-        if (FAILED(hr)) { CoUninitialize(); delete params; return; }
+        // SVG は白地で、拡大表示の大きさに描く（WIC では読めない）
+        ComPtr<IWICBitmapSource> source;
+        UINT orientation = 1;
+        {
+            std::vector<BYTE> svgBytes;
+            const bool svgPath = IsSvgPath(path) && !IsArchiveFile(path);
+            const bool svgCover = !svgPath && !buffer.empty() && IsSvgData(buffer.data(), buffer.size());
+            if (svgPath || svgCover)
+            {
+                if (svgPath && !ReadSvgBytes(path, svgBytes)) { CoUninitialize(); delete params; return; }
+                const std::vector<BYTE>& b = svgPath ? svgBytes : buffer;
+                ComPtr<IWICBitmap> bmp;
+                if (FAILED(RenderSvgToWic(b.data(), b.size(), factory.Get(), (UINT)g_previewSize, (UINT)g_previewSize,
+                                          0xFFFFFFFFu, bmp.GetAddressOf())))
+                { CoUninitialize(); delete params; return; }
+                source = bmp;
+            }
+        }
+        if (!source)
+        {
+            if (FAILED(hr) || !decoder) { CoUninitialize(); delete params; return; }
+            hr = decoder->GetFrame(0, frame.GetAddressOf());
+            if (FAILED(hr)) { CoUninitialize(); delete params; return; }
+            orientation = ReadOrientation(frame.Get());
+            source = frame;
+        }
+        if (gen != g_hoverGeneration.load()) { CoUninitialize(); delete params; return; }
 
         UINT imgW, imgH;
-        frame->GetSize(&imgW, &imgH);
+        source->GetSize(&imgW, &imgH);
         if (imgW == 0 || imgH == 0) { CoUninitialize(); delete params; return; }
 
-        const UINT orientation = ReadOrientation(frame.Get());
         float scale = std::min((float)g_previewSize / imgW, (float)g_previewSize / imgH);
         if (scale > 1.0f) scale = 1.0f;
         UINT dstW = std::max(1U, (UINT)(imgW * scale));
@@ -217,7 +240,7 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
 
         ComPtr<IWICBitmapScaler> scaler;
         if (FAILED(factory->CreateBitmapScaler(scaler.GetAddressOf())) || !scaler) return;
-        if (FAILED(scaler->Initialize(frame.Get(), dstW, dstH, WICBitmapInterpolationModeLinear))) return;
+        if (FAILED(scaler->Initialize(source.Get(), dstW, dstH, WICBitmapInterpolationModeLinear))) return;
         ComPtr<IWICFormatConverter> converter;
         if (FAILED(factory->CreateFormatConverter(converter.GetAddressOf())) || !converter) return;
         if (FAILED(converter->Initialize(scaler.Get(), GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom))) return;
