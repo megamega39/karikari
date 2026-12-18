@@ -286,6 +286,8 @@ void HandleCommand(HWND hwnd, UINT cmd)
     case IDM_VIEW_ZOOMOUT: ViewerZoomOut(); break;
     case IDM_VIEW_ZOOM_RESET:
         g_app.viewer.zoom = 1.0f;
+        g_app.viewer.scrollX = 0.0f; // 動かした位置も真ん中に戻す
+        g_app.viewer.scrollY = 0.0f;
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
         UpdateZoomLabel();
         break;
@@ -664,7 +666,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     // ズーム
     else if (action == L"zoom_in")    ViewerZoomIn();
     else if (action == L"zoom_out")   ViewerZoomOut();
-    else if (action == L"zoom_reset") { g_app.viewer.zoom = 1.0f; InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE); UpdateZoomLabel(); }
+    else if (action == L"zoom_reset") HandleCommand(hwnd, IDM_VIEW_ZOOM_RESET);
     else if (action == L"zoom_in_smooth")  ViewerZoomSmooth(true);
     else if (action == L"zoom_out_smooth") ViewerZoomSmooth(false);
     // 編集
