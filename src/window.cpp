@@ -1909,6 +1909,14 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     else
                         NavigateTo(tag);
                 }
+                else if (isPath)
+                {
+                    // 書庫: 開いていない（「見つかりません」の後など）なら開く。無ければ NavigateTo が知らせる。
+                    // 開いている書庫は、消えた・動いた時だけ知らせる（有れば開き直さない。HDD・ネットワーク上は止まらないよう見ない）
+                    const bool isOpen = g_app.nav.inArchiveMode && _wcsicmp(tag.c_str(), g_app.nav.currentArchive.c_str()) == 0;
+                    if (!isOpen || (!IsSlowPath(tag) && GetFileAttributesW(tag.c_str()) == INVALID_FILE_ATTRIBUTES))
+                        NavigateTo(tag);
+                }
             }
         }
         else if (pnm->code == NM_CLICK && GetTreeMode() == 1 && !ShelfViewIsOpen())
