@@ -58,7 +58,8 @@ inline std::wstring ClickZoneDefaultAction(ClickZone zone, bool reversed)
 // マスの操作。setting は設定の値（空＝既定、"none"＝なし、それ以外は操作の名前）。空を返したら何もしない
 inline std::wstring ClickZoneActionFor(ClickZone zone, const std::wstring& setting, bool reversed)
 {
-    if (zone == ClickZone::None || setting == kZoneNone) return L"";
+    // 真ん中は何も割り当てられない（設定画面に選択欄も無い。前の版で入れた値も効かせない）
+    if (zone == ClickZone::None || zone == ClickZone::Center || setting == kZoneNone) return L"";
     if (setting.empty()) return ClickZoneDefaultAction(zone, reversed);
     return setting;
 }

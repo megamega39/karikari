@@ -233,7 +233,7 @@ static void LoadJa()
         {L"settings.tab.gesture", L"マウスジェスチャー"},
         {L"settings.tab.click", L"画面クリック操作"},
         {L"settings.zone.none", L"なし"},
-        {L"settings.zone.help", L"画像を 13 か所に分けた場所ごとに、左クリックの操作を選べます（上下の段は高さの 15% で横に 5 つ、真ん中の段は左右の列が幅の 1/4）。"},
+        {L"settings.zone.help", L"画像を 13 か所に分け、真ん中以外の 12 か所ごとに左クリックの操作を選べます（上下の段は高さの 15% で横に 5 つ、真ん中の段は左右の列が幅の 1/4）。真ん中はダブルクリックで全画面、ドラッグで移動です。"},
         {L"settings.zone.prevbook", L"前の書庫・フォルダ"},
         {L"settings.zone.nextbook", L"次の書庫・フォルダ"},
         {L"settings.gesture.add", L"追加"},
@@ -338,7 +338,7 @@ static void LoadJa()
             L"  ・「{settings.clickzones}」は初めからオンです（ビューアーのツールバーのカーソルのボタンで切り替え）。画像を 13 か所に分け、場所ごとに操作が決まっています\r\n"
             L"  ・既定では、左右でページ（左が次）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「{kb.image_only}」と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★\r\n"
             L"  ・「{settings.reversepage}」をオンにすると、ページと最初・最後のページの左右が逆になります\r\n"
-            L"  ・場所ごとの操作は、設定の「{settings.tab.click}」タブで 13 か所それぞれ変えられます\r\n"
+            L"  ・場所ごとの操作は、設定の「{settings.tab.click}」タブで真ん中以外の 12 か所それぞれ変えられます（真ん中はダブルクリックで全画面）\r\n"
             L"  ・ヘルプのキーは初期値です。設定の「{settings.tab.shortcuts}」で変えられます\r\n"
             L"\r\n"
             L"■ 書庫ファイルを開く\r\n"
@@ -673,7 +673,7 @@ static void LoadEn()
         {L"settings.tab.gesture", L"Mouse gestures"},
         {L"settings.tab.click", L"Screen clicks"},
         {L"settings.zone.none", L"None"},
-        {L"settings.zone.help", L"Choose a left-click action for each of the 13 areas of the image (the top and bottom rows are 15% of the height with 5 areas each; in the middle row, the left and right columns are 1/4 of the width)."},
+        {L"settings.zone.help", L"The image is split into 13 areas; choose a left-click action for each of the 12 areas other than the center (the top and bottom rows are 15% of the height with 5 areas each; in the middle row, the left and right columns are 1/4 of the width). In the center, double-click toggles fullscreen and dragging moves the image."},
         {L"settings.zone.prevbook", L"Previous archive / folder"},
         {L"settings.zone.nextbook", L"Next archive / folder"},
         {L"settings.gesture.add", L"Add"},
@@ -778,7 +778,7 @@ static void LoadEn()
             L"  ・“{settings.clickzones}” is on by default (toggle it with the cursor button on the viewer toolbar). The image is split into 13 areas, each with its own action\r\n"
             L"  ・By default: left/right turn pages (left is next), the top-left/top-right corners jump to the last/first page, the top/bottom centers move to the previous/next archive or folder, the inner top areas run “{kb.image_only}” and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars\r\n"
             L"  ・Turning on “{settings.reversepage}” swaps left and right for pages and for the first/last page\r\n"
-            L"  ・You can change the action of each of the 13 areas in the “{settings.tab.click}” tab of the settings\r\n"
+            L"  ・You can change the action of each of the 12 areas other than the center in the “{settings.tab.click}” tab of the settings (double-clicking the center toggles fullscreen)\r\n"
             L"  ・Keys in this help are the defaults. Change them in Settings > {settings.tab.shortcuts}\r\n"
             L"\r\n"
             L"■ Opening Archives\r\n"
@@ -1113,7 +1113,7 @@ static void LoadZhCN()
         {L"settings.tab.gesture", L"鼠标手势"},
         {L"settings.tab.click", L"屏幕点击操作"},
         {L"settings.zone.none", L"无"},
-        {L"settings.zone.help", L"可为图片的 13 个区域分别选择左键点击的操作（上下两行为高度的 15%，各分 5 个；中间一行的左右两列为宽度的 1/4）。"},
+        {L"settings.zone.help", L"图片分为 13 个区域，可为中间以外的 12 个区域分别选择左键点击的操作（上下两行为高度的 15%，各分 5 个；中间一行的左右两列为宽度的 1/4）。中间区域双击切换全屏，拖动可移动图片。"},
         {L"settings.zone.prevbook", L"上一个压缩包・文件夹"},
         {L"settings.zone.nextbook", L"下一个压缩包・文件夹"},
         {L"settings.gesture.add", L"添加"},
@@ -1218,7 +1218,7 @@ static void LoadZhCN()
             L"  ・「{settings.clickzones}」默认开启（用查看器工具栏的光标按钮切换）。图片分为 13 个区域，每个区域有各自的操作\r\n"
             L"  ・默认：左右翻页（左为下一页），左上角/右上角跳到最后一页/第一页，上下中间切换上一个/下一个压缩包・文件夹，上方内侧为「{kb.image_only}」和返回上级文件夹，下方一行为书架・历史・缩略图列表・★\r\n"
             L"  ・开启「{settings.reversepage}」后，翻页和第一页/最后一页的左右相反\r\n"
-            L"  ・可在设置的「{settings.tab.click}」选项卡中更改 13 个区域各自的操作\r\n"
+            L"  ・可在设置的「{settings.tab.click}」选项卡中更改中间以外 12 个区域各自的操作（双击中间切换全屏）\r\n"
             L"  ・帮助中的按键为默认值，可在设置的「{settings.tab.shortcuts}」中更改\r\n"
             L"\r\n"
             L"■ 打开压缩包\r\n"
@@ -1553,7 +1553,7 @@ static void LoadZhTW()
         {L"settings.tab.gesture", L"滑鼠手勢"},
         {L"settings.tab.click", L"螢幕點擊操作"},
         {L"settings.zone.none", L"無"},
-        {L"settings.zone.help", L"可為圖片的 13 個區域分別選擇左鍵點擊的操作（上下兩列為高度的 15%，各分 5 個；中間一列的左右兩欄為寬度的 1/4）。"},
+        {L"settings.zone.help", L"圖片分為 13 個區域，可為中間以外的 12 個區域分別選擇左鍵點擊的操作（上下兩列為高度的 15%，各分 5 個；中間一列的左右兩欄為寬度的 1/4）。中間區域按兩下切換全螢幕，拖曳可移動圖片。"},
         {L"settings.zone.prevbook", L"上一個壓縮檔・資料夾"},
         {L"settings.zone.nextbook", L"下一個壓縮檔・資料夾"},
         {L"settings.gesture.add", L"新增"},
@@ -1658,7 +1658,7 @@ static void LoadZhTW()
             L"  ・「{settings.clickzones}」預設開啟（用檢視器工具列的游標按鈕切換）。圖片分為 13 個區域，每個區域有各自的操作\r\n"
             L"  ・預設：左右翻頁（左為下一頁），左上角/右上角跳到最後一頁/第一頁，上下中間切換上一個/下一個壓縮檔・資料夾，上方內側為「{kb.image_only}」和回到上層資料夾，下方一列為書架・歷史・縮圖清單・★\r\n"
             L"  ・開啟「{settings.reversepage}」後，翻頁和第一頁/最後一頁的左右相反\r\n"
-            L"  ・可在設定的「{settings.tab.click}」分頁中變更 13 個區域各自的操作\r\n"
+            L"  ・可在設定的「{settings.tab.click}」分頁中變更中間以外 12 個區域各自的操作（在中間按兩下切換全螢幕）\r\n"
             L"  ・說明中的按鍵為預設值，可在設定的「{settings.tab.shortcuts}」中變更\r\n"
             L"\r\n"
             L"■ 開啟壓縮檔\r\n"
@@ -1993,7 +1993,7 @@ static void LoadKo()
         {L"settings.tab.gesture", L"마우스 제스처"},
         {L"settings.tab.click", L"화면 클릭 조작"},
         {L"settings.zone.none", L"없음"},
-        {L"settings.zone.help", L"이미지를 13개로 나눈 영역마다 왼쪽 클릭 동작을 고를 수 있습니다 (위아래 줄은 높이의 15%로 각각 5개, 가운데 줄의 좌우 열은 너비의 1/4)."},
+        {L"settings.zone.help", L"이미지를 13개 영역으로 나누고, 가운데를 제외한 12개 영역마다 왼쪽 클릭 동작을 고를 수 있습니다 (위아래 줄은 높이의 15%로 각각 5개, 가운데 줄의 좌우 열은 너비의 1/4). 가운데는 더블 클릭으로 전체 화면, 드래그로 이동입니다."},
         {L"settings.zone.prevbook", L"이전 압축 파일·폴더"},
         {L"settings.zone.nextbook", L"다음 압축 파일·폴더"},
         {L"settings.gesture.add", L"추가"},
@@ -2098,7 +2098,7 @@ static void LoadKo()
             L"  ・「{settings.clickzones}」는 처음부터 켜져 있습니다 (뷰어 도구 모음의 커서 버튼으로 전환). 이미지를 13개 영역으로 나누어 영역마다 동작이 정해져 있습니다\r\n"
             L"  ・기본값: 좌우는 페이지 (왼쪽이 다음), 왼쪽 위/오른쪽 위 모서리는 마지막/첫 페이지, 위아래 가운데는 이전/다음 압축 파일·폴더, 위쪽 안쪽은 「{kb.image_only}」와 상위 폴더로, 아래 줄은 책장·기록·썸네일 목록·★\r\n"
             L"  ・「{settings.reversepage}」를 켜면 페이지와 첫/마지막 페이지의 좌우가 반대가 됩니다\r\n"
-            L"  ・설정의 「{settings.tab.click}」 탭에서 13개 영역의 동작을 각각 바꿀 수 있습니다\r\n"
+            L"  ・설정의 「{settings.tab.click}」 탭에서 가운데를 제외한 12개 영역의 동작을 각각 바꿀 수 있습니다 (가운데를 더블 클릭하면 전체 화면)\r\n"
             L"  ・도움말의 키는 기본값이며 설정의 「{settings.tab.shortcuts}」에서 바꿀 수 있습니다\r\n"
             L"\r\n"
             L"■ 압축 파일 열기\r\n"
@@ -2433,7 +2433,7 @@ static void LoadEs()
         {L"settings.tab.gesture", L"Gestos del ratón"},
         {L"settings.tab.click", L"Clics en pantalla"},
         {L"settings.zone.none", L"Ninguno"},
-        {L"settings.zone.help", L"Elija la acción del clic izquierdo para cada una de las 13 zonas de la imagen (filas superior e inferior: 15% de la altura, con 5 zonas cada una; en la fila central, columnas izquierda y derecha: 1/4 del ancho)."},
+        {L"settings.zone.help", L"La imagen se divide en 13 zonas; elija la acción del clic izquierdo para cada una de las 12 zonas que no son el centro (filas superior e inferior: 15% de la altura, con 5 zonas cada una; en la fila central, columnas izquierda y derecha: 1/4 del ancho). En el centro, el doble clic alterna la pantalla completa y arrastrar mueve la imagen."},
         {L"settings.zone.prevbook", L"Archivo comprimido / carpeta anterior"},
         {L"settings.zone.nextbook", L"Archivo comprimido / carpeta siguiente"},
         {L"settings.gesture.add", L"Añadir"},
@@ -2538,7 +2538,7 @@ static void LoadEs()
             L"  ・«{settings.clickzones}» está activado de forma predeterminada (cámbielo con el botón del cursor en la barra del visor). La imagen se divide en 13 zonas, cada una con su acción\r\n"
             L"  ・Predeterminado: izquierda/derecha pasan página (izquierda = siguiente), las esquinas superior izquierda/derecha llevan a la última/primera página, los centros superior/inferior cambian al archivo comprimido o carpeta anterior/siguiente, las zonas interiores superiores ejecutan «{kb.image_only}» y suben a la carpeta superior, y la fila inferior abre la estantería, el historial, la lista de miniaturas y las estrellas\r\n"
             L"  ・Al activar «{settings.reversepage}» se invierten izquierda y derecha para las páginas y para la primera/última página\r\n"
-            L"  ・Puede cambiar la acción de cada una de las 13 zonas en la pestaña «{settings.tab.click}» de la configuración\r\n"
+            L"  ・Puede cambiar la acción de cada una de las 12 zonas que no son el centro en la pestaña «{settings.tab.click}» de la configuración (el doble clic en el centro alterna la pantalla completa)\r\n"
             L"  ・Las teclas de esta ayuda son las predeterminadas. Cámbielas en la configuración, \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir archivos comprimidos\r\n"
@@ -2873,7 +2873,7 @@ static void LoadPtBR()
         {L"settings.tab.gesture", L"Gestos do mouse"},
         {L"settings.tab.click", L"Cliques na tela"},
         {L"settings.zone.none", L"Nenhum"},
-        {L"settings.zone.help", L"Escolha a ação do clique esquerdo para cada uma das 13 áreas da imagem (linhas de cima e de baixo: 15% da altura, com 5 áreas cada; na linha do meio, colunas esquerda e direita: 1/4 da largura)."},
+        {L"settings.zone.help", L"A imagem é dividida em 13 áreas; escolha a ação do clique esquerdo para cada uma das 12 áreas fora do centro (linhas de cima e de baixo: 15% da altura, com 5 áreas cada; na linha do meio, colunas esquerda e direita: 1/4 da largura). No centro, o clique duplo alterna a tela cheia e arrastar move a imagem."},
         {L"settings.zone.prevbook", L"Arquivo compactado / pasta anterior"},
         {L"settings.zone.nextbook", L"Próximo arquivo compactado / pasta"},
         {L"settings.gesture.add", L"Adicionar"},
@@ -2978,7 +2978,7 @@ static void LoadPtBR()
             L"  ・“{settings.clickzones}” vem ativado por padrão (alterne com o botão do cursor na barra do visualizador). A imagem é dividida em 13 áreas, cada uma com sua ação\r\n"
             L"  ・Padrão: esquerda/direita viram a página (esquerda = próxima), os cantos superior esquerdo/direito vão para a última/primeira página, os centros de cima/baixo trocam para o arquivo compactado ou pasta anterior/seguinte, as áreas internas de cima executam “{kb.image_only}” e sobem para a pasta pai, e a linha de baixo abre a estante, o histórico, a lista de miniaturas e as estrelas\r\n"
             L"  ・Ativar “{settings.reversepage}” inverte esquerda e direita para as páginas e para a primeira/última página\r\n"
-            L"  ・Você pode mudar a ação de cada uma das 13 áreas na aba “{settings.tab.click}” das configurações\r\n"
+            L"  ・Você pode mudar a ação de cada uma das 12 áreas fora do centro na aba “{settings.tab.click}” das configurações (o clique duplo no centro alterna a tela cheia)\r\n"
             L"  ・As teclas desta ajuda são as padrão. Altere-as nas configurações, em \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Abrir arquivos compactados\r\n"
@@ -3313,7 +3313,7 @@ static void LoadFr()
         {L"settings.tab.gesture", L"Gestes de la souris"},
         {L"settings.tab.click", L"Clics sur l'écran"},
         {L"settings.zone.none", L"Aucune"},
-        {L"settings.zone.help", L"Choisissez l'action du clic gauche pour chacune des 13 zones de l'image (rangées du haut et du bas : 15 % de la hauteur, 5 zones chacune ; dans la rangée du milieu, colonnes gauche et droite : 1/4 de la largeur)."},
+        {L"settings.zone.help", L"L'image est divisée en 13 zones ; choisissez l'action du clic gauche pour chacune des 12 zones hors du centre (rangées du haut et du bas : 15 % de la hauteur, 5 zones chacune ; dans la rangée du milieu, colonnes gauche et droite : 1/4 de la largeur). Au centre, le double-clic bascule en plein écran et le glisser déplace l'image."},
         {L"settings.zone.prevbook", L"Archive / dossier précédent"},
         {L"settings.zone.nextbook", L"Archive / dossier suivant"},
         {L"settings.gesture.add", L"Ajouter"},
@@ -3418,7 +3418,7 @@ static void LoadFr()
             L"  ・« {settings.clickzones} » est activé par défaut (basculez-le avec le bouton du curseur dans la barre de la visionneuse). L'image est divisée en 13 zones, chacune avec son action\r\n"
             L"  ・Par défaut : gauche/droite tournent les pages (gauche = suivante), les coins supérieurs gauche/droit mènent à la dernière/première page, les centres haut/bas passent à l'archive ou au dossier précédent/suivant, les zones intérieures du haut lancent « {kb.image_only} » et remontent au dossier parent, et la rangée du bas ouvre la bibliothèque, l'historique, la liste des miniatures et les étoiles\r\n"
             L"  ・Activer « {settings.reversepage} » inverse la gauche et la droite pour les pages et pour la première/dernière page\r\n"
-            L"  ・Vous pouvez changer l'action de chacune des 13 zones dans l'onglet « {settings.tab.click} » des paramètres\r\n"
+            L"  ・Vous pouvez changer l'action de chacune des 12 zones hors du centre dans l'onglet « {settings.tab.click} » des paramètres (le double-clic au centre bascule en plein écran)\r\n"
             L"  ・Les touches indiquées sont celles par défaut. Modifiez-les dans « {settings.tab.shortcuts} » des paramètres\r\n"
             L"\r\n"
             L"■ Ouvrir des archives\r\n"
@@ -3753,7 +3753,7 @@ static void LoadDe()
         {L"settings.tab.gesture", L"Mausgesten"},
         {L"settings.tab.click", L"Bildschirmklicks"},
         {L"settings.zone.none", L"Keine"},
-        {L"settings.zone.help", L"Wählen Sie für jeden der 13 Bereiche des Bildes die Aktion des Linksklicks (obere und untere Reihe: 15 % der Höhe mit je 5 Bereichen; in der mittleren Reihe linke und rechte Spalte: 1/4 der Breite)."},
+        {L"settings.zone.help", L"Das Bild ist in 13 Bereiche geteilt; wählen Sie für jeden der 12 Bereiche außer der Mitte die Aktion des Linksklicks (obere und untere Reihe: 15 % der Höhe mit je 5 Bereichen; in der mittleren Reihe linke und rechte Spalte: 1/4 der Breite). In der Mitte schaltet ein Doppelklick in den Vollbildmodus, Ziehen verschiebt das Bild."},
         {L"settings.zone.prevbook", L"Vorheriges Archiv / vorheriger Ordner"},
         {L"settings.zone.nextbook", L"Nächstes Archiv / nächster Ordner"},
         {L"settings.gesture.add", L"Hinzufügen"},
@@ -3858,7 +3858,7 @@ static void LoadDe()
             L"  ・„{settings.clickzones}“ ist von Anfang an eingeschaltet (umschalten mit der Cursor-Schaltfläche in der Betrachter-Leiste). Das Bild ist in 13 Bereiche geteilt, jeder mit eigener Aktion\r\n"
             L"  ・Standard: links/rechts blättern (links = nächste Seite), die Ecken oben links/rechts springen zur letzten/ersten Seite, die Mitte oben/unten wechselt zum vorherigen/nächsten Archiv oder Ordner, die inneren oberen Bereiche führen „{kb.image_only}“ aus und gehen zum übergeordneten Ordner, die untere Reihe öffnet Bücherregal, Verlauf, Miniaturliste und Sterne\r\n"
             L"  ・Mit „{settings.reversepage}“ werden links und rechts für Seiten und für die erste/letzte Seite getauscht\r\n"
-            L"  ・Die Aktion jedes der 13 Bereiche können Sie in den Einstellungen im Reiter „{settings.tab.click}“ ändern\r\n"
+            L"  ・Die Aktion jedes der 12 Bereiche außer der Mitte können Sie in den Einstellungen im Reiter „{settings.tab.click}“ ändern (Doppelklick in der Mitte schaltet in den Vollbildmodus)\r\n"
             L"  ・Die Tasten in dieser Hilfe sind die Vorgaben. Ändern Sie sie unter \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Archive öffnen\r\n"
@@ -4193,7 +4193,7 @@ static void LoadRu()
         {L"settings.tab.gesture", L"Жесты мышью"},
         {L"settings.tab.click", L"Щелчки по экрану"},
         {L"settings.zone.none", L"Нет"},
-        {L"settings.zone.help", L"Выберите действие левого щелчка для каждой из 13 областей изображения (верхний и нижний ряды — 15% высоты, по 5 областей; в среднем ряду левый и правый столбцы — 1/4 ширины)."},
+        {L"settings.zone.help", L"Изображение разделено на 13 областей; выберите действие левого щелчка для каждой из 12 областей, кроме центра (верхний и нижний ряды — 15% высоты, по 5 областей; в среднем ряду левый и правый столбцы — 1/4 ширины). В центре двойной щелчок переключает полноэкранный режим, а перетаскивание сдвигает изображение."},
         {L"settings.zone.prevbook", L"Предыдущий архив / папка"},
         {L"settings.zone.nextbook", L"Следующий архив / папка"},
         {L"settings.gesture.add", L"Добавить"},
@@ -4298,7 +4298,7 @@ static void LoadRu()
             L"  ・«{settings.clickzones}» включено по умолчанию (переключается кнопкой с курсором на панели просмотра). Изображение разделено на 13 областей, у каждой своё действие\r\n"
             L"  ・По умолчанию: слева/справа — листание (слева — следующая), верхний левый/правый угол — последняя/первая страница, центр сверху/снизу — предыдущий/следующий архив или папка, внутренние верхние области — «{kb.image_only}» и переход в родительскую папку, нижний ряд — книжная полка, история, список миниатюр и звёзды\r\n"
             L"  ・Если включить «{settings.reversepage}», лево и право меняются местами для страниц и для первой/последней страницы\r\n"
-            L"  ・Действие каждой из 13 областей можно изменить на вкладке «{settings.tab.click}» в настройках\r\n"
+            L"  ・Действие каждой из 12 областей, кроме центра, можно изменить на вкладке «{settings.tab.click}» в настройках (двойной щелчок в центре переключает полноэкранный режим)\r\n"
             L"  ・Клавиши в справке указаны по умолчанию. Их можно изменить на вкладке «{settings.tab.shortcuts}»\r\n"
             L"\r\n"
             L"■ Открытие архивов\r\n"
@@ -4633,7 +4633,7 @@ static void LoadVi()
         {L"settings.tab.gesture", L"Cử chỉ chuột"},
         {L"settings.tab.click", L"Nhấp màn hình"},
         {L"settings.zone.none", L"Không"},
-        {L"settings.zone.help", L"Chọn thao tác nhấp chuột trái cho từng vùng trong 13 vùng của ảnh (hàng trên và dưới: 15% chiều cao, mỗi hàng 5 vùng; ở hàng giữa, cột trái và phải: 1/4 chiều rộng)."},
+        {L"settings.zone.help", L"Ảnh được chia thành 13 vùng; chọn thao tác nhấp chuột trái cho từng vùng trong 12 vùng ngoài vùng giữa (hàng trên và dưới: 15% chiều cao, mỗi hàng 5 vùng; ở hàng giữa, cột trái và phải: 1/4 chiều rộng). Ở vùng giữa, nhấp đúp để chuyển toàn màn hình, kéo để di chuyển ảnh."},
         {L"settings.zone.prevbook", L"Tệp nén / thư mục trước"},
         {L"settings.zone.nextbook", L"Tệp nén / thư mục sau"},
         {L"settings.gesture.add", L"Thêm"},
@@ -4738,7 +4738,7 @@ static void LoadVi()
             L"  ・“{settings.clickzones}” được bật sẵn (chuyển bằng nút con trỏ trên thanh công cụ trình xem). Ảnh được chia thành 13 vùng, mỗi vùng có thao tác riêng\r\n"
             L"  ・Mặc định: trái/phải để lật trang (trái là trang sau), góc trên trái/phải đến trang cuối/trang đầu, giữa trên/dưới chuyển tệp nén hoặc thư mục trước/sau, các vùng phía trong hàng trên chạy “{kb.image_only}” và lên thư mục cha, hàng dưới mở giá sách, lịch sử, danh sách hình thu nhỏ và dấu sao\r\n"
             L"  ・Bật “{settings.reversepage}” sẽ đảo trái/phải cho lật trang và cho trang đầu/cuối\r\n"
-            L"  ・Có thể đổi thao tác của từng vùng trong 13 vùng ở thẻ “{settings.tab.click}” của cài đặt\r\n"
+            L"  ・Có thể đổi thao tác của từng vùng trong 12 vùng ngoài vùng giữa ở thẻ “{settings.tab.click}” của cài đặt (nhấp đúp vào vùng giữa để chuyển toàn màn hình)\r\n"
             L"  ・Các phím trong trợ giúp là mặc định. Đổi trong cài đặt, mục \"{settings.tab.shortcuts}\"\r\n"
             L"\r\n"
             L"■ Mở tệp nén\r\n"
@@ -5073,7 +5073,7 @@ static void LoadTh()
         {L"settings.tab.gesture", L"ท่าทางเมาส์"},
         {L"settings.tab.click", L"การคลิกหน้าจอ"},
         {L"settings.zone.none", L"ไม่มี"},
-        {L"settings.zone.help", L"เลือกการทำงานของคลิกซ้ายสำหรับแต่ละพื้นที่ทั้ง 13 ของภาพ (แถวบนและล่าง: 15% ของความสูง แถวละ 5 พื้นที่ ส่วนแถวกลาง คอลัมน์ซ้ายและขวา: 1/4 ของความกว้าง)"},
+        {L"settings.zone.help", L"ภาพถูกแบ่งเป็น 13 พื้นที่ เลือกการทำงานของคลิกซ้ายได้สำหรับ 12 พื้นที่ที่ไม่ใช่ตรงกลาง (แถวบนและล่าง: 15% ของความสูง แถวละ 5 พื้นที่ ส่วนแถวกลาง คอลัมน์ซ้ายและขวา: 1/4 ของความกว้าง) ตรงกลางดับเบิลคลิกเพื่อสลับเต็มหน้าจอ และลากเพื่อเลื่อนภาพ"},
         {L"settings.zone.prevbook", L"ไฟล์บีบอัด / โฟลเดอร์ก่อนหน้า"},
         {L"settings.zone.nextbook", L"ไฟล์บีบอัด / โฟลเดอร์ถัดไป"},
         {L"settings.gesture.add", L"เพิ่ม"},
@@ -5178,7 +5178,7 @@ static void LoadTh()
             L"  ・“{settings.clickzones}” เปิดอยู่ตั้งแต่แรก (สลับด้วยปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ) ภาพถูกแบ่งเป็น 13 พื้นที่ แต่ละพื้นที่มีการทำงานของตัวเอง\r\n"
             L"  ・ค่าเริ่มต้น: ซ้าย/ขวาเปลี่ยนหน้า (ซ้ายคือหน้าถัดไป) มุมซ้ายบน/ขวาบนไปหน้าสุดท้าย/หน้าแรก กึ่งกลางบน/ล่างไปไฟล์บีบอัดหรือโฟลเดอร์ก่อนหน้า/ถัดไป พื้นที่ด้านในของแถวบนคือ “{kb.image_only}” และไปโฟลเดอร์แม่ แถวล่างเปิดชั้นหนังสือ ประวัติ รายการภาพย่อ และดาว\r\n"
             L"  ・เมื่อเปิด “{settings.reversepage}” ซ้ายและขวาของการเปลี่ยนหน้าและหน้าแรก/หน้าสุดท้ายจะสลับกัน\r\n"
-            L"  ・เปลี่ยนการทำงานของแต่ละพื้นที่ทั้ง 13 ได้ที่แท็บ “{settings.tab.click}” ในการตั้งค่า\r\n"
+            L"  ・เปลี่ยนการทำงานของ 12 พื้นที่ที่ไม่ใช่ตรงกลางได้ที่แท็บ “{settings.tab.click}” ในการตั้งค่า (ดับเบิลคลิกตรงกลางเพื่อสลับเต็มหน้าจอ)\r\n"
             L"  ・ปุ่มในวิธีใช้นี้เป็นค่าเริ่มต้น เปลี่ยนได้ที่ \"{settings.tab.shortcuts}\" ในการตั้งค่า\r\n"
             L"\r\n"
             L"■ เปิดไฟล์บีบอัด\r\n"

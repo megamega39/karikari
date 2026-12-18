@@ -1314,6 +1314,7 @@ static void FillZoneCombo(HWND combo, int zone, const std::wstring& value)
 // 既定の操作と同じなら空（既定）で保存する。左右逆の設定に合わせて入れ替わる動きを保つため
 static std::wstring ZoneComboValue(HWND combo, int zone)
 {
+    if (!combo) return L""; // 真ん中のマスは選択欄が無い（いつも何もしない）
     const int sel = (int)SendMessageW(combo, CB_GETCURSEL, 0, 0);
     const std::wstring def = ZoneDefault(zone);
     std::wstring action;
@@ -1325,7 +1326,7 @@ static std::wstring ZoneComboValue(HWND combo, int zone)
 static void FillZoneCombos(HWND hDlg, const std::wstring (&values)[kClickZoneCount])
 {
     for (int i = 0; i < kClickZoneCount; i++)
-        FillZoneCombo(GetDlgItem(hDlg, IDC_ZONE_FIRST + i), i, values[i]);
+        if (HWND combo = GetDlgItem(hDlg, IDC_ZONE_FIRST + i)) FillZoneCombo(combo, i, values[i]);
 }
 
 static void UpdateSettingsTexts(HWND hDlg)
@@ -1978,6 +1979,7 @@ void ShowSettingsDialog(HWND hwndParent)
             gridL - S(4), gridT - S(8), gridW + S(8), rowH * 3 + S(8), hDlg, nullptr, g_app.hInstance, nullptr));
         for (int i = 0; i < kClickZoneCount; i++)
         {
+            if (i == static_cast<int>(ClickZone::Center)) continue; // 真ん中は選べない（ユーザーの希望。いつも何もしない場所）
             const int left = static_cast<int>(ClickZone::Left), bottom = static_cast<int>(ClickZone::BottomFarLeft);
             const int row = i < left ? 0 : i < bottom ? 1 : 2;
             const int col = row == 0 ? i : row == 1 ? (i - left) * 2 : i - bottom;

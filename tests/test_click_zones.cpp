@@ -75,6 +75,6 @@ TEST(ClickZones, SettingOverridesDefault)
 {
     EXPECT_EQ(ClickZoneActionFor(ClickZone::Left, L"", false), L"prev_page");
     EXPECT_EQ(ClickZoneActionFor(ClickZone::Left, L"none", false), L"");
-    EXPECT_EQ(ClickZoneActionFor(ClickZone::Center, L"image_only", false), L"image_only");
+    EXPECT_EQ(ClickZoneActionFor(ClickZone::Center, L"image_only", false), L""); // 真ん中は割り当てられない
     EXPECT_EQ(ClickZoneActionFor(ClickZone::None, L"image_only", false), L"");
 }
