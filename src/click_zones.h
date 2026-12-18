@@ -33,17 +33,22 @@ constexpr const wchar_t* kZoneNextBook = L"zone_next_book";
 constexpr const wchar_t* kZoneNone = L"none"; // 設定の「なし」
 
 // 「既定」の操作。reversed（設定「ページ送りボタンを左右逆にする」）では左が次のページ、右が前のページ、
-// 上の左右（2 つずつ）の最初・最後のページも入れ替わる。下の左右（2 つずつ）は左右と同じ。上は前の本、下は次の本。真ん中は何もしない（空）
+// 上の端の最初・最後のページも入れ替わる。上の真ん中は前の本、下の真ん中は次の本。真ん中は何もしない（空）
 inline std::wstring ClickZoneDefaultAction(ClickZone zone, bool reversed)
 {
     switch (zone)
     {
-    case ClickZone::Left: case ClickZone::BottomFarLeft: case ClickZone::BottomLeft:
-        return reversed ? L"next_page" : L"prev_page";
-    case ClickZone::Right: case ClickZone::BottomRight: case ClickZone::BottomFarRight:
-        return reversed ? L"prev_page" : L"next_page";
-    case ClickZone::TopFarLeft: case ClickZone::TopLeft:   return reversed ? L"last_page" : L"first_page";
-    case ClickZone::TopRight: case ClickZone::TopFarRight: return reversed ? L"first_page" : L"last_page";
+    case ClickZone::Left:        return reversed ? L"next_page" : L"prev_page";
+    case ClickZone::Right:       return reversed ? L"prev_page" : L"next_page";
+    case ClickZone::TopFarLeft:  return reversed ? L"last_page" : L"first_page";
+    case ClickZone::TopFarRight: return reversed ? L"first_page" : L"last_page";
+    // 作者が使っている割り当てを既定にした（左右の向きでは入れ替えない）
+    case ClickZone::TopLeft:        return L"image_only";
+    case ClickZone::TopRight:       return L"nav_up";
+    case ClickZone::BottomFarLeft:  return L"nav_back";
+    case ClickZone::BottomLeft:     return L"stars";
+    case ClickZone::BottomRight:    return L"page_list";
+    case ClickZone::BottomFarRight: return L"nav_forward";
     case ClickZone::Top:    return kZonePrevBook;
     case ClickZone::Bottom: return kZoneNextBook;
     default:                return L"";

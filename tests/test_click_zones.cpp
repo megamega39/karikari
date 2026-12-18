@@ -56,13 +56,16 @@ TEST(ClickZones, DefaultsKeepOldBehavior)
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Right, false), L"next_page");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Left, true), L"next_page");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Right, true), L"prev_page");
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarLeft, false), L"prev_page"); // 下の左右は左右と同じ
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomLeft, false), L"prev_page");
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarRight, true), L"prev_page");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopFarLeft, false), L"first_page");
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopLeft, false), L"first_page");
-    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopRight, true), L"first_page");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopFarLeft, true), L"last_page");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopFarRight, false), L"last_page");
+    // 上下の段の内側と下の外側は、向きによらない操作
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopLeft, true), L"image_only");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::TopRight, false), L"nav_up");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarLeft, true), L"nav_back");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomLeft, false), L"stars");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomRight, false), L"page_list");
+    EXPECT_EQ(ClickZoneDefaultAction(ClickZone::BottomFarRight, true), L"nav_forward");
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Top, true), kZonePrevBook);
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Bottom, false), kZoneNextBook);
     EXPECT_EQ(ClickZoneDefaultAction(ClickZone::Center, false), L"");

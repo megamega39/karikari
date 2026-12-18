@@ -63,7 +63,7 @@ struct AppSettings {
     int gestureColor = 3;                 // 軌跡の色（GestureColorSetting。初期は赤 = kGestureColorRed）
     int gestureButton = 0;              // ジェスチャーのボタン（GestureButton*。左はビューアーだけ）
     bool reversePageButtons = true;       // ページ送りボタンと端のクリックを左右逆にする（左が 最後・次）。初期値は漫画向きにオン
-    bool clickZones = false;              // 画像のクリックで操作する（3×3 の 9 マス。click_zones.h）
+    bool clickZones = true;               // 画像のクリックで操作する（3×3 の 9 マス。click_zones.h）
     std::wstring clickZoneActions[kClickZoneCount]; // 各マスの操作（click_zones.h の並び。空＝既定、"none"＝なし、他は操作の名前）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す
