@@ -1285,7 +1285,7 @@ static std::vector<std::wstring> g_zoneActions; // コンボの 3 番目から�
 static const wchar_t* const kZoneActions[] = {
     L"prev_page", L"next_page", L"first_page", L"last_page", L"prev_archive", L"next_archive",
     L"nav_back", L"nav_forward", L"nav_up",
-    L"simple_mode", L"toggle_sidebar", L"toggle_bars",
+    L"image_only", L"simple_mode", L"toggle_sidebar", L"toggle_bars",
 };
 
 static void FillZoneCombo(HWND combo, int zone, const std::wstring& value)

@@ -336,6 +336,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"toggle_navbar",  L"ナビバー非表示",     { K('N') });
     Add(L"toggle_addressbar", L"アドレスバー表示切替", {});
     Add(L"simple_mode",    L"シンプルモード",    { K('X') });
+    Add(L"image_only",     L"画像だけ表示（シンプルモード＋サイドバーを隠す）", {});
     Add(L"file_open",      L"ファイルを開く",    { K('O', true) });
     Add(L"file_open_folder", L"フォルダを開く",  { K('O', true, true) });
     return v;

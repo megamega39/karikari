@@ -519,6 +519,36 @@ void HandleCommand(HWND hwnd, UINT cmd)
 
 static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused);
 
+// 画像だけ表示: シンプルモードにしてサイドバーも隠す。もう一度で入る前の状態に戻す
+static void ToggleImageOnly(HWND hwnd)
+{
+    static bool remembered = false, prevSimple = false, prevSidebar = true;
+    const bool imageOnly = g_app.simpleMode && !g_app.showSidebar;
+    if (imageOnly)
+    {
+        // 入る前を覚えていない時（起動した時からこの状態など）は、ふつうの表示に戻す
+        g_app.simpleMode = remembered ? prevSimple : false;
+        g_app.showSidebar = remembered ? prevSidebar : true;
+        if (g_app.simpleMode && !g_app.showSidebar) { g_app.simpleMode = false; g_app.showSidebar = true; }
+        remembered = false;
+    }
+    else
+    {
+        prevSimple = g_app.simpleMode;
+        prevSidebar = g_app.showSidebar;
+        remembered = true;
+        if (g_app.isFullscreen) ToggleFullscreen(hwnd); // シンプルモードの操作と同じく、先に全画面を解く
+        g_app.simpleMode = true;
+        g_app.showSidebar = false;
+    }
+    LayoutChildren(hwnd);
+    AppSettings ss;
+    LoadSettings(ss);
+    ss.simpleMode = g_app.simpleMode;
+    ss.showSidebar = g_app.showSidebar;
+    SaveSettings(ss);
+}
+
 void RunViewerAction(const std::wstring& action)
 {
     if (!action.empty()) ExecuteAction(g_app.wnd.hwndMain, action, g_app.wnd.hwndViewer);
@@ -669,6 +699,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"toggle_navbar")  HandleCommand(hwnd, IDM_NAV_TOGGLE_NAVBAR);
     else if (action == L"toggle_addressbar") HandleCommand(hwnd, IDM_NAV_TOGGLE_ADDRESSBAR);
     else if (action == L"simple_mode")    HandleCommand(hwnd, IDM_NAV_SIMPLE_MODE);
+    else if (action == L"image_only")     ToggleImageOnly(hwnd);
     else if (action == L"file_open")      HandleCommand(hwnd, IDM_FILE_OPEN);
     else if (action == L"file_open_folder") HandleCommand(hwnd, IDM_FILE_OPEN_FOLDER);
 
