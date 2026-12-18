@@ -1278,41 +1278,48 @@ static void ShowThumbDiskUsage(HWND hDlg)
 }
 
 // === クリックのタブ: マスのコンボ ===
-// 中身は「既定（その操作）」「なし」と、キー割り当てと同じ操作の並び
-static std::vector<std::wstring> g_zoneActions; // コンボの 3 番目からの操作の名前
+// 中身は「なし」と操作の並び。既定のままのマスは、既定の操作の行を選んで出す（「既定」の行は置かない。ユーザーの希望）
+static std::vector<std::wstring> g_zoneActions; // コンボの 2 番目からの操作の名前
 
 // マスの選択肢に出す操作（ユーザーの指摘で、画像を見ている時のページ・本・移動・表示の切替だけにしぼる）
 static const wchar_t* const kZoneActions[] = {
     L"prev_page", L"next_page", L"first_page", L"last_page", L"prev_archive", L"next_archive",
+    kZonePrevBook, kZoneNextBook,
     L"nav_back", L"nav_forward", L"nav_up", L"page_list",
     L"image_only", L"simple_mode", L"toggle_sidebar", L"toggle_bars",
     L"bookshelf", L"history", L"stars",
 };
+
+static std::wstring ZoneDefault(int zone)
+{
+    return ClickZoneDefaultAction(static_cast<ClickZone>(zone), GetCachedSettings().reversePageButtons);
+}
 
 static void FillZoneCombo(HWND combo, int zone, const std::wstring& value)
 {
     if (g_zoneActions.empty())
         for (auto* a : kZoneActions) g_zoneActions.push_back(a);
     SendMessageW(combo, CB_RESETCONTENT, 0, 0);
-    const std::wstring def = ClickZoneDefaultAction(static_cast<ClickZone>(zone), GetCachedSettings().reversePageButtons);
-    const std::wstring defName = def.empty() ? I18nGet(L"settings.zone.none") : ActionDisplayName(def);
-    SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)(I18nGet(L"settings.zone.default") + L" (" + defName + L")").c_str());
     SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)I18nGet(L"settings.zone.none").c_str());
-    int sel = value == kZoneNone ? 1 : 0;
+    const std::wstring shown = value == kZoneNone ? L"" : value.empty() ? ZoneDefault(zone) : value; // 空＝なし
+    int sel = 0;
     for (size_t i = 0; i < g_zoneActions.size(); i++)
     {
         SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)ActionDisplayName(g_zoneActions[i]).c_str());
-        if (!value.empty() && value == g_zoneActions[i]) sel = (int)i + 2;
+        if (!shown.empty() && shown == g_zoneActions[i]) sel = (int)i + 1;
     }
     SendMessageW(combo, CB_SETCURSEL, sel, 0);
 }
 
-static std::wstring ZoneComboValue(HWND combo)
+// 既定の操作と同じなら空（既定）で保存する。左右逆の設定に合わせて入れ替わる動きを保つため
+static std::wstring ZoneComboValue(HWND combo, int zone)
 {
     const int sel = (int)SendMessageW(combo, CB_GETCURSEL, 0, 0);
-    if (sel == 1) return kZoneNone;
-    if (sel >= 2 && sel - 2 < (int)g_zoneActions.size()) return g_zoneActions[sel - 2];
-    return L""; // 既定
+    const std::wstring def = ZoneDefault(zone);
+    std::wstring action;
+    if (sel >= 1 && sel - 1 < (int)g_zoneActions.size()) action = g_zoneActions[sel - 1];
+    if (action.empty()) return def.empty() ? L"" : kZoneNone; // なし
+    return action == def ? L"" : action;
 }
 
 static void FillZoneCombos(HWND hDlg, const std::wstring (&values)[kClickZoneCount])
@@ -1341,7 +1348,7 @@ static void UpdateSettingsTexts(HWND hDlg)
     SendMessageW(g_hTab, TCM_SETITEMW, 4, (LPARAM)&tci);
     {
         std::wstring zones[kClickZoneCount];
-        for (int i = 0; i < kClickZoneCount; i++) zones[i] = ZoneComboValue(GetDlgItem(hDlg, IDC_ZONE_FIRST + i));
+        for (int i = 0; i < kClickZoneCount; i++) zones[i] = ZoneComboValue(GetDlgItem(hDlg, IDC_ZONE_FIRST + i), i);
         FillZoneCombos(hDlg, zones); // 言語を替えた時に名前を出し直す
     }
 
@@ -1643,7 +1650,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
 
             TakeSettingsFromDialog(hDlg, s);
             for (int i = 0; i < kClickZoneCount; i++)
-                s.clickZoneActions[i] = ZoneComboValue(GetDlgItem(hDlg, IDC_ZONE_FIRST + i));
+                s.clickZoneActions[i] = ZoneComboValue(GetDlgItem(hDlg, IDC_ZONE_FIRST + i), i);
 
             wchar_t threshBuf[32];
             GetDlgItemTextW(hDlg, IDC_THRESH_EDIT, threshBuf, 32);
