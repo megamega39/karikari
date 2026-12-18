@@ -3,7 +3,7 @@
 #include "shelfview.h"
 #include "file_utils.h"
 #include "orientation.h"
-#include "svg.h"
+#include "image_extra.h"
 #include "nav.h"
 #include "natural_sort.h"
 #include "task_pool.h"
@@ -708,18 +708,18 @@ static HBITMAP CreateThumbnailBitmap(const std::wstring& path, int cx, int cy,
 
     ComPtr<IWICBitmapSource> oriented;
     UINT dstW = 0, dstH = 0;
-    const bool svg = (memData && memSize > 0) ? IsSvgData(memData, memSize) : IsSvgPath(path);
-    if (svg)
+    const bool extra = (memData && memSize > 0) ? IsExtraImageData(memData, memSize) : IsExtraImagePath(path);
+    if (extra)
     {
-        // 透明の所が黒くならないよう、余白と同じ色で塗ってから描く
+        // SVG・PSD。透明の所が黒くならないよう、余白と同じ色で塗る
         const COLORREF c = bk != CLR_INVALID ? bk : (ThemeIsDark() ? ThemeColor(ThemeRole::Panel) : RGB(255, 255, 255));
         const UINT32 bg = ((UINT32)GetRValue(c) << 24) | ((UINT32)GetGValue(c) << 16) | ((UINT32)GetBValue(c) << 8) | 0xFF;
         std::vector<BYTE> bytes;
         const BYTE* d = memData;
         size_t n = memSize;
-        if (!(memData && memSize > 0)) { if (!ReadSvgBytes(path, bytes)) return nullptr; d = bytes.data(); n = bytes.size(); }
+        if (!(memData && memSize > 0)) { if (!ReadExtraImageBytes(path, bytes)) return nullptr; d = bytes.data(); n = bytes.size(); }
         ComPtr<IWICBitmap> bmp;
-        if (FAILED(RenderSvgToWic(d, n, wic, (UINT)cx, (UINT)cy, bg, bmp.GetAddressOf()))) return nullptr;
+        if (FAILED(DecodeExtraToWic(d, n, wic, ExtraPurpose::Thumb, (UINT)cx, (UINT)cy, bg, bmp.GetAddressOf()))) return nullptr;
         bmp->GetSize(&dstW, &dstH);
         oriented = bmp;
     }

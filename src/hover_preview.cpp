@@ -6,7 +6,7 @@
 #include "filelist.h"
 #include "stream_cache.h"
 #include "orientation.h"
-#include "svg.h"
+#include "image_extra.h"
 #include <wincodec.h>
 #include <wrl/client.h>
 #include <list>
@@ -201,19 +201,19 @@ void ShowHoverPreview(const std::wstring& path, POINT screenPos)
             hr = factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf());
         }
 
-        // SVG は白地で、拡大表示の大きさに描く（WIC では読めない）
+        // SVG・PSD は白地で、拡大表示の大きさにする（WIC では読めない）
         ComPtr<IWICBitmapSource> source;
         UINT orientation = 1;
         {
-            std::vector<BYTE> svgBytes;
-            const bool svgPath = IsSvgPath(path) && !IsArchiveFile(path);
-            const bool svgCover = !svgPath && !buffer.empty() && IsSvgData(buffer.data(), buffer.size());
-            if (svgPath || svgCover)
+            std::vector<BYTE> extraBytes;
+            const bool extraPath = IsExtraImagePath(path) && !IsArchiveFile(path);
+            const bool extraCover = !extraPath && !buffer.empty() && IsExtraImageData(buffer.data(), buffer.size());
+            if (extraPath || extraCover)
             {
-                if (svgPath && !ReadSvgBytes(path, svgBytes)) { CoUninitialize(); delete params; return; }
-                const std::vector<BYTE>& b = svgPath ? svgBytes : buffer;
+                if (extraPath && !ReadExtraImageBytes(path, extraBytes)) { CoUninitialize(); delete params; return; }
+                const std::vector<BYTE>& b = extraPath ? extraBytes : buffer;
                 ComPtr<IWICBitmap> bmp;
-                if (FAILED(RenderSvgToWic(b.data(), b.size(), factory.Get(), (UINT)g_previewSize, (UINT)g_previewSize,
+                if (FAILED(DecodeExtraToWic(b.data(), b.size(), factory.Get(), ExtraPurpose::Thumb, (UINT)g_previewSize, (UINT)g_previewSize,
                                           0xFFFFFFFFu, bmp.GetAddressOf())))
                 { CoUninitialize(); delete params; return; }
                 source = bmp;

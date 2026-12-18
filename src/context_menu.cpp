@@ -16,7 +16,7 @@
 #include "window.h"
 #include "utils.h"
 #include "orientation.h"
-#include "svg.h"
+#include "image_extra.h"
 #include "file_utils.h"
 #include "theme.h"
 #include "settings.h"
@@ -206,12 +206,12 @@ void CopyImageToClipboard(HWND hwnd)
     UINT orientation = 1;
     std::wstring arcPath, entryPath;
 
-    if (IsSvgPath(g_app.nav.currentPath))
+    if (IsExtraImagePath(g_app.nav.currentPath))
     {
-        // SVG は白地で、元の大きさに描く
+        // SVG・PSD は白地で、元の大きさにする
         ComPtr<IWICBitmap> bmp;
-        if (!ReadSvgBytes(g_app.nav.currentPath, buf) ||
-            FAILED(RenderSvgToWic(buf.data(), buf.size(), g_app.viewer.wicFactory.Get(), 0, 0, 0xFFFFFFFFu, bmp.GetAddressOf())))
+        if (!ReadExtraImageBytes(g_app.nav.currentPath, buf) ||
+            FAILED(DecodeExtraToWic(buf.data(), buf.size(), g_app.viewer.wicFactory.Get(), ExtraPurpose::Original, 0, 0, 0xFFFFFFFFu, bmp.GetAddressOf())))
             return;
         if (FAILED(g_app.viewer.wicFactory->CreateFormatConverter(converter.GetAddressOf()))) return;
         converter->Initialize(bmp.Get(), GUID_WICPixelFormat32bppBGRA,

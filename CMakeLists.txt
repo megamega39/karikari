@@ -13,6 +13,7 @@ add_executable(karikari WIN32
     src/viewer.cpp
     src/decoder.cpp
     src/svg.cpp
+    src/image_extra.cpp
     src/orientation.cpp
     src/navbar.cpp
     src/addressbar.cpp
@@ -150,6 +151,7 @@ if(BUILD_TESTS)
         tests/test_touch_math.cpp
         tests/test_apng.cpp
         tests/test_svg_utils.cpp
+        tests/test_psd.cpp
         tests/test_lzh_names.cpp
         tests/test_page_gauge.cpp
         tests/test_epub.cpp

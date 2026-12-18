@@ -12,7 +12,7 @@
 #include "filelist.h"
 #include "viewer.h"
 #include <thread>
-#include "svg.h"
+#include "image_extra.h"
 #include <atomic>
 #include <mutex>
 #include <set>
@@ -293,10 +293,10 @@ extern std::atomic<int> g_scrollSpeed; // nav.cppで定義
 // WICヘッダからサイズだけ取得してCacheImageSizeに入れる
 static void GetSizeFromWicStream(const BYTE* data, size_t size, const std::wstring& path)
 {
-    if (IsSvgData(data, size))
+    if (IsExtraImageData(data, size))
     {
         UINT w = 0, h = 0;
-        if (GetSvgSize(data, size, w, h)) CacheImageSize(path, w, h);
+        if (GetExtraImageSize(data, size, w, h)) CacheImageSize(path, w, h);
         return;
     }
     IWICImagingFactory* factory = GetThreadWicFactory();
@@ -348,9 +348,9 @@ static void PrefetchSizesForSpread(int currentIndex, int direction, int gen,
             // 通常ファイル: WICヘッダから直接サイズ取得
             IWICImagingFactory* factory = GetThreadWicFactory();
             UINT sw = 0, sh = 0;
-            if (IsSvgPath(path))
+            if (IsExtraImagePath(path))
             {
-                if (GetSvgFileSize(path, sw, sh)) CacheImageSize(path, sw, sh);
+                if (GetExtraImageFileSize(path, sw, sh)) CacheImageSize(path, sw, sh);
             }
             else if (factory)
             {

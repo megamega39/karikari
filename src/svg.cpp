@@ -1,7 +1,5 @@
 #include "svg.h"
 #include "svg_utils.h"
-#include "archive.h"
-#include "stream_cache.h"
 #include <lunasvg.h>
 #include <shlwapi.h>
 #include <wrl/client.h>
@@ -17,33 +15,7 @@ static std::mutex g_svgMutex;
 static constexpr unsigned kMaxSide = 8192;
 static constexpr double kMaxPixels = 32.0e6; // 約128MB
 
-bool IsSvgPath(const std::wstring& path)
-{
-    const wchar_t* ext = PathFindExtensionW(path.c_str());
-    return ext && _wcsicmp(ext, L".svg") == 0;
-}
-
 bool IsSvgData(const BYTE* data, size_t size) { return LooksLikeSvg(data, size); }
-
-bool ReadSvgBytes(const std::wstring& path, std::vector<BYTE>& out)
-{
-    std::wstring arcPath, entryPath;
-    if (SplitArchivePath(path, arcPath, entryPath))
-    {
-        if (auto cached = StreamCacheGet(path)) { out.assign(cached->begin(), cached->end()); return true; }
-        return ExtractToMemory(arcPath, entryPath, out);
-    }
-    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
-        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (hFile == INVALID_HANDLE_VALUE) return false;
-    LARGE_INTEGER sz;
-    if (!GetFileSizeEx(hFile, &sz) || sz.QuadPart == 0 || sz.QuadPart > 256LL * 1024 * 1024) { CloseHandle(hFile); return false; }
-    out.resize((size_t)sz.QuadPart);
-    DWORD read = 0;
-    const BOOL ok = ReadFile(hFile, out.data(), (DWORD)out.size(), &read, nullptr);
-    CloseHandle(hFile);
-    return ok && read == (DWORD)out.size();
-}
 
 // 書体が指定されていない・見つからない時の予備に、日本語も出る書体を登録する（無いと日本語が □ になる）
 static void AddFallbackFontOnce()
@@ -77,12 +49,6 @@ bool GetSvgSize(const BYTE* data, size_t size, UINT& w, UINT& h)
     w = (UINT)std::max(1.0f, std::round(doc->width()));
     h = (UINT)std::max(1.0f, std::round(doc->height()));
     return true;
-}
-
-bool GetSvgFileSize(const std::wstring& path, UINT& w, UINT& h)
-{
-    std::vector<BYTE> bytes;
-    return ReadSvgBytes(path, bytes) && GetSvgSize(bytes.data(), bytes.size(), w, h);
 }
 
 HRESULT RenderSvgToWic(const BYTE* data, size_t size, IWICImagingFactory* factory,

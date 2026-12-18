@@ -8,7 +8,7 @@ inline const wchar_t* const kImageExts[] = {
     L".webp", L".avif", L".tiff", L".tif", L".ico",
     L".jfif", L".jxl", L".heic", L".heif", // JPEG XL・HEIC は Windows の画像拡張機能が入っていれば読める
     L".jpe", L".jif", L".dib", // JPEG・BMP の別の拡張子（WIC は中身で形式を決める）
-    L".svg", // lunasvg で描く（svg.cpp）
+    L".svg", L".psd", L".psb", // WIC では読めない。image_extra.cpp（SVG は lunasvg、PSD は完成した絵を自分で読む）
 };
 
 // 書庫拡張子リスト
