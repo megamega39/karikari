@@ -42,6 +42,7 @@
 #include <shellapi.h>
 #include <uxtheme.h>
 #include "stream_cache.h"
+#include "slideshow.h"
 #include <atomic>
 #include <tuple>
 #include <unordered_set>
@@ -1717,6 +1718,16 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         return;
     }
 
+    // 自動ページ送りのボタンの右クリック: 間隔を選ぶ
+    if (pnm->hwndFrom == g_app.wnd.hwndViewerTbRight && pnm->code == NM_RCLICK
+        && ((LPNMMOUSE)pnm)->dwItemSpec == IDM_VIEW_SLIDESHOW)
+    {
+        POINT pt;
+        GetCursorPos(&pt);
+        SlideshowShowIntervalMenu(pt);
+        return;
+    }
+
     // ビューアーツールバー ツールチップ
     if ((pnm->hwndFrom == g_app.wnd.hwndViewerTbLeft || pnm->hwndFrom == g_app.wnd.hwndViewerTbRight) && pnm->code == TBN_GETINFOTIPW)
     {
@@ -1743,6 +1754,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_VIEW_ENLARGE:    s = TipWithKey(I18nGet(L"settings.enlarge"), L"toggle_enlarge"); break;
         case IDM_VIEW_ARCHIVE_LIST: s = TipWithKey(I18nGet(L"settings.archivelist"), L"toggle_archive_list"); break;
         case IDM_VIEW_CLICK_ZONES: s = TipWithKey(I18nGet(L"settings.clickzones"), L"toggle_click_zones"); break;
+        case IDM_VIEW_SLIDESHOW:  s = TipWithKey(I18nGet(L"kb.slideshow"), L"slideshow") + L" \u2014 " + I18nGet(L"slideshow.tip"); break;
         case IDM_VIEW_STAR:       s = TipWithKey(I18nGet(L"viewer.star"), L"star_toggle"); break;
         }
         if (!s.empty())
@@ -3316,6 +3328,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_TIMER:
     {
+        if (wParam == kSlideshowTimer)
+        {
+            SlideshowTick();
+            return 0;
+        }
         if (wParam == kToolbarPeekTimer)
         {
             UpdateToolbarPeek(hwnd);

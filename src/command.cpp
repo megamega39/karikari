@@ -21,6 +21,7 @@
 #include "i18n.h"
 #include "file_utils.h"
 #include "gesture_overlay.h"
+#include "slideshow.h"
 #include <shellapi.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
@@ -329,6 +330,10 @@ void HandleCommand(HWND hwnd, UINT cmd)
         InvalidateSettingsCache();
         break;
     }
+    case IDM_VIEW_SLIDESHOW:
+        SlideshowToggle();
+        break;
+
     case IDM_VIEW_CLICK_ZONES:
     {
         // 画像の端のクリックでページを送るか
@@ -655,6 +660,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
         else ShelfViewReturnToFolder();
     }
     else if (action == L"toggle_click_zones") HandleCommand(hwnd, IDM_VIEW_CLICK_ZONES);
+    else if (action == L"slideshow")      SlideshowToggle();
     else if (action == L"view_single")    ViewerSetViewMode(1);
     else if (action == L"view_spread")    ViewerSetViewMode(2);
     else if (action == L"view_auto")      ViewerSetViewMode(0);

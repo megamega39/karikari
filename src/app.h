@@ -96,6 +96,7 @@ enum ViewerCommand : UINT {
     IDM_VIEW_ARCHIVE_LIST, // 書庫を開いたらサムネイル一覧を出す（切り替え）
     IDM_VIEW_STAR,         // 見ている物に★を付ける・外す
     IDM_VIEW_CLICK_ZONES,  // 画像の端のクリックでページを送る（切り替え）
+    IDM_VIEW_SLIDESHOW,    // 自動ページ送り（切り替え。右クリックで間隔）
 };
 
 // 履歴ドロップダウンメニューID

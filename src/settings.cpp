@@ -158,6 +158,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"simpleViewerToolbar", s.simpleViewerToolbar);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"clickZones", s.clickZones);
+    JsonGetInt(json, L"slideshowSeconds", s.slideshowSeconds);
     {
         // マスの操作は「,」で区切った1つの文字列（操作の名前に「,」は無い）
         std::wstring zones;
@@ -280,6 +281,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"gestureColor\": " + std::to_wstring(s.gestureColor) + L",\n";
     json += L"  \"viewerContextMenu\": "+ std::wstring(s.viewerContextMenu ? L"true" : L"false") + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
+    json += L"  \"slideshowSeconds\": " + std::to_wstring(s.slideshowSeconds) + L",\n";
     json += L"  \"clickZones\": " + std::wstring(s.clickZones ? L"true" : L"false") + L",\n";
     {
         std::wstring zones;
@@ -1284,7 +1286,7 @@ static std::vector<std::wstring> g_zoneActions; // コンボの 2 番目から�
 // マスの選択肢に出す操作（ユーザーの指摘で、画像を見ている時のページ・本・移動・表示の切替だけにしぼる）
 static const wchar_t* const kZoneActions[] = {
     L"prev_page", L"next_page", L"first_page", L"last_page", L"prev_archive", L"next_archive",
-    kZonePrevBook, kZoneNextBook,
+    kZonePrevBook, kZoneNextBook, L"slideshow",
     L"nav_back", L"nav_forward", L"nav_up", L"page_list",
     L"image_only", L"simple_mode", L"toggle_sidebar", L"toggle_bars",
     L"bookshelf", L"history", L"stars",

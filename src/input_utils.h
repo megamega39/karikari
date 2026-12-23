@@ -295,6 +295,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"toggle_archive_list", L"書庫を一覧から開く", {});
     Add(L"page_list",      L"サムネイル一覧",    {});
     Add(L"toggle_click_zones", L"端のクリックでページを送る", {});
+    Add(L"slideshow",      L"自動ページ送り",    { K('A') });
     Add(L"view_single",    L"単ページ表示",      { K('1') });
     Add(L"view_spread",    L"見開き表示",        { K('2') });
     Add(L"view_auto",      L"自動判定",          { K('3') });

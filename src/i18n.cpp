@@ -171,6 +171,11 @@ static void LoadJa()
         {L"kb.view_cycle",     L"表示モード切替"},
         {L"kb.image_only",    L"画像だけ表示（シンプルモード＋サイドバーを隠す）"},
         {L"kb.page_list",     L"サムネイル一覧"},
+        {L"kb.slideshow",     L"自動ページ送り"},
+        {L"slideshow.interval",     L"自動ページ送りの間隔"},
+        {L"slideshow.seconds",     L"%d 秒"},
+        {L"slideshow.second1",     L"%d 秒"},
+        {L"slideshow.tip",     L"右クリックで間隔を選べます"},
         {L"kb.bind_ltr",       L"左綴じ"},
         {L"kb.bind_rtl",       L"右綴じ"},
         // コンテキストメニュー（本棚）
@@ -392,7 +397,12 @@ static void LoadJa()
             L"  ・設定の「{settings.tab.general}」の「{settings.pagegauge}」で切れます\r\n"
             L"\r\n"
             L"■ タッチ操作\r\n"
-            L"  ・ピンチで拡大・縮小、横に払って前後のページへ、拡大中はドラッグで画像を動かせます\r\n"},
+            L"  ・ピンチで拡大・縮小、横に払って前後のページへ、拡大中はドラッグで画像を動かせます\r\n"
+            L"\r\n"
+            L"■ 自動ページ送り\r\n"
+            L"  ・ビューアーのツールバーの再生のボタンか A キーで始める・止める。ボタンの右クリックで間隔（1〜60 秒）を選べます\r\n"
+            L"  ・自分でページをめくっても続き、待ち時間は最初からになります。本の最後では「{settings.wrap}」に従います（オフなら止まる）\r\n"
+            L"  ・動画・音声のページと、サムネイルの並びを出している間は送らずに待ちます\r\n"},
         {L"help.text.tree",
             L"■ 4つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
@@ -618,6 +628,11 @@ static void LoadEn()
         {L"kb.view_cycle",     L"Cycle View Mode"},
         {L"kb.image_only",    L"Image only (Simple Mode + hide sidebar)"},
         {L"kb.page_list",     L"Thumbnail list"},
+        {L"kb.slideshow",     L"Auto page turn"},
+        {L"slideshow.interval",     L"Auto page turn interval"},
+        {L"slideshow.seconds",     L"%d seconds"},
+        {L"slideshow.second1",     L"%d second"},
+        {L"slideshow.tip",     L"Right-click to choose the interval"},
         {L"kb.bind_ltr",       L"Left Binding"},
         {L"kb.bind_rtl",       L"Right Binding"},
         {L"ctx.addshelf",       L"Add to Bookshelf"},
@@ -832,7 +847,12 @@ static void LoadEn()
             L"  ・Turn it off with “{settings.pagegauge}” in the “{settings.tab.general}” tab of the settings\r\n"
             L"\r\n"
             L"■ Touch\r\n"
-            L"  ・Pinch to zoom, swipe sideways for the previous/next page, and drag to move a zoomed image\r\n"},
+            L"  ・Pinch to zoom, swipe sideways for the previous/next page, and drag to move a zoomed image\r\n"
+            L"\r\n"
+            L"■ Auto page turn\r\n"
+            L"  ・Start or stop it with the play button on the viewer toolbar or the A key. Right-click the button to choose the interval (1 to 60 seconds)\r\n"
+            L"  ・Turning a page yourself keeps it running and restarts the wait. At the end of a book it follows “{settings.wrap}” (stops when off)\r\n"
+            L"  ・It waits on video and audio pages and while a thumbnail list is shown\r\n"},
         {L"help.text.tree",
             L"■ Four Modes\r\n"
             L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
@@ -1058,6 +1078,11 @@ static void LoadZhCN()
         {L"kb.view_cycle",     L"切换视图模式"},
         {L"kb.image_only",    L"仅显示图片（简洁模式＋隐藏侧边栏）"},
         {L"kb.page_list",     L"缩略图列表"},
+        {L"kb.slideshow",     L"自动翻页"},
+        {L"slideshow.interval",     L"自动翻页间隔"},
+        {L"slideshow.seconds",     L"%d 秒"},
+        {L"slideshow.second1",     L"%d 秒"},
+        {L"slideshow.tip",     L"右键可选择间隔"},
         {L"kb.bind_ltr",       L"左装订"},
         {L"kb.bind_rtl",       L"右装订"},
         {L"ctx.addshelf",       L"添加到书架"},
@@ -1272,7 +1297,12 @@ static void LoadZhCN()
             L"  ・可在设置的「{settings.tab.general}」中通过「{settings.pagegauge}」关闭\r\n"
             L"\r\n"
             L"■ 触摸操作\r\n"
-            L"  ・双指捏合缩放，横向滑动切换上一页/下一页，放大时拖动可移动图片\r\n"},
+            L"  ・双指捏合缩放，横向滑动切换上一页/下一页，放大时拖动可移动图片\r\n"
+            L"\r\n"
+            L"■ 自动翻页\r\n"
+            L"  ・用查看器工具栏的播放按钮或 A 键开始・停止。右键点击按钮可选择间隔（1〜60 秒）\r\n"
+            L"  ・手动翻页后仍继续，等待时间重新计算。到达最后时遵循「{settings.wrap}」（关闭时停止）\r\n"
+            L"  ・在视频・音频页面和显示缩略图列表时会等待，不翻页\r\n"},
         {L"help.text.tree",
             L"■ 四种模式\r\n"
             L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
@@ -1498,6 +1528,11 @@ static void LoadZhTW()
         {L"kb.view_cycle",     L"切換檢視模式"},
         {L"kb.image_only",    L"僅顯示圖片（簡潔模式＋隱藏側邊欄）"},
         {L"kb.page_list",     L"縮圖列表"},
+        {L"kb.slideshow",     L"自動翻頁"},
+        {L"slideshow.interval",     L"自動翻頁間隔"},
+        {L"slideshow.seconds",     L"%d 秒"},
+        {L"slideshow.second1",     L"%d 秒"},
+        {L"slideshow.tip",     L"右鍵可選擇間隔"},
         {L"kb.bind_ltr",       L"左裝訂"},
         {L"kb.bind_rtl",       L"右裝訂"},
         {L"ctx.addshelf",       L"加入書架"},
@@ -1712,7 +1747,12 @@ static void LoadZhTW()
             L"  ・可在設定的「{settings.tab.general}」中透過「{settings.pagegauge}」關閉\r\n"
             L"\r\n"
             L"■ 觸控操作\r\n"
-            L"  ・雙指捏合縮放，橫向滑動切換上一頁/下一頁，放大時拖曳可移動圖片\r\n"},
+            L"  ・雙指捏合縮放，橫向滑動切換上一頁/下一頁，放大時拖曳可移動圖片\r\n"
+            L"\r\n"
+            L"■ 自動翻頁\r\n"
+            L"  ・用檢視器工具列的播放按鈕或 A 鍵開始・停止。右鍵點擊按鈕可選擇間隔（1〜60 秒）\r\n"
+            L"  ・手動翻頁後仍繼續，等待時間重新計算。到達最後時依照「{settings.wrap}」（關閉時停止）\r\n"
+            L"  ・在影片・音訊頁面和顯示縮圖清單時會等待，不翻頁\r\n"},
         {L"help.text.tree",
             L"■ 四種模式\r\n"
             L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
@@ -1938,6 +1978,11 @@ static void LoadKo()
         {L"kb.view_cycle",     L"보기 모드 전환"},
         {L"kb.image_only",    L"이미지만 표시 (심플 모드 + 사이드바 숨기기)"},
         {L"kb.page_list",     L"썸네일 목록"},
+        {L"kb.slideshow",     L"자동 페이지 넘기기"},
+        {L"slideshow.interval",     L"자동 페이지 넘기기 간격"},
+        {L"slideshow.seconds",     L"%d초"},
+        {L"slideshow.second1",     L"%d초"},
+        {L"slideshow.tip",     L"오른쪽 클릭으로 간격 선택"},
         {L"kb.bind_ltr",       L"왼쪽 제본"},
         {L"kb.bind_rtl",       L"오른쪽 제본"},
         {L"ctx.addshelf",       L"서재에 추가"},
@@ -2152,7 +2197,12 @@ static void LoadKo()
             L"  ・설정의 「{settings.tab.general}」에서 「{settings.pagegauge}」로 끌 수 있습니다\r\n"
             L"\r\n"
             L"■ 터치 조작\r\n"
-            L"  ・핀치로 확대·축소, 옆으로 밀어 이전/다음 페이지, 확대 중에는 드래그로 이미지를 이동합니다\r\n"},
+            L"  ・핀치로 확대·축소, 옆으로 밀어 이전/다음 페이지, 확대 중에는 드래그로 이미지를 이동합니다\r\n"
+            L"\r\n"
+            L"■ 자동 페이지 넘기기\r\n"
+            L"  ・뷰어 도구 모음의 재생 버튼이나 A 키로 시작・정지합니다. 버튼을 오른쪽 클릭하면 간격(1〜60초)을 고를 수 있습니다\r\n"
+            L"  ・직접 페이지를 넘겨도 계속되며 대기 시간은 처음부터 다시 셉니다. 책의 끝에서는 「{settings.wrap}」를 따릅니다 (꺼져 있으면 멈춤)\r\n"
+            L"  ・동영상・음성 페이지와 썸네일 목록을 표시하는 동안에는 넘기지 않고 기다립니다\r\n"},
         {L"help.text.tree",
             L"■ 네 가지 모드\r\n"
             L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
@@ -2378,6 +2428,11 @@ static void LoadEs()
         {L"kb.view_cycle",     L"Cambiar modo de vista"},
         {L"kb.image_only",    L"Solo imagen (modo simple + ocultar barra lateral)"},
         {L"kb.page_list",     L"Lista de miniaturas"},
+        {L"kb.slideshow",     L"Pasar página automáticamente"},
+        {L"slideshow.interval",     L"Intervalo del paso automático"},
+        {L"slideshow.seconds",     L"%d segundos"},
+        {L"slideshow.second1",     L"%d segundo"},
+        {L"slideshow.tip",     L"Clic derecho para elegir el intervalo"},
         {L"kb.bind_ltr",       L"Encuadernación izquierda"},
         {L"kb.bind_rtl",       L"Encuadernación derecha"},
         {L"ctx.addshelf",       L"Agregar a estantería"},
@@ -2592,7 +2647,12 @@ static void LoadEs()
             L"  ・Se desactiva con «{settings.pagegauge}» en la pestaña «{settings.tab.general}» de la configuración\r\n"
             L"\r\n"
             L"■ Táctil\r\n"
-            L"  ・Pellizque para hacer zoom, deslice de lado para la página anterior/siguiente y arrastre para mover una imagen ampliada\r\n"},
+            L"  ・Pellizque para hacer zoom, deslice de lado para la página anterior/siguiente y arrastre para mover una imagen ampliada\r\n"
+            L"\r\n"
+            L"■ Pasar página automáticamente\r\n"
+            L"  ・Inícielo o deténgalo con el botón de reproducir de la barra del visor o con la tecla A. Haga clic derecho en el botón para elegir el intervalo (de 1 a 60 segundos)\r\n"
+            L"  ・Si pasa una página usted mismo, sigue funcionando y la espera vuelve a empezar. Al final de un libro sigue «{settings.wrap}» (se detiene si está desactivado)\r\n"
+            L"  ・Espera en las páginas de vídeo y audio y mientras se muestra una lista de miniaturas\r\n"},
         {L"help.text.tree",
             L"■ Cuatro modos\r\n"
             L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
@@ -2818,6 +2878,11 @@ static void LoadPtBR()
         {L"kb.view_cycle",     L"Alternar modo de exibição"},
         {L"kb.image_only",    L"Só imagem (modo simples + ocultar barra lateral)"},
         {L"kb.page_list",     L"Lista de miniaturas"},
+        {L"kb.slideshow",     L"Virar página automaticamente"},
+        {L"slideshow.interval",     L"Intervalo da virada automática"},
+        {L"slideshow.seconds",     L"%d segundos"},
+        {L"slideshow.second1",     L"%d segundo"},
+        {L"slideshow.tip",     L"Clique com o botão direito para escolher o intervalo"},
         {L"kb.bind_ltr",       L"Encadernação à esquerda"},
         {L"kb.bind_rtl",       L"Encadernação à direita"},
         {L"ctx.addshelf",       L"Adicionar à estante"},
@@ -3032,7 +3097,12 @@ static void LoadPtBR()
             L"  ・Desative em “{settings.pagegauge}” na aba “{settings.tab.general}” das configurações\r\n"
             L"\r\n"
             L"■ Toque\r\n"
-            L"  ・Faça pinça para dar zoom, deslize para o lado para a página anterior/próxima e arraste para mover uma imagem ampliada\r\n"},
+            L"  ・Faça pinça para dar zoom, deslize para o lado para a página anterior/próxima e arraste para mover uma imagem ampliada\r\n"
+            L"\r\n"
+            L"■ Virar página automaticamente\r\n"
+            L"  ・Inicie ou pare com o botão de reproduzir da barra do visualizador ou com a tecla A. Clique com o botão direito no botão para escolher o intervalo (de 1 a 60 segundos)\r\n"
+            L"  ・Se você virar uma página, continua e a espera recomeça. No fim de um livro, segue “{settings.wrap}” (para se estiver desativado)\r\n"
+            L"  ・Espera em páginas de vídeo e áudio e enquanto uma lista de miniaturas é exibida\r\n"},
         {L"help.text.tree",
             L"■ Quatro modos\r\n"
             L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
@@ -3258,6 +3328,11 @@ static void LoadFr()
         {L"kb.view_cycle",     L"Changer mode d'affichage"},
         {L"kb.image_only",    L"Image seule (mode simple + masquer la barre latérale)"},
         {L"kb.page_list",     L"Liste des miniatures"},
+        {L"kb.slideshow",     L"Tourner les pages automatiquement"},
+        {L"slideshow.interval",     L"Intervalle du défilement automatique"},
+        {L"slideshow.seconds",     L"%d secondes"},
+        {L"slideshow.second1",     L"%d seconde"},
+        {L"slideshow.tip",     L"Clic droit pour choisir l'intervalle"},
         {L"kb.bind_ltr",       L"Reliure gauche"},
         {L"kb.bind_rtl",       L"Reliure droite"},
         {L"ctx.addshelf",       L"Ajouter à la bibliothèque"},
@@ -3472,7 +3547,12 @@ static void LoadFr()
             L"  ・Désactivez-la avec « {settings.pagegauge} » dans l'onglet « {settings.tab.general} » des paramètres\r\n"
             L"\r\n"
             L"■ Tactile\r\n"
-            L"  ・Pincez pour zoomer, balayez latéralement pour la page précédente/suivante et faites glisser pour déplacer une image agrandie\r\n"},
+            L"  ・Pincez pour zoomer, balayez latéralement pour la page précédente/suivante et faites glisser pour déplacer une image agrandie\r\n"
+            L"\r\n"
+            L"■ Tourner les pages automatiquement\r\n"
+            L"  ・Démarrez-le ou arrêtez-le avec le bouton de lecture de la barre de la visionneuse ou la touche A. Clic droit sur le bouton pour choisir l'intervalle (de 1 à 60 secondes)\r\n"
+            L"  ・Si vous tournez une page vous-même, il continue et l'attente recommence. À la fin d'un livre, il suit « {settings.wrap} » (s'arrête si désactivé)\r\n"
+            L"  ・Il attend sur les pages vidéo et audio et pendant l'affichage d'une liste de miniatures\r\n"},
         {L"help.text.tree",
             L"■ Quatre modes\r\n"
             L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
@@ -3698,6 +3778,11 @@ static void LoadDe()
         {L"kb.view_cycle",     L"Ansichtsmodus wechseln"},
         {L"kb.image_only",    L"Nur Bild (einfacher Modus + Seitenleiste ausblenden)"},
         {L"kb.page_list",     L"Miniaturansicht"},
+        {L"kb.slideshow",     L"Automatisch blättern"},
+        {L"slideshow.interval",     L"Intervall für automatisches Blättern"},
+        {L"slideshow.seconds",     L"%d Sekunden"},
+        {L"slideshow.second1",     L"%d Sekunde"},
+        {L"slideshow.tip",     L"Rechtsklick zum Wählen des Intervalls"},
         {L"kb.bind_ltr",       L"Linksbindung"},
         {L"kb.bind_rtl",       L"Rechtsbindung"},
         {L"ctx.addshelf",       L"Zum Bücherregal hinzufügen"},
@@ -3912,7 +3997,12 @@ static void LoadDe()
             L"  ・Ausschalten mit „{settings.pagegauge}“ im Reiter „{settings.tab.general}“ der Einstellungen\r\n"
             L"\r\n"
             L"■ Touch\r\n"
-            L"  ・Mit zwei Fingern zoomen, seitlich wischen für die vorherige/nächste Seite, im vergrößerten Bild ziehen zum Verschieben\r\n"},
+            L"  ・Mit zwei Fingern zoomen, seitlich wischen für die vorherige/nächste Seite, im vergrößerten Bild ziehen zum Verschieben\r\n"
+            L"\r\n"
+            L"■ Automatisch blättern\r\n"
+            L"  ・Mit der Wiedergabe-Schaltfläche in der Betrachter-Leiste oder der Taste A starten und stoppen. Rechtsklick auf die Schaltfläche wählt das Intervall (1 bis 60 Sekunden)\r\n"
+            L"  ・Wenn Sie selbst blättern, läuft es weiter und die Wartezeit beginnt neu. Am Ende eines Buches gilt „{settings.wrap}“ (aus: es stoppt)\r\n"
+            L"  ・Auf Video- und Audioseiten und während eine Miniaturliste angezeigt wird, wartet es\r\n"},
         {L"help.text.tree",
             L"■ Vier Modi\r\n"
             L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
@@ -4138,6 +4228,11 @@ static void LoadRu()
         {L"kb.view_cycle",     L"Переключить режим просмотра"},
         {L"kb.image_only",    L"Только изображение (простой режим + скрыть боковую панель)"},
         {L"kb.page_list",     L"Список миниатюр"},
+        {L"kb.slideshow",     L"Автолистание"},
+        {L"slideshow.interval",     L"Интервал автолистания"},
+        {L"slideshow.seconds",     L"%d с"},
+        {L"slideshow.second1",     L"%d с"},
+        {L"slideshow.tip",     L"Щелчок правой кнопкой — выбор интервала"},
         {L"kb.bind_ltr",       L"Левый переплёт"},
         {L"kb.bind_rtl",       L"Правый переплёт"},
         {L"ctx.addshelf",       L"Добавить на книжную полку"},
@@ -4352,7 +4447,12 @@ static void LoadRu()
             L"  ・Отключается параметром «{settings.pagegauge}» на вкладке «{settings.tab.general}» в настройках\r\n"
             L"\r\n"
             L"■ Сенсорное управление\r\n"
-            L"  ・Сведение пальцев — масштаб, свайп вбок — предыдущая/следующая страница, при увеличении перетаскивание сдвигает изображение\r\n"},
+            L"  ・Сведение пальцев — масштаб, свайп вбок — предыдущая/следующая страница, при увеличении перетаскивание сдвигает изображение\r\n"
+            L"\r\n"
+            L"■ Автолистание\r\n"
+            L"  ・Запуск и остановка — кнопкой воспроизведения на панели просмотра или клавишей A. Щелчок правой кнопкой по кнопке — выбор интервала (от 1 до 60 секунд)\r\n"
+            L"  ・Если перелистнуть вручную, автолистание продолжается, а ожидание начинается заново. В конце книги действует «{settings.wrap}» (если выключено — остановка)\r\n"
+            L"  ・На страницах с видео и аудио и пока показан список миниатюр оно ждёт\r\n"},
         {L"help.text.tree",
             L"■ Четыре режима\r\n"
             L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
@@ -4578,6 +4678,11 @@ static void LoadVi()
         {L"kb.view_cycle",     L"Chuyển chế độ xem"},
         {L"kb.image_only",    L"Chỉ ảnh (chế độ đơn giản + ẩn thanh bên)"},
         {L"kb.page_list",     L"Danh sách hình thu nhỏ"},
+        {L"kb.slideshow",     L"Tự lật trang"},
+        {L"slideshow.interval",     L"Khoảng thời gian tự lật trang"},
+        {L"slideshow.seconds",     L"%d giây"},
+        {L"slideshow.second1",     L"%d giây"},
+        {L"slideshow.tip",     L"Nhấp chuột phải để chọn khoảng thời gian"},
         {L"kb.bind_ltr",       L"Đóng gáy trái"},
         {L"kb.bind_rtl",       L"Đóng gáy phải"},
         {L"ctx.addshelf",       L"Thêm vào tủ sách"},
@@ -4792,7 +4897,12 @@ static void LoadVi()
             L"  ・Tắt bằng “{settings.pagegauge}” ở thẻ “{settings.tab.general}” của cài đặt\r\n"
             L"\r\n"
             L"■ Cảm ứng\r\n"
-            L"  ・Chụm hai ngón để thu phóng, vuốt ngang để sang trang trước/sau, kéo để di chuyển ảnh khi phóng to\r\n"},
+            L"  ・Chụm hai ngón để thu phóng, vuốt ngang để sang trang trước/sau, kéo để di chuyển ảnh khi phóng to\r\n"
+            L"\r\n"
+            L"■ Tự lật trang\r\n"
+            L"  ・Bắt đầu hoặc dừng bằng nút phát trên thanh công cụ trình xem hoặc phím A. Nhấp chuột phải vào nút để chọn khoảng thời gian (1 đến 60 giây)\r\n"
+            L"  ・Khi tự lật trang, chức năng vẫn tiếp tục và thời gian chờ được tính lại. Ở cuối sách sẽ theo “{settings.wrap}” (tắt thì dừng)\r\n"
+            L"  ・Sẽ chờ ở trang video, âm thanh và khi đang hiện danh sách hình thu nhỏ\r\n"},
         {L"help.text.tree",
             L"■ Bốn chế độ\r\n"
             L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
@@ -5018,6 +5128,11 @@ static void LoadTh()
         {L"kb.view_cycle",     L"สลับโหมดแสดง"},
         {L"kb.image_only",    L"แสดงเฉพาะภาพ (โหมดเรียบง่าย + ซ่อนแถบข้าง)"},
         {L"kb.page_list",     L"รายการภาพย่อ"},
+        {L"kb.slideshow",     L"เปลี่ยนหน้าอัตโนมัติ"},
+        {L"slideshow.interval",     L"ช่วงเวลาเปลี่ยนหน้าอัตโนมัติ"},
+        {L"slideshow.seconds",     L"%d วินาที"},
+        {L"slideshow.second1",     L"%d วินาที"},
+        {L"slideshow.tip",     L"คลิกขวาเพื่อเลือกช่วงเวลา"},
         {L"kb.bind_ltr",       L"เย็บสันซ้าย"},
         {L"kb.bind_rtl",       L"เย็บสันขวา"},
         {L"ctx.addshelf",       L"เพิ่มในชั้นหนังสือ"},
@@ -5232,7 +5347,12 @@ static void LoadTh()
             L"  ・ปิดได้ด้วย “{settings.pagegauge}” ในแท็บ “{settings.tab.general}” ของการตั้งค่า\r\n"
             L"\r\n"
             L"■ การสัมผัส\r\n"
-            L"  ・จีบนิ้วเพื่อซูม ปัดไปด้านข้างเพื่อไปหน้าก่อน/ถัดไป และลากเพื่อเลื่อนภาพที่ขยายอยู่\r\n"},
+            L"  ・จีบนิ้วเพื่อซูม ปัดไปด้านข้างเพื่อไปหน้าก่อน/ถัดไป และลากเพื่อเลื่อนภาพที่ขยายอยู่\r\n"
+            L"\r\n"
+            L"■ เปลี่ยนหน้าอัตโนมัติ\r\n"
+            L"  ・เริ่มหรือหยุดด้วยปุ่มเล่นบนแถบเครื่องมือของตัวแสดงภาพหรือปุ่ม A คลิกขวาที่ปุ่มเพื่อเลือกช่วงเวลา (1 ถึง 60 วินาที)\r\n"
+            L"  ・ถ้าเปลี่ยนหน้าเองจะยังทำงานต่อและเริ่มนับเวลาใหม่ เมื่อถึงท้ายเล่มจะทำตาม “{settings.wrap}” (ถ้าปิดจะหยุด)\r\n"
+            L"  ・จะรอในหน้าวิดีโอ เสียง และขณะแสดงรายการภาพย่อ\r\n"},
         {L"help.text.tree",
             L"■ สี่โหมด\r\n"
             L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"

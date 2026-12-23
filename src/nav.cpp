@@ -28,6 +28,7 @@
 #include "i18n.h"
 #include "shelfview.h"
 #include "path_info.h"
+#include "slideshow.h"
 #include <shlwapi.h>
 #include <memory>
 
@@ -1136,6 +1137,7 @@ void GoToFile(int index)
         KillTimer(g_app.wnd.hwndMain, kIdlePrefetchTimer);
         SetTimer(g_app.wnd.hwndMain, kIdlePrefetchTimer, 500, nullptr);
     }
+    SlideshowOnPageShown(); // 自動ページ送りの待ち時間を最初から（手でめくった時も）
 }
 
 void ClearShownFile()
