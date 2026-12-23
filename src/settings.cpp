@@ -634,7 +634,7 @@ static void LayoutClickTab(HWND hDlg)
     if (L.preview) InvalidateRect(L.preview, nullptr, FALSE); // 図の区切り（増やすかどうか）を合わせる
 }
 
-// 操作する場所の広さの図。左右と上下の操作する場所を塗り、13 マスの区切りを線で描く（何もしない真ん中は塗らない）
+// 操作する場所の広さの図。左右と上下の操作する場所を塗り、場所の区切り（増やすかどうかで変わる）を線で描く（何もしない真ん中は塗らない）
 static void DrawZonePreview(const DRAWITEMSTRUCT* di, int edge, bool more)
 {
     HDC dc = di->hDC;
@@ -2246,7 +2246,7 @@ void ShowSettingsDialog(HWND hwndParent)
         bx += w + S(6);
     }
 
-    // === クリックのタブ（画像の周りの 20 か所に左クリックの操作を割り当てる。click_zones.h） ===
+    // === クリックのタブ（画像の周りの 12 か所、増やすと 20 か所に左クリックの操作を割り当てる。click_zones.h） ===
     {
         auto CC = [&](HWND h) { g_clickControls.push_back(h); return h; };
         CC(TX(MkCheck(hDlg, tx + S(4), S(36), W - S(28), ch, IDC_CLICK_ZONES, I18nGet(L"settings.clickzones").c_str()), L"settings.clickzones"));

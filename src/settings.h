@@ -65,7 +65,7 @@ struct AppSettings {
     bool reversePageButtons = true;       // ページ送りボタンと端のクリックを左右逆にする（左が 最後・次）。初期値は漫画向きにオン
     int slideshowSeconds = 5;             // 自動ページ送りの間隔（秒。slideshow.cpp）
     bool slideshowShuffle = false;        // 自動ページ送りで、今のフォルダ・書庫の中からランダムに出す
-    bool clickZones = true;               // 画像のクリックで操作する（3×3 の 9 マス。click_zones.h）
+    bool clickZones = true;               // 画像のクリックで操作する（周り 12 か所、増やすと 20 か所。click_zones.h）
     bool clickZonesMore = false;          // 画面クリックの場所を増やす（周り 12 → 20 か所。click_zones.h）。初めはオフ
     int clickZoneEdge = kClickZoneEdgeDefault;               // 画面クリックの操作する場所の広さ（左右の列の幅の %、5〜25。上下の段はその 6 割。click_zones.h）
     std::wstring clickZoneActions[kClickZoneCount]; // 各マスの操作（click_zones.h の並び。空＝既定、"none"＝なし、他は操作の名前）
