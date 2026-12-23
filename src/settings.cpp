@@ -603,8 +603,9 @@ static void DrawZonePreview(const DRAWITEMSTRUCT* di, int edge)
         seg(W * k / 8, 0, W * k / 8, rowH);
         seg(W * k / 8, H - rowH, W * k / 8, H);
     }
-    SelectObject(dc, GetStockObject(NULL_BRUSH));
+    HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
     Rectangle(dc, rc.left, rc.top, rc.right, rc.bottom);
+    SelectObject(dc, oldBrush);
     SelectObject(dc, oldPen);
     DeleteObject(pen);
 }
@@ -1933,6 +1934,7 @@ void ShowSettingsDialog(HWND hwndParent)
     g_shortcutControls.clear();
     g_gestureControls.clear();
     g_clickControls.clear();
+    g_clickLayout = {}; // 前に開いた時の部品を指したままにしない
     g_zoneActions.clear();
     g_perfControls.clear();
     g_displayControls.clear();
