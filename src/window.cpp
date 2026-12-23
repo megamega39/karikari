@@ -3327,6 +3327,17 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         OnTreeListed(lParam);
         return 0;
 
+    case WM_SHELF_SYNCED: // 元のフォルダのある棚を読み終えた。変わっていれば描き直す
+        if (BookshelfSyncApply(lParam))
+        {
+            BookshelfSyncHold(true); // 描き直しでもう一度読みに行かない
+            if (GetTreeMode() == 1) ShowBookshelfTree();
+            const std::wstring place = ShelfViewPlace();
+            if (IsShelfPlace(place)) ShowShelfLevel(place.substr(6), false);
+            BookshelfSyncHold(false);
+        }
+        return 0;
+
     case WM_DEEP_SEARCH_RESULTS: // 深い絞り込みで見つかった物が溜まった
         OnTreeDeepResults();
         return 0;

@@ -7,6 +7,11 @@
 #include <shlwapi.h>
 #include <objbase.h>
 #include <algorithm>
+#include <memory>
+#include "shelf_sync_logic.h"
+#include "task_pool.h"
+#include "archive.h"
+#include "filelist.h"
 
 static std::vector<BookshelfCategory> g_categories;
 
@@ -79,11 +84,12 @@ static void ChangeShelves(Fn fn)
 
 const std::vector<BookshelfCategory>& BookshelfGetCategories() { return g_categories; }
 
-std::wstring BookshelfAddCategory(const std::wstring& name)
+std::wstring BookshelfAddCategory(const std::wstring& name, const std::wstring& source)
 {
     BookshelfCategory cat;
     cat.id = GenerateId();
     cat.name = name;
+    cat.source = source;
     const std::wstring id = cat.id;
     ChangeShelves([&] { g_categories.push_back(std::move(cat)); });
     return id;
@@ -170,4 +176,91 @@ std::vector<std::wstring> BookshelfFindShelves(const std::wstring& path)
         for (auto& item : cat.items)
             if (_wcsicmp(item.path.c_str(), path.c_str()) == 0) { ids.push_back(cat.id); break; }
     return ids;
+}
+
+// === 元のフォルダに合わせる ===
+
+namespace {
+struct ShelfSyncJob {
+    struct Entry { std::wstring catId, source; bool ok = false; std::vector<std::wstring> names; };
+    std::vector<Entry> entries;
+};
+bool g_syncRunning = false; // 裏で読んでいる（重ねて読まない）
+bool g_syncHold = false;
+
+// 元のフォルダの直下で、棚に入れる物（フォルダ・書庫・画像。隠しは除く）。作る時（CTX_SHELF_AS_CAT）と同じ選び方
+bool ListShelfSource(const std::wstring& dir, std::vector<std::wstring>& names)
+{
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileExW(ShelfJoin(ShelfTrimSlash(dir), L"*").c_str(), FindExInfoBasic, &fd,
+        FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+    if (h == INVALID_HANDLE_VALUE) return false; // 読めない（外したドライブなど）。棚は変えない
+    do
+    {
+        const wchar_t* n = fd.cFileName;
+        if (n[0] == L'.' && (n[1] == 0 || (n[1] == L'.' && n[2] == 0))) continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) continue;
+        const bool isDir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        if (isDir || IsArchiveFile(n) || IsImageFile(n)) names.push_back(n);
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return true;
+}
+} // namespace
+
+void BookshelfSyncHold(bool hold) { g_syncHold = hold; }
+
+void BookshelfSyncStart(HWND notify)
+{
+    if (g_syncRunning || g_syncHold || !notify) return;
+    auto job = std::make_unique<ShelfSyncJob>();
+    for (const auto& cat : g_categories)
+    {
+        const std::wstring src = cat.source.empty() ? ShelfInferSource(cat) : cat.source;
+        if (!src.empty()) job->entries.push_back({ cat.id, src });
+    }
+    if (job->entries.empty()) return;
+    struct Ctx { HWND notify; std::unique_ptr<ShelfSyncJob> job; };
+    auto* ctx = new Ctx{ notify, std::move(job) };
+    g_syncRunning = true;
+    const bool ok = TaskSubmit([](void* p) {
+        std::unique_ptr<Ctx> c(static_cast<Ctx*>(p));
+        for (auto& e : c->job->entries) e.ok = ListShelfSource(e.source, e.names); // 止まった HDD はここで待つ
+        ShelfSyncJob* raw = c->job.release();
+        if (!PostMessageW(c->notify, WM_SHELF_SYNCED, 0, (LPARAM)raw)) delete raw;
+    }, ctx);
+    if (!ok) { delete ctx; g_syncRunning = false; }
+}
+
+bool BookshelfSyncApply(LPARAM result)
+{
+    std::unique_ptr<ShelfSyncJob> job(reinterpret_cast<ShelfSyncJob*>(result));
+    g_syncRunning = false;
+    if (!job) return false;
+    // ほかの karikari の変更を消さないよう、直前に読み直してから合わせ、変わった時だけ保存する
+    const std::wstring path = GetBookshelfPath();
+    DataFileLock lock(path);
+    if (!g_shelfDirty)
+    {
+        const std::wstring json = ReadFileToWString(path);
+        std::vector<BookshelfCategory> latest;
+        if (!json.empty() && ParseBookshelf(json, latest)) g_categories = std::move(latest);
+    }
+    bool changed = false;
+    for (const auto& e : job->entries)
+        for (auto& cat : g_categories)
+        {
+            if (cat.id != e.catId) continue;
+            if (cat.source.empty())
+            {
+                if (ShelfInferSource(cat) != e.source) break; // 読んでいる間に中身が変わった
+                cat.source = e.source; // 推し量った元のフォルダを覚える
+                changed = true;
+            }
+            if (e.ok && _wcsicmp(cat.source.c_str(), e.source.c_str()) == 0 && ShelfSyncItems(cat.items, e.source, e.names))
+                changed = true;
+            break;
+        }
+    if (changed) SaveShelves();
+    return changed;
 }

@@ -14,6 +14,7 @@ inline std::wstring SerializeBookshelf(const std::vector<BookshelfCategory>& cat
         json += L"    {\n";
         json += L"      \"id\": \"" + EscapeJsonPath(cat.id) + L"\",\n";
         json += L"      \"name\": \"" + EscapeJsonPath(cat.name) + L"\",\n";
+        if (!cat.source.empty()) json += L"      \"source\": \"" + EscapeJsonPath(cat.source) + L"\",\n";
         json += L"      \"items\": [\n";
         for (size_t ii = 0; ii < cat.items.size(); ii++)
         {
@@ -51,6 +52,7 @@ inline bool ParseBookshelf(const std::wstring& json, std::vector<BookshelfCatego
         BookshelfCategory cat;
         if (!str(obj, L"id", cat.id) || cat.id.empty()) { complete = false; return; }
         if (!str(obj, L"name", cat.name)) complete = false;
+        str(obj, L"source", cat.source); // 無くてよい（前の版の棚）
         const size_t items = JsonField(json, obj, L"items");
         if (items != std::wstring::npos && items < json.size() && json[items] == L'[')
         {

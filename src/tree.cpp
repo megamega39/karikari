@@ -1069,6 +1069,7 @@ void ShowBookshelfTree()
 {
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
+    BookshelfSyncStart(g_app.wnd.hwndMain); // 元のフォルダのある棚を裏で読んで合わせる（WM_SHELF_SYNCED）
 
     // 現在の展開状態を保存（再構築前に。絞り込んだ形のときは記録しない）
     if (g_treeMode == 1)

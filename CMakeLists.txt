@@ -152,6 +152,7 @@ if(BUILD_TESTS)
         tests/test_click_zones.cpp
         tests/test_slideshow_logic.cpp
         tests/test_search_logic.cpp
+        tests/test_shelf_sync.cpp
         tests/test_touch_math.cpp
         tests/test_apng.cpp
         tests/test_svg_utils.cpp

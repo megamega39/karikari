@@ -25,7 +25,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Zoom** — Zoom with Ctrl+Wheel or by scrolling while pressing the wheel. Optionally keep the zoom when changing pages. PDFs stay sharp when zoomed
 - **Dark mode** — Switch between light and dark themes
 - **Prefetch** — Background preloading of upcoming pages for instant page turns
-- **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access
+- **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access. A shelf made with "Add Folder as Shelf" follows the folder as its contents change
 - **Stars** — Star any image, video or archive with one click and see them all on the star screen. Sort them into categories by drag and drop
 - **Filters** — Type part of a name to narrow down the folder tree, the bookshelf, the file list or the history
 - **Deep filter** — Press the magnifier button to the right of the tree filter box (Ctrl+Shift+F) and the box searches deeply: type part of a name and press Enter to go through every folder below the folder selected in the tree (not inside archives). The tree then shows only the folders, archives, images and videos that match, in bold. Click a row to open it. "Search in this folder…" on a folder's right-click menu searches from that folder. Clear the box or press Esc to get the tree back
@@ -180,7 +180,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **拡大表示** — Ctrl+ホイールか、ホイールを押し込みながら回して拡大。ページを替えても拡大率を保つ設定も。PDF は拡大しても文字がくっきり
 - **ダークモード** — ライトとダークを切り替え
 - **先読み** — 次のページをバックグラウンドで先読み。ページ送りで待たされない
-- **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス
+- **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス。「フォルダを本棚として追加」で作った棚は、元のフォルダの中身の変化に合わせて増減する
 - **★（星マーク）** — 好きな画像・動画・書庫を1クリックで登録し、★画面でいつでも見られる。ドラッグでカテゴリーに分けられる
 - **絞り込み** — 名前の一部を打つと、フォルダツリー・本棚・ファイル一覧・履歴を絞り込める
 - **深い絞り込み** — ツリーの絞り込み欄の右の虫めがねのボタン（Ctrl+Shift+F）を押すと、絞り込み欄が深く探すようになる。名前の一部を入れて Enter を押すと、ツリーで選んでいるフォルダから下を全部たどる（書庫の中は探さない）。ツリーは一致したフォルダ・書庫・画像・動画だけの形になり、一致した物は太字。行を押すと開く。フォルダの右クリックの「このフォルダ以下を検索…」でも、そのフォルダから探せる。欄を空にするか Esc で元のツリーに戻る

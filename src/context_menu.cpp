@@ -626,7 +626,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     else if (cmd == CTX_SHELF_AS_CAT)
     {
         // フォルダを本棚として追加（フォルダ名で本棚作成→配下の書庫も追加）
-        const std::wstring catId = BookshelfAddCategory(fileName);
+        const std::wstring catId = BookshelfAddCategory(fileName, path); // 元のフォルダを覚え、棚を出すたびに中身を合わせる
         std::vector<BookshelfItem> newItems;
         std::wstring searchPath = path;
         if (!searchPath.empty() && searchPath.back() != L'\\') searchPath += L'\\';
