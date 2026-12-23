@@ -419,6 +419,7 @@ struct ClickTabLayout {
 };
 static ClickTabLayout g_clickLayout;
 static std::vector<HWND> g_perfControls;
+static std::vector<HWND> g_displayControls; // 表示のタブ（一般から分けた）
 static HWND g_hKeyList = nullptr;
 static HWND g_hGestureList = nullptr;
 static std::vector<GestureEntry> g_gestureRows; // 一覧の行と同じ並び
@@ -486,6 +487,50 @@ static int LabelHeightFor(HWND h, int w)
     SelectObject(dc, old);
     ReleaseDC(h, dc);
     return r.bottom;
+}
+
+// 項目の下の説明文。灰色で描く（地は親が描くタブの地。ダークでも同じ）
+static LRESULT CALLBACK NoteProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(hwnd, &ps);
+        RECT rc;
+        GetClientRect(hwnd, &rc);
+        DrawThemeParentBackground(hwnd, dc, &rc);
+        wchar_t buf[1024] = {};
+        GetWindowTextW(hwnd, buf, _countof(buf));
+        HGDIOBJ old = SelectObject(dc, (HGDIOBJ)SendMessageW(hwnd, WM_GETFONT, 0, 0));
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, ThemeIsDark() ? RGB(160, 160, 160) : GetSysColor(COLOR_GRAYTEXT));
+        DrawTextW(dc, buf, -1, &rc, DT_WORDBREAK | DT_NOPREFIX);
+        SelectObject(dc, old);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    case WM_SETTEXT:
+    {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+        InvalidateRect(hwnd, nullptr, FALSE);
+        return r;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(hwnd, NoteProc, id);
+        break;
+    }
+    return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+static HWND MkNote(HWND hDlg, int x, int y, int w, const wchar_t* text)
+{
+    HWND hw = MkLabel(hDlg, x, y, w, DlgPx(18), text);
+    SetWindowSubclass(hw, NoteProc, 0x4E54, 0);
+    return hw;
 }
 
 static void LayoutClickTab(HWND hDlg)
@@ -566,11 +611,13 @@ static void DrawZonePreview(const DRAWITEMSTRUCT* di, int edge)
 
 static void ShowTabPage(int tabIndex)
 {
+    // タブの並び: 一般・表示・パフォーマンス・ショートカット・マウスジェスチャー・画面クリック操作
     for (auto h : g_generalControls) ShowWindow(h, tabIndex == 0 ? SW_SHOW : SW_HIDE);
-    for (auto h : g_perfControls) ShowWindow(h, tabIndex == 1 ? SW_SHOW : SW_HIDE);
-    for (auto h : g_shortcutControls) ShowWindow(h, tabIndex == 2 ? SW_SHOW : SW_HIDE);
-    for (auto h : g_gestureControls) ShowWindow(h, tabIndex == 3 ? SW_SHOW : SW_HIDE);
-    for (auto h : g_clickControls) ShowWindow(h, tabIndex == 4 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_displayControls) ShowWindow(h, tabIndex == 1 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_perfControls) ShowWindow(h, tabIndex == 2 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_shortcutControls) ShowWindow(h, tabIndex == 3 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_gestureControls) ShowWindow(h, tabIndex == 4 ? SW_SHOW : SW_HIDE);
+    for (auto h : g_clickControls) ShowWindow(h, tabIndex == 5 ? SW_SHOW : SW_HIDE);
 }
 
 static std::wstring I18nKeyForAction(const std::wstring& action)
@@ -1448,14 +1495,16 @@ static void UpdateSettingsTexts(HWND hDlg)
     tci.mask = TCIF_TEXT;
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.general").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 0, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.perf").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.display").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 1, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.perf").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 2, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 3, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.click").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
     SendMessageW(g_hTab, TCM_SETITEMW, 4, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.click").c_str();
+    SendMessageW(g_hTab, TCM_SETITEMW, 5, (LPARAM)&tci);
     {
         std::wstring zones[kClickZoneCount];
         for (int i = 0; i < kClickZoneCount; i++) zones[i] = ZoneComboValue(GetDlgItem(hDlg, IDC_ZONE_FIRST + i), i);
@@ -1886,6 +1935,7 @@ void ShowSettingsDialog(HWND hwndParent)
     g_clickControls.clear();
     g_zoneActions.clear();
     g_perfControls.clear();
+    g_displayControls.clear();
 
     int W = DW - S(10);
     int lh = S(18);   // ラベル高さ
@@ -1903,14 +1953,16 @@ void ShowSettingsDialog(HWND hwndParent)
     tci.mask = TCIF_TEXT;
     tci.pszText = (LPWSTR)I18nGet(L"settings.tab.general").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 0, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.perf").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.display").c_str(); // 表示（一般から分けた）
     SendMessageW(g_hTab, TCM_INSERTITEMW, 1, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.perf").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 2, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.shortcuts").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 3, (LPARAM)&tci);
-    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.click").c_str();
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.gesture").c_str();
     SendMessageW(g_hTab, TCM_INSERTITEMW, 4, (LPARAM)&tci);
+    tci.pszText = (LPWSTR)I18nGet(L"settings.tab.click").c_str();
+    SendMessageW(g_hTab, TCM_INSERTITEMW, 5, (LPARAM)&tci);
 
     int tx = S(16), ty = S(36);
     std::vector<HWND>* page = &g_generalControls; // 一般・パフォーマンスの部品を入れる先
@@ -1939,7 +1991,7 @@ void ShowSettingsDialog(HWND hwndParent)
     };
     auto Number = [&](int id, const wchar_t* key, bool updown, int lo, int hi, int def) {
         Label(key, labelW);
-        HWND h = MkEdit(hDlg, right - editW, ty, editW, eh, id, updown ? ES_NUMBER : 0);
+        HWND h = MkEdit(hDlg, right - editW, ty + S(2), editW, eh, id, updown ? ES_NUMBER : 0); // 名前の字と高さをそろえる（少し下げる）
         GL(h);
         if (updown) GL(MkUpDown(hDlg, h, 0, lo, hi, def));
         ty += S(32);
@@ -1947,6 +1999,16 @@ void ShowSettingsDialog(HWND hwndParent)
     auto NumberOf = [&](int id, const wchar_t* key) { // 範囲は表（kNumberSettings）から
         const NumberSetting& n = FindNumberSetting(id);
         Number(id, key, true, n.lo, n.hi, AppSettings{}.*n.member);
+    };
+    // 直前の項目の下に、灰色の説明を付ける（名前だけでは分かりにくい項目）。checkbox は文字の位置にそろえる
+    auto Note = [&](const wchar_t* key, bool underCheck) {
+        const int x = itemX + (underCheck ? S(20) : 0);
+        const int w = right - x;
+        ty -= underCheck ? S(4) : S(6);
+        HWND h = GL(TX(MkNote(hDlg, x, ty, w, I18nGet(key).c_str()), key));
+        const int nh = std::max(LabelHeightFor(h, w), lh);
+        SetWindowPos(h, nullptr, 0, 0, w, nh, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        ty += nh + S(8);
     };
 
     Section(L"settings.tab.general");
@@ -1965,23 +2027,15 @@ void ShowSettingsDialog(HWND hwndParent)
     Section(L"settings.nav");
     Check(IDC_WRAP_NAV, L"settings.wrap");
     Check(IDC_SPREAD_FIRST, L"settings.spreadfirst");
+    Note(L"settings.spreadfirst.note", true);
     Check(IDC_REVERSE_PAGE, L"settings.reversepage");
 
     Section(L"settings.fileload");
     Check(IDC_RECURSIVE, L"settings.recursive");
+    Note(L"settings.recursive.note", true);
 
     Section(L"settings.media");
     Check(IDC_AUTOPLAY, L"settings.autoplay");
-
-    Section(L"settings.display");
-    Number(IDC_THRESH_EDIT, L"settings.threshold", false, 0, 0, 0);
-    NumberOf(IDC_THUMB_EDIT, L"settings.thumbsize");
-    NumberOf(IDC_PREVIEW_EDIT, L"settings.previewsize");
-    NumberOf(IDC_FONT_EDIT, L"settings.fontsize");
-    Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
-    Check(IDC_SHOW_STATUS, L"settings.showstatus");
-    Check(IDC_AUTOHIDE_TOOLBAR, L"settings.autohidetoolbar");
-    Check(IDC_PAGE_GAUGE, L"settings.pagegauge");
 
     if (!IsPackagedApp()) // ストア版は更新をストアが配る
     {
@@ -1989,13 +2043,35 @@ void ShowSettingsDialog(HWND hwndParent)
         Check(IDC_CHECK_UPDATE_ON_START, L"settings.checkupdate");
     }
 
+    // === 表示タブ（一般が詰まっていたので、「表示」の見出しの項目をそのまま移した） ===
+    int pagesBottom = ty;
+    page = &g_displayControls;
+    ty = S(36);
+    firstSection = true;
+    Section(L"settings.display");
+    Number(IDC_THRESH_EDIT, L"settings.threshold", false, 0, 0, 0);
+    Note(L"settings.threshold.note", false);
+    NumberOf(IDC_THUMB_EDIT, L"settings.thumbsize");
+    Note(L"settings.thumbsize.note", false);
+    NumberOf(IDC_PREVIEW_EDIT, L"settings.previewsize");
+    Note(L"settings.previewsize.note", false);
+    NumberOf(IDC_FONT_EDIT, L"settings.fontsize");
+    Note(L"settings.fontsize.note", false);
+    Section(L"settings.uisection"); // バーなどを出すかどうか
+    Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
+    Check(IDC_SHOW_STATUS, L"settings.showstatus");
+    Check(IDC_AUTOHIDE_TOOLBAR, L"settings.autohidetoolbar");
+    Check(IDC_PAGE_GAUGE, L"settings.pagegauge");
+
     // === パフォーマンスタブ（キャッシュとサムネイルの保存。一般が長くなったので分けた） ===
-    const int generalBottom = ty;
+    pagesBottom = std::max(pagesBottom, ty);
+    const int generalBottom = pagesBottom;
     page = &g_perfControls;
     ty = S(36);
     firstSection = true;
     Section(L"settings.memsection");
     NumberOf(IDC_CACHE_EDIT, L"settings.cache");
+    Note(L"settings.cache.note", false);
 
     Section(L"settings.thumbdisksection");
     Check(IDC_THUMB_DISK, L"settings.thumbdisk");
@@ -2011,7 +2087,7 @@ void ShowSettingsDialog(HWND hwndParent)
         GL(TX(MkLabel(hDlg, itemX, ty, right - itemX, lh, I18nGet(L"settings.thumbdisknote").c_str()), L"settings.thumbdisknote"));
         ty += S(24);
     }
-    ty = std::max(ty, generalBottom); // 窓の高さは、一般とパフォーマンスの高い方に合わせる
+    ty = std::max(ty, generalBottom); // 窓の高さは、一般・表示・パフォーマンスの一番高いものに合わせる
 
     // 高さを中身に合わせる（下に大きな空きを残さない）
     DH = ty + S(12) + S(44);
