@@ -233,6 +233,12 @@ void HandleCommand(HWND hwnd, UINT cmd)
         break;
     }
 
+    // 深い絞り込み（絞り込み欄の横のトグル・Ctrl+Shift+F）。オンの間、ツリーの絞り込み欄は Enter で選んでいるフォルダから下を探す
+    case IDM_NAV_SEARCH:
+        if (IsTreeDeepSearch()) SetTreeDeepSearch(false);
+        else BeginDeepSearchAt(L"");
+        break;
+
     // 見ている物に★を付ける・外す
     case IDM_VIEW_STAR:
     {
@@ -526,6 +532,28 @@ void HandleCommand(HWND hwnd, UINT cmd)
 
 static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused);
 
+void BeginDeepSearchAt(const std::wstring& scope)
+{
+    HWND hwnd = g_app.wnd.hwndMain;
+    if (!hwnd) return;
+    if (GetTreeMode() != 0)
+    {
+        // 深い絞り込みは通常のツリーで行う
+        ShowNormalTree();
+        UpdateFolderLabel();
+        LayoutChildren(hwnd);
+        RevealCurrentPath();
+    }
+    if (!g_app.showSidebar) HandleCommand(hwnd, IDM_NAV_TOGGLE_SIDEBAR); // 欄が見えるように
+    SetTreeDeepSearch(true);
+    if (!scope.empty()) SetTreeDeepScope(scope);
+    if (HWND box = g_app.wnd.hwndTreeFilter)
+    {
+        SetFocus(box);
+        SendMessageW(box, EM_SETSEL, 0, -1);
+    }
+}
+
 // 画像だけ表示: シンプルモードにしてサイドバーも隠す。もう一度で入る前の状態に戻す
 static void ToggleImageOnly(HWND hwnd)
 {
@@ -661,6 +689,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     }
     else if (action == L"toggle_click_zones") HandleCommand(hwnd, IDM_VIEW_CLICK_ZONES);
     else if (action == L"slideshow")      SlideshowToggle();
+    else if (action == L"search")         HandleCommand(hwnd, IDM_NAV_SEARCH);
     else if (action == L"view_single")    ViewerSetViewMode(1);
     else if (action == L"view_spread")    ViewerSetViewMode(2);
     else if (action == L"view_auto")      ViewerSetViewMode(0);

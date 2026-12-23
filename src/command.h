@@ -14,3 +14,5 @@ void PostDoubleClick();
 void HandleDoubleClick();
 // 画像のクリック（9 マス）に割り当てた操作を実行する。ビューアーにフォーカスがあるものとして
 void RunViewerAction(const std::wstring& action);
+// 深い絞り込みをオンにして、ツリーの絞り込み欄に入る（通常モードでなければ戻す）。scope が空ならツリーで選んでいるフォルダから下
+void BeginDeepSearchAt(const std::wstring& scope);

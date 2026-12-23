@@ -10,6 +10,7 @@ enum ContextCmd {
     CTX_REMOVE_HISTORY, CTX_REMOVE_STAR,
     CTX_STAR_CAT_NEW, CTX_STAR_CAT_RENAME, CTX_STAR_CAT_DELETE, // ★のカテゴリー
     CTX_REMOVE_MISSING_STARS, // 見つからない★をまとめて外す
+    CTX_SEARCH_HERE,          // このフォルダ以下を深い絞り込みで探す
     CTX_SHELF_NEW = 1199,
     CTX_SHELF_BASE = 20000,        // 追加する棚（20000 個まで）
     CTX_SHELF_REMOVE_BASE = 40000, // 解除する棚

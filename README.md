@@ -28,6 +28,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access
 - **Stars** — Star any image, video or archive with one click and see them all on the star screen. Sort them into categories by drag and drop
 - **Filters** — Type part of a name to narrow down the folder tree, the bookshelf, the file list or the history
+- **Deep filter** — Press the magnifier button to the right of the tree filter box (Ctrl+Shift+F) and the box searches deeply: type part of a name and press Enter to go through every folder below the folder selected in the tree (not inside archives). The tree then shows only the folders, archives, images and videos that match, in bold. Click a row to open it. "Search in this folder…" on a folder's right-click menu searches from that folder. Clear the box or press Esc to get the tree back
 - **List & grid view** — Switch the file list between a list and thumbnails. Hover preview shows an image or archive when you point at it
 - **Simple mode & fullscreen** — Hide the bars to give the image more room. A small toolbar above the tree keeps back / forward / up, the bookshelf, history, stars and settings at hand. Or go fullscreen. The viewer toolbar can also be set to appear only when the cursor is over it, so the image fills the whole right pane
 - **File operations** — Rename (F2), delete to the Recycle Bin, copy the path, and show in Explorer
@@ -95,6 +96,7 @@ Download from the [latest release](https://github.com/megamega39/karikari/releas
 | `Ctrl+C` | Copy image |
 | `Ctrl+R` | Rotate |
 | `Ctrl+Shift+R` | Rotate counterclockwise |
+| `Ctrl+Shift+F` | Deep filter (search subfolders) |
 | `Ctrl+0` | Reset zoom |
 | `F2` | Rename |
 | `Delete` | Delete (to the Recycle Bin) |
@@ -181,6 +183,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス
 - **★（星マーク）** — 好きな画像・動画・書庫を1クリックで登録し、★画面でいつでも見られる。ドラッグでカテゴリーに分けられる
 - **絞り込み** — 名前の一部を打つと、フォルダツリー・本棚・ファイル一覧・履歴を絞り込める
+- **深い絞り込み** — ツリーの絞り込み欄の右の虫めがねのボタン（Ctrl+Shift+F）を押すと、絞り込み欄が深く探すようになる。名前の一部を入れて Enter を押すと、ツリーで選んでいるフォルダから下を全部たどる（書庫の中は探さない）。ツリーは一致したフォルダ・書庫・画像・動画だけの形になり、一致した物は太字。行を押すと開く。フォルダの右クリックの「このフォルダ以下を検索…」でも、そのフォルダから探せる。欄を空にするか Esc で元のツリーに戻る
 - **リスト・グリッド表示** — ファイル一覧をリストとサムネイルで切り替え。ホバープレビューで、マウスを乗せた画像や書庫の中身をその場で表示
 - **シンプルモード・全画面** — バーを隠して画像を広く。ツリーの上の小さなツールバーで、戻る・進む・上へ、本棚・履歴・★・設定はそのまま押せる。全画面でも見られる。ビューアーのツールバーを、カーソルを合わせた時だけ出して画像を右の画面いっぱいにする設定も
 - **ファイル操作** — 名前の変更（F2）、ごみ箱への削除、パスのコピー、エクスプローラーで表示
@@ -248,6 +251,7 @@ winget install megamega39.karikari
 | `Ctrl+C` | 画像コピー |
 | `Ctrl+R` | 回転 |
 | `Ctrl+Shift+R` | 反時計回りに回転 |
+| `Ctrl+Shift+F` | 深い絞り込み（下の階層まで探す） |
 | `Ctrl+0` | ズームを戻す |
 | `F2` | 名前の変更 |
 | `Delete` | 削除（ごみ箱へ） |

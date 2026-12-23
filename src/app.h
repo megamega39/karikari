@@ -70,6 +70,7 @@ enum NavCommand : UINT {
     IDM_TREE_SORT_DIR = 256, // 昇順・降順の切り替え
     IDM_NAV_STARS = 257,     // ★画面（切り替え）
     IDM_NAV_SIMPLE_VIEWER_TB = 258, // シンプルモードでビューアーのツールバーを出す・隠す
+    IDM_NAV_SEARCH = 259,    // 深い絞り込み（切り替え。絞り込み欄の横のトグル）
 };
 
 // ビューアーコマンド
@@ -141,6 +142,7 @@ struct WindowHandles {
     HWND hwndBookshelfSortBtn = nullptr;  // 本棚ソートボタン（ツールバー内、右端に配置）
     HWND hwndTreeHeaderPad = nullptr;       // 見出しの右端（スクロールバーの上）
     HWND hwndTreeSortDirBtn = nullptr;      // 昇順・降順（通常）
+    HWND hwndTreeDeepBtn = nullptr;         // 絞り込み欄の横の、深い絞り込みのトグル（通常モード）
     HWND hwndBookshelfSortDirBtn = nullptr; // 同（本棚ツールバー内）
     HWND hwndTreeScrollBtn[3] = {};      // 一番上へ・開いている場所・一番下へ（通常）
     HWND hwndBookshelfScrollBtn[3] = {}; // 同（本棚ツールバー内）

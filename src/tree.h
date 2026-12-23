@@ -29,6 +29,19 @@ void SetTreeFilter(const std::wstring& text);
 bool IsTreeFilterActive();
 bool IsFavoritesChild(HTREEITEM hItem); // お気に入り直下の子ノードか判定
 
+// 深い絞り込み（絞り込み欄の横のトグル）。オンの間、絞り込み欄は打つたびには絞らず、Enter で
+// 「ツリーで選んでいるフォルダから下」を裏でたどって、ツリーを一致した物だけの形にする（通常モードだけ）
+void SetTreeDeepSearch(bool on);   // 切り替えると欄を空にして、絞り込む前のツリーに戻す
+bool IsTreeDeepSearch();
+void SetTreeDeepScope(const std::wstring& folder); // 次に探す範囲（右クリックの「このフォルダ以下を検索…」）
+void StartTreeDeepSearch(const std::wstring& text); // 欄で Enter
+void StopTreeDeepSearch();         // 欄で Esc。見つけた分は残す
+void OnTreeDeepResults();          // WM_DEEP_SEARCH_RESULTS
+void OnTreeDeepDone(LPARAM serial); // WM_DEEP_SEARCH_DONE
+std::wstring TreeFilterCue();      // 絞り込み欄の案内（深い絞り込みなら探す範囲も）
+void RefreshTreeFilterCue();       // 範囲が変わったかもしれない時（欄に入った時）
+void OnTreeSelectionForDeep();     // ツリーで選ぶ行が変わった時（範囲と案内を選んだ行に合わせる）
+
 // ツリーソート
 enum TreeSortMode { SortByName, SortByDate, SortBySize, SortByType };
 void SetTreeSortMode(TreeSortMode mode, bool descending);

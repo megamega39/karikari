@@ -171,6 +171,13 @@ static void LoadJa()
         {L"kb.view_cycle",     L"表示モード切替"},
         {L"kb.image_only",    L"画像だけ表示（シンプルモード＋サイドバーを隠す）"},
         {L"kb.page_list",     L"サムネイル一覧"},
+        {L"kb.search",     L"深い絞り込み"},
+        {L"ui.search",     L"深い絞り込み（下の階層まで探す）"},
+        {L"search.cue",     L"「%s」の下を深く探す…"},
+        {L"search.running",     L"検索中…"},
+        {L"search.count",     L"%d 件"},
+        {L"search.limit",     L"%d 件（上限）"},
+        {L"ctx.searchhere",     L"このフォルダ以下を検索…"},
         {L"kb.slideshow",     L"自動ページ送り"},
         {L"slideshow.interval",     L"自動ページ送りの間隔"},
         {L"slideshow.seconds",     L"%d 秒"},
@@ -451,7 +458,15 @@ static void LoadJa()
             L"\r\n"
             L"■ ファイルを絞り込む\r\n"
             L"  ・ファイルリストの上にある入力欄に文字を入れると、\r\n"
-            L"    名前に一致するファイルだけが表示されます\r\n"},
+            L"    名前に一致するファイルだけが表示されます\r\n"
+            L"\r\n"
+            L"■ 下の階層まで探す（深い絞り込み）\r\n"
+            L"  ・ツリーの絞り込み欄の右の虫めがねのボタン（Ctrl+Shift+F）を押すと、絞り込み欄が深く探すようになります。もう一度押すと元に戻ります\r\n"
+            L"  ・欄に名前の一部を入れて Enter を押すと、ツリーで選んでいるフォルダから下を全部たどります（書庫の中は探しません）\r\n"
+            L"  ・ツリーは、そのフォルダまでの道と、名前に一致したフォルダ・書庫・画像・動画だけの形になります。一致した物は太字です\r\n"
+            L"  ・行を押すと通常のツリーと同じく開きます（画像なら、そのフォルダを開いてその画像を出します）\r\n"
+            L"  ・フォルダを右クリックして「このフォルダ以下を検索…」でも、そのフォルダから探せます\r\n"
+            L"  ・空白で区切ると、すべての言葉を含む物だけが出ます。Esc で止め、欄を空にすると元のツリーに戻ります\r\n"},
         {L"help.text.settings",
             L"  ・言語とテーマ（{settings.theme.light} / {settings.theme.dark}）は選ぶとすぐに切り替わり、\r\n"
             L"    「{settings.ok}」を押すと保存されます\r\n"
@@ -628,6 +643,13 @@ static void LoadEn()
         {L"kb.view_cycle",     L"Cycle View Mode"},
         {L"kb.image_only",    L"Image only (Simple Mode + hide sidebar)"},
         {L"kb.page_list",     L"Thumbnail list"},
+        {L"kb.search",     L"Deep filter"},
+        {L"ui.search",     L"Deep filter (search subfolders)"},
+        {L"search.cue",     L"Search below “%s”…"},
+        {L"search.running",     L"Searching…"},
+        {L"search.count",     L"%d found"},
+        {L"search.limit",     L"%d found (limit)"},
+        {L"ctx.searchhere",     L"Search in this folder…"},
         {L"kb.slideshow",     L"Auto page turn"},
         {L"slideshow.interval",     L"Auto page turn interval"},
         {L"slideshow.seconds",     L"%d seconds"},
@@ -901,7 +923,15 @@ static void LoadEn()
             L"\r\n"
             L"■ Filtering Files\r\n"
             L"  ・Type in the input field above the file list to show only files\r\n"
-            L"    whose names match\r\n"},
+            L"    whose names match\r\n"
+            L"\r\n"
+            L"■ Search subfolders (Deep filter)\r\n"
+            L"  ・Press the magnifier button to the right of the tree filter box (Ctrl+Shift+F) to make the box search deeply. Press it again to go back\r\n"
+            L"  ・Type part of a name and press Enter to go through every folder below the folder selected in the tree (it does not look inside archives)\r\n"
+            L"  ・The tree then shows only the path to that folder and the folders, archives, images and videos whose names match, in bold\r\n"
+            L"  ・Click a row to open it as in the normal tree (an image opens its folder and shows the image)\r\n"
+            L"  ・Right-click a folder and choose “Search in this folder…” to search from there\r\n"
+            L"  ・Words separated by spaces must all be in the name. Esc stops; clearing the box brings the tree back\r\n"},
         {L"help.text.settings",
             L"  ・Language and theme ({settings.theme.light} / {settings.theme.dark}) switch as soon as you pick them\r\n"
             L"    and are saved when you press \"{settings.ok}\"\r\n"
@@ -1078,6 +1108,13 @@ static void LoadZhCN()
         {L"kb.view_cycle",     L"切换视图模式"},
         {L"kb.image_only",    L"仅显示图片（简洁模式＋隐藏侧边栏）"},
         {L"kb.page_list",     L"缩略图列表"},
+        {L"kb.search",     L"深度筛选"},
+        {L"ui.search",     L"深度筛选（搜索子文件夹）"},
+        {L"search.cue",     L"在「%s」下深度搜索…"},
+        {L"search.running",     L"搜索中…"},
+        {L"search.count",     L"%d 个"},
+        {L"search.limit",     L"%d 个（上限）"},
+        {L"ctx.searchhere",     L"在此文件夹中搜索…"},
         {L"kb.slideshow",     L"自动翻页"},
         {L"slideshow.interval",     L"自动翻页间隔"},
         {L"slideshow.seconds",     L"%d 秒"},
@@ -1351,7 +1388,15 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 筛选文件\r\n"
             L"  ・在文件列表上方的输入框中输入文字，\r\n"
-            L"    只显示名称匹配的文件\r\n"},
+            L"    只显示名称匹配的文件\r\n"
+            L"\r\n"
+            L"■ 搜索子文件夹（深度筛选）\r\n"
+            L"  ・按树筛选框右侧的放大镜按钮（Ctrl+Shift+F），筛选框会进行深度搜索。再按一次恢复\r\n"
+            L"  ・在框中输入名称的一部分并按 Enter，会遍历树中所选文件夹下的所有文件夹（不搜索压缩包内部）\r\n"
+            L"  ・树只显示到该文件夹的路径，以及名称匹配的文件夹・压缩包・图片・视频，匹配项为粗体\r\n"
+            L"  ・点击一行即可像普通树一样打开（图片会打开其文件夹并显示该图片）\r\n"
+            L"  ・右键点击文件夹并选择「在此文件夹中搜索…」，也可从该文件夹搜索\r\n"
+            L"  ・用空格分隔的词须全部包含。按 Esc 停止，清空输入框则恢复原来的树\r\n"},
         {L"help.text.settings",
             L"  ・语言和主题（{settings.theme.light} / {settings.theme.dark}）选择后立即切换，\r\n"
             L"    按「{settings.ok}」后保存\r\n"
@@ -1528,6 +1573,13 @@ static void LoadZhTW()
         {L"kb.view_cycle",     L"切換檢視模式"},
         {L"kb.image_only",    L"僅顯示圖片（簡潔模式＋隱藏側邊欄）"},
         {L"kb.page_list",     L"縮圖列表"},
+        {L"kb.search",     L"深度篩選"},
+        {L"ui.search",     L"深度篩選（搜尋子資料夾）"},
+        {L"search.cue",     L"在「%s」下深度搜尋…"},
+        {L"search.running",     L"搜尋中…"},
+        {L"search.count",     L"%d 個"},
+        {L"search.limit",     L"%d 個（上限）"},
+        {L"ctx.searchhere",     L"在此資料夾中搜尋…"},
         {L"kb.slideshow",     L"自動翻頁"},
         {L"slideshow.interval",     L"自動翻頁間隔"},
         {L"slideshow.seconds",     L"%d 秒"},
@@ -1801,7 +1853,15 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 篩選檔案\r\n"
             L"  ・在檔案清單上方的輸入欄位中輸入文字，\r\n"
-            L"    只顯示名稱相符的檔案\r\n"},
+            L"    只顯示名稱相符的檔案\r\n"
+            L"\r\n"
+            L"■ 搜尋子資料夾（深度篩選）\r\n"
+            L"  ・按樹狀篩選框右側的放大鏡按鈕（Ctrl+Shift+F），篩選框會進行深度搜尋。再按一次恢復\r\n"
+            L"  ・在框中輸入名稱的一部分並按 Enter，會走訪樹狀中所選資料夾下的所有資料夾（不搜尋壓縮檔內部）\r\n"
+            L"  ・樹狀只顯示到該資料夾的路徑，以及名稱符合的資料夾・壓縮檔・圖片・影片，符合項目為粗體\r\n"
+            L"  ・點一列即可像一般樹狀一樣開啟（圖片會開啟其資料夾並顯示該圖片）\r\n"
+            L"  ・在資料夾上按右鍵並選擇「在此資料夾中搜尋…」，也可從該資料夾搜尋\r\n"
+            L"  ・以空格分隔的詞須全部包含。按 Esc 停止，清空輸入框則恢復原本的樹狀\r\n"},
         {L"help.text.settings",
             L"  ・語言和佈景主題（{settings.theme.light} / {settings.theme.dark}）選擇後立即切換，\r\n"
             L"    按「{settings.ok}」後儲存\r\n"
@@ -1978,6 +2038,13 @@ static void LoadKo()
         {L"kb.view_cycle",     L"보기 모드 전환"},
         {L"kb.image_only",    L"이미지만 표시 (심플 모드 + 사이드바 숨기기)"},
         {L"kb.page_list",     L"썸네일 목록"},
+        {L"kb.search",     L"깊은 필터"},
+        {L"ui.search",     L"깊은 필터 (하위 폴더까지 검색)"},
+        {L"search.cue",     L"「%s」 아래를 깊이 검색…"},
+        {L"search.running",     L"검색 중…"},
+        {L"search.count",     L"%d개"},
+        {L"search.limit",     L"%d개 (상한)"},
+        {L"ctx.searchhere",     L"이 폴더에서 검색…"},
         {L"kb.slideshow",     L"자동 페이지 넘기기"},
         {L"slideshow.interval",     L"자동 페이지 넘기기 간격"},
         {L"slideshow.seconds",     L"%d초"},
@@ -2251,7 +2318,15 @@ static void LoadKo()
             L"\r\n"
             L"■ 파일 필터링\r\n"
             L"  ・파일 목록 위의 입력란에 문자를 입력하면\r\n"
-            L"    이름이 일치하는 파일만 표시됩니다\r\n"},
+            L"    이름이 일치하는 파일만 표시됩니다\r\n"
+            L"\r\n"
+            L"■ 하위 폴더까지 검색 (깊은 필터)\r\n"
+            L"  ・트리 필터 칸 오른쪽의 돋보기 버튼(Ctrl+Shift+F)을 누르면 필터 칸이 깊이 검색합니다. 다시 누르면 원래대로 돌아갑니다\r\n"
+            L"  ・칸에 이름의 일부를 넣고 Enter를 누르면 트리에서 선택한 폴더 아래를 모두 돕니다 (압축 파일 안은 찾지 않습니다)\r\n"
+            L"  ・트리는 그 폴더까지의 경로와, 이름이 일치한 폴더·압축 파일·이미지·동영상만 남습니다. 일치한 항목은 굵게 표시됩니다\r\n"
+            L"  ・행을 누르면 일반 트리처럼 열립니다 (이미지는 그 폴더를 열고 그 이미지를 표시합니다)\r\n"
+            L"  ・폴더를 오른쪽 클릭해 「이 폴더에서 검색…」을 골라도 그 폴더에서 찾을 수 있습니다\r\n"
+            L"  ・공백으로 나눈 단어는 모두 포함해야 합니다. Esc로 중지, 칸을 비우면 원래 트리로 돌아갑니다\r\n"},
         {L"help.text.settings",
             L"  ・언어와 테마({settings.theme.light} / {settings.theme.dark})는 선택하면 바로 바뀌고\r\n"
             L"    「{settings.ok}」을 누르면 저장됩니다\r\n"
@@ -2428,6 +2503,13 @@ static void LoadEs()
         {L"kb.view_cycle",     L"Cambiar modo de vista"},
         {L"kb.image_only",    L"Solo imagen (modo simple + ocultar barra lateral)"},
         {L"kb.page_list",     L"Lista de miniaturas"},
+        {L"kb.search",     L"Filtro profundo"},
+        {L"ui.search",     L"Filtro profundo (buscar en subcarpetas)"},
+        {L"search.cue",     L"Buscar bajo «%s»…"},
+        {L"search.running",     L"Buscando…"},
+        {L"search.count",     L"%d encontrados"},
+        {L"search.limit",     L"%d encontrados (límite)"},
+        {L"ctx.searchhere",     L"Buscar en esta carpeta…"},
         {L"kb.slideshow",     L"Pasar página automáticamente"},
         {L"slideshow.interval",     L"Intervalo del paso automático"},
         {L"slideshow.seconds",     L"%d segundos"},
@@ -2701,7 +2783,15 @@ static void LoadEs()
             L"\r\n"
             L"■ Filtrar archivos\r\n"
             L"  ・Escriba en el campo situado encima de la lista de archivos\r\n"
-            L"    para mostrar solo los archivos que coincidan\r\n"},
+            L"    para mostrar solo los archivos que coincidan\r\n"
+            L"\r\n"
+            L"■ Buscar en subcarpetas (filtro profundo)\r\n"
+            L"  ・Pulsa el botón de lupa a la derecha del cuadro de filtro del árbol (Ctrl+Shift+F) para que el cuadro busque en profundidad. Púlsalo de nuevo para volver\r\n"
+            L"  ・Escribe parte de un nombre y pulsa Enter para recorrer todas las carpetas bajo la carpeta seleccionada en el árbol (no busca dentro de los comprimidos)\r\n"
+            L"  ・El árbol muestra solo el camino hasta esa carpeta y las carpetas, comprimidos, imágenes y vídeos cuyo nombre coincide, en negrita\r\n"
+            L"  ・Haz clic en una fila para abrirla como en el árbol normal (una imagen abre su carpeta y se muestra)\r\n"
+            L"  ・Haz clic derecho en una carpeta y elige «Buscar en esta carpeta…» para buscar desde allí\r\n"
+            L"  ・Las palabras separadas por espacios deben estar todas en el nombre. Esc detiene; vaciar el cuadro devuelve el árbol\r\n"},
         {L"help.text.settings",
             L"  ・El idioma y el tema ({settings.theme.light} / {settings.theme.dark}) cambian al elegirlos\r\n"
             L"    y se guardan al pulsar \"{settings.ok}\"\r\n"
@@ -2878,6 +2968,13 @@ static void LoadPtBR()
         {L"kb.view_cycle",     L"Alternar modo de exibição"},
         {L"kb.image_only",    L"Só imagem (modo simples + ocultar barra lateral)"},
         {L"kb.page_list",     L"Lista de miniaturas"},
+        {L"kb.search",     L"Filtro profundo"},
+        {L"ui.search",     L"Filtro profundo (pesquisar em subpastas)"},
+        {L"search.cue",     L"Pesquisar em “%s”…"},
+        {L"search.running",     L"Pesquisando…"},
+        {L"search.count",     L"%d encontrados"},
+        {L"search.limit",     L"%d encontrados (limite)"},
+        {L"ctx.searchhere",     L"Pesquisar nesta pasta…"},
         {L"kb.slideshow",     L"Virar página automaticamente"},
         {L"slideshow.interval",     L"Intervalo da virada automática"},
         {L"slideshow.seconds",     L"%d segundos"},
@@ -3151,7 +3248,15 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Filtrar arquivos\r\n"
             L"  ・Digite no campo acima da lista de arquivos\r\n"
-            L"    para mostrar apenas os arquivos correspondentes\r\n"},
+            L"    para mostrar apenas os arquivos correspondentes\r\n"
+            L"\r\n"
+            L"■ Pesquisar em subpastas (filtro profundo)\r\n"
+            L"  ・Pressione o botão de lupa à direita da caixa de filtro da árvore (Ctrl+Shift+F) para que a caixa pesquise em profundidade. Pressione de novo para voltar\r\n"
+            L"  ・Digite parte de um nome e pressione Enter para percorrer todas as pastas abaixo da pasta selecionada na árvore (não procura dentro dos compactados)\r\n"
+            L"  ・A árvore mostra só o caminho até essa pasta e as pastas, compactados, imagens e vídeos cujo nome corresponde, em negrito\r\n"
+            L"  ・Clique em uma linha para abrir como na árvore normal (uma imagem abre a pasta e é mostrada)\r\n"
+            L"  ・Clique com o botão direito em uma pasta e escolha “Pesquisar nesta pasta…” para pesquisar a partir dela\r\n"
+            L"  ・Palavras separadas por espaços precisam estar todas no nome. Esc para; esvaziar a caixa traz a árvore de volta\r\n"},
         {L"help.text.settings",
             L"  ・O idioma e o tema ({settings.theme.light} / {settings.theme.dark}) mudam ao serem escolhidos\r\n"
             L"    e são salvos ao pressionar \"{settings.ok}\"\r\n"
@@ -3328,6 +3433,13 @@ static void LoadFr()
         {L"kb.view_cycle",     L"Changer mode d'affichage"},
         {L"kb.image_only",    L"Image seule (mode simple + masquer la barre latérale)"},
         {L"kb.page_list",     L"Liste des miniatures"},
+        {L"kb.search",     L"Filtre profond"},
+        {L"ui.search",     L"Filtre profond (rechercher dans les sous-dossiers)"},
+        {L"search.cue",     L"Chercher sous « %s »…"},
+        {L"search.running",     L"Recherche…"},
+        {L"search.count",     L"%d trouvés"},
+        {L"search.limit",     L"%d trouvés (limite)"},
+        {L"ctx.searchhere",     L"Rechercher dans ce dossier…"},
         {L"kb.slideshow",     L"Tourner les pages automatiquement"},
         {L"slideshow.interval",     L"Intervalle du défilement automatique"},
         {L"slideshow.seconds",     L"%d secondes"},
@@ -3601,7 +3713,15 @@ static void LoadFr()
             L"\r\n"
             L"■ Filtrer les fichiers\r\n"
             L"  ・Saisissez du texte dans le champ au-dessus de la liste de fichiers\r\n"
-            L"    pour n'afficher que les fichiers correspondants\r\n"},
+            L"    pour n'afficher que les fichiers correspondants\r\n"
+            L"\r\n"
+            L"■ Rechercher dans les sous-dossiers (filtre profond)\r\n"
+            L"  ・Le bouton loupe à droite du champ de filtre de l’arbre (Ctrl+Maj+F) fait chercher le champ en profondeur. Appuyez à nouveau pour revenir\r\n"
+            L"  ・Saisissez une partie du nom et appuyez sur Entrée pour parcourir tous les dossiers sous le dossier sélectionné dans l’arbre (sans regarder dans les archives)\r\n"
+            L"  ・L’arbre n’affiche alors que le chemin jusqu’à ce dossier et les dossiers, archives, images et vidéos dont le nom correspond, en gras\r\n"
+            L"  ・Cliquez sur une ligne pour l’ouvrir comme dans l’arbre normal (une image ouvre son dossier et s’affiche)\r\n"
+            L"  ・Faites un clic droit sur un dossier et choisissez « Rechercher dans ce dossier… » pour chercher à partir de là\r\n"
+            L"  ・Les mots séparés par des espaces doivent tous figurer dans le nom. Échap arrête ; vider le champ rétablit l’arbre\r\n"},
         {L"help.text.settings",
             L"  ・La langue et le thème ({settings.theme.light} / {settings.theme.dark}) changent dès la sélection\r\n"
             L"    et sont enregistrés avec « {settings.ok} »\r\n"
@@ -3778,6 +3898,13 @@ static void LoadDe()
         {L"kb.view_cycle",     L"Ansichtsmodus wechseln"},
         {L"kb.image_only",    L"Nur Bild (einfacher Modus + Seitenleiste ausblenden)"},
         {L"kb.page_list",     L"Miniaturansicht"},
+        {L"kb.search",     L"Tiefer Filter"},
+        {L"ui.search",     L"Tiefer Filter (in Unterordnern suchen)"},
+        {L"search.cue",     L"Unter „%s“ suchen…"},
+        {L"search.running",     L"Suche…"},
+        {L"search.count",     L"%d gefunden"},
+        {L"search.limit",     L"%d gefunden (Grenze)"},
+        {L"ctx.searchhere",     L"In diesem Ordner suchen…"},
         {L"kb.slideshow",     L"Automatisch blättern"},
         {L"slideshow.interval",     L"Intervall für automatisches Blättern"},
         {L"slideshow.seconds",     L"%d Sekunden"},
@@ -4051,7 +4178,15 @@ static void LoadDe()
             L"\r\n"
             L"■ Dateien filtern\r\n"
             L"  ・Geben Sie Text in das Feld über der Dateiliste ein,\r\n"
-            L"    um nur übereinstimmende Dateien anzuzeigen\r\n"},
+            L"    um nur übereinstimmende Dateien anzuzeigen\r\n"
+            L"\r\n"
+            L"■ In Unterordnern suchen (tiefer Filter)\r\n"
+            L"  ・Die Lupen-Schaltfläche rechts neben dem Filterfeld des Baums (Strg+Umschalt+F) lässt das Feld in die Tiefe suchen. Erneut drücken stellt es zurück\r\n"
+            L"  ・Einen Teil des Namens eingeben und Enter drücken: alle Ordner unter dem im Baum gewählten Ordner werden durchsucht (nicht in Archiven)\r\n"
+            L"  ・Der Baum zeigt dann nur den Weg zu diesem Ordner und die passenden Ordner, Archive, Bilder und Videos, fett\r\n"
+            L"  ・Ein Klick auf eine Zeile öffnet sie wie im normalen Baum (ein Bild öffnet seinen Ordner und wird angezeigt)\r\n"
+            L"  ・Rechtsklick auf einen Ordner und „In diesem Ordner suchen…“ sucht von dort aus\r\n"
+            L"  ・Durch Leerzeichen getrennte Wörter müssen alle im Namen stehen. Esc hält an; ein leeres Feld stellt den Baum wieder her\r\n"},
         {L"help.text.settings",
             L"  ・Sprache und Design ({settings.theme.light} / {settings.theme.dark}) wechseln sofort bei der Auswahl\r\n"
             L"    und werden mit \"{settings.ok}\" gespeichert\r\n"
@@ -4228,6 +4363,13 @@ static void LoadRu()
         {L"kb.view_cycle",     L"Переключить режим просмотра"},
         {L"kb.image_only",    L"Только изображение (простой режим + скрыть боковую панель)"},
         {L"kb.page_list",     L"Список миниатюр"},
+        {L"kb.search",     L"Глубокий фильтр"},
+        {L"ui.search",     L"Глубокий фильтр (поиск во вложенных папках)"},
+        {L"search.cue",     L"Искать в «%s»…"},
+        {L"search.running",     L"Поиск…"},
+        {L"search.count",     L"найдено: %d"},
+        {L"search.limit",     L"найдено: %d (предел)"},
+        {L"ctx.searchhere",     L"Искать в этой папке…"},
         {L"kb.slideshow",     L"Автолистание"},
         {L"slideshow.interval",     L"Интервал автолистания"},
         {L"slideshow.seconds",     L"%d с"},
@@ -4501,7 +4643,15 @@ static void LoadRu()
             L"\r\n"
             L"■ Фильтрация файлов\r\n"
             L"  ・Введите текст в поле над списком файлов,\r\n"
-            L"    чтобы показать только совпадающие файлы\r\n"},
+            L"    чтобы показать только совпадающие файлы\r\n"
+            L"\r\n"
+            L"■ Поиск во вложенных папках (глубокий фильтр)\r\n"
+            L"  ・Кнопка с лупой справа от поля фильтра дерева (Ctrl+Shift+F) заставляет поле искать вглубь. Повторное нажатие возвращает как было\r\n"
+            L"  ・Введите часть имени и нажмите Enter: обходятся все папки ниже выбранной в дереве (внутри архивов не ищет)\r\n"
+            L"  ・Дерево показывает только путь до этой папки и подходящие папки, архивы, изображения и видео, жирным\r\n"
+            L"  ・Щелчок по строке открывает её, как в обычном дереве (изображение открывает свою папку и показывается)\r\n"
+            L"  ・Щёлкните папку правой кнопкой и выберите «Искать в этой папке…», чтобы искать оттуда\r\n"
+            L"  ・Слова через пробел должны все быть в имени. Esc останавливает; пустое поле возвращает дерево\r\n"},
         {L"help.text.settings",
             L"  ・Язык и тема ({settings.theme.light} / {settings.theme.dark}) меняются сразу при выборе\r\n"
             L"    и сохраняются кнопкой «{settings.ok}»\r\n"
@@ -4678,6 +4828,13 @@ static void LoadVi()
         {L"kb.view_cycle",     L"Chuyển chế độ xem"},
         {L"kb.image_only",    L"Chỉ ảnh (chế độ đơn giản + ẩn thanh bên)"},
         {L"kb.page_list",     L"Danh sách hình thu nhỏ"},
+        {L"kb.search",     L"Lọc sâu"},
+        {L"ui.search",     L"Lọc sâu (tìm trong thư mục con)"},
+        {L"search.cue",     L"Tìm sâu trong “%s”…"},
+        {L"search.running",     L"Đang tìm…"},
+        {L"search.count",     L"%d kết quả"},
+        {L"search.limit",     L"%d kết quả (giới hạn)"},
+        {L"ctx.searchhere",     L"Tìm trong thư mục này…"},
         {L"kb.slideshow",     L"Tự lật trang"},
         {L"slideshow.interval",     L"Khoảng thời gian tự lật trang"},
         {L"slideshow.seconds",     L"%d giây"},
@@ -4951,7 +5108,15 @@ static void LoadVi()
             L"\r\n"
             L"■ Lọc tệp\r\n"
             L"  ・Nhập văn bản vào ô phía trên danh sách tệp\r\n"
-            L"    để chỉ hiển thị tệp phù hợp\r\n"},
+            L"    để chỉ hiển thị tệp phù hợp\r\n"
+            L"\r\n"
+            L"■ Tìm trong thư mục con (lọc sâu)\r\n"
+            L"  ・Nhấn nút kính lúp bên phải ô lọc của cây (Ctrl+Shift+F) để ô lọc tìm sâu. Nhấn lại để trở về\r\n"
+            L"  ・Nhập một phần tên rồi nhấn Enter để duyệt mọi thư mục dưới thư mục đang chọn trên cây (không tìm bên trong tệp nén)\r\n"
+            L"  ・Cây chỉ còn đường dẫn tới thư mục đó và các thư mục, tệp nén, ảnh, video có tên khớp, in đậm\r\n"
+            L"  ・Nhấp một dòng để mở như cây thường (ảnh sẽ mở thư mục của nó và hiện ảnh)\r\n"
+            L"  ・Nhấp chuột phải vào thư mục và chọn “Tìm trong thư mục này…” để tìm từ đó\r\n"
+            L"  ・Các từ cách nhau bằng dấu cách đều phải có trong tên. Esc để dừng; xóa trống ô để trả lại cây\r\n"},
         {L"help.text.settings",
             L"  ・Ngôn ngữ và giao diện ({settings.theme.light} / {settings.theme.dark}) đổi ngay khi chọn\r\n"
             L"    và được lưu khi nhấn \"{settings.ok}\"\r\n"
@@ -5128,6 +5293,13 @@ static void LoadTh()
         {L"kb.view_cycle",     L"สลับโหมดแสดง"},
         {L"kb.image_only",    L"แสดงเฉพาะภาพ (โหมดเรียบง่าย + ซ่อนแถบข้าง)"},
         {L"kb.page_list",     L"รายการภาพย่อ"},
+        {L"kb.search",     L"กรองแบบลึก"},
+        {L"ui.search",     L"กรองแบบลึก (ค้นในโฟลเดอร์ย่อย)"},
+        {L"search.cue",     L"ค้นลึกใต้ “%s”…"},
+        {L"search.running",     L"กำลังค้นหา…"},
+        {L"search.count",     L"พบ %d รายการ"},
+        {L"search.limit",     L"พบ %d รายการ (สูงสุด)"},
+        {L"ctx.searchhere",     L"ค้นหาในโฟลเดอร์นี้…"},
         {L"kb.slideshow",     L"เปลี่ยนหน้าอัตโนมัติ"},
         {L"slideshow.interval",     L"ช่วงเวลาเปลี่ยนหน้าอัตโนมัติ"},
         {L"slideshow.seconds",     L"%d วินาที"},
@@ -5401,7 +5573,15 @@ static void LoadTh()
             L"\r\n"
             L"■ กรองไฟล์\r\n"
             L"  ・พิมพ์ข้อความในช่องด้านบนรายการไฟล์\r\n"
-            L"    เพื่อแสดงเฉพาะไฟล์ที่ตรงกัน\r\n"},
+            L"    เพื่อแสดงเฉพาะไฟล์ที่ตรงกัน\r\n"
+            L"\r\n"
+            L"■ ค้นในโฟลเดอร์ย่อย (กรองแบบลึก)\r\n"
+            L"  ・กดปุ่มแว่นขยายทางขวาของช่องกรองของต้นไม้ (Ctrl+Shift+F) ช่องกรองจะค้นแบบลึก กดอีกครั้งเพื่อกลับ\r\n"
+            L"  ・พิมพ์ส่วนหนึ่งของชื่อแล้วกด Enter จะไล่ดูทุกโฟลเดอร์ใต้โฟลเดอร์ที่เลือกในต้นไม้ (ไม่ค้นในไฟล์บีบอัด)\r\n"
+            L"  ・ต้นไม้จะเหลือเพียงเส้นทางถึงโฟลเดอร์นั้น และโฟลเดอร์ ไฟล์บีบอัด รูปภาพ วิดีโอที่ชื่อตรง เป็นตัวหนา\r\n"
+            L"  ・คลิกแถวเพื่อเปิดเหมือนต้นไม้ปกติ (รูปภาพจะเปิดโฟลเดอร์ของมันและแสดงรูป)\r\n"
+            L"  ・คลิกขวาที่โฟลเดอร์แล้วเลือก “ค้นหาในโฟลเดอร์นี้…” เพื่อค้นจากที่นั่น\r\n"
+            L"  ・คำที่คั่นด้วยช่องว่างต้องอยู่ในชื่อทั้งหมด Esc เพื่อหยุด ล้างช่องเพื่อคืนต้นไม้เดิม\r\n"},
         {L"help.text.settings",
             L"  ・ภาษาและธีม ({settings.theme.light} / {settings.theme.dark}) เปลี่ยนทันทีที่เลือก\r\n"
             L"    และบันทึกเมื่อกด \"{settings.ok}\"\r\n"

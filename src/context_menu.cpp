@@ -22,6 +22,7 @@
 #include "settings.h"
 #include "text_format.h"
 #include "modal_loop.h"
+#include "command.h"
 #include <algorithm>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -386,6 +387,14 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
 
     AppendMenuW(hMenu, MF_STRING, CTX_OPEN_EXPLORER, I18nGet(L"ctx.explorer").c_str());
     AppendMenuW(hMenu, MF_STRING, CTX_COPY_PATH, I18nGet(L"ctx.copypath").c_str());
+    // フォルダなら、その下を検索画面で探せる（書庫の中は探さない）
+    bool searchable = false;
+    if (!inner)
+    {
+        const DWORD attr = GetFileAttributesW(path.c_str());
+        searchable = attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY);
+        if (searchable) AppendMenuW(hMenu, MF_STRING, CTX_SEARCH_HERE, I18nGet(L"ctx.searchhere").c_str());
+    }
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
 
     // ★が付いていれば、どこで押しても外せる（★の一覧では先頭に出している）
@@ -575,6 +584,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
         }
     }
     else if (cmd == CTX_OPEN_EXPLORER && !path.empty()) ShowInExplorer(path);
+    else if (cmd == CTX_SEARCH_HERE && searchable) BeginDeepSearchAt(path);
     else if (cmd == CTX_COPY_PATH && !path.empty()) CopyToClipboard(hwnd, path);
     else if (cmd == CTX_REMOVE_HISTORY && !path.empty()) RemoveHistoryRow(path);
     else if (cmd == CTX_REMOVE_STAR && !path.empty()) { StarsRemove(path); OnStarsChanged(); }

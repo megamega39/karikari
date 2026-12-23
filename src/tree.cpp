@@ -13,6 +13,8 @@
 #include "i18n.h"
 #include "shelfview.h"
 #include "task_pool.h"
+#include "deep_search.h"
+#include "window.h"
 #include <memory>
 #include <shlobj.h>
 #include <shlwapi.h>
@@ -75,12 +77,13 @@ static int GetIconIndex(const std::wstring& path, bool open = false, bool useFil
 
 // アイコンインデックスを直接指定して挿入
 static HTREEITEM InsertTreeItemWithIcon(HWND hwndTree, HTREEITEM hParent, const std::wstring& text,
-                                         const std::wstring& fullPath, bool hasChildren, int icon, int iconOpen = -1)
+                                         const std::wstring& fullPath, bool hasChildren, int icon, int iconOpen = -1,
+                                         HTREEITEM insertAfter = TVI_LAST)
 {
     if (iconOpen < 0) iconOpen = icon;
     TVINSERTSTRUCTW tvis = {};
     tvis.hParent = hParent;
-    tvis.hInsertAfter = TVI_LAST;
+    tvis.hInsertAfter = insertAfter;
     tvis.item.mask = TVIF_TEXT | TVIF_PARAM | TVIF_CHILDREN | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
     tvis.item.pszText = (LPWSTR)text.c_str();
     tvis.item.lParam = (LPARAM)AllocPathStr(fullPath);
@@ -986,9 +989,12 @@ static void SetTreeItemBold(HWND hwnd, HTREEITEM hItem)
     SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
 }
 
+static void ResetDeepSearch(bool turnOff); // 深い絞り込み（下の方）
+
 // モードを切り替えるとき、絞り込みをやめて欄を空にする（ツリーは呼び出し側が作り直す）
 static void ResetTreeFilterForModeChange()
 {
+    ResetDeepSearch(true); // 深い絞り込みは通常モードだけ。ボタンも戻す
     g_treeFilterLower.clear();
     g_preFilterShapeValid = false;
     g_preFilterShape = {};
@@ -1383,6 +1389,379 @@ static void RebuildNormalTree(HWND hwnd, const NormalTreeShape& shape, bool prun
     g_app.isRevealing = wasRevealing;
 }
 
+// ===== 深い絞り込み（絞り込み欄の横のトグル） =====
+// オンの間、見出しの絞り込み欄は打つたびには絞らず、Enter で「選んでいるフォルダから下」を裏でたどる。
+// 見せ方は今の絞り込みと同じ: 絞る前の形を覚えて作り直し、範囲のフォルダまでの道だけ残して、その下に結果を差し込む。
+// 一致した物は太字。ツリーに画像・動画の行が出るのはこの時だけ
+static bool g_deepOn = false;            // ボタンがオン
+static bool g_deepActive = false;        // 深く探した結果をツリーに出している（g_treeFilterLower も空でない）
+static bool g_deepLimit = false;         // 数が多すぎて止めた
+static std::wstring g_deepScope;         // 探している範囲のフォルダ
+static std::wstring g_deepPendingScope;  // 右クリックの「このフォルダ以下を検索…」で決めた、次に探す範囲
+static std::vector<DeepHit> g_deepHits;  // 出している結果（作り直す時に使う）
+static HTREEITEM g_deepScopeItem = nullptr;
+static std::unordered_set<HTREEITEM> g_deepAutoExpanded; // 一度開いた行（利用者が閉じた行を勝手に開き直さない）
+static std::unordered_map<std::wstring, int> g_deepFileIcon; // 拡張子 → アイコン
+constexpr size_t kDeepMaxHits = 10000;
+
+static void SyncDeepButton()
+{
+    if (g_app.wnd.hwndTreeDeepBtn)
+        SendMessageW(g_app.wnd.hwndTreeDeepBtn, BM_SETCHECK, g_deepOn ? BST_CHECKED : BST_UNCHECKED, 0);
+}
+
+// 見出しの「フォルダ」の所に、探している間と結果の数を出す
+static void UpdateDeepLabel()
+{
+    HWND label = g_app.wnd.hwndFolderLabel;
+    if (!label) return;
+    std::wstring text;
+    if (!g_deepActive) text = I18nGet(L"ui.folder");
+    else if (DeepSearchRunning()) text = I18nGet(L"search.running");
+    else
+    {
+        wchar_t buf[96] = {};
+        swprintf_s(buf, I18nGet(g_deepLimit ? L"search.limit" : L"search.count").c_str(), (int)g_deepHits.size());
+        text = buf;
+    }
+    wchar_t cur[128] = {};
+    GetWindowTextW(label, cur, _countof(cur));
+    if (text == cur) return;
+    SetWindowTextW(label, text.c_str());
+    if (g_app.wnd.hwndMain) LayoutChildren(g_app.wnd.hwndMain); // 文字の長さで欄の幅が変わる
+}
+
+// 次に Enter を押した時に探す範囲。右クリックで決めた所 → ツリーで選んでいるフォルダ（結果の中のフォルダも）
+// → 探している所（結果の画像などを選んでいる時） → 開いているフォルダ
+static std::wstring DeepScopeCandidate()
+{
+    if (!g_deepPendingScope.empty()) return g_deepPendingScope;
+    HWND hwnd = g_app.wnd.hwndTree;
+    HTREEITEM sel = hwnd ? (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0) : nullptr;
+    const std::wstring p = sel ? GetTreeItemPath(sel) : std::wstring();
+    const bool disk = p.size() >= 2 && (p[1] == L':' || (p[0] == L'\\' && p[1] == L'\\'));
+    if (disk && p.find(kArchiveSep) == std::wstring::npos && !IsArchiveFile(p)
+        && SearchKindOf(p.substr(p.find_last_of(L'\\') + 1), false) == SearchKind::None) return p; // 画像・動画の行は範囲にしない
+    if (g_deepActive) return g_deepScope;
+    if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
+        return ParentPath(OuterArchivePath(g_app.nav.currentArchive));
+    return g_app.nav.currentFolder;
+}
+
+std::wstring TreeFilterCue()
+{
+    if (!g_deepOn) return I18nGet(L"ui.filter");
+    std::wstring scope = DeepScopeCandidate();
+    while (scope.size() > 3 && scope.back() == L'\\') scope.pop_back();
+    // 名前はツリーの行と同じ表示名にする（「Downloads」ではなく「ダウンロード」など）。行が無ければパスの最後
+    std::wstring name;
+    if (HWND hwnd = g_app.wnd.hwndTree)
+    {
+        HTREEITEM item = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
+        if (item && _wcsicmp(GetTreeItemPath(item).c_str(), scope.c_str()) != 0) item = nullptr;
+        HTREEITEM root = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+        if (!item && root) item = FindOpenItem(hwnd, root, scope, false);
+        if (!item && root) item = FindOpenItem(hwnd, root, scope, true);
+        if (item) name = TreeItemText(hwnd, item);
+    }
+    if (name.empty())
+    {
+        const size_t pos = scope.find_last_of(L'\\');
+        name = (pos == std::wstring::npos || pos + 1 >= scope.size()) ? scope : scope.substr(pos + 1);
+    }
+    wchar_t buf[512] = {};
+    swprintf_s(buf, I18nGet(L"search.cue").c_str(), name.c_str());
+    return buf;
+}
+
+static void ApplyTreeFilterCue()
+{
+    if (g_app.wnd.hwndTreeFilter)
+        SendMessageW(g_app.wnd.hwndTreeFilter, EM_SETCUEBANNER, TRUE, (LPARAM)TreeFilterCue().c_str());
+}
+
+static HTREEITEM FindChildExact(HWND hwnd, HTREEITEM parent, const std::wstring& path)
+{
+    for (HTREEITEM c = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)parent); c;
+         c = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)c))
+        if (_wcsicmp(GetTreeItemPath(c).c_str(), path.c_str()) == 0) return c;
+    return nullptr;
+}
+
+static bool TreeItemHasChildFlag(HWND hwnd, HTREEITEM h)
+{
+    TVITEMW tvi = {};
+    tvi.mask = TVIF_CHILDREN;
+    tvi.hItem = h;
+    SendMessageW(hwnd, TVM_GETITEMW, 0, (LPARAM)&tvi);
+    return tvi.cChildren != 0;
+}
+
+static int DeepFileIcon(const std::wstring& name)
+{
+    const std::wstring ext = ToLowerW(PathFindExtensionW(name.c_str()));
+    auto it = g_deepFileIcon.find(ext);
+    if (it != g_deepFileIcon.end()) return it->second;
+    SHFILEINFOW sfi = {};
+    SHGetFileInfoW((L"x" + ext).c_str(), FILE_ATTRIBUTE_NORMAL, &sfi, sizeof(sfi),
+        SHGFI_SYSICONINDEX | SHGFI_SMALLICON | SHGFI_USEFILEATTRIBUTES); // 拡張子だけで決める（ディスクに触らない）
+    g_deepFileIcon[ext] = sfi.iIcon;
+    return sfi.iIcon;
+}
+
+// 結果の行を入れる。並びはフォルダが先、名前の順
+static HTREEITEM InsertDeepRow(HWND hwnd, HTREEITEM parent, const std::wstring& name, const std::wstring& path, SearchKind kind)
+{
+    const bool isDir = kind == SearchKind::Folder;
+    HTREEITEM after = TVI_FIRST;
+    for (HTREEITEM c = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)parent); c;
+         c = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)c))
+    {
+        const bool cDir = TreeItemHasChildFlag(hwnd, c);
+        if (isDir != cDir ? isDir : NaturalPathCompare(name, TreeItemText(hwnd, c)) < 0) break;
+        after = c;
+    }
+    int icon, iconOpen;
+    if (isDir && g_genericFolderIcon >= 0) { icon = g_genericFolderIcon; iconOpen = g_genericFolderIconOpen; }
+    else if (kind == SearchKind::Folder || kind == SearchKind::Archive)
+    {
+        icon = GetIconIndex(path, false, true);
+        iconOpen = GetIconIndex(path, true, true);
+    }
+    else icon = iconOpen = DeepFileIcon(name);
+    // 一致したフォルダは子を読まずに ▶ を付ける（開けば中身を読む）。途中のフォルダは結果が入る
+    HTREEITEM h = InsertTreeItemWithIcon(hwnd, parent, name, path, isDir, icon, iconOpen, after);
+    if (!TreeItemHasChildFlag(hwnd, parent))
+    {
+        TVITEMW tvi = {};
+        tvi.mask = TVIF_CHILDREN;
+        tvi.hItem = parent;
+        tvi.cChildren = 1;
+        SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+    }
+    if (g_deepAutoExpanded.insert(parent).second)
+        SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)parent); // 子は入れたので、開いても読み直さない
+    return h;
+}
+
+static void AddDeepHit(HWND hwnd, const DeepHit& hit)
+{
+    if (!g_deepScopeItem) return;
+    const auto parts = SearchRelativeParts(g_deepScope, hit.path);
+    HTREEITEM parent = g_deepScopeItem;
+    std::wstring cur = g_deepScope;
+    for (size_t i = 0; i < parts.size(); i++)
+    {
+        cur = SearchJoinPath(cur, parts[i]);
+        const bool last = i + 1 == parts.size();
+        HTREEITEM h = FindChildExact(hwnd, parent, cur);
+        if (!h) h = InsertDeepRow(hwnd, parent, parts[i], cur, last ? hit.kind : SearchKind::Folder);
+        if (!h) return;
+        if (last) SetTreeItemBold(hwnd, h);
+        parent = h;
+    }
+}
+
+// 範囲のフォルダまでの道だけ残す。範囲のフォルダの子は消す（結果を入れ直す）
+static void PruneToDeepScope(HWND hwnd, HTREEITEM first, const std::unordered_set<HTREEITEM>& chain)
+{
+    for (HTREEITEM h = first; h; )
+    {
+        HTREEITEM next = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h);
+        if (!chain.count(h)) DeleteTreeItem(hwnd, h);
+        else if (h == g_deepScopeItem)
+        {
+            while (HTREEITEM c = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)h))
+                DeleteTreeItem(hwnd, c);
+            TVITEMW tvi = {};
+            tvi.mask = TVIF_CHILDREN;
+            tvi.hItem = h;
+            tvi.cChildren = 0; // 結果が入るまでは ▶ を出さない（押すと中身を全部読んでしまう）
+            SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+            SendMessageW(hwnd, TVM_EXPAND, TVE_COLLAPSE | TVE_COLLAPSERESET, (LPARAM)h);
+        }
+        else PruneToDeepScope(hwnd, (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)h), chain);
+        h = next;
+    }
+}
+
+// 絞る前の形から作り直して、深い絞り込みの形にする（探し始め・F5 などの作り直し）
+static void BuildDeepTree()
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (!hwnd) return;
+    const bool wasRevealing = g_app.isRevealing;
+    g_app.isRevealing = true; // 作り直し・選び直しで画像が切り替わらないようにする
+    HTREEITEM oldSel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
+    const std::wstring oldSelPath = oldSel ? GetTreeItemPath(oldSel) : std::wstring(); // 結果の行を選んでいたら、作り直した後も選ぶ
+
+    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+    InitFolderTree();
+    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+    HTREEITEM root = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+    if (root && !g_preFilterShape.expanded.empty())
+        RestoreExpandedPaths(hwnd, root, g_preFilterShape.expanded);
+
+    root = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0);
+    HTREEITEM scope = root ? FindOpenItem(hwnd, root, g_deepScope, false) : nullptr;
+    if (!scope && root) scope = FindOpenItem(hwnd, root, g_deepScope, true);
+    if (!scope)
+    {
+        // 開いていない所なら、たどって開く
+        SelectTreePath(g_deepScope);
+        g_app.isRevealing = true;
+        SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+        HTREEITEM sel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
+        if (sel && _wcsicmp(GetTreeItemPath(sel).c_str(), g_deepScope.c_str()) == 0) scope = sel;
+    }
+    g_deepScopeItem = scope;
+    g_deepAutoExpanded.clear();
+    if (scope)
+    {
+        std::unordered_set<HTREEITEM> chain;
+        for (HTREEITEM h = scope; h; h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_PARENT, (LPARAM)h))
+            chain.insert(h);
+        PruneToDeepScope(hwnd, (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0), chain);
+        for (const auto& hit : g_deepHits) AddDeepHit(hwnd, hit);
+        HTREEITEM sel = scope;
+        if (!oldSelPath.empty() && _wcsicmp(oldSelPath.c_str(), g_deepScope.c_str()) != 0)
+        {
+            HTREEITEM h = scope;
+            std::wstring cur = g_deepScope;
+            for (const auto& part : SearchRelativeParts(g_deepScope, oldSelPath))
+            {
+                cur = SearchJoinPath(cur, part);
+                if (!(h = FindChildExact(hwnd, h, cur))) break;
+            }
+            if (h) sel = h;
+        }
+        SendMessageW(hwnd, TVM_SELECTITEM, TVGN_CARET, (LPARAM)sel);
+    }
+    SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
+    if (scope) SendMessageW(hwnd, TVM_ENSUREVISIBLE, 0, (LPARAM)scope);
+    InvalidateRect(hwnd, nullptr, TRUE);
+    g_app.isRevealing = wasRevealing;
+}
+
+// 深い結果をやめる（ツリーは呼び出し側が戻す）。turnOff ならボタンもオフにする
+static void ResetDeepSearch(bool turnOff)
+{
+    DeepSearchStop();
+    const bool wasActive = g_deepActive;
+    g_deepActive = false;
+    g_deepLimit = false;
+    g_deepHits.clear();
+    g_deepScopeItem = nullptr;
+    g_deepAutoExpanded.clear();
+    g_deepPendingScope.clear();
+    if (turnOff && g_deepOn)
+    {
+        g_deepOn = false;
+        SyncDeepButton();
+        ApplyTreeFilterCue();
+    }
+    if (wasActive) UpdateDeepLabel();
+}
+
+bool IsTreeDeepSearch() { return g_deepOn; }
+
+void SetTreeDeepSearch(bool on)
+{
+    if (g_deepOn == on) return;
+    // 欄を空にして、絞り込む前のツリーに戻す（今の絞り込み・深い結果のどちらも）
+    SetTreeFilter(L"");
+    g_deepOn = on;
+    g_deepPendingScope.clear();
+    if (g_app.wnd.hwndTreeFilter && GetWindowTextLengthW(g_app.wnd.hwndTreeFilter) > 0)
+        SetWindowTextW(g_app.wnd.hwndTreeFilter, L""); // 打ち終わり待ちのタイマーが来ても、空なので何もしない
+    SyncDeepButton();
+    ApplyTreeFilterCue();
+}
+
+void SetTreeDeepScope(const std::wstring& folder)
+{
+    g_deepPendingScope = folder;
+    ApplyTreeFilterCue();
+}
+
+void RefreshTreeFilterCue()
+{
+    if (g_deepOn) ApplyTreeFilterCue();
+}
+
+void OnTreeSelectionForDeep()
+{
+    if (!g_deepOn) return;
+    g_deepPendingScope.clear(); // 右クリックで決めた範囲より、後で選んだ行を優先する
+    ApplyTreeFilterCue();
+}
+
+void StartTreeDeepSearch(const std::wstring& text)
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (!hwnd || !g_deepOn || g_treeMode != 0) return;
+    const auto terms = SearchTerms(text);
+    if (terms.empty()) { SetTreeFilter(L""); return; }
+    std::wstring scope = DeepScopeCandidate();
+    while (scope.size() > 3 && scope.back() == L'\\') scope.pop_back();
+    if (scope.empty()) return;
+
+    DeepSearchStop();
+    if (!g_preFilterShapeValid)
+    {
+        g_preFilterShape = CaptureNormalTree(hwnd);
+        g_preFilterShapeValid = true;
+    }
+    g_treeFilterLower = ToLowerW(text); // 絞り込み中の印（作り直し・モード切り替え・戻し方を今の絞り込みと共有する）
+    g_deepPendingScope.clear();
+    g_deepActive = true;
+    g_deepLimit = false;
+    g_deepScope = scope;
+    g_deepHits.clear();
+    BuildDeepTree();
+    DeepSearchStart(g_app.wnd.hwndMain, scope, terms);
+    UpdateDeepLabel();
+}
+
+void StopTreeDeepSearch()
+{
+    if (!DeepSearchRunning()) return;
+    DeepSearchStop();
+    UpdateDeepLabel();
+}
+
+void OnTreeDeepResults()
+{
+    std::vector<DeepHit> hits = DeepSearchTake();
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (hits.empty() || !hwnd || !g_deepActive || g_treeMode != 0) return;
+    const bool wasRevealing = g_app.isRevealing;
+    g_app.isRevealing = true;
+    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+    for (auto& h : hits)
+    {
+        if (g_deepHits.size() >= kDeepMaxHits)
+        {
+            g_deepLimit = true;
+            DeepSearchStop();
+            break;
+        }
+        AddDeepHit(hwnd, h);
+        g_deepHits.push_back(std::move(h));
+    }
+    SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(hwnd, nullptr, TRUE);
+    g_app.isRevealing = wasRevealing;
+    UpdateDeepLabel();
+}
+
+void OnTreeDeepDone(LPARAM serial)
+{
+    if (!DeepSearchFinished(serial)) return;
+    OnTreeDeepResults();
+    UpdateDeepLabel();
+}
+
 void RefreshTree()
 {
     HWND hwnd = g_app.wnd.hwndTree;
@@ -1398,7 +1777,9 @@ void RefreshTree()
     if (IsListTreeMode(g_treeMode)) { g_normalTreeKept = false; return; } // 履歴・★モードはツリー不使用。戻る時に作り直す
 
     // 通常モード: 展開状態+スクロール位置を保持して再構築
-    if (g_preFilterShapeValid && !g_treeFilterLower.empty())
+    if (g_deepActive && g_preFilterShapeValid)
+        BuildDeepTree(); // 深い絞り込みは、覚えた結果で同じ形に作り直す
+    else if (g_preFilterShapeValid && !g_treeFilterLower.empty())
         RebuildNormalTree(hwnd, g_preFilterShape, true);
     else
         RebuildNormalTree(hwnd, CaptureNormalTree(hwnd), false);
@@ -1408,6 +1789,8 @@ void RefreshTree()
 void SetTreeFilter(const std::wstring& text)
 {
     const std::wstring lower = ToLowerW(text);
+    if (g_deepOn && g_treeMode == 0 && !lower.empty()) return; // 深い絞り込みは Enter で（StartTreeDeepSearch）
+    if (lower.empty() && g_deepActive) ResetDeepSearch(false);
     if (lower == g_treeFilterLower) return;
     HWND hwnd = g_app.wnd.hwndTree;
 

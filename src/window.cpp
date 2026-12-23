@@ -43,6 +43,7 @@
 #include <uxtheme.h>
 #include "stream_cache.h"
 #include "slideshow.h"
+#include "deep_search.h"
 #include <atomic>
 #include <tuple>
 #include <unordered_set>
@@ -212,6 +213,21 @@ static LRESULT CALLBACK TreeScrollBtnProc(HWND hwnd, UINT msg, WPARAM wParam, LP
 static void UpdateTreeScrollTips(UINT msg) // TTM_ADDTOOLW / TTM_UPDATETIPTEXTW
 {
     auto& w = g_app.wnd;
+    if (w.hwndTreeDeepBtn)
+    {
+        // 深い絞り込みのトグル: 名前と割り当てたキー
+        static std::wstring deepTip;
+        deepTip = I18nGet(L"ui.search");
+        for (auto& kb : GetKeyBindings())
+            if (kb.action == L"search" && !kb.keys.empty()) { deepTip += L" (" + KeyBindingToString(kb) + L")"; break; }
+        TOOLINFOW ti = {};
+        ti.cbSize = sizeof(ti);
+        ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+        ti.hwnd = w.hwndMain;
+        ti.uId = (UINT_PTR)w.hwndTreeDeepBtn;
+        ti.lpszText = const_cast<wchar_t*>(deepTip.c_str());
+        SendMessageW(g_treeScrollTip, msg, 0, (LPARAM)&ti);
+    }
     static const wchar_t* const keys[] = { L"ui.treetop", L"ui.treereveal", L"ui.treebottom" };
     auto& s = g_sortLabel;
     for (int i = 0; i < 10; i++)
@@ -268,6 +284,11 @@ static void CreateTreeScrollButtons(HWND main, HINSTANCE hInst)
         return h;
     };
     w.hwndTreeSortDirBtn = makeDir(main, 0);
+    // 深い絞り込みのトグル（押された見た目のままにするため、チェックを自分で付け外しする押しボタン）
+    w.hwndTreeDeepBtn = CreateWindowExW(0, L"BUTTON", L"\uE721", WS_CHILD | BS_CHECKBOX | BS_PUSHLIKE,
+        0, 0, kTreeScrollBtnW, 22, main, (HMENU)(UINT_PTR)IDM_NAV_SEARCH, hInst, nullptr);
+    SendMessageW(w.hwndTreeDeepBtn, WM_SETFONT, (WPARAM)font, TRUE);
+    SetWindowSubclass(w.hwndTreeDeepBtn, TreeScrollBtnProc, 0x5453, 0);
     w.hwndTreeHeaderPad = CreateWindowExW(0, L"STATIC", L"", WS_CHILD, 0, 0, 17, 24, main, nullptr, hInst, nullptr);
     w.hwndBookshelfSortDirBtn = makeDir(w.hwndBookshelfToolbar, WS_VISIBLE);
 
@@ -292,12 +313,42 @@ static void ApplyThemeToChildren()
     ThemeApplyControl(w.hwndTreeSortBtn);
     ThemeApplyControl(w.hwndBookshelfSortBtn);
     ThemeApplyControl(w.hwndTreeSortDirBtn);
+    ThemeApplyControl(w.hwndTreeDeepBtn);
     ThemeApplyControl(w.hwndBookshelfSortDirBtn);
     for (HWND h : w.hwndTreeScrollBtn) ThemeApplyControl(h);
     for (HWND h : w.hwndBookshelfScrollBtn) ThemeApplyControl(h);
     ThemeApplyTooltip(g_treeScrollTip);
     ThemeApplyControl(GetDlgItem(w.hwndBookshelfToolbar, IDM_BOOKSHELF_CLEAR)); // 全削除
     ThemeApplyControl(FindWindowExW(w.hwndHistoryToolbar, nullptr, L"BUTTON", nullptr));
+}
+
+// ツリーの絞り込み欄: 深い絞り込み（検索ボタン）の間は、Enter で探し、Esc で止める
+static LRESULT CALLBACK TreeFilterKeyProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_KEYDOWN:
+        if (IsTreeDeepSearch() && wp == VK_RETURN) { StartTreeDeepSearch(WindowText(h)); return 0; }
+        if (IsTreeDeepSearch() && wp == VK_ESCAPE)
+        {
+            // 探している途中なら止める（見つけた分は残す）。止まっていれば欄を空にして元のツリーに戻す。空ならメイン窓へ
+            if (DeepSearchRunning()) StopTreeDeepSearch();
+            else if (GetWindowTextLengthW(h) > 0) { SetWindowTextW(h, L""); SetTreeFilter(L""); }
+            else SetFocus(g_app.wnd.hwndMain);
+            return 0;
+        }
+        break;
+    case WM_CHAR:
+        if (IsTreeDeepSearch() && (wp == L'\r' || wp == 0x1B)) return 0; // 鳴らさない
+        break;
+    case WM_SETFOCUS:
+        RefreshTreeFilterCue(); // 選んでいるフォルダが変わっていれば、案内の範囲を合わせる
+        break;
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(h, TreeFilterKeyProc, id);
+        break;
+    }
+    return DefSubclassProc(h, msg, wp, lp);
 }
 
 void ApplyThemeToMainWindow()
@@ -388,7 +439,7 @@ void RebuildUI()
     if (g_app.wnd.hwndHistoryFilter)
         SendMessageW(g_app.wnd.hwndHistoryFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
     if (g_app.wnd.hwndTreeFilter)
-        SendMessageW(g_app.wnd.hwndTreeFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
+        SendMessageW(g_app.wnd.hwndTreeFilter, EM_SETCUEBANNER, TRUE, (LPARAM)TreeFilterCue().c_str());
 
     // ツリー再構築（展開状態とスクロール位置を保持）
     RefreshTree();
@@ -563,6 +614,7 @@ static void ApplyUiVisibility(bool show)
     set(w.hwndList, v.sidebar);
     set(w.hwndTree, v.tree);
     set(w.hwndTreeFilter, v.tree && g_treeFilterW >= 24);
+    set(w.hwndTreeDeepBtn, v.tree && v.folderHeader && g_treeFilterW >= 24); // 深い絞り込みは通常モードだけ
     set(w.hwndFolderLabel, v.folderHeader);
     set(w.hwndTreeSortBtn, v.folderHeader);
     set(w.hwndTreeSortDirBtn, v.folderHeader);
@@ -639,7 +691,8 @@ void LayoutChildren(HWND hwndParent)
         // フィルター欄: 見出しの文字の右から、一番上へ…のボタンの左まで
         const bool shelf = GetTreeMode() == 1;
         g_treeFilterX = shelf ? g_shelfHeader.used : folderTextW;
-        const int right = hw - g_sortNameW - kTreeSortDirW - g_treeButtons[shelf ? 1 : 0] * kTreeScrollBtnW - 2;
+        const int right = hw - g_sortNameW - kTreeSortDirW - g_treeButtons[shelf ? 1 : 0] * kTreeScrollBtnW - 2
+                          - (shelf ? 0 : kTreeScrollBtnW); // 通常モードは欄の右に深い絞り込みのトグル
         g_treeFilterW = std::max(0, right - g_treeFilterX);
     }
     // ツールバーを画像に重ねるか（動画は帯を取る。mpv の窓の上には重ねない）
@@ -835,6 +888,11 @@ void LayoutChildren(HWND hwndParent)
     // ツリーのフィルター（見出しの行の中）。履歴モードは履歴の見出しに欄があるので出さない
     if (g_app.wnd.hwndTreeFilter)
         PlaceChild(g_app.wnd.hwndTreeFilter, g_treeFilterX, sideY + 1, g_treeFilterW, headerH - 2);
+    if (g_app.wnd.hwndTreeDeepBtn && GetTreeMode() != 1)
+    {
+        const int btnH = 22;
+        PlaceChild(g_app.wnd.hwndTreeDeepBtn, g_treeFilterX + g_treeFilterW + 1, sideY + (headerH - btnH) / 2, kTreeScrollBtnW, btnH);
+    }
 
     if (g_app.wnd.hwndTree)
         PlaceChild(g_app.wnd.hwndTree, 0, sideY + headerH, leftW, treeH);
@@ -1852,6 +1910,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         }
         else if (pnm->code == TVN_SELCHANGEDW)
         {
+            if (GetTreeMode() == 0) OnTreeSelectionForDeep(); // 深い絞り込みの案内（探す範囲）を選んだ行に合わせる
             if (!g_app.isRevealing)
             {
                 auto pnmtv = (LPNMTREEVIEWW)pnm;
@@ -2639,9 +2698,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         SendMessageW(g_app.wnd.hwndTreeFilter, WM_SETFONT, SendMessageW(g_app.wnd.hwndFilterBox, WM_GETFONT, 0, 0), TRUE);
         ThemeAttachFilter(g_app.wnd.hwndTreeFilter);
         SendMessageW(g_app.wnd.hwndTreeFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
+        // 深い絞り込み（検索ボタン）の間は、Enter で探し、Esc で止める
+        SetWindowSubclass(g_app.wnd.hwndTreeFilter, TreeFilterKeyProc, 0x5444, 0);
         // 欄は見出しの行（フォルダの文字・本棚の見出し）の上に重ねる。見出しが欄を塗りつぶさないように、
         // 欄を前面に出し、見出しは重なった兄弟を避けて描くようにする
         SetWindowPos(g_app.wnd.hwndTreeFilter, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        // 深い絞り込みのトグルも見出しの上に重なるので、同じく前面に出す（出さないと見出しが描き直された時に塗りつぶされて消える）
+        if (g_app.wnd.hwndTreeDeepBtn)
+            SetWindowPos(g_app.wnd.hwndTreeDeepBtn, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         for (HWND h : { g_app.wnd.hwndFolderLabel, g_app.wnd.hwndBookshelfToolbar })
             if (h) SetWindowLongPtrW(h, GWL_STYLE, GetWindowLongPtrW(h, GWL_STYLE) | WS_CLIPSIBLINGS);
 
@@ -3261,6 +3325,13 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_TREE_LISTED: // ツリーの ▶ で開いたフォルダの中身を読み終えた
         OnTreeListed(lParam);
+        return 0;
+
+    case WM_DEEP_SEARCH_RESULTS: // 深い絞り込みで見つかった物が溜まった
+        OnTreeDeepResults();
+        return 0;
+    case WM_DEEP_SEARCH_DONE:
+        OnTreeDeepDone(lParam);
         return 0;
 
     // WM_DEFERRED_INIT は廃止（WM_CREATE 内で同期実行に統合）
