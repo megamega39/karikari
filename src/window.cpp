@@ -47,6 +47,7 @@
 #include <atomic>
 #include <tuple>
 #include <unordered_set>
+#include "edit_menu.h"
 
 // グローバルUIフォント
 HFONT g_uiFont = nullptr;
@@ -2680,6 +2681,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
             SendMessageW(g_app.wnd.hwndFilterBox, WM_SETFONT, (WPARAM)hFilterFont, TRUE);
             ThemeAttachFilter(g_app.wnd.hwndFilterBox);
+            AttachEditMenu(g_app.wnd.hwndFilterBox); // 右クリックのメニューを 6 つの項目だけに
             SendMessageW(g_app.wnd.hwndFilterBox, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
         }
         // フィルター右横パッド（スクロールバー幅分の灰色背景）
@@ -2697,6 +2699,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             hwnd, nullptr, hInst, nullptr);
         SendMessageW(g_app.wnd.hwndTreeFilter, WM_SETFONT, SendMessageW(g_app.wnd.hwndFilterBox, WM_GETFONT, 0, 0), TRUE);
         ThemeAttachFilter(g_app.wnd.hwndTreeFilter);
+        AttachEditMenu(g_app.wnd.hwndTreeFilter);
         SendMessageW(g_app.wnd.hwndTreeFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
         // 深い絞り込み（検索ボタン）の間は、Enter で探し、Esc で止める
         SetWindowSubclass(g_app.wnd.hwndTreeFilter, TreeFilterKeyProc, 0x5444, 0);
@@ -2765,6 +2768,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 128, 1, 100, 22, g_app.wnd.hwndHistoryToolbar, nullptr, hInst, nullptr);
             SendMessageW(g_app.wnd.hwndHistoryFilter, WM_SETFONT, (WPARAM)hHistFont, TRUE);
             ThemeAttachFilter(g_app.wnd.hwndHistoryFilter);
+            AttachEditMenu(g_app.wnd.hwndHistoryFilter);
             SendMessageW(g_app.wnd.hwndHistoryFilter, EM_SETCUEBANNER, TRUE, (LPARAM)I18nGet(L"ui.filter").c_str());
 
             // STATICの子コントロールのWM_COMMANDをメインウィンドウに転送

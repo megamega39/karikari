@@ -50,6 +50,7 @@ add_executable(karikari WIN32
     src/viewer_toolbar.cpp
     src/slideshow.cpp
     src/deep_search.cpp
+    src/edit_menu.cpp
     src/gesture_overlay.cpp
     src/karikari.manifest
     res/karikari.rc

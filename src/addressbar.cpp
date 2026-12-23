@@ -5,6 +5,7 @@
 #include "window.h"
 #include "nav.h"
 #include "i18n.h"
+#include "edit_menu.h"
 
 static HFONT g_addrFont = nullptr;
 static HFONT g_addrFontBold = nullptr;
@@ -310,6 +311,7 @@ void CreateAddressBar(HWND parent, HINSTANCE hInst)
 
     // サブクラス化
     g_origEditProc = (WNDPROC)SetWindowLongPtrW(g_app.wnd.hwndAddressEdit, GWLP_WNDPROC, (LONG_PTR)EditSubProc);
+    AttachEditMenu(g_app.wnd.hwndAddressEdit); // 右クリックのメニューを 6 つの項目だけに
     SetWindowLongPtrW(g_breadcrumb, GWLP_WNDPROC, (LONG_PTR)BreadcrumbSubProc);
 }
 
