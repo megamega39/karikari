@@ -102,6 +102,18 @@ TEST(CacheDefaultTest, Migrate)
     for (int v : { 50, 256, 300, 511, 513, 1000, 2000 }) { EXPECT_EQ(MigrateCacheMB(v, 0), v); EXPECT_EQ(MigrateCacheMB(v, 1), v); }
 }
 
+// 一番上の列のボタンの大きさ（settings.h の ScaleNavBar）
+TEST(NavBarScaleTest, Scale)
+{
+    EXPECT_EQ(AppSettings().navBarScale, 100);
+    EXPECT_EQ(ScaleNavBar(52, 100), 52); // 100% は元の大きさのまま
+    EXPECT_EQ(ScaleNavBar(36, 100), 36);
+    EXPECT_EQ(ScaleNavBar(52, 50), 26);
+    EXPECT_EQ(ScaleNavBar(27, 50), 14);  // 13.5 は四捨五入
+    EXPECT_EQ(ScaleNavBar(58, 75), 44);  // 43.5
+    EXPECT_EQ(ScaleNavBar(1, 1), 1);     // 1 より小さくしない
+}
+
 TEST(CachePolicyTest, Threads)
 {
     Cache c; std::mutex m; c.SetMax(200);

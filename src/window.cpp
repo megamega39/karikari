@@ -670,13 +670,13 @@ void LayoutChildren(HWND hwndParent)
     if (dpi != cachedDpi)
     {
         cachedDpi = dpi;
-        kNavBarH = DpiScale(kNavBarH_96, dpi);
         kAddrBarH = DpiScale(kAddrBarH_96, dpi);
         kSplitterW = DpiScale(kSplitterW_96, dpi);
         kMainSplitterW = DpiScale(kMainSplitterW_96, dpi);
         kViewerToolbarH = DpiScale(kViewerToolbarH_96, dpi);
         kMinPanelSize = DpiScale(kMinPanelSize_96, dpi);
     }
+    kNavBarH = DpiScale(ScaleNavBar(kNavBarH_96, GetCachedSettings().navBarScale), dpi); // 設定のボタンの大きさ（%）に合わせる
 
     {
         const int w = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kMainSplitterW);

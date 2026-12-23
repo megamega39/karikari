@@ -20,6 +20,7 @@
 #include "text_format.h"
 #include "click_zones.h"
 #include "viewer.h"
+#include "navbar.h"
 #include <shlwapi.h>
 #include <windowsx.h>
 #include <commctrl.h>
@@ -130,6 +131,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"thumbDiskCache", s.thumbDiskCache);
     JsonGetInt(json, L"thumbDiskCacheMB", s.thumbDiskCacheMB);
     JsonGetInt(json, L"fontSize", s.fontSize);
+    JsonGetInt(json, L"navBarScale", s.navBarScale);
     JsonGetInt(json, L"theme", s.theme);
     JsonGetString(json, L"treeSortMode", s.treeSortMode);
     JsonGetBool(json, L"treeSortDescending", s.treeSortDescending);
@@ -191,6 +193,7 @@ bool LoadSettings(AppSettings& s)
     s.previewSize = std::max(100, std::min(s.previewSize, 1024));
     s.thumbDiskCacheMB = std::max(50, std::min(s.thumbDiskCacheMB, 10000));
     s.fontSize = std::max(6, std::min(s.fontSize, 24));
+    s.navBarScale = std::max(kNavBarScaleMin, std::min(s.navBarScale, kNavBarScaleMax));
     s.cacheSizeMB = std::max(50, std::min(s.cacheSizeMB, 2000));
     s.theme = SanitizeThemeMode(s.theme);
     s.viewMode = std::max(0, std::min(s.viewMode, 2));
@@ -238,6 +241,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"thumbDiskCache\": " + std::wstring(s.thumbDiskCache ? L"true" : L"false") + L",\n";
     json += L"  \"thumbDiskCacheMB\": " + std::to_wstring(s.thumbDiskCacheMB) + L",\n";
     json += L"  \"fontSize\": " + std::to_wstring(s.fontSize) + L",\n";
+    json += L"  \"navBarScale\": " + std::to_wstring(s.navBarScale) + L",\n";
     json += L"  \"theme\": " + std::to_wstring(s.theme) + L",\n";
     json += L"  \"treeSortMode\": \"" + EscapeJsonPath(s.treeSortMode) + L"\",\n";
     json += L"  \"treeSortDescending\": " + std::wstring(s.treeSortDescending ? L"true" : L"false") + L",\n";
@@ -399,6 +403,7 @@ enum {
     IDC_ZONE_EDGE = 280,  // 操作する場所の広さ（%）
     IDC_ZONE_PREVIEW = 281, // その広さの図
     IDC_ZONE_MORE = 282,  // 場所を増やす
+    IDC_NAVBAR_SCALE = 283, // ナビバーのボタンの大きさ（%）
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -1672,6 +1677,7 @@ static const NumberSetting kNumberSettings[] = {
     { IDC_THUMB_EDIT,   &AppSettings::thumbnailSize, 64, 384 },
     { IDC_PREVIEW_EDIT, &AppSettings::previewSize,   64, 1024 },
     { IDC_FONT_EDIT,    &AppSettings::fontSize,      6, 24 },
+    { IDC_NAVBAR_SCALE, &AppSettings::navBarScale,   kNavBarScaleMin, kNavBarScaleMax },
     { IDC_THUMB_DISK_MB, &AppSettings::thumbDiskCacheMB, 50, 10000 },
     { IDC_ZONE_EDGE,    &AppSettings::clickZoneEdge, kClickZoneEdgeMin, kClickZoneEdgeMax },
 };
@@ -1922,6 +1928,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             if (ThemeSetMode(s.theme)) ApplyThemeToMainWindow();
             ApplyPageButtonOrder(s.reversePageButtons);
             ApplyFontSize(s.fontSize);
+            ApplyNavBarScale(); // 列の高さが変わるので、下の LayoutChildren より前に
             ApplyThumbnailSize(s.thumbnailSize);
             ApplyPreviewSize(s.previewSize);
             if (g_app.showAddressBar != s.showAddressBar)
@@ -2142,6 +2149,8 @@ void ShowSettingsDialog(HWND hwndParent)
     Note(L"settings.previewsize.note", false);
     NumberOf(IDC_FONT_EDIT, L"settings.fontsize");
     Note(L"settings.fontsize.note", false);
+    NumberOf(IDC_NAVBAR_SCALE, L"settings.navbarscale");
+    Note(L"settings.navbarscale.note", false);
     Section(L"settings.uisection"); // バーなどを出すかどうか
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
     Check(IDC_SHOW_STATUS, L"settings.showstatus");

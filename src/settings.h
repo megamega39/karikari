@@ -5,6 +5,14 @@
 constexpr int kDefaultCacheMB = 1024;
 constexpr int kCacheDefaultVersion = 1; // 既定値を変えた回数
 constexpr int kShelfCoverMin = 120, kShelfCoverMax = 520; // 右の一覧のサムネイルの幅の範囲（96 DPI で）
+constexpr int kNavBarScaleMin = 50, kNavBarScaleMax = 100; // 一番上の列のボタンの大きさの範囲（%）
+
+// 一番上の列の大きさ（ピクセル）に割合を掛ける。四捨五入し、1 より小さくはしない
+inline int ScaleNavBar(int value, int percent)
+{
+    const int v = (value * percent + 50) / 100;
+    return v < 1 ? 1 : v;
+}
 
 // 以前の既定値（512）のままの設定を、一度だけ新しい既定値にする。印が保存された後に選んだ 512 は変えない
 inline int MigrateCacheMB(int saved, int savedVersion)
@@ -41,6 +49,7 @@ struct AppSettings {
     int thumbDiskCacheMB = 500;       // その上限（超えたら長く使っていない物から消す）
     int theme = 0;                    // 0=ライト, 1=ダーク
     int fontSize = 9;                 // フォントサイズ
+    int navBarScale = 100;            // 一番上の列（ナビバー）のボタンの大きさ（%、50〜100。100 が元の大きさ）
     std::wstring treeSortMode = L"Name";  // ツリーソート: Name/Date/Size/Type
     bool treeSortDescending = false;      // ツリーソート降順
     int viewMode = 0;                     // 0=自動, 1=単独, 2=見開き
