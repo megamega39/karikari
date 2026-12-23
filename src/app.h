@@ -285,7 +285,7 @@ struct AppState {
     bool showBars = true;             // アドレス/ツール/ステータス 3 バー一括表示
     bool showSidebar = true;          // 左サイドバー（ツリー + ファイルリスト）表示
     bool showNavBar = true;           // ナビゲーションバー（戻る/進む等）表示
-    bool showAddressBar = true;       // アドレスバー表示
+    bool showAddressBar = false;      // アドレスバー表示（初期値はオフ。settings.h）
     bool showStatusBar = false;       // ステータスバー表示（設定。初期値はオフ）
     bool simpleMode = false;          // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false; // シンプルモードでもビューアーのツールバーを出す

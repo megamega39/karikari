@@ -53,7 +53,7 @@ struct AppSettings {
     bool showBars = true;                 // 3 バー一括表示（アドレス/ツール/ステータス）
     bool showSidebar = true;              // 左サイドバー（ツリー + ファイルリスト）表示
     bool showNavBar = true;               // ナビゲーションバー表示
-    bool showAddressBar = true;           // アドレスバー表示（バーを隠す・シンプルモードとは別に、これだけ隠せる）
+    bool showAddressBar = false;          // アドレスバー表示（バーを隠す・シンプルモードとは別に、これだけ隠せる）。初期値はオフ（ユーザーの希望。使う人は少ない）
     bool showStatusBar = false;           // ステータスバー表示（アドレスバーと同じく、これだけ隠せる）。初期値はオフ（ユーザーの希望）
     bool autoHideViewerToolbar = false;   // ビューアーのツールバーは、カーソルが帯に入った時だけ画像の上に出す
     bool pageGauge = true;                // 画像だけを表示している時、下にカーソルを寄せるとページゲージを出す
