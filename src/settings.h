@@ -64,6 +64,7 @@ struct AppSettings {
     int gestureButton = 0;              // ジェスチャーのボタン（GestureButton*。左はビューアーだけ）
     bool reversePageButtons = true;       // ページ送りボタンと端のクリックを左右逆にする（左が 最後・次）。初期値は漫画向きにオン
     int slideshowSeconds = 5;             // 自動ページ送りの間隔（秒。slideshow.cpp）
+    bool slideshowShuffle = false;        // 自動ページ送りで、今のフォルダ・書庫の中からランダムに出す
     bool clickZones = true;               // 画像のクリックで操作する（3×3 の 9 マス。click_zones.h）
     std::wstring clickZoneActions[kClickZoneCount]; // 各マスの操作（click_zones.h の並び。空＝既定、"none"＝なし、他は操作の名前）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）

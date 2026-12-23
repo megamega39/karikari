@@ -2,6 +2,7 @@
 // - 間隔は設定 slideshowSeconds（ツールバーのボタンの右クリックで選ぶ）。動いているかどうかは覚えない
 // - 最後のページでは「端でループする」に従う（GoToNextView が見る）。ループしない時は止まる
 // - 手でページを替えても続け、待ち時間は最初から（GoToFile から SlideshowOnPageShown）
+// - シャッフル（設定 slideshowShuffle）: 送るたびに今のフォルダ・書庫の中からくじで選ぶ。止まらない。手でめくる時は普通の順
 #include "slideshow.h"
 #include "slideshow_logic.h"
 #include "app.h"
@@ -11,6 +12,7 @@
 #include "shelfview.h"
 #include "viewer_toolbar.h"
 #include <string>
+#include <random>
 
 static bool g_running = false;
 
@@ -56,6 +58,12 @@ void SlideshowTick()
         g_app.nav.isMediaMode, !g_app.viewer.missingPath.empty());
     if (step == SlideshowStep::Stop) { SlideshowStop(); return; }
     if (step == SlideshowStep::Wait) return; // 次の時間にもう一度見る
+    if (GetCachedSettings().slideshowShuffle)
+    {
+        static std::mt19937 rng{ std::random_device{}() };
+        GoToFile(SlideshowRandomIndex((int)g_app.nav.viewableFiles.size(), (unsigned)rng()));
+        return;
+    }
     const int before = g_app.nav.currentFileIndex;
     GoToNextView();
     if (SlideshowReachedEnd(before, g_app.nav.currentFileIndex)) SlideshowStop();
@@ -74,8 +82,13 @@ void SlideshowShowIntervalMenu(POINT pt)
         swprintf_s(buf, I18nGet(kSeconds[i] == 1 ? L"slideshow.second1" : L"slideshow.seconds").c_str(), kSeconds[i]); // 1 は単数形
         AppendMenuW(menu, MF_STRING | (kSeconds[i] == cur ? MF_CHECKED : 0), 100 + i, buf);
     }
+    constexpr int kShuffleCmd = 200;
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING | (GetCachedSettings().slideshowShuffle ? MF_CHECKED : 0), kShuffleCmd,
+        I18nGet(L"slideshow.shuffle").c_str());
     const int cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, g_app.wnd.hwndMain, nullptr);
     DestroyMenu(menu);
+    if (cmd == kShuffleCmd) { SlideshowToggleShuffle(); return; }
     if (cmd < 100 || cmd >= 100 + (int)_countof(kSeconds)) return;
     AppSettings s;
     LoadSettings(s);
@@ -83,4 +96,13 @@ void SlideshowShowIntervalMenu(POINT pt)
     SaveSettings(s);
     InvalidateSettingsCache();
     if (g_running) ArmTimer(); // 新しい間隔で待ち直す
+}
+
+void SlideshowToggleShuffle()
+{
+    AppSettings s;
+    LoadSettings(s);
+    s.slideshowShuffle = !s.slideshowShuffle;
+    SaveSettings(s);
+    InvalidateSettingsCache();
 }

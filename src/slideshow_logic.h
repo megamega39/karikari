@@ -15,5 +15,8 @@ inline SlideshowStep SlideshowDecide(int total, bool listShown, bool media, bool
 // 送った後に止めるか。位置が変わらなければ最後のページ（「端でループする」がオフ）
 inline bool SlideshowReachedEnd(int before, int after) { return before >= 0 && before == after; }
 
+// シャッフルで次に出す番号。r はくじの値（毎回まったくのランダム。同じ番号が続くこともある）
+inline int SlideshowRandomIndex(int total, unsigned r) { return total <= 1 ? 0 : (int)(r % (unsigned)total); }
+
 // 間隔の秒数を使える範囲に収める
 inline int SlideshowClampSeconds(int s) { return s < 1 ? 1 : s > 600 ? 600 : s; }

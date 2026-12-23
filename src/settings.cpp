@@ -159,6 +159,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"clickZones", s.clickZones);
     JsonGetInt(json, L"slideshowSeconds", s.slideshowSeconds);
+    JsonGetBool(json, L"slideshowShuffle", s.slideshowShuffle);
     {
         // マスの操作は「,」で区切った1つの文字列（操作の名前に「,」は無い）
         std::wstring zones;
@@ -282,6 +283,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"viewerContextMenu\": "+ std::wstring(s.viewerContextMenu ? L"true" : L"false") + L",\n";
     json += L"  \"reversePageButtons\": " + std::wstring(s.reversePageButtons ? L"true" : L"false") + L",\n";
     json += L"  \"slideshowSeconds\": " + std::to_wstring(s.slideshowSeconds) + L",\n";
+    json += L"  \"slideshowShuffle\": " + std::wstring(s.slideshowShuffle ? L"true" : L"false") + L",\n";
     json += L"  \"clickZones\": " + std::wstring(s.clickZones ? L"true" : L"false") + L",\n";
     {
         std::wstring zones;

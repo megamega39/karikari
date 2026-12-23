@@ -179,6 +179,8 @@ static void LoadJa()
         {L"search.limit",     L"%d 件（上限）"},
         {L"ctx.searchhere",     L"このフォルダ以下を検索…"},
         {L"kb.slideshow",     L"自動ページ送り"},
+        {L"kb.slideshow_shuffle",     L"自動ページ送りのシャッフル"},
+        {L"slideshow.shuffle",     L"シャッフル（ランダムに表示）"},
         {L"slideshow.interval",     L"自動ページ送りの間隔"},
         {L"slideshow.seconds",     L"%d 秒"},
         {L"slideshow.second1",     L"%d 秒"},
@@ -408,6 +410,7 @@ static void LoadJa()
             L"\r\n"
             L"■ 自動ページ送り\r\n"
             L"  ・ビューアーのツールバーの再生のボタンか A キーで始める・止める。ボタンの右クリックで間隔（1〜60 秒）を選べます\r\n"
+            L"  ・メニューの「シャッフル」をオンにすると、今のフォルダ・書庫の中からランダムに選んで表示します（同じ画像が続くこともあり、止まらずに続きます）。手でめくる時は普通の順です\r\n"
             L"  ・自分でページをめくっても続き、待ち時間は最初からになります。本の最後では「{settings.wrap}」に従います（オフなら止まる）\r\n"
             L"  ・動画・音声のページと、サムネイルの並びを出している間は送らずに待ちます\r\n"},
         {L"help.text.tree",
@@ -651,6 +654,8 @@ static void LoadEn()
         {L"search.limit",     L"%d found (limit)"},
         {L"ctx.searchhere",     L"Search in this folder…"},
         {L"kb.slideshow",     L"Auto page turn"},
+        {L"kb.slideshow_shuffle",     L"Auto page turn shuffle"},
+        {L"slideshow.shuffle",     L"Shuffle (random order)"},
         {L"slideshow.interval",     L"Auto page turn interval"},
         {L"slideshow.seconds",     L"%d seconds"},
         {L"slideshow.second1",     L"%d second"},
@@ -873,6 +878,7 @@ static void LoadEn()
             L"\r\n"
             L"■ Auto page turn\r\n"
             L"  ・Start or stop it with the play button on the viewer toolbar or the A key. Right-click the button to choose the interval (1 to 60 seconds)\r\n"
+            L"  ・Turn on \"Shuffle\" in the menu to show a random page from the current folder or archive each time (the same one may repeat, and it does not stop). Turning pages by hand keeps the normal order\r\n"
             L"  ・Turning a page yourself keeps it running and restarts the wait. At the end of a book it follows “{settings.wrap}” (stops when off)\r\n"
             L"  ・It waits on video and audio pages and while a thumbnail list is shown\r\n"},
         {L"help.text.tree",
@@ -1116,6 +1122,8 @@ static void LoadZhCN()
         {L"search.limit",     L"%d 个（上限）"},
         {L"ctx.searchhere",     L"在此文件夹中搜索…"},
         {L"kb.slideshow",     L"自动翻页"},
+        {L"kb.slideshow_shuffle",     L"自动翻页随机播放"},
+        {L"slideshow.shuffle",     L"随机播放"},
         {L"slideshow.interval",     L"自动翻页间隔"},
         {L"slideshow.seconds",     L"%d 秒"},
         {L"slideshow.second1",     L"%d 秒"},
@@ -1338,6 +1346,7 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 自动翻页\r\n"
             L"  ・用查看器工具栏的播放按钮或 A 键开始・停止。右键点击按钮可选择间隔（1〜60 秒）\r\n"
+            L"  ・在菜单中打开「随机播放」，每次从当前文件夹或压缩包中随机选择显示（可能连续出现同一张，不会停止）。手动翻页时仍按正常顺序\r\n"
             L"  ・手动翻页后仍继续，等待时间重新计算。到达最后时遵循「{settings.wrap}」（关闭时停止）\r\n"
             L"  ・在视频・音频页面和显示缩略图列表时会等待，不翻页\r\n"},
         {L"help.text.tree",
@@ -1581,6 +1590,8 @@ static void LoadZhTW()
         {L"search.limit",     L"%d 個（上限）"},
         {L"ctx.searchhere",     L"在此資料夾中搜尋…"},
         {L"kb.slideshow",     L"自動翻頁"},
+        {L"kb.slideshow_shuffle",     L"自動翻頁隨機播放"},
+        {L"slideshow.shuffle",     L"隨機播放"},
         {L"slideshow.interval",     L"自動翻頁間隔"},
         {L"slideshow.seconds",     L"%d 秒"},
         {L"slideshow.second1",     L"%d 秒"},
@@ -1803,6 +1814,7 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 自動翻頁\r\n"
             L"  ・用檢視器工具列的播放按鈕或 A 鍵開始・停止。右鍵點擊按鈕可選擇間隔（1〜60 秒）\r\n"
+            L"  ・在選單中開啟「隨機播放」，每次從目前資料夾或壓縮檔中隨機選擇顯示（可能連續出現同一張，不會停止）。手動翻頁時仍按一般順序\r\n"
             L"  ・手動翻頁後仍繼續，等待時間重新計算。到達最後時依照「{settings.wrap}」（關閉時停止）\r\n"
             L"  ・在影片・音訊頁面和顯示縮圖清單時會等待，不翻頁\r\n"},
         {L"help.text.tree",
@@ -2046,6 +2058,8 @@ static void LoadKo()
         {L"search.limit",     L"%d개 (상한)"},
         {L"ctx.searchhere",     L"이 폴더에서 검색…"},
         {L"kb.slideshow",     L"자동 페이지 넘기기"},
+        {L"kb.slideshow_shuffle",     L"자동 페이지 넘기기 셔플"},
+        {L"slideshow.shuffle",     L"셔플(무작위로 표시)"},
         {L"slideshow.interval",     L"자동 페이지 넘기기 간격"},
         {L"slideshow.seconds",     L"%d초"},
         {L"slideshow.second1",     L"%d초"},
@@ -2268,6 +2282,7 @@ static void LoadKo()
             L"\r\n"
             L"■ 자동 페이지 넘기기\r\n"
             L"  ・뷰어 도구 모음의 재생 버튼이나 A 키로 시작・정지합니다. 버튼을 오른쪽 클릭하면 간격(1〜60초)을 고를 수 있습니다\r\n"
+            L"  ・메뉴에서 「셔플」을 켜면 지금의 폴더·압축 파일 안에서 무작위로 골라 표시합니다(같은 이미지가 이어질 수도 있으며 멈추지 않습니다). 직접 넘길 때는 보통 순서입니다\r\n"
             L"  ・직접 페이지를 넘겨도 계속되며 대기 시간은 처음부터 다시 셉니다. 책의 끝에서는 「{settings.wrap}」를 따릅니다 (꺼져 있으면 멈춤)\r\n"
             L"  ・동영상・음성 페이지와 썸네일 목록을 표시하는 동안에는 넘기지 않고 기다립니다\r\n"},
         {L"help.text.tree",
@@ -2511,6 +2526,8 @@ static void LoadEs()
         {L"search.limit",     L"%d encontrados (límite)"},
         {L"ctx.searchhere",     L"Buscar en esta carpeta…"},
         {L"kb.slideshow",     L"Pasar página automáticamente"},
+        {L"kb.slideshow_shuffle",     L"Paso automático aleatorio"},
+        {L"slideshow.shuffle",     L"Aleatorio"},
         {L"slideshow.interval",     L"Intervalo del paso automático"},
         {L"slideshow.seconds",     L"%d segundos"},
         {L"slideshow.second1",     L"%d segundo"},
@@ -2733,6 +2750,7 @@ static void LoadEs()
             L"\r\n"
             L"■ Pasar página automáticamente\r\n"
             L"  ・Inícielo o deténgalo con el botón de reproducir de la barra del visor o con la tecla A. Haga clic derecho en el botón para elegir el intervalo (de 1 a 60 segundos)\r\n"
+            L"  ・Active «Aleatorio» en el menú para mostrar cada vez una página al azar de la carpeta o el archivo actual (puede repetirse y no se detiene). Al pasar páginas a mano se mantiene el orden normal\r\n"
             L"  ・Si pasa una página usted mismo, sigue funcionando y la espera vuelve a empezar. Al final de un libro sigue «{settings.wrap}» (se detiene si está desactivado)\r\n"
             L"  ・Espera en las páginas de vídeo y audio y mientras se muestra una lista de miniaturas\r\n"},
         {L"help.text.tree",
@@ -2976,6 +2994,8 @@ static void LoadPtBR()
         {L"search.limit",     L"%d encontrados (limite)"},
         {L"ctx.searchhere",     L"Pesquisar nesta pasta…"},
         {L"kb.slideshow",     L"Virar página automaticamente"},
+        {L"kb.slideshow_shuffle",     L"Virada automática aleatória"},
+        {L"slideshow.shuffle",     L"Aleatório"},
         {L"slideshow.interval",     L"Intervalo da virada automática"},
         {L"slideshow.seconds",     L"%d segundos"},
         {L"slideshow.second1",     L"%d segundo"},
@@ -3198,6 +3218,7 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Virar página automaticamente\r\n"
             L"  ・Inicie ou pare com o botão de reproduzir da barra do visualizador ou com a tecla A. Clique com o botão direito no botão para escolher o intervalo (de 1 a 60 segundos)\r\n"
+            L"  ・Ative “Aleatório” no menu para mostrar a cada vez uma página aleatória da pasta ou do arquivo atual (pode repetir e não para). Ao virar páginas manualmente, a ordem normal é mantida\r\n"
             L"  ・Se você virar uma página, continua e a espera recomeça. No fim de um livro, segue “{settings.wrap}” (para se estiver desativado)\r\n"
             L"  ・Espera em páginas de vídeo e áudio e enquanto uma lista de miniaturas é exibida\r\n"},
         {L"help.text.tree",
@@ -3441,6 +3462,8 @@ static void LoadFr()
         {L"search.limit",     L"%d trouvés (limite)"},
         {L"ctx.searchhere",     L"Rechercher dans ce dossier…"},
         {L"kb.slideshow",     L"Tourner les pages automatiquement"},
+        {L"kb.slideshow_shuffle",     L"Défilement automatique aléatoire"},
+        {L"slideshow.shuffle",     L"Aléatoire"},
         {L"slideshow.interval",     L"Intervalle du défilement automatique"},
         {L"slideshow.seconds",     L"%d secondes"},
         {L"slideshow.second1",     L"%d seconde"},
@@ -3663,6 +3686,7 @@ static void LoadFr()
             L"\r\n"
             L"■ Tourner les pages automatiquement\r\n"
             L"  ・Démarrez-le ou arrêtez-le avec le bouton de lecture de la barre de la visionneuse ou la touche A. Clic droit sur le bouton pour choisir l'intervalle (de 1 à 60 secondes)\r\n"
+            L"  ・Activez « Aléatoire » dans le menu pour afficher à chaque fois une page au hasard du dossier ou de l'archive en cours (elle peut se répéter et ne s'arrête pas). En tournant les pages à la main, l'ordre normal est conservé\r\n"
             L"  ・Si vous tournez une page vous-même, il continue et l'attente recommence. À la fin d'un livre, il suit « {settings.wrap} » (s'arrête si désactivé)\r\n"
             L"  ・Il attend sur les pages vidéo et audio et pendant l'affichage d'une liste de miniatures\r\n"},
         {L"help.text.tree",
@@ -3906,6 +3930,8 @@ static void LoadDe()
         {L"search.limit",     L"%d gefunden (Grenze)"},
         {L"ctx.searchhere",     L"In diesem Ordner suchen…"},
         {L"kb.slideshow",     L"Automatisch blättern"},
+        {L"kb.slideshow_shuffle",     L"Zufälliges automatisches Umblättern"},
+        {L"slideshow.shuffle",     L"Zufällig"},
         {L"slideshow.interval",     L"Intervall für automatisches Blättern"},
         {L"slideshow.seconds",     L"%d Sekunden"},
         {L"slideshow.second1",     L"%d Sekunde"},
@@ -4128,6 +4154,7 @@ static void LoadDe()
             L"\r\n"
             L"■ Automatisch blättern\r\n"
             L"  ・Mit der Wiedergabe-Schaltfläche in der Betrachter-Leiste oder der Taste A starten und stoppen. Rechtsklick auf die Schaltfläche wählt das Intervall (1 bis 60 Sekunden)\r\n"
+            L"  ・Mit „Zufällig“ im Menü wird jedes Mal eine zufällige Seite aus dem aktuellen Ordner oder Archiv gezeigt (Wiederholungen sind möglich, es hält nicht an). Beim Umblättern von Hand bleibt die normale Reihenfolge\r\n"
             L"  ・Wenn Sie selbst blättern, läuft es weiter und die Wartezeit beginnt neu. Am Ende eines Buches gilt „{settings.wrap}“ (aus: es stoppt)\r\n"
             L"  ・Auf Video- und Audioseiten und während eine Miniaturliste angezeigt wird, wartet es\r\n"},
         {L"help.text.tree",
@@ -4371,6 +4398,8 @@ static void LoadRu()
         {L"search.limit",     L"найдено: %d (предел)"},
         {L"ctx.searchhere",     L"Искать в этой папке…"},
         {L"kb.slideshow",     L"Автолистание"},
+        {L"kb.slideshow_shuffle",     L"Случайное автоперелистывание"},
+        {L"slideshow.shuffle",     L"Случайный порядок"},
         {L"slideshow.interval",     L"Интервал автолистания"},
         {L"slideshow.seconds",     L"%d с"},
         {L"slideshow.second1",     L"%d с"},
@@ -4593,6 +4622,7 @@ static void LoadRu()
             L"\r\n"
             L"■ Автолистание\r\n"
             L"  ・Запуск и остановка — кнопкой воспроизведения на панели просмотра или клавишей A. Щелчок правой кнопкой по кнопке — выбор интервала (от 1 до 60 секунд)\r\n"
+            L"  ・Включите «Случайный порядок» в меню, чтобы каждый раз показывать случайную страницу из текущей папки или архива (возможны повторы, показ не останавливается). При ручном перелистывании порядок обычный\r\n"
             L"  ・Если перелистнуть вручную, автолистание продолжается, а ожидание начинается заново. В конце книги действует «{settings.wrap}» (если выключено — остановка)\r\n"
             L"  ・На страницах с видео и аудио и пока показан список миниатюр оно ждёт\r\n"},
         {L"help.text.tree",
@@ -4836,6 +4866,8 @@ static void LoadVi()
         {L"search.limit",     L"%d kết quả (giới hạn)"},
         {L"ctx.searchhere",     L"Tìm trong thư mục này…"},
         {L"kb.slideshow",     L"Tự lật trang"},
+        {L"kb.slideshow_shuffle",     L"Lật trang tự động ngẫu nhiên"},
+        {L"slideshow.shuffle",     L"Ngẫu nhiên"},
         {L"slideshow.interval",     L"Khoảng thời gian tự lật trang"},
         {L"slideshow.seconds",     L"%d giây"},
         {L"slideshow.second1",     L"%d giây"},
@@ -5058,6 +5090,7 @@ static void LoadVi()
             L"\r\n"
             L"■ Tự lật trang\r\n"
             L"  ・Bắt đầu hoặc dừng bằng nút phát trên thanh công cụ trình xem hoặc phím A. Nhấp chuột phải vào nút để chọn khoảng thời gian (1 đến 60 giây)\r\n"
+            L"  ・Bật “Ngẫu nhiên” trong menu để mỗi lần hiện một trang ngẫu nhiên trong thư mục hoặc tệp nén hiện tại (có thể lặp lại và không dừng). Khi lật trang bằng tay vẫn theo thứ tự thường\r\n"
             L"  ・Khi tự lật trang, chức năng vẫn tiếp tục và thời gian chờ được tính lại. Ở cuối sách sẽ theo “{settings.wrap}” (tắt thì dừng)\r\n"
             L"  ・Sẽ chờ ở trang video, âm thanh và khi đang hiện danh sách hình thu nhỏ\r\n"},
         {L"help.text.tree",
@@ -5301,6 +5334,8 @@ static void LoadTh()
         {L"search.limit",     L"พบ %d รายการ (สูงสุด)"},
         {L"ctx.searchhere",     L"ค้นหาในโฟลเดอร์นี้…"},
         {L"kb.slideshow",     L"เปลี่ยนหน้าอัตโนมัติ"},
+        {L"kb.slideshow_shuffle",     L"สุ่มเปลี่ยนหน้าอัตโนมัติ"},
+        {L"slideshow.shuffle",     L"สุ่ม"},
         {L"slideshow.interval",     L"ช่วงเวลาเปลี่ยนหน้าอัตโนมัติ"},
         {L"slideshow.seconds",     L"%d วินาที"},
         {L"slideshow.second1",     L"%d วินาที"},
@@ -5523,6 +5558,7 @@ static void LoadTh()
             L"\r\n"
             L"■ เปลี่ยนหน้าอัตโนมัติ\r\n"
             L"  ・เริ่มหรือหยุดด้วยปุ่มเล่นบนแถบเครื่องมือของตัวแสดงภาพหรือปุ่ม A คลิกขวาที่ปุ่มเพื่อเลือกช่วงเวลา (1 ถึง 60 วินาที)\r\n"
+            L"  ・เปิด “สุ่ม” ในเมนูเพื่อแสดงหน้าแบบสุ่มจากโฟลเดอร์หรือไฟล์บีบอัดปัจจุบันทุกครั้ง (อาจซ้ำกันและไม่หยุด) เมื่อเปลี่ยนหน้าด้วยมือจะเป็นลำดับปกติ\r\n"
             L"  ・ถ้าเปลี่ยนหน้าเองจะยังทำงานต่อและเริ่มนับเวลาใหม่ เมื่อถึงท้ายเล่มจะทำตาม “{settings.wrap}” (ถ้าปิดจะหยุด)\r\n"
             L"  ・จะรอในหน้าวิดีโอ เสียง และขณะแสดงรายการภาพย่อ\r\n"},
         {L"help.text.tree",

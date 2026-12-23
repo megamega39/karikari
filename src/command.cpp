@@ -689,6 +689,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     }
     else if (action == L"toggle_click_zones") HandleCommand(hwnd, IDM_VIEW_CLICK_ZONES);
     else if (action == L"slideshow")      SlideshowToggle();
+    else if (action == L"slideshow_shuffle") SlideshowToggleShuffle();
     else if (action == L"search")         HandleCommand(hwnd, IDM_NAV_SEARCH);
     else if (action == L"view_single")    ViewerSetViewMode(1);
     else if (action == L"view_spread")    ViewerSetViewMode(2);

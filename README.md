@@ -17,7 +17,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Mouse gestures** — Hold the right button and move to go back, forward, up, to the previous / next archive, or to the first / last page. Gestures can be changed, and the left button can be used too
 - **Screen clicks** — Left-click areas of the image to operate. The image is split into 13 areas (5 across in the top and bottom rows, 3 in the middle row), and each area other than the center can have its own action (in the center, double-click toggles fullscreen). On by default (toggle it with the cursor button on the viewer toolbar). By default: left / right turn pages (left goes forward, as in manga; this can be switched in Settings), the top-left / top-right corners jump to the last / first page, the top and bottom centers move to the previous / next archive or folder, the inner top areas switch to "Image only" (simple mode + hidden sidebar in one click) and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars
 - **Page gauge** — Move the cursor to the bottom of the viewer to show a gauge. Click or drag to jump to a page, with a small preview of that page (can be turned off in Settings)
-- **Auto page turn** — Start or stop with the play button on the viewer toolbar or the A key; right-click the button to choose the interval. At the end of a book it follows "Loop at edges"
+- **Auto page turn** — Start or stop with the play button on the viewer toolbar or the A key; right-click the button to choose the interval or turn on Shuffle (a random page from the current folder or archive each time). At the end of a book it follows "Loop at edges"
 - **Touch** — Pinch to zoom, swipe sideways to turn pages, and drag to move a zoomed image
 - **Image viewer** — Supports JPEG, PNG, WebP, AVIF, animated GIF, TIFF, SVG, PSD and more. Animated GIF, WebP and PNG (APNG) playback included
 - **Video & audio player** — Play MP4, MKV, WebM videos and MP3, FLAC, WAV audio inline. Speed control, loop, and volume adjustment
@@ -172,7 +172,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **マウスジェスチャー** — 右ボタンを押したまま動かして、戻る・進む・上へ・前後の書庫・最初と最後のページ。割り当ては変えられ、左ボタンでも描ける
 - **画面クリック操作** — 画像の場所を左クリックして操作。画像を 13 か所（上下の段は横 5 つ、真ん中の段は 3 つ）に分け、真ん中以外の場所ごとに操作を選べる（真ん中はダブルクリックで全画面）。初めからオン（ビューアーのツールバーのカーソルのボタンで切り替え）。既定は、左右でページ（漫画と同じく左が次。設定で逆にできる）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「画像だけ表示」（シンプルモードとサイドバーを隠すを 1 回で切り替え）と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★
 - **ページゲージ** — ビューアーの下にカーソルを寄せると帯が出る。押すかドラッグでそのページへ飛べ、ページの小さな絵も出る（設定で切れる）
-- **自動ページ送り** — ビューアーのツールバーの再生のボタンか A キーで始める・止める。ボタンの右クリックで間隔を選べる。本の最後では「端でループする」に従う
+- **自動ページ送り** — ビューアーのツールバーの再生のボタンか A キーで始める・止める。ボタンの右クリックで間隔を選べ、シャッフル（今のフォルダ・書庫の中からランダムに表示）もオンにできる。本の最後では「端でループする」に従う
 - **タッチ操作** — ピンチで拡大・縮小、横に払ってページ、拡大中はドラッグで画像を動かす
 - **画像ビューア** — JPEG, PNG, WebP, AVIF, GIF アニメーション, TIFF, SVG, PSD など主要フォーマットに対応。GIF・WebP・PNG（APNG）のアニメーション再生にも対応
 - **動画・音声プレイヤー** — MP4, MKV, WebM などの動画や MP3, FLAC, WAV などの音声もそのまま再生。速度変更・ループ・音量調節付き
