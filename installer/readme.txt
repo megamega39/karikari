@@ -60,6 +60,7 @@ karikari.exe に組み込み: libwebp（BSD）、lunasvg・plutovg（MIT）
 
 ■ 不具合の報告・要望
 https://github.com/megamega39/karikari/issues
+メール: maguromap@gmail.com
 
 ------------------------------------------------------------
 
@@ -70,3 +71,4 @@ Usage: Extract the whole zip, then run karikari\karikari.exe. Press F1 for help.
 Settings are saved next to karikari.exe (or in %APPDATA%\karikari if that
 folder is not writable). No registry entries. To uninstall, delete the folder.
 License: GNU GPL v3.0 (see LICENSE.txt). Source: https://github.com/megamega39/karikari
+Contact: https://github.com/megamega39/karikari/issues / maguromap@gmail.com
