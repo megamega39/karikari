@@ -78,3 +78,29 @@ TEST(ClickZones, SettingOverridesDefault)
     EXPECT_EQ(ClickZoneActionFor(ClickZone::Center, L"image_only", false), L""); // 真ん中は割り当てられない
     EXPECT_EQ(ClickZoneActionFor(ClickZone::None, L"image_only", false), L"");
 }
+
+TEST(ClickZones, EdgeWidth)
+{
+    // 25（一番広い）は今までと同じ区切り
+    EXPECT_EQ(ClickZoneAt(99, 50, 400, 100, 25), ClickZone::Left);
+    EXPECT_EQ(ClickZoneAt(100, 50, 400, 100, 25), ClickZone::Center);
+    EXPECT_EQ(ClickZoneAt(200, 14, 400, 100, 25), ClickZone::Top);
+    EXPECT_EQ(ClickZoneAt(200, 15, 400, 100, 25), ClickZone::Center);
+    // 10 にすると左右は 10%、上下は 6% に狭くなる
+    EXPECT_EQ(ClickZoneAt(39, 50, 400, 100, 10), ClickZone::Left);
+    EXPECT_EQ(ClickZoneAt(40, 50, 400, 100, 10), ClickZone::Center);
+    EXPECT_EQ(ClickZoneAt(360, 50, 400, 100, 10), ClickZone::Right);
+    EXPECT_EQ(ClickZoneAt(359, 50, 400, 100, 10), ClickZone::Center);
+    EXPECT_EQ(ClickZoneAt(200, 5, 400, 100, 10), ClickZone::Top);
+    EXPECT_EQ(ClickZoneAt(200, 6, 400, 100, 10), ClickZone::Center);
+    EXPECT_EQ(ClickZoneAt(200, 94, 400, 100, 10), ClickZone::Bottom);
+    EXPECT_EQ(ClickZoneAt(200, 93, 400, 100, 10), ClickZone::Center);
+}
+
+TEST(ClickZones, ClampEdge)
+{
+    EXPECT_EQ(ClickZoneClampEdge(0), 5);
+    EXPECT_EQ(ClickZoneClampEdge(12), 12);
+    EXPECT_EQ(ClickZoneClampEdge(80), 25);
+    EXPECT_EQ(ClickZoneAt(30, 50, 400, 100, 0), ClickZoneAt(30, 50, 400, 100, 5)); // 範囲の外は収める
+}

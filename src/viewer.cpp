@@ -802,7 +802,7 @@ static ClickZone ClickZoneOf(HWND hwnd, int x, int y)
     if (InPageGauge(hwnd, y)) return ClickZone::None; // 下の帯はページゲージが優先
     RECT rc;
     GetClientRect(hwnd, &rc);
-    const ClickZone zone = ClickZoneAt(x, y, rc.right, rc.bottom);
+    const ClickZone zone = ClickZoneAt(x, y, rc.right, rc.bottom, GetCachedSettings().clickZoneEdge);
     return ZoneAction(zone).empty() ? ClickZone::None : zone; // 「なし」のマスは押せない所と同じ（パン・ダブルクリック）
 }
 
@@ -860,9 +860,11 @@ static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
     // マスの範囲（click_zones.h と同じ割合）。左右は端から 96px まで、上下の真ん中は 64px までの帯にする
     const D2D1_SIZE_F size = rt->GetSize();
     const float W = size.width, H = size.height;
-    const float side = std::min(96.0f * unit, W / 4);
-    const float edge = std::min(64.0f * unit, H * 0.15f);
-    const float top = H * 0.15f, bottom = H * 0.85f;
+    const int edgePct = ClickZoneClampEdge(GetCachedSettings().clickZoneEdge); // 端の広さ（設定）
+    const float sideF = edgePct / 100.0f, rowF = ClickZoneRowPermille(edgePct) / 1000.0f;
+    const float side = std::min(96.0f * unit, W * sideF);
+    const float edge = std::min(64.0f * unit, H * rowF);
+    const float top = H * rowF, bottom = H * (1.0f - rowF);
     const int z = (int)g_hoverZone;
     const int left = (int)ClickZone::Left, bottomFirst = (int)ClickZone::BottomFarLeft;
     const int row = z < left ? 0 : z < bottomFirst ? 1 : 2;
@@ -873,7 +875,7 @@ static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
         band.top = top; band.bottom = bottom;
         if (g_hoverZone == ClickZone::Left) { band.left = 0; band.right = side; }
         else if (g_hoverZone == ClickZone::Right) { band.left = W - side; band.right = W; }
-        else { band.left = W / 4; band.right = W * 3 / 4; }
+        else { band.left = W * sideF; band.right = W * (1.0f - sideF); }
     }
     else
     {

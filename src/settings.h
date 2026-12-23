@@ -66,6 +66,7 @@ struct AppSettings {
     int slideshowSeconds = 5;             // 自動ページ送りの間隔（秒。slideshow.cpp）
     bool slideshowShuffle = false;        // 自動ページ送りで、今のフォルダ・書庫の中からランダムに出す
     bool clickZones = true;               // 画像のクリックで操作する（3×3 の 9 マス。click_zones.h）
+    int clickZoneEdge = 20;               // 画面クリックの操作する場所の広さ（左右の列の幅の %、5〜25。上下の段はその 6 割。click_zones.h）
     std::wstring clickZoneActions[kClickZoneCount]; // 各マスの操作（click_zones.h の並び。空＝既定、"none"＝なし、他は操作の名前）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す

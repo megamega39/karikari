@@ -158,6 +158,8 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"simpleViewerToolbar", s.simpleViewerToolbar);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"clickZones", s.clickZones);
+    JsonGetInt(json, L"clickZoneEdge", s.clickZoneEdge);
+    s.clickZoneEdge = ClickZoneClampEdge(s.clickZoneEdge);
     JsonGetInt(json, L"slideshowSeconds", s.slideshowSeconds);
     JsonGetBool(json, L"slideshowShuffle", s.slideshowShuffle);
     {
@@ -285,6 +287,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"slideshowSeconds\": " + std::to_wstring(s.slideshowSeconds) + L",\n";
     json += L"  \"slideshowShuffle\": " + std::wstring(s.slideshowShuffle ? L"true" : L"false") + L",\n";
     json += L"  \"clickZones\": " + std::wstring(s.clickZones ? L"true" : L"false") + L",\n";
+    json += L"  \"clickZoneEdge\": " + std::to_wstring(s.clickZoneEdge) + L",\n";
     {
         std::wstring zones;
         for (int i = 0; i < kClickZoneCount; i++) zones += (i ? L"," : L"") + s.clickZoneActions[i];
@@ -398,6 +401,8 @@ enum {
     IDC_PAGE_GAUGE = 254,
     IDC_CLICK_ZONES = 255,
     IDC_ZONE_FIRST = 256, // マスのコンボ（256〜268。click_zones.h の並び）
+    IDC_ZONE_EDGE = 269,  // 操作する場所の広さ（%）
+    IDC_ZONE_PREVIEW = 270, // その広さの図
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -406,6 +411,13 @@ static std::vector<HWND> g_generalControls;
 static std::vector<HWND> g_shortcutControls;
 static std::vector<HWND> g_gestureControls;
 static std::vector<HWND> g_clickControls;
+
+// クリックのタブの並べ方。説明の高さを文の長さから計り、下の部品をその分ずらす（言語を切り替えた時も）
+struct ClickTabLayout {
+    HWND help = nullptr, frame = nullptr, edgeLabel = nullptr, edgeEdit = nullptr, edgeUpDown = nullptr, preview = nullptr;
+    int left = 0, width = 0, top = 0;
+};
+static ClickTabLayout g_clickLayout;
 static std::vector<HWND> g_perfControls;
 static HWND g_hKeyList = nullptr;
 static HWND g_hGestureList = nullptr;
@@ -457,6 +469,99 @@ static HWND MkButton(HWND hDlg, int x, int y, int w, int h, int id, const wchar_
     HWND hw = CreateWindowExW(0, L"BUTTON", text, WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, x, y, w, h, hDlg, (HMENU)(INT_PTR)id, g_app.hInstance, nullptr);
     SendMessageW(hw, WM_SETFONT, (WPARAM)g_dlgFont, TRUE);
     return hw;
+}
+
+static int g_settingsDpi = 96;
+static int DlgPx(int v) { return MulDiv(v, g_settingsDpi, 96); }
+
+// 文を幅 w で折り返した時の高さ
+static int LabelHeightFor(HWND h, int w)
+{
+    wchar_t buf[2048] = {};
+    GetWindowTextW(h, buf, _countof(buf));
+    HDC dc = GetDC(h);
+    HGDIOBJ old = SelectObject(dc, (HGDIOBJ)SendMessageW(h, WM_GETFONT, 0, 0));
+    RECT r = { 0, 0, w, 0 };
+    DrawTextW(dc, buf, -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+    SelectObject(dc, old);
+    ReleaseDC(h, dc);
+    return r.bottom;
+}
+
+static void LayoutClickTab(HWND hDlg)
+{
+    auto& L = g_clickLayout;
+    if (!L.help || !L.frame) return;
+    auto move = [](HWND h, int x, int y, int w, int hgt) { SetWindowPos(h, nullptr, x, y, w, hgt, SWP_NOZORDER | SWP_NOACTIVATE); };
+    const int helpH = std::max(LabelHeightFor(L.help, L.width), DlgPx(20));
+    move(L.help, L.left, L.top, L.width, helpH);
+
+    const int gap = DlgPx(6), cellW = (L.width - gap * 4) / 5, rowH = DlgPx(44);
+    const int gridT = L.top + helpH + DlgPx(16);
+    move(L.frame, L.left - DlgPx(4), gridT - DlgPx(8), L.width + DlgPx(8), rowH * 3 + DlgPx(8));
+    for (int i = 0; i < kClickZoneCount; i++)
+    {
+        HWND combo = GetDlgItem(hDlg, IDC_ZONE_FIRST + i);
+        if (!combo) continue;
+        const int left = static_cast<int>(ClickZone::Left), bottom = static_cast<int>(ClickZone::BottomFarLeft);
+        const int row = i < left ? 0 : i < bottom ? 1 : 2;
+        const int col = row == 0 ? i : row == 1 ? (i - left) * 2 : i - bottom;
+        SetWindowPos(combo, nullptr, L.left + col * (cellW + gap), gridT + row * rowH, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE);
+    }
+
+    // 広さの行: 名前（折り返す）・数字の欄・図（右端）
+    const int rowY = gridT + rowH * 3 + DlgPx(14);
+    const int prevW = DlgPx(112), prevH = DlgPx(70), editW = DlgPx(70), eh = DlgPx(24);
+    const int prevX = L.left + L.width - prevW;
+    const int editX = prevX - DlgPx(14) - editW;
+    const int labelW = std::max(DlgPx(60), editX - DlgPx(10) - L.left);
+    const int labelH = std::max(LabelHeightFor(L.edgeLabel, labelW), DlgPx(20));
+    const int lineH = std::max(prevH, labelH);
+    move(L.edgeLabel, L.left, rowY + (lineH - labelH) / 2, labelW, labelH);
+    move(L.edgeEdit, editX, rowY + (lineH - eh) / 2, editW, eh);
+    SendMessageW(L.edgeUpDown, UDM_SETBUDDY, (WPARAM)L.edgeEdit, 0); // 欄の右に付け直す
+    move(L.preview, prevX, rowY + (lineH - prevH) / 2, prevW, prevH);
+}
+
+// 操作する場所の広さの図。左右と上下の操作する場所を塗り、13 マスの区切りを線で描く（何もしない真ん中は塗らない）
+static void DrawZonePreview(const DRAWITEMSTRUCT* di, int edge)
+{
+    HDC dc = di->hDC;
+    const RECT rc = di->rcItem;
+    const int W = rc.right - rc.left, H = rc.bottom - rc.top;
+    const bool dark = ThemeIsDark();
+    const COLORREF bg = dark ? ThemeColor(ThemeRole::Panel) : RGB(255, 255, 255);
+    const COLORREF fill = dark ? RGB(38, 79, 120) : RGB(190, 220, 250);
+    const COLORREF line = dark ? RGB(140, 140, 140) : RGB(120, 120, 120);
+    auto box = [&](int l, int t, int r, int b, COLORREF c) {
+        RECT x = { rc.left + l, rc.top + t, rc.left + r, rc.top + b };
+        HBRUSH br = CreateSolidBrush(c);
+        FillRect(dc, &x, br);
+        DeleteObject(br);
+    };
+    edge = ClickZoneClampEdge(edge);
+    const int rowH = H * ClickZoneRowPermille(edge) / 1000, side = W * edge / 100;
+    box(0, 0, W, H, bg);
+    box(0, 0, W, rowH, fill);
+    box(0, H - rowH, W, H, fill);
+    box(0, rowH, side, H - rowH, fill);
+    box(W - side, rowH, W, H - rowH, fill);
+    HPEN pen = CreatePen(PS_SOLID, 1, line);
+    HGDIOBJ oldPen = SelectObject(dc, pen);
+    auto seg = [&](int x1, int y1, int x2, int y2) { MoveToEx(dc, rc.left + x1, rc.top + y1, nullptr); LineTo(dc, rc.left + x2, rc.top + y2); };
+    seg(0, rowH, W, rowH);
+    seg(0, H - rowH, W, H - rowH);
+    seg(side, rowH, side, H - rowH);
+    seg(W - side, rowH, W - side, H - rowH);
+    for (int k : { 1, 2, 6, 7 }) // 上下の段の 5 つ: 1/8・1/8・1/2・1/8・1/8
+    {
+        seg(W * k / 8, 0, W * k / 8, rowH);
+        seg(W * k / 8, H - rowH, W * k / 8, H);
+    }
+    SelectObject(dc, GetStockObject(NULL_BRUSH));
+    Rectangle(dc, rc.left, rc.top, rc.right, rc.bottom);
+    SelectObject(dc, oldPen);
+    DeleteObject(pen);
 }
 
 static void ShowTabPage(int tabIndex)
@@ -1225,7 +1330,6 @@ static void PreviewTheme(HWND hDlg, int mode)
 // 画面を作り直すと編集中の値が消えるので、文字だけを入れ替える
 struct SettingsText { HWND hwnd; const wchar_t* key; };
 static std::vector<SettingsText> g_settingsTexts;
-static int g_settingsDpi = 96;
 static std::wstring g_langOnOpen; // キャンセルで戻す先
 
 static const struct { UINT id; const wchar_t* key; int minW; } kKeyButtons[] = {
@@ -1337,6 +1441,7 @@ static void UpdateSettingsTexts(HWND hDlg)
 {
     SetWindowTextW(hDlg, I18nGet(L"ui.settings").c_str());
     for (auto& t : g_settingsTexts) SetWindowTextW(t.hwnd, I18nGet(t.key).c_str());
+    LayoutClickTab(hDlg); // クリックのタブの説明の高さが変わる
     ShowThumbDiskUsage(hDlg);
 
     TCITEMW tci = {};
@@ -1443,6 +1548,7 @@ static const NumberSetting kNumberSettings[] = {
     { IDC_PREVIEW_EDIT, &AppSettings::previewSize,   64, 1024 },
     { IDC_FONT_EDIT,    &AppSettings::fontSize,      6, 24 },
     { IDC_THUMB_DISK_MB, &AppSettings::thumbDiskCacheMB, 50, 10000 },
+    { IDC_ZONE_EDGE,    &AppSettings::clickZoneEdge, kClickZoneEdgeMin, kClickZoneEdgeMax },
 };
 
 static const NumberSetting& FindNumberSetting(int id)
@@ -1528,6 +1634,13 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
     }
     case WM_CTLCOLORSTATIC:
         return FALSE; // 既定に任せる（タブの地が下に描かれる。EnableThemeDialogTexture）
+    case WM_DRAWITEM:
+        if (wParam == IDC_ZONE_PREVIEW)
+        {
+            DrawZonePreview((const DRAWITEMSTRUCT*)lParam, (int)GetDlgItemInt(hDlg, IDC_ZONE_EDGE, nullptr, FALSE));
+            return TRUE;
+        }
+        break;
     case WM_NOTIFY:
     {
         LPNMHDR pnm = (LPNMHDR)lParam;
@@ -1548,6 +1661,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         break;
     }
     case WM_COMMAND:
+        if (LOWORD(wParam) == IDC_ZONE_EDGE && HIWORD(wParam) == EN_CHANGE && g_clickLayout.preview)
+            InvalidateRect(g_clickLayout.preview, nullptr, FALSE); // 図をその場で合わせる
         if (LOWORD(wParam) == IDC_THEME_COMBO)
         {
             if (HIWORD(wParam) == CBN_SELCHANGE)
@@ -1974,12 +2089,17 @@ void ShowSettingsDialog(HWND hwndParent)
     {
         auto CC = [&](HWND h) { g_clickControls.push_back(h); return h; };
         CC(TX(MkCheck(hDlg, tx + S(4), S(36), W - S(28), ch, IDC_CLICK_ZONES, I18nGet(L"settings.clickzones").c_str()), L"settings.clickzones"));
-        CC(TX(MkLabel(hDlg, tx + S(4), S(66), W - S(28), S(36), I18nGet(L"settings.zone.help").c_str()), L"settings.zone.help"));
+        g_clickLayout = {};
+        g_clickLayout.help = CC(TX(MkLabel(hDlg, tx + S(4), S(66), W - S(28), S(36), I18nGet(L"settings.zone.help").c_str()), L"settings.zone.help"));
+        g_clickLayout.left = tx + S(4);
+        g_clickLayout.width = W - S(28);
+        g_clickLayout.top = S(66);
         // 画面の形の並び: 上下の段は 5 つ、真ん中の段は 3 つを 1・3・5 番目の位置に（大きさは実際の割合ではなく、そろえて並べる）
+        // 位置は後で LayoutClickTab が説明の高さに合わせて決め直す
         const int gridL = tx + S(4), gridW = W - S(28), gap = S(6);
         const int cellW = (gridW - gap * 4) / 5;
         const int gridT = S(110), rowH = S(44);
-        CC(CreateWindowExW(0, L"STATIC", L"", WS_CHILD | SS_ETCHEDFRAME,
+        g_clickLayout.frame = CC(CreateWindowExW(0, L"STATIC", L"", WS_CHILD | SS_ETCHEDFRAME,
             gridL - S(4), gridT - S(8), gridW + S(8), rowH * 3 + S(8), hDlg, nullptr, g_app.hInstance, nullptr));
         for (int i = 0; i < kClickZoneCount; i++)
         {
@@ -1991,6 +2111,13 @@ void ShowSettingsDialog(HWND hwndParent)
             SendMessageW(combo, CB_SETDROPPEDWIDTH, std::max(cellW, S(240)), 0);
             SendMessageW(combo, CB_SETMINVISIBLE, 20, 0);
         }
+        // 操作する場所の広さ（%）と、その広さの図。13 マスの下（位置は LayoutClickTab）
+        g_clickLayout.edgeLabel = CC(TX(MkLabel(hDlg, gridL, 0, S(100), S(20), I18nGet(L"settings.zone.edge").c_str()), L"settings.zone.edge"));
+        g_clickLayout.edgeEdit = CC(MkEdit(hDlg, gridL, 0, S(70), S(24), IDC_ZONE_EDGE));
+        g_clickLayout.edgeUpDown = CC(MkUpDown(hDlg, g_clickLayout.edgeEdit, 0, kClickZoneEdgeMin, kClickZoneEdgeMax, kClickZoneEdgeDefault));
+        g_clickLayout.preview = CC(CreateWindowExW(0, L"STATIC", L"", WS_CHILD | SS_OWNERDRAW,
+            gridL, 0, S(112), S(70), hDlg, (HMENU)(INT_PTR)IDC_ZONE_PREVIEW, g_app.hInstance, nullptr));
+        LayoutClickTab(hDlg);
     }
 
     // === デフォルト/OK/キャンセル ===
