@@ -237,6 +237,7 @@ static void LoadJa()
         {L"settings.spreadfirst.note", L"見開きの時、1 ページ目（表紙）だけは 1 枚で出します"},
         {L"settings.reversepage",   L"ページ送りボタンと画面クリック操作の左右で、右を次のページにする"},
         {L"settings.clickzones",    L"画像のクリックで操作する"},
+        {L"settings.zonemore", L"場所を増やす（周りを 20 か所にする）"},
         {L"settings.gesture",      L"マウスジェスチャーを使う"},
         {L"settings.gesturetrail", L"ジェスチャーの軌跡を表示"},
         {L"settings.gesturecolor", L"軌跡の色"},
@@ -254,7 +255,7 @@ static void LoadJa()
         {L"settings.tab.gesture", L"マウスジェスチャー"},
         {L"settings.tab.click", L"画面クリック操作"},
         {L"settings.zone.none", L"なし"},
-        {L"settings.zone.help", L"画像を 13 か所に分け、真ん中以外の 12 か所ごとに左クリックの操作を選べます。真ん中はダブルクリックで全画面、ドラッグで移動です。"},
+        {L"settings.zone.help", L"画像をいくつかの場所に分け、真ん中以外の場所ごとに左クリックの操作を選べます。真ん中はダブルクリックで全画面、ドラッグで移動です。"},
         {L"settings.zone.edge", L"操作する場所の広さ（%）。小さくすると、左右と上下の操作する場所が狭くなり、何もしない真ん中が広がります"},
         {L"settings.zone.prevbook", L"前の書庫・フォルダ"},
         {L"settings.zone.nextbook", L"次の書庫・フォルダ"},
@@ -365,6 +366,7 @@ static void LoadJa()
             L"  ・← → キーやマウスホイールでページをめくれます\r\n"
             L"  ・Home / End で最初や最後のページに飛べます\r\n"
             L"  ・「{settings.clickzones}」は初めからオンです（ビューアーのツールバーのカーソルのボタンで切り替え）。画像を 13 か所に分け、場所ごとに操作が決まっています\r\n"
+            L"  ・「{settings.zonemore}」をオンにすると、上下の段は 7 つ、左右の列は上・真ん中・下の 3 つずつになり、周りが 20 か所になります（足した場所は初めは「{settings.zone.none}」）。足した場所を「{settings.zone.none}」にしておくと、その分は隣の真ん中のボタンに含まれます\r\n"
             L"  ・「{settings.tab.click}」タブの「操作する場所の広さ」で、左右と上下の操作する場所をまとめて狭くできます（5〜25%。20 が初期の広さ。横の図で広さが分かります）\r\n"
             L"  ・既定では、左右でページ（左が次）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「{kb.image_only}」と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★\r\n"
             L"  ・「{settings.reversepage}」をオンにすると、ページと最初・最後のページの左右が逆になります\r\n"
@@ -723,6 +725,7 @@ static void LoadEn()
         {L"settings.spreadfirst.note", L"In two-page view, only the first page (the cover) is shown on its own"},
         {L"settings.reversepage",   L"Make the right side go to the next page (page buttons and left/right screen clicks)"},
         {L"settings.clickzones",    L"Use clicks on the image"},
+        {L"settings.zonemore", L"More areas (20 around the edges)"},
         {L"settings.gesture",      L"Use mouse gestures"},
         {L"settings.gesturetrail", L"Show gesture trail"},
         {L"settings.gesturecolor", L"Trail color"},
@@ -740,7 +743,7 @@ static void LoadEn()
         {L"settings.tab.gesture", L"Mouse gestures"},
         {L"settings.tab.click", L"Screen clicks"},
         {L"settings.zone.none", L"None"},
-        {L"settings.zone.help", L"The image is split into 13 areas; choose a left-click action for each of the 12 areas other than the center. In the center, double-click toggles fullscreen and dragging moves the image."},
+        {L"settings.zone.help", L"The image is split into areas; choose a left-click action for each area other than the center. In the center, double-click toggles fullscreen and dragging moves the image."},
         {L"settings.zone.edge", L"Size of the click areas (%). A smaller value makes the left/right and top/bottom areas narrower and the do-nothing center larger"},
         {L"settings.zone.prevbook", L"Previous archive / folder"},
         {L"settings.zone.nextbook", L"Next archive / folder"},
@@ -851,6 +854,7 @@ static void LoadEn()
             L"  ・Use the Left/Right arrow keys or mouse wheel to turn pages\r\n"
             L"  ・Press Home/End to jump to the first or last page\r\n"
             L"  ・“{settings.clickzones}” is on by default (toggle it with the cursor button on the viewer toolbar). The image is split into 13 areas, each with its own action\r\n"
+            L"  ・Turn on “{settings.zonemore}” to split the top and bottom rows into 7 and the left and right columns into top / middle / bottom, for 20 areas around the edges (the added areas start as “{settings.zone.none}”). Added areas left as “{settings.zone.none}” become part of the neighboring middle button\r\n"
             L"  ・\"Size of the click areas\" on the “{settings.tab.click}” tab makes the left/right and top/bottom areas narrower at once (5 to 25%; 20 is the default; the picture next to it shows the size)\r\n"
             L"  ・By default: left/right turn pages (left is next), the top-left/top-right corners jump to the last/first page, the top/bottom centers move to the previous/next archive or folder, the inner top areas run “{kb.image_only}” and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars\r\n"
             L"  ・Turning on “{settings.reversepage}” swaps left and right for pages and for the first/last page\r\n"
@@ -1209,6 +1213,7 @@ static void LoadZhCN()
         {L"settings.spreadfirst.note", L"双页显示时，只有第 1 页（封面）单独显示"},
         {L"settings.reversepage",   L"翻页按钮和屏幕点击的左右以右侧为下一页"},
         {L"settings.clickzones",    L"通过点击图片进行操作"},
+        {L"settings.zonemore", L"增加区域（四周 20 个）"},
         {L"settings.gesture",      L"使用鼠标手势"},
         {L"settings.gesturetrail", L"显示手势轨迹"},
         {L"settings.gesturecolor", L"轨迹颜色"},
@@ -1226,7 +1231,7 @@ static void LoadZhCN()
         {L"settings.tab.gesture", L"鼠标手势"},
         {L"settings.tab.click", L"屏幕点击操作"},
         {L"settings.zone.none", L"无"},
-        {L"settings.zone.help", L"图片分为 13 个区域，可为中间以外的 12 个区域分别选择左键点击的操作。中间区域双击切换全屏，拖动可移动图片。"},
+        {L"settings.zone.help", L"图片分为若干区域，可为中间以外的每个区域分别选择左键点击的操作。中间区域双击切换全屏，拖动可移动图片。"},
         {L"settings.zone.edge", L"操作区域的大小（%）。数值越小，左右和上下的操作区域越窄，中间不做任何操作的区域越大"},
         {L"settings.zone.prevbook", L"上一个压缩包・文件夹"},
         {L"settings.zone.nextbook", L"下一个压缩包・文件夹"},
@@ -1337,6 +1342,7 @@ static void LoadZhCN()
             L"  ・使用 ← → 键或鼠标滚轮翻页\r\n"
             L"  ・按 Home / End 跳转到第一页或最后一页\r\n"
             L"  ・「{settings.clickzones}」默认开启（用查看器工具栏的光标按钮切换）。图片分为 13 个区域，每个区域有各自的操作\r\n"
+            L"  ・打开「{settings.zonemore}」后，上下两行各分为 7 个，左右两列各分为上・中・下 3 个，四周共 20 个区域（新增区域初始为「{settings.zone.none}」）。新增区域保持「{settings.zone.none}」时，该部分归入相邻的中间按钮\r\n"
             L"  ・在「{settings.tab.click}」选项卡的「操作区域的大小」中，可以一起缩小左右和上下的操作区域（5〜25%，20 为默认，旁边的图显示大小）\r\n"
             L"  ・默认：左右翻页（左为下一页），左上角/右上角跳到最后一页/第一页，上下中间切换上一个/下一个压缩包・文件夹，上方内侧为「{kb.image_only}」和返回上级文件夹，下方一行为书架・历史・缩略图列表・★\r\n"
             L"  ・开启「{settings.reversepage}」后，翻页和第一页/最后一页的左右相反\r\n"
@@ -1695,6 +1701,7 @@ static void LoadZhTW()
         {L"settings.spreadfirst.note", L"跨頁顯示時，只有第 1 頁（封面）單獨顯示"},
         {L"settings.reversepage",   L"翻頁按鈕和螢幕點擊的左右以右側為下一頁"},
         {L"settings.clickzones",    L"透過點擊圖片進行操作"},
+        {L"settings.zonemore", L"增加區域（四周 20 個）"},
         {L"settings.gesture",      L"使用滑鼠手勢"},
         {L"settings.gesturetrail", L"顯示手勢軌跡"},
         {L"settings.gesturecolor", L"軌跡顏色"},
@@ -1712,7 +1719,7 @@ static void LoadZhTW()
         {L"settings.tab.gesture", L"滑鼠手勢"},
         {L"settings.tab.click", L"螢幕點擊操作"},
         {L"settings.zone.none", L"無"},
-        {L"settings.zone.help", L"圖片分為 13 個區域，可為中間以外的 12 個區域分別選擇左鍵點擊的操作。中間區域按兩下切換全螢幕，拖曳可移動圖片。"},
+        {L"settings.zone.help", L"圖片分為若干區域，可為中間以外的每個區域分別選擇左鍵點擊的操作。中間區域按兩下切換全螢幕，拖曳可移動圖片。"},
         {L"settings.zone.edge", L"操作區域的大小（%）。數值越小，左右和上下的操作區域越窄，中間不做任何操作的區域越大"},
         {L"settings.zone.prevbook", L"上一個壓縮檔・資料夾"},
         {L"settings.zone.nextbook", L"下一個壓縮檔・資料夾"},
@@ -1823,6 +1830,7 @@ static void LoadZhTW()
             L"  ・使用 ← → 鍵或滑鼠滾輪翻頁\r\n"
             L"  ・按 Home / End 跳到第一頁或最後一頁\r\n"
             L"  ・「{settings.clickzones}」預設開啟（用檢視器工具列的游標按鈕切換）。圖片分為 13 個區域，每個區域有各自的操作\r\n"
+            L"  ・開啟「{settings.zonemore}」後，上下兩列各分為 7 個，左右兩欄各分為上・中・下 3 個，四周共 20 個區域（新增區域初始為「{settings.zone.none}」）。新增區域保持「{settings.zone.none}」時，該部分歸入相鄰的中間按鈕\r\n"
             L"  ・在「{settings.tab.click}」分頁的「操作區域的大小」中，可以一起縮小左右和上下的操作區域（5〜25%，20 為預設，旁邊的圖顯示大小）\r\n"
             L"  ・預設：左右翻頁（左為下一頁），左上角/右上角跳到最後一頁/第一頁，上下中間切換上一個/下一個壓縮檔・資料夾，上方內側為「{kb.image_only}」和回到上層資料夾，下方一列為書架・歷史・縮圖清單・★\r\n"
             L"  ・開啟「{settings.reversepage}」後，翻頁和第一頁/最後一頁的左右相反\r\n"
@@ -2181,6 +2189,7 @@ static void LoadKo()
         {L"settings.spreadfirst.note", L"두 쪽 보기일 때 1페이지(표지)만 한 장으로 보여 줍니다"},
         {L"settings.reversepage",   L"페이지 버튼과 화면 클릭의 좌우에서 오른쪽을 다음 페이지로"},
         {L"settings.clickzones",    L"이미지 클릭으로 조작"},
+        {L"settings.zonemore", L"영역 늘리기(가장자리 20개)"},
         {L"settings.gesture",      L"마우스 제스처 사용"},
         {L"settings.gesturetrail", L"제스처 궤적 표시"},
         {L"settings.gesturecolor", L"궤적 색"},
@@ -2198,7 +2207,7 @@ static void LoadKo()
         {L"settings.tab.gesture", L"마우스 제스처"},
         {L"settings.tab.click", L"화면 클릭 조작"},
         {L"settings.zone.none", L"없음"},
-        {L"settings.zone.help", L"이미지를 13개 영역으로 나누고, 가운데를 제외한 12개 영역마다 왼쪽 클릭 동작을 고를 수 있습니다. 가운데는 더블 클릭으로 전체 화면, 드래그로 이동입니다."},
+        {L"settings.zone.help", L"이미지를 여러 영역으로 나누고, 가운데를 제외한 영역마다 왼쪽 클릭 동작을 고를 수 있습니다. 가운데는 더블 클릭으로 전체 화면, 드래그로 이동입니다."},
         {L"settings.zone.edge", L"조작 영역의 크기(%). 작게 하면 좌우와 위아래의 조작 영역이 좁아지고, 아무것도 하지 않는 가운데가 넓어집니다"},
         {L"settings.zone.prevbook", L"이전 압축 파일·폴더"},
         {L"settings.zone.nextbook", L"다음 압축 파일·폴더"},
@@ -2309,6 +2318,7 @@ static void LoadKo()
             L"  ・← → 키 또는 마우스 휠로 페이지를 넘길 수 있습니다\r\n"
             L"  ・Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
             L"  ・「{settings.clickzones}」는 처음부터 켜져 있습니다 (뷰어 도구 모음의 커서 버튼으로 전환). 이미지를 13개 영역으로 나누어 영역마다 동작이 정해져 있습니다\r\n"
+            L"  ・「{settings.zonemore}」를 켜면 위아래 줄은 7개, 좌우 열은 위・가운데・아래 3개씩이 되어 가장자리가 20개 영역이 됩니다(추가된 영역은 처음에 「{settings.zone.none}」). 추가된 영역을 「{settings.zone.none}」으로 두면 그 부분은 옆의 가운데 버튼에 포함됩니다\r\n"
             L"  ・「{settings.tab.click}」 탭의 「조작 영역의 크기」로 좌우와 위아래의 조작 영역을 한꺼번에 좁힐 수 있습니다(5〜25%. 20이 기본. 옆의 그림으로 크기를 알 수 있습니다)\r\n"
             L"  ・기본값: 좌우는 페이지 (왼쪽이 다음), 왼쪽 위/오른쪽 위 모서리는 마지막/첫 페이지, 위아래 가운데는 이전/다음 압축 파일·폴더, 위쪽 안쪽은 「{kb.image_only}」와 상위 폴더로, 아래 줄은 책장·기록·썸네일 목록·★\r\n"
             L"  ・「{settings.reversepage}」를 켜면 페이지와 첫/마지막 페이지의 좌우가 반대가 됩니다\r\n"
@@ -2667,6 +2677,7 @@ static void LoadEs()
         {L"settings.spreadfirst.note", L"En la vista de dos páginas, solo la primera página (la portada) se muestra sola"},
         {L"settings.reversepage",   L"Usar la derecha para la página siguiente (botones de página y clics izquierda/derecha en pantalla)"},
         {L"settings.clickzones",    L"Usar clics sobre la imagen"},
+        {L"settings.zonemore", L"Más zonas (20 alrededor de los bordes)"},
         {L"settings.gesture",      L"Usar gestos del ratón"},
         {L"settings.gesturetrail", L"Mostrar el trazo del gesto"},
         {L"settings.gesturecolor", L"Color del trazo"},
@@ -2684,7 +2695,7 @@ static void LoadEs()
         {L"settings.tab.gesture", L"Gestos del ratón"},
         {L"settings.tab.click", L"Clics en pantalla"},
         {L"settings.zone.none", L"Ninguno"},
-        {L"settings.zone.help", L"La imagen se divide en 13 zonas; elija la acción del clic izquierdo para cada una de las 12 zonas que no son el centro. En el centro, el doble clic alterna la pantalla completa y arrastrar mueve la imagen."},
+        {L"settings.zone.help", L"La imagen se divide en zonas; elija la acción del clic izquierdo para cada zona que no sea el centro. En el centro, el doble clic alterna la pantalla completa y arrastrar mueve la imagen."},
         {L"settings.zone.edge", L"Tamaño de las zonas de clic (%). Un valor menor estrecha las zonas izquierda/derecha y superior/inferior y agranda el centro, que no hace nada"},
         {L"settings.zone.prevbook", L"Archivo comprimido / carpeta anterior"},
         {L"settings.zone.nextbook", L"Archivo comprimido / carpeta siguiente"},
@@ -2795,6 +2806,7 @@ static void LoadEs()
             L"  ・Use las teclas ← → o la rueda del ratón para pasar páginas\r\n"
             L"  ・Presione Home / End para ir a la primera o última página\r\n"
             L"  ・«{settings.clickzones}» está activado de forma predeterminada (cámbielo con el botón del cursor en la barra del visor). La imagen se divide en 13 zonas, cada una con su acción\r\n"
+            L"  ・Active «{settings.zonemore}» para dividir las filas superior e inferior en 7 y las columnas izquierda y derecha en arriba / centro / abajo, con 20 zonas alrededor (las zonas nuevas empiezan como «{settings.zone.none}»). Las zonas nuevas que se dejan en «{settings.zone.none}» pasan a formar parte del botón central vecino\r\n"
             L"  ・«Tamaño de las zonas de clic» en la pestaña «{settings.tab.click}» estrecha a la vez las zonas izquierda/derecha y superior/inferior (de 5 a 25 %; 20 es el valor inicial; el dibujo de al lado muestra el tamaño)\r\n"
             L"  ・Predeterminado: izquierda/derecha pasan página (izquierda = siguiente), las esquinas superior izquierda/derecha llevan a la última/primera página, los centros superior/inferior cambian al archivo comprimido o carpeta anterior/siguiente, las zonas interiores superiores ejecutan «{kb.image_only}» y suben a la carpeta superior, y la fila inferior abre la estantería, el historial, la lista de miniaturas y las estrellas\r\n"
             L"  ・Al activar «{settings.reversepage}» se invierten izquierda y derecha para las páginas y para la primera/última página\r\n"
@@ -3153,6 +3165,7 @@ static void LoadPtBR()
         {L"settings.spreadfirst.note", L"Na visualização de duas páginas, só a primeira página (a capa) aparece sozinha"},
         {L"settings.reversepage",   L"Usar a direita para a próxima página (botões de página e cliques esquerda/direita na tela)"},
         {L"settings.clickzones",    L"Usar cliques na imagem"},
+        {L"settings.zonemore", L"Mais áreas (20 nas bordas)"},
         {L"settings.gesture",      L"Usar gestos do mouse"},
         {L"settings.gesturetrail", L"Mostrar o traço do gesto"},
         {L"settings.gesturecolor", L"Cor do traço"},
@@ -3170,7 +3183,7 @@ static void LoadPtBR()
         {L"settings.tab.gesture", L"Gestos do mouse"},
         {L"settings.tab.click", L"Cliques na tela"},
         {L"settings.zone.none", L"Nenhum"},
-        {L"settings.zone.help", L"A imagem é dividida em 13 áreas; escolha a ação do clique esquerdo para cada uma das 12 áreas fora do centro. No centro, o clique duplo alterna a tela cheia e arrastar move a imagem."},
+        {L"settings.zone.help", L"A imagem é dividida em áreas; escolha a ação do clique esquerdo para cada área fora do centro. No centro, o clique duplo alterna a tela cheia e arrastar move a imagem."},
         {L"settings.zone.edge", L"Tamanho das áreas de clique (%). Um valor menor estreita as áreas esquerda/direita e superior/inferior e aumenta o centro, que não faz nada"},
         {L"settings.zone.prevbook", L"Arquivo compactado / pasta anterior"},
         {L"settings.zone.nextbook", L"Próximo arquivo compactado / pasta"},
@@ -3281,6 +3294,7 @@ static void LoadPtBR()
             L"  ・Use as teclas ← → ou a roda do mouse para virar páginas\r\n"
             L"  ・Pressione Home / End para ir à primeira ou última página\r\n"
             L"  ・“{settings.clickzones}” vem ativado por padrão (alterne com o botão do cursor na barra do visualizador). A imagem é dividida em 13 áreas, cada uma com sua ação\r\n"
+            L"  ・Ative “{settings.zonemore}” para dividir as linhas de cima e de baixo em 7 e as colunas esquerda e direita em cima / meio / baixo, com 20 áreas nas bordas (as áreas novas começam como “{settings.zone.none}”). As áreas novas deixadas como “{settings.zone.none}” passam a fazer parte do botão do meio vizinho\r\n"
             L"  ・“Tamanho das áreas de clique” na aba “{settings.tab.click}” estreita de uma vez as áreas esquerda/direita e superior/inferior (de 5 a 25%; 20 é o padrão; o desenho ao lado mostra o tamanho)\r\n"
             L"  ・Padrão: esquerda/direita viram a página (esquerda = próxima), os cantos superior esquerdo/direito vão para a última/primeira página, os centros de cima/baixo trocam para o arquivo compactado ou pasta anterior/seguinte, as áreas internas de cima executam “{kb.image_only}” e sobem para a pasta pai, e a linha de baixo abre a estante, o histórico, a lista de miniaturas e as estrelas\r\n"
             L"  ・Ativar “{settings.reversepage}” inverte esquerda e direita para as páginas e para a primeira/última página\r\n"
@@ -3639,6 +3653,7 @@ static void LoadFr()
         {L"settings.spreadfirst.note", L"En affichage double page, seule la première page (la couverture) est affichée seule"},
         {L"settings.reversepage",   L"Utiliser la droite pour la page suivante (boutons de page et clics gauche/droite à l'écran)"},
         {L"settings.clickzones",    L"Utiliser les clics sur l'image"},
+        {L"settings.zonemore", L"Plus de zones (20 sur les bords)"},
         {L"settings.gesture",      L"Utiliser les gestes de la souris"},
         {L"settings.gesturetrail", L"Afficher le tracé du geste"},
         {L"settings.gesturecolor", L"Couleur du tracé"},
@@ -3656,7 +3671,7 @@ static void LoadFr()
         {L"settings.tab.gesture", L"Gestes de la souris"},
         {L"settings.tab.click", L"Clics sur l'écran"},
         {L"settings.zone.none", L"Aucune"},
-        {L"settings.zone.help", L"L'image est divisée en 13 zones ; choisissez l'action du clic gauche pour chacune des 12 zones hors du centre. Au centre, le double-clic bascule en plein écran et le glisser déplace l'image."},
+        {L"settings.zone.help", L"L'image est divisée en zones ; choisissez l'action du clic gauche pour chaque zone hors du centre. Au centre, le double-clic bascule en plein écran et le glisser déplace l'image."},
         {L"settings.zone.edge", L"Taille des zones de clic (%). Une valeur plus petite rétrécit les zones gauche/droite et haut/bas et agrandit le centre, qui ne fait rien"},
         {L"settings.zone.prevbook", L"Archive / dossier précédent"},
         {L"settings.zone.nextbook", L"Archive / dossier suivant"},
@@ -3767,6 +3782,7 @@ static void LoadFr()
             L"  ・Utilisez les touches ← → ou la molette de la souris pour tourner les pages\r\n"
             L"  ・Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
             L"  ・« {settings.clickzones} » est activé par défaut (basculez-le avec le bouton du curseur dans la barre de la visionneuse). L'image est divisée en 13 zones, chacune avec son action\r\n"
+            L"  ・Activez « {settings.zonemore} » pour diviser les rangées du haut et du bas en 7 et les colonnes gauche et droite en haut / milieu / bas, soit 20 zones sur les bords (les zones ajoutées sont d’abord « {settings.zone.none} »). Les zones ajoutées laissées sur « {settings.zone.none} » font partie du bouton du milieu voisin\r\n"
             L"  ・« Taille des zones de clic » dans l’onglet « {settings.tab.click} » rétrécit à la fois les zones gauche/droite et haut/bas (de 5 à 25 % ; 20 par défaut ; le dessin à côté montre la taille)\r\n"
             L"  ・Par défaut : gauche/droite tournent les pages (gauche = suivante), les coins supérieurs gauche/droit mènent à la dernière/première page, les centres haut/bas passent à l'archive ou au dossier précédent/suivant, les zones intérieures du haut lancent « {kb.image_only} » et remontent au dossier parent, et la rangée du bas ouvre la bibliothèque, l'historique, la liste des miniatures et les étoiles\r\n"
             L"  ・Activer « {settings.reversepage} » inverse la gauche et la droite pour les pages et pour la première/dernière page\r\n"
@@ -4125,6 +4141,7 @@ static void LoadDe()
         {L"settings.spreadfirst.note", L"In der Doppelseitenansicht wird nur die erste Seite (das Cover) allein gezeigt"},
         {L"settings.reversepage",   L"Rechts zur nächsten Seite (Seitentasten und Bildschirmklicks links/rechts)"},
         {L"settings.clickzones",    L"Klicks auf das Bild verwenden"},
+        {L"settings.zonemore", L"Mehr Bereiche (20 an den Rändern)"},
         {L"settings.gesture",      L"Mausgesten verwenden"},
         {L"settings.gesturetrail", L"Gestenspur anzeigen"},
         {L"settings.gesturecolor", L"Spurfarbe"},
@@ -4142,7 +4159,7 @@ static void LoadDe()
         {L"settings.tab.gesture", L"Mausgesten"},
         {L"settings.tab.click", L"Bildschirmklicks"},
         {L"settings.zone.none", L"Keine"},
-        {L"settings.zone.help", L"Das Bild ist in 13 Bereiche geteilt; wählen Sie für jeden der 12 Bereiche außer der Mitte die Aktion des Linksklicks. In der Mitte schaltet ein Doppelklick in den Vollbildmodus, Ziehen verschiebt das Bild."},
+        {L"settings.zone.help", L"Das Bild ist in Bereiche geteilt; wählen Sie für jeden Bereich außer der Mitte die Aktion des Linksklicks. In der Mitte schaltet ein Doppelklick in den Vollbildmodus, Ziehen verschiebt das Bild."},
         {L"settings.zone.edge", L"Größe der Klickbereiche (%). Ein kleinerer Wert macht die Bereiche links/rechts und oben/unten schmaler und die Mitte, die nichts tut, größer"},
         {L"settings.zone.prevbook", L"Vorheriges Archiv / vorheriger Ordner"},
         {L"settings.zone.nextbook", L"Nächstes Archiv / nächster Ordner"},
@@ -4253,6 +4270,7 @@ static void LoadDe()
             L"  ・Verwenden Sie die Tasten ← → oder das Mausrad zum Blättern\r\n"
             L"  ・Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
             L"  ・„{settings.clickzones}“ ist von Anfang an eingeschaltet (umschalten mit der Cursor-Schaltfläche in der Betrachter-Leiste). Das Bild ist in 13 Bereiche geteilt, jeder mit eigener Aktion\r\n"
+            L"  ・Mit „{settings.zonemore}“ werden die obere und untere Reihe in 7 und die linke und rechte Spalte in oben / Mitte / unten geteilt, also 20 Bereiche an den Rändern (die neuen Bereiche sind zuerst „{settings.zone.none}“). Neue Bereiche, die auf „{settings.zone.none}“ bleiben, gehören zur benachbarten mittleren Schaltfläche\r\n"
             L"  ・„Größe der Klickbereiche“ im Reiter „{settings.tab.click}“ macht die Bereiche links/rechts und oben/unten auf einmal schmaler (5 bis 25 %; 20 ist der Standard; das Bild daneben zeigt die Größe)\r\n"
             L"  ・Standard: links/rechts blättern (links = nächste Seite), die Ecken oben links/rechts springen zur letzten/ersten Seite, die Mitte oben/unten wechselt zum vorherigen/nächsten Archiv oder Ordner, die inneren oberen Bereiche führen „{kb.image_only}“ aus und gehen zum übergeordneten Ordner, die untere Reihe öffnet Bücherregal, Verlauf, Miniaturliste und Sterne\r\n"
             L"  ・Mit „{settings.reversepage}“ werden links und rechts für Seiten und für die erste/letzte Seite getauscht\r\n"
@@ -4611,6 +4629,7 @@ static void LoadRu()
         {L"settings.spreadfirst.note", L"В режиме разворота только первая страница (обложка) показывается отдельно"},
         {L"settings.reversepage",   L"Справа — следующая страница (кнопки страниц и щелчки слева/справа по экрану)"},
         {L"settings.clickzones",    L"Управление щелчками по изображению"},
+        {L"settings.zonemore", L"Больше областей (20 по краям)"},
         {L"settings.gesture",      L"Жесты мышью"},
         {L"settings.gesturetrail", L"Показывать след жеста"},
         {L"settings.gesturecolor", L"Цвет следа"},
@@ -4628,7 +4647,7 @@ static void LoadRu()
         {L"settings.tab.gesture", L"Жесты мышью"},
         {L"settings.tab.click", L"Щелчки по экрану"},
         {L"settings.zone.none", L"Нет"},
-        {L"settings.zone.help", L"Изображение разделено на 13 областей; выберите действие левого щелчка для каждой из 12 областей, кроме центра. В центре двойной щелчок переключает полноэкранный режим, а перетаскивание сдвигает изображение."},
+        {L"settings.zone.help", L"Изображение разделено на области; выберите действие левого щелчка для каждой области, кроме центра. В центре двойной щелчок переключает полноэкранный режим, а перетаскивание сдвигает изображение."},
         {L"settings.zone.edge", L"Размер областей щелчка (%). Чем меньше значение, тем уже области слева/справа и сверху/снизу и тем больше центр, который ничего не делает"},
         {L"settings.zone.prevbook", L"Предыдущий архив / папка"},
         {L"settings.zone.nextbook", L"Следующий архив / папка"},
@@ -4739,6 +4758,7 @@ static void LoadRu()
             L"  ・Используйте клавиши ← → или колесо мыши для перелистывания\r\n"
             L"  ・Нажмите Home / End для перехода к первой или последней странице\r\n"
             L"  ・«{settings.clickzones}» включено по умолчанию (переключается кнопкой с курсором на панели просмотра). Изображение разделено на 13 областей, у каждой своё действие\r\n"
+            L"  ・Включите «{settings.zonemore}», чтобы разделить верхний и нижний ряды на 7, а левый и правый столбцы — на верх / середину / низ: всего 20 областей по краям (новые области сначала — «{settings.zone.none}»). Новые области, оставленные как «{settings.zone.none}», становятся частью соседней средней кнопки\r\n"
             L"  ・«Размер областей щелчка» на вкладке «{settings.tab.click}» сразу сужает области слева/справа и сверху/снизу (от 5 до 25 %; 20 — по умолчанию; рисунок рядом показывает размер)\r\n"
             L"  ・По умолчанию: слева/справа — листание (слева — следующая), верхний левый/правый угол — последняя/первая страница, центр сверху/снизу — предыдущий/следующий архив или папка, внутренние верхние области — «{kb.image_only}» и переход в родительскую папку, нижний ряд — книжная полка, история, список миниатюр и звёзды\r\n"
             L"  ・Если включить «{settings.reversepage}», лево и право меняются местами для страниц и для первой/последней страницы\r\n"
@@ -5097,6 +5117,7 @@ static void LoadVi()
         {L"settings.spreadfirst.note", L"Khi xem hai trang, chỉ trang 1 (bìa) được hiển thị riêng một mình"},
         {L"settings.reversepage",   L"Bên phải là trang sau (nút chuyển trang và nhấp trái/phải trên màn hình)"},
         {L"settings.clickzones",    L"Thao tác bằng cách nhấp vào ảnh"},
+        {L"settings.zonemore", L"Thêm vùng (20 vùng quanh mép)"},
         {L"settings.gesture",      L"Dùng cử chỉ chuột"},
         {L"settings.gesturetrail", L"Hiện vệt cử chỉ"},
         {L"settings.gesturecolor", L"Màu vệt"},
@@ -5114,7 +5135,7 @@ static void LoadVi()
         {L"settings.tab.gesture", L"Cử chỉ chuột"},
         {L"settings.tab.click", L"Nhấp màn hình"},
         {L"settings.zone.none", L"Không"},
-        {L"settings.zone.help", L"Ảnh được chia thành 13 vùng; chọn thao tác nhấp chuột trái cho từng vùng trong 12 vùng ngoài vùng giữa. Ở vùng giữa, nhấp đúp để chuyển toàn màn hình, kéo để di chuyển ảnh."},
+        {L"settings.zone.help", L"Ảnh được chia thành nhiều vùng; chọn thao tác nhấp chuột trái cho từng vùng ngoài vùng giữa. Ở vùng giữa, nhấp đúp để chuyển toàn màn hình, kéo để di chuyển ảnh."},
         {L"settings.zone.edge", L"Độ lớn vùng nhấp (%). Giá trị nhỏ hơn làm vùng trái/phải và trên/dưới hẹp lại, phần giữa (không làm gì) rộng ra"},
         {L"settings.zone.prevbook", L"Tệp nén / thư mục trước"},
         {L"settings.zone.nextbook", L"Tệp nén / thư mục sau"},
@@ -5225,6 +5246,7 @@ static void LoadVi()
             L"  ・Sử dụng phím ← → hoặc con lăn chuột để lật trang\r\n"
             L"  ・Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
             L"  ・“{settings.clickzones}” được bật sẵn (chuyển bằng nút con trỏ trên thanh công cụ trình xem). Ảnh được chia thành 13 vùng, mỗi vùng có thao tác riêng\r\n"
+            L"  ・Bật “{settings.zonemore}” để chia hàng trên và dưới thành 7, cột trái và phải thành trên / giữa / dưới, tổng cộng 20 vùng quanh mép (vùng mới ban đầu là “{settings.zone.none}”). Vùng mới để là “{settings.zone.none}” sẽ thuộc về nút giữa bên cạnh\r\n"
             L"  ・“Độ lớn vùng nhấp” ở thẻ “{settings.tab.click}” giúp thu hẹp cùng lúc vùng trái/phải và trên/dưới (5 đến 25%; 20 là mặc định; hình bên cạnh cho thấy độ lớn)\r\n"
             L"  ・Mặc định: trái/phải để lật trang (trái là trang sau), góc trên trái/phải đến trang cuối/trang đầu, giữa trên/dưới chuyển tệp nén hoặc thư mục trước/sau, các vùng phía trong hàng trên chạy “{kb.image_only}” và lên thư mục cha, hàng dưới mở giá sách, lịch sử, danh sách hình thu nhỏ và dấu sao\r\n"
             L"  ・Bật “{settings.reversepage}” sẽ đảo trái/phải cho lật trang và cho trang đầu/cuối\r\n"
@@ -5583,6 +5605,7 @@ static void LoadTh()
         {L"settings.spreadfirst.note", L"ในมุมมองสองหน้า จะแสดงเฉพาะหน้าแรก (ปก) เพียงหน้าเดียว"},
         {L"settings.reversepage",   L"ให้ด้านขวาเป็นหน้าถัดไป (ปุ่มเปลี่ยนหน้าและการคลิกซ้าย/ขวาบนหน้าจอ)"},
         {L"settings.clickzones",    L"ควบคุมด้วยการคลิกบนภาพ"},
+        {L"settings.zonemore", L"เพิ่มพื้นที่ (รอบขอบ 20 จุด)"},
         {L"settings.gesture",      L"ใช้ท่าทางเมาส์"},
         {L"settings.gesturetrail", L"แสดงเส้นทางท่าทาง"},
         {L"settings.gesturecolor", L"สีเส้นทาง"},
@@ -5600,7 +5623,7 @@ static void LoadTh()
         {L"settings.tab.gesture", L"ท่าทางเมาส์"},
         {L"settings.tab.click", L"การคลิกหน้าจอ"},
         {L"settings.zone.none", L"ไม่มี"},
-        {L"settings.zone.help", L"ภาพถูกแบ่งเป็น 13 พื้นที่ เลือกการทำงานของคลิกซ้ายได้สำหรับ 12 พื้นที่ที่ไม่ใช่ตรงกลาง ตรงกลางดับเบิลคลิกเพื่อสลับเต็มหน้าจอ และลากเพื่อเลื่อนภาพ"},
+        {L"settings.zone.help", L"ภาพถูกแบ่งเป็นหลายพื้นที่ เลือกการทำงานของคลิกซ้ายได้สำหรับแต่ละพื้นที่ที่ไม่ใช่ตรงกลาง ตรงกลางดับเบิลคลิกเพื่อสลับเต็มหน้าจอ และลากเพื่อเลื่อนภาพ"},
         {L"settings.zone.edge", L"ขนาดพื้นที่คลิก (%) ค่ายิ่งน้อย พื้นที่ซ้าย/ขวาและบน/ล่างจะยิ่งแคบ และตรงกลางที่ไม่ทำอะไรจะยิ่งกว้าง"},
         {L"settings.zone.prevbook", L"ไฟล์บีบอัด / โฟลเดอร์ก่อนหน้า"},
         {L"settings.zone.nextbook", L"ไฟล์บีบอัด / โฟลเดอร์ถัดไป"},
@@ -5711,6 +5734,7 @@ static void LoadTh()
             L"  ・ใช้ปุ่ม ← → หรือล้อเลื่อนเมาส์เพื่อเปลี่ยนหน้า\r\n"
             L"  ・กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
             L"  ・“{settings.clickzones}” เปิดอยู่ตั้งแต่แรก (สลับด้วยปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ) ภาพถูกแบ่งเป็น 13 พื้นที่ แต่ละพื้นที่มีการทำงานของตัวเอง\r\n"
+            L"  ・เปิด “{settings.zonemore}” เพื่อแบ่งแถวบนและล่างเป็น 7 และคอลัมน์ซ้ายขวาเป็น บน / กลาง / ล่าง รวม 20 พื้นที่รอบขอบ (พื้นที่ที่เพิ่มจะเริ่มเป็น “{settings.zone.none}”) พื้นที่ที่เพิ่มซึ่งตั้งเป็น “{settings.zone.none}” จะรวมเข้ากับปุ่มกลางที่อยู่ติดกัน\r\n"
             L"  ・“ขนาดพื้นที่คลิก” ในแท็บ “{settings.tab.click}” จะทำให้พื้นที่ซ้าย/ขวาและบน/ล่างแคบลงพร้อมกัน (5 ถึง 25% ค่าเริ่มต้นคือ 20 รูปข้าง ๆ แสดงขนาด)\r\n"
             L"  ・ค่าเริ่มต้น: ซ้าย/ขวาเปลี่ยนหน้า (ซ้ายคือหน้าถัดไป) มุมซ้ายบน/ขวาบนไปหน้าสุดท้าย/หน้าแรก กึ่งกลางบน/ล่างไปไฟล์บีบอัดหรือโฟลเดอร์ก่อนหน้า/ถัดไป พื้นที่ด้านในของแถวบนคือ “{kb.image_only}” และไปโฟลเดอร์แม่ แถวล่างเปิดชั้นหนังสือ ประวัติ รายการภาพย่อ และดาว\r\n"
             L"  ・เมื่อเปิด “{settings.reversepage}” ซ้ายและขวาของการเปลี่ยนหน้าและหน้าแรก/หน้าสุดท้ายจะสลับกัน\r\n"

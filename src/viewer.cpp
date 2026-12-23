@@ -802,7 +802,9 @@ static ClickZone ClickZoneOf(HWND hwnd, int x, int y)
     if (InPageGauge(hwnd, y)) return ClickZone::None; // 下の帯はページゲージが優先
     RECT rc;
     GetClientRect(hwnd, &rc);
-    const ClickZone zone = ClickZoneAt(x, y, rc.right, rc.bottom, GetCachedSettings().clickZoneEdge);
+    const AppSettings& cs = GetCachedSettings();
+    ClickZone zone = ClickZoneAt(x, y, rc.right, rc.bottom, cs.clickZoneEdge, cs.clickZonesMore);
+    if (ZoneAction(zone).empty()) zone = ClickZoneParent(zone); // 足した場所が「なし」なら、隣の真ん中のボタンの一部
     return ZoneAction(zone).empty() ? ClickZone::None : zone; // 「なし」のマスは押せない所と同じ（パン・ダブルクリック）
 }
 
@@ -857,36 +859,33 @@ static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
         formatDpi = dpi;
     }
 
-    // マスの範囲（click_zones.h と同じ割合）。左右は端から 96px まで、上下の真ん中は 64px までの帯にする
+    // マスの範囲（click_zones.h の ClickZoneBounds）。左右の列は端から 96px まで、上下の真ん中は 64px までの帯にする
     const D2D1_SIZE_F size = rt->GetSize();
     const float W = size.width, H = size.height;
-    const int edgePct = ClickZoneClampEdge(GetCachedSettings().clickZoneEdge); // 端の広さ（設定）
-    const float sideF = edgePct / 100.0f, rowF = ClickZoneRowPermille(edgePct) / 1000.0f;
-    const float side = std::min(96.0f * unit, W * sideF);
-    const float edge = std::min(64.0f * unit, H * rowF);
-    const float top = H * rowF, bottom = H * (1.0f - rowF);
-    const int z = (int)g_hoverZone;
-    const int left = (int)ClickZone::Left, bottomFirst = (int)ClickZone::BottomFarLeft;
-    const int row = z < left ? 0 : z < bottomFirst ? 1 : 2;
+    const int edgePct = ClickZoneClampEdge(GetCachedSettings().clickZoneEdge); // 操作する場所の広さ（設定）
+    const bool more = GetCachedSettings().clickZonesMore;
+    ClickZoneBox box = ClickZoneBounds(g_hoverZone, edgePct, more);
+    if (more) // 「なし」の足した場所は、このボタンに含めているので、帯もそこまで広げる
+        for (int i = 0; i < kClickZoneCount; i++)
+        {
+            const ClickZone z = static_cast<ClickZone>(i);
+            if (z != g_hoverZone && ClickZoneParent(z) == g_hoverZone && ZoneAction(z).empty())
+                box = ClickZoneUnion(box, ClickZoneBounds(z, edgePct, more));
+        }
+    const int row = ClickZoneRow(g_hoverZone);
     const bool centerCol = g_hoverZone == ClickZone::Top || g_hoverZone == ClickZone::Center || g_hoverZone == ClickZone::Bottom;
-    D2D1_RECT_F band = {};
-    if (row == 1)
+    D2D1_RECT_F band = D2D1::RectF(W * box.left, H * box.top, W * box.right, H * box.bottom);
+    if (row == 1 && !centerCol)
     {
-        band.top = top; band.bottom = bottom;
-        if (g_hoverZone == ClickZone::Left) { band.left = 0; band.right = side; }
-        else if (g_hoverZone == ClickZone::Right) { band.left = W - side; band.right = W; }
-        else { band.left = W * sideF; band.right = W * (1.0f - sideF); }
+        const float side = std::min(96.0f * unit, band.right - band.left);
+        if (box.left <= 0.0f) band.right = side; // 左の列
+        else band.left = W - side;               // 右の列
     }
-    else
+    else if (row != 1 && centerCol)
     {
-        // 上下の段の 5 つ: 1/8・1/8・1/2・1/8・1/8
-        static const float kEdges[6] = { 0.0f, 0.125f, 0.25f, 0.75f, 0.875f, 1.0f };
-        const int col = z - (row == 0 ? 0 : bottomFirst);
-        band.left = W * kEdges[col];
-        band.right = W * kEdges[col + 1];
-        const float h = centerCol ? edge : top;
-        band.top = row == 0 ? 0 : H - h;
-        band.bottom = row == 0 ? h : H;
+        const float edge = std::min(64.0f * unit, band.bottom - band.top);
+        if (row == 0) band.bottom = edge;
+        else band.top = H - edge;
     }
     if (g_hoverZone == ClickZone::Center) // 真ん中は画像を覆わないよう、真ん中に小さな札だけ
     {
@@ -898,8 +897,10 @@ static void PaintClickZone(ID2D1DeviceContext* rt, HWND hwnd)
     const bool book = g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty();
     std::wstring label;
     const wchar_t* arrow = L"";
-    static const wchar_t* const kArrows[kClickZoneCount] = {
-        L"|◀", L"|◀", L"▲", L"▶|", L"▶|", L"◀", L"", L"▶", L"◀", L"◀", L"▼", L"▶", L"▶" };
+    static const wchar_t* const kArrows[kClickZoneCount] = { // click_zones.h の並び
+        L"|◀", L"|◀", L"|◀", L"▲", L"▶|", L"▶|", L"▶|",
+        L"◀", L"◀", L"◀", L"", L"▶", L"▶", L"▶",
+        L"◀", L"◀", L"◀", L"▼", L"▶", L"▶", L"▶" };
     if (action == L"prev_page") label = I18nGet(L"viewer.zone.prevpage");
     else if (action == L"next_page") label = I18nGet(L"viewer.zone.nextpage");
     else if (action == kZonePrevBook) label = I18nGet(book ? L"viewer.zone.prevbook" : L"viewer.zone.prevfolder");

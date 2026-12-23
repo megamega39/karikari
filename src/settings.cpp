@@ -158,6 +158,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"simpleViewerToolbar", s.simpleViewerToolbar);
     JsonGetBool(json, L"reversePageButtons", s.reversePageButtons);
     JsonGetBool(json, L"clickZones", s.clickZones);
+    JsonGetBool(json, L"clickZonesMore", s.clickZonesMore);
     JsonGetInt(json, L"clickZoneEdge", s.clickZoneEdge);
     s.clickZoneEdge = ClickZoneClampEdge(s.clickZoneEdge);
     JsonGetInt(json, L"slideshowSeconds", s.slideshowSeconds);
@@ -176,14 +177,7 @@ bool LoadSettings(AppSettings& s)
                 items.push_back(zones.substr(start, end - start));
                 start = end + 1;
             }
-            if (items.size() == 9)
-            {
-                // 前の 3×3 の形: 上下の角は、上下の段の左右 2 つずつへ移す
-                static const int kFrom9[kClickZoneCount] = { 0, 0, 1, 2, 2, 3, 4, 5, 6, 6, 7, 8, 8 };
-                for (int i = 0; i < kClickZoneCount; i++) s.clickZoneActions[i] = items[kFrom9[i]];
-            }
-            else
-                for (int i = 0; i < kClickZoneCount && i < (int)items.size(); i++) s.clickZoneActions[i] = items[i];
+            ClickZoneMigrate(items, s.clickZoneActions); // 前の版の 13 か所・9 か所の形も今の形へ
         }
     }
     JsonGetBool(json, L"checkUpdate", s.checkUpdate);
@@ -287,6 +281,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"slideshowSeconds\": " + std::to_wstring(s.slideshowSeconds) + L",\n";
     json += L"  \"slideshowShuffle\": " + std::wstring(s.slideshowShuffle ? L"true" : L"false") + L",\n";
     json += L"  \"clickZones\": " + std::wstring(s.clickZones ? L"true" : L"false") + L",\n";
+    json += L"  \"clickZonesMore\": " + std::wstring(s.clickZonesMore ? L"true" : L"false") + L",\n";
     json += L"  \"clickZoneEdge\": " + std::to_wstring(s.clickZoneEdge) + L",\n";
     {
         std::wstring zones;
@@ -400,9 +395,10 @@ enum {
     IDC_AUTOHIDE_TOOLBAR = 253,
     IDC_PAGE_GAUGE = 254,
     IDC_CLICK_ZONES = 255,
-    IDC_ZONE_FIRST = 256, // マスのコンボ（256〜268。click_zones.h の並び）
-    IDC_ZONE_EDGE = 269,  // 操作する場所の広さ（%）
-    IDC_ZONE_PREVIEW = 270, // その広さの図
+    IDC_ZONE_FIRST = 256, // マスのコンボ（256〜276。click_zones.h の並び）
+    IDC_ZONE_EDGE = 280,  // 操作する場所の広さ（%）
+    IDC_ZONE_PREVIEW = 281, // その広さの図
+    IDC_ZONE_MORE = 282,  // 場所を増やす
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -533,6 +529,61 @@ static HWND MkNote(HWND hDlg, int x, int y, int w, const wchar_t* text)
     return hw;
 }
 
+// マスの選択欄を置く所。場所を増やす形は 5 段 × 7 列（左右の列は 1〜3 段目の両端）、ふつうは 3 段 × 5 列（前の並び）。
+// その形で使わないマス（真ん中・ふつうの形の増やした 8 か所）は false
+static int ZoneGridRows(bool more) { return more ? 5 : 3; }
+static int ZoneGridCols(bool more) { return more ? 7 : 5; }
+static bool ZoneGridCell(int zone, bool more, int& row, int& col)
+{
+    const ClickZone z = static_cast<ClickZone>(zone);
+    if (!ClickZoneUsed(z, more)) return false;
+    const int lastRow = ZoneGridRows(more) - 1, lastCol = ZoneGridCols(more) - 1;
+    switch (ClickZoneRow(z))
+    {
+    case 0:
+    case 2:
+    {
+        const int c = zone - (ClickZoneRow(z) == 0 ? 0 : static_cast<int>(ClickZone::BottomFarLeft));
+        row = ClickZoneRow(z) == 0 ? 0 : lastRow;
+        col = c;
+        if (!more)
+            for (int k = 0; k < 5; k++)
+                if (kClickZoneBasicCols[k] == c) col = k;
+        return true;
+    }
+    default:
+    {
+        const bool left = zone < static_cast<int>(ClickZone::Center);
+        row = more ? 1 + zone - (left ? static_cast<int>(ClickZone::LeftTop) : static_cast<int>(ClickZone::RightTop)) : 1;
+        col = left ? 0 : lastCol;
+        return true;
+    }
+    }
+}
+static int ZoneGridCellWidth(int width, bool more) { const int n = ZoneGridCols(more); return (width - DlgPx(6) * (n - 1)) / n; }
+
+// タブの部品は重なり順の一番上にあり（一番下に移すと見出しが描かれない）、自分だけ描き直すと白い地で中の欄を
+// 塗りつぶす（カーソルを乗せるまで見えない）。確認のメッセージが閉じた後や並べ直した後は、タブを先に描き終えてから、
+// 見えている部品を 1 つずつ描き直す（最後に描かれるのがいつも欄の方になる）
+static void RepaintSettingsPage(HWND hDlg)
+{
+    if (!g_hTab) return;
+    RedrawWindow(g_hTab, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+    for (HWND c = GetWindow(hDlg, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT))
+        if (c != g_hTab && IsWindowVisible(c))
+            RedrawWindow(c, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_UPDATENOW | RDW_ALLCHILDREN);
+}
+
+// 画面クリック操作のタブの欄を、その形で使う物だけ出す（タブが出ている時だけ）。並べ直しはしない
+static void UpdateZoneComboVisibility(HWND hDlg)
+{
+    const bool more = IsDlgButtonChecked(hDlg, IDC_ZONE_MORE) == BST_CHECKED;
+    const bool tabShown = g_hTab && SendMessageW(g_hTab, TCM_GETCURSEL, 0, 0) == 5; // 画面クリック操作のタブ
+    for (int i = 0; i < kClickZoneCount; i++)
+        if (HWND combo = GetDlgItem(hDlg, IDC_ZONE_FIRST + i))
+            ShowWindow(combo, tabShown && ClickZoneUsed(static_cast<ClickZone>(i), more) ? SW_SHOWNA : SW_HIDE);
+}
+
 static void LayoutClickTab(HWND hDlg)
 {
     auto& L = g_clickLayout;
@@ -541,21 +592,33 @@ static void LayoutClickTab(HWND hDlg)
     const int helpH = std::max(LabelHeightFor(L.help, L.width), DlgPx(20));
     move(L.help, L.left, L.top, L.width, helpH);
 
-    const int gap = DlgPx(6), cellW = (L.width - gap * 4) / 5, rowH = DlgPx(44);
+    // 場所を増やすかどうかで、欄の並び（段・列の数）と、出す欄が変わる
+    const bool more = IsDlgButtonChecked(hDlg, IDC_ZONE_MORE) == BST_CHECKED;
+    const int gap = DlgPx(6), cellW = ZoneGridCellWidth(L.width, more), rowH = DlgPx(more ? 34 : 44);
     const int gridT = L.top + helpH + DlgPx(16);
-    move(L.frame, L.left - DlgPx(4), gridT - DlgPx(8), L.width + DlgPx(8), rowH * 3 + DlgPx(8));
+    {
+        const int fw = L.width + DlgPx(8), fh = rowH * ZoneGridRows(more) + DlgPx(more ? 4 : 0);
+        move(L.frame, L.left - DlgPx(4), gridT - DlgPx(8), fw, fh);
+        // 枠は縁の線だけの形（内側をくり抜く）。四角の板のままだと、描き直す時に中の欄を地の色で塗りつぶす
+        // （描く順は決まっていないので、カーソルを乗せるまで欄が見えなくなる）
+        const int b = 3; // 刻みの線（2px）より少し広く
+        HRGN ring = CreateRectRgn(0, 0, fw, fh);
+        HRGN inner = CreateRectRgn(b, b, fw - b, fh - b);
+        CombineRgn(ring, ring, inner, RGN_DIFF);
+        DeleteObject(inner);
+        SetWindowRgn(L.frame, ring, TRUE); // ring は部品が持つので消さない
+    }
     for (int i = 0; i < kClickZoneCount; i++)
     {
         HWND combo = GetDlgItem(hDlg, IDC_ZONE_FIRST + i);
-        if (!combo) continue;
-        const int left = static_cast<int>(ClickZone::Left), bottom = static_cast<int>(ClickZone::BottomFarLeft);
-        const int row = i < left ? 0 : i < bottom ? 1 : 2;
-        const int col = row == 0 ? i : row == 1 ? (i - left) * 2 : i - bottom;
-        SetWindowPos(combo, nullptr, L.left + col * (cellW + gap), gridT + row * rowH, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE);
+        int row = 0, col = 0;
+        if (combo && ZoneGridCell(i, more, row, col))
+            SetWindowPos(combo, nullptr, L.left + col * (cellW + gap), gridT + row * rowH, cellW, DlgPx(320), SWP_NOZORDER | SWP_NOACTIVATE);
     }
+    UpdateZoneComboVisibility(hDlg);
 
     // 広さの行: 名前（折り返す）・数字の欄・図（右端）
-    const int rowY = gridT + rowH * 3 + DlgPx(14);
+    const int rowY = gridT + rowH * ZoneGridRows(more) + DlgPx(10);
     const int prevW = DlgPx(112), prevH = DlgPx(70), editW = DlgPx(70), eh = DlgPx(24);
     const int prevX = L.left + L.width - prevW;
     const int editX = prevX - DlgPx(14) - editW;
@@ -565,11 +628,14 @@ static void LayoutClickTab(HWND hDlg)
     move(L.edgeLabel, L.left, rowY + (lineH - labelH) / 2, labelW, labelH);
     move(L.edgeEdit, editX, rowY + (lineH - eh) / 2, editW, eh);
     SendMessageW(L.edgeUpDown, UDM_SETBUDDY, (WPARAM)L.edgeEdit, 0); // 欄の右に付け直す
+    // 付け直すと上下ボタンが出てしまうので、タブに合わせて出し入れする（別のタブに出ていた）
+    ShowWindow(L.edgeUpDown, g_hTab && SendMessageW(g_hTab, TCM_GETCURSEL, 0, 0) == 5 ? SW_SHOWNA : SW_HIDE);
     move(L.preview, prevX, rowY + (lineH - prevH) / 2, prevW, prevH);
+    if (L.preview) InvalidateRect(L.preview, nullptr, FALSE); // 図の区切り（増やすかどうか）を合わせる
 }
 
 // 操作する場所の広さの図。左右と上下の操作する場所を塗り、13 マスの区切りを線で描く（何もしない真ん中は塗らない）
-static void DrawZonePreview(const DRAWITEMSTRUCT* di, int edge)
+static void DrawZonePreview(const DRAWITEMSTRUCT* di, int edge, bool more)
 {
     HDC dc = di->hDC;
     const RECT rc = di->rcItem;
@@ -598,10 +664,17 @@ static void DrawZonePreview(const DRAWITEMSTRUCT* di, int edge)
     seg(0, H - rowH, W, H - rowH);
     seg(side, rowH, side, H - rowH);
     seg(W - side, rowH, W - side, H - rowH);
-    for (int k : { 1, 2, 6, 7 }) // 上下の段の 5 つ: 1/8・1/8・1/2・1/8・1/8
+    for (int c = 1; c < (more ? 7 : 5); c++) // 上下の段の 7 つ・5 つ（click_zones.h の区切り）
     {
-        seg(W * k / 8, 0, W * k / 8, rowH);
-        seg(W * k / 8, H - rowH, W * k / 8, H);
+        const int x = W * (more ? kClickZoneRowEighths[c] : kClickZoneRowEighthsBasic[c]) / 8;
+        seg(x, 0, x, rowH);
+        seg(x, H - rowH, x, H);
+    }
+    for (int k = 1; k < 3 && more; k++) // 左右の列の 3 つ
+    {
+        const int y = rowH + (H - 2 * rowH) * k / 3;
+        seg(0, y, side, y);
+        seg(W - side, y, W, y);
     }
     HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
     Rectangle(dc, rc.left, rc.top, rc.right, rc.bottom);
@@ -619,6 +692,7 @@ static void ShowTabPage(int tabIndex)
     for (auto h : g_shortcutControls) ShowWindow(h, tabIndex == 3 ? SW_SHOW : SW_HIDE);
     for (auto h : g_gestureControls) ShowWindow(h, tabIndex == 4 ? SW_SHOW : SW_HIDE);
     for (auto h : g_clickControls) ShowWindow(h, tabIndex == 5 ? SW_SHOW : SW_HIDE);
+    if (tabIndex == 5 && g_hTab) UpdateZoneComboVisibility(GetParent(g_hTab)); // 場所を増やさない時の 8 つの欄を隠す（並べ直しはしない）
 }
 
 static std::wstring I18nKeyForAction(const std::wstring& action)
@@ -1586,6 +1660,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
     { IDC_CLICK_ZONES,   &AppSettings::clickZones },
+    { IDC_ZONE_MORE,     &AppSettings::clickZonesMore },
     { IDC_GESTURE,       &AppSettings::mouseGesture },
     { IDC_GESTURE_TRAIL, &AppSettings::gestureTrail },
     { IDC_VIEWER_MENU,   &AppSettings::viewerContextMenu },
@@ -1614,6 +1689,7 @@ static void PutSettingsToDialog(HWND hDlg, const AppSettings& s)
         CheckDlgButton(hDlg, c.id, (s.*c.member != c.inverted) ? BST_CHECKED : BST_UNCHECKED);
     for (const auto& n : kNumberSettings)
         SetDlgItemInt(hDlg, n.id, s.*n.member, FALSE);
+    LayoutClickTab(hDlg); // 場所を増やすかどうかで欄の並びが変わる
 }
 
 static void TakeSettingsFromDialog(HWND hDlg, AppSettings& s)
@@ -1687,7 +1763,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
     case WM_DRAWITEM:
         if (wParam == IDC_ZONE_PREVIEW)
         {
-            DrawZonePreview((const DRAWITEMSTRUCT*)lParam, (int)GetDlgItemInt(hDlg, IDC_ZONE_EDGE, nullptr, FALSE));
+            DrawZonePreview((const DRAWITEMSTRUCT*)lParam, (int)GetDlgItemInt(hDlg, IDC_ZONE_EDGE, nullptr, FALSE),
+                IsDlgButtonChecked(hDlg, IDC_ZONE_MORE) == BST_CHECKED);
             return TRUE;
         }
         break;
@@ -1713,6 +1790,11 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
     case WM_COMMAND:
         if (LOWORD(wParam) == IDC_ZONE_EDGE && HIWORD(wParam) == EN_CHANGE && g_clickLayout.preview)
             InvalidateRect(g_clickLayout.preview, nullptr, FALSE); // 図をその場で合わせる
+        if (LOWORD(wParam) == IDC_ZONE_MORE && HIWORD(wParam) == BN_CLICKED)
+        {
+            LayoutClickTab(hDlg); // 欄の並びと図をその場で替える
+            RepaintSettingsPage(hDlg);
+        }
         if (LOWORD(wParam) == IDC_THEME_COMBO)
         {
             if (HIWORD(wParam) == CBN_SELCHANGE)
@@ -1799,6 +1881,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 // キーバインドもデフォルトに
                 InitDefaultKeyBindings();
                 PopulateKeyList();
+                RepaintSettingsPage(hDlg); // 確認のメッセージの跡でタブが欄を塗りつぶさないように
             }
         }
         else if (LOWORD(wParam) == IDOK)
@@ -1899,7 +1982,7 @@ void ShowSettingsDialog(HWND hwndParent)
         if (fn) dpi = fn(hwndParent);
     }
     auto S = [dpi](int v) -> int { return MulDiv(v, dpi, 96); };
-    int DW = S(630), DH = S(780);
+    int DW = S(700), DH = S(780); // 幅は画面クリックの 7 つ並び（場所を増やす時）に合わせて広げた
 
     // 親ウィンドウ中央に配置
     RECT parentRc;
@@ -2163,33 +2246,30 @@ void ShowSettingsDialog(HWND hwndParent)
         bx += w + S(6);
     }
 
-    // === クリックのタブ（画像の 13 マスに左クリックの操作を割り当てる。click_zones.h） ===
+    // === クリックのタブ（画像の周りの 20 か所に左クリックの操作を割り当てる。click_zones.h） ===
     {
         auto CC = [&](HWND h) { g_clickControls.push_back(h); return h; };
         CC(TX(MkCheck(hDlg, tx + S(4), S(36), W - S(28), ch, IDC_CLICK_ZONES, I18nGet(L"settings.clickzones").c_str()), L"settings.clickzones"));
+        CC(TX(MkCheck(hDlg, tx + S(4), S(62), W - S(28), ch, IDC_ZONE_MORE, I18nGet(L"settings.zonemore").c_str()), L"settings.zonemore"));
         g_clickLayout = {};
-        g_clickLayout.help = CC(TX(MkLabel(hDlg, tx + S(4), S(66), W - S(28), S(36), I18nGet(L"settings.zone.help").c_str()), L"settings.zone.help"));
+        g_clickLayout.help = CC(TX(MkLabel(hDlg, tx + S(4), S(92), W - S(28), S(36), I18nGet(L"settings.zone.help").c_str()), L"settings.zone.help"));
         g_clickLayout.left = tx + S(4);
         g_clickLayout.width = W - S(28);
-        g_clickLayout.top = S(66);
-        // 画面の形の並び: 上下の段は 5 つ、真ん中の段は 3 つを 1・3・5 番目の位置に（大きさは実際の割合ではなく、そろえて並べる）
-        // 位置は後で LayoutClickTab が説明の高さに合わせて決め直す
-        const int gridL = tx + S(4), gridW = W - S(28), gap = S(6);
-        const int cellW = (gridW - gap * 4) / 5;
-        const int gridT = S(110), rowH = S(44);
+        g_clickLayout.top = S(92);
+        // 画面の形の並び: 上下の段は 7 つ、左右の列は 3 つずつを格子の左端・右端に（大きさは実際の割合ではなく、そろえて並べる）
+        // 位置は LayoutClickTab が説明の高さに合わせて決める。ここでは大きさだけ
+        const int gridL = tx + S(4), gridW = W - S(28);
+        const int cellW = ZoneGridCellWidth(gridW, true);
         g_clickLayout.frame = CC(CreateWindowExW(0, L"STATIC", L"", WS_CHILD | SS_ETCHEDFRAME,
-            gridL - S(4), gridT - S(8), gridW + S(8), rowH * 3 + S(8), hDlg, nullptr, g_app.hInstance, nullptr));
+            gridL, 0, gridW, S(100), hDlg, nullptr, g_app.hInstance, nullptr));
         for (int i = 0; i < kClickZoneCount; i++)
         {
             if (i == static_cast<int>(ClickZone::Center)) continue; // 真ん中は選べない（ユーザーの希望。いつも何もしない場所）
-            const int left = static_cast<int>(ClickZone::Left), bottom = static_cast<int>(ClickZone::BottomFarLeft);
-            const int row = i < left ? 0 : i < bottom ? 1 : 2;
-            const int col = row == 0 ? i : row == 1 ? (i - left) * 2 : i - bottom;
-            HWND combo = CC(MkCombo(hDlg, gridL + col * (cellW + gap), gridT + row * rowH, cellW, S(320), IDC_ZONE_FIRST + i));
+            HWND combo = CC(MkCombo(hDlg, gridL, 0, cellW, S(320), IDC_ZONE_FIRST + i));
             SendMessageW(combo, CB_SETDROPPEDWIDTH, std::max(cellW, S(240)), 0);
             SendMessageW(combo, CB_SETMINVISIBLE, 20, 0);
         }
-        // 操作する場所の広さ（%）と、その広さの図。13 マスの下（位置は LayoutClickTab）
+        // 操作する場所の広さ（%）と、その広さの図。マスの下（位置は LayoutClickTab）
         g_clickLayout.edgeLabel = CC(TX(MkLabel(hDlg, gridL, 0, S(100), S(20), I18nGet(L"settings.zone.edge").c_str()), L"settings.zone.edge"));
         g_clickLayout.edgeEdit = CC(MkEdit(hDlg, gridL, 0, S(70), S(24), IDC_ZONE_EDGE));
         g_clickLayout.edgeUpDown = CC(MkUpDown(hDlg, g_clickLayout.edgeEdit, 0, kClickZoneEdgeMin, kClickZoneEdgeMax, kClickZoneEdgeDefault));
