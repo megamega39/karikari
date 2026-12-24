@@ -525,7 +525,10 @@ static UiVisibility CurrentUiVisibility()
     // 動画の間は重ねない（mpv の窓の上には重ねない。ビューアーのツールバーと同じ）
     s.simpleHideSideNav = GetCachedSettings().simpleHideSideNav && !g_app.nav.isMediaMode;
     s.detached = IsViewerDetached();
-    return ComputeUiVisibility(s);
+    UiVisibility v = ComputeUiVisibility(s);
+    // 切り離した窓で動画を見ている時は、ビューアーのツールバーを出さない（動画は下の操作の帯で足りる。ユーザーの希望）
+    if (s.detached && g_app.nav.isMediaMode) v.viewerToolbar = false;
+    return v;
 }
 
 // 今回の配置で動いた・表示された部品。最後にまとめて描き直す
