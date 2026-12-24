@@ -80,6 +80,7 @@ struct AppSettings {
     std::wstring clickZoneActions[kClickZoneCount]; // 各マスの操作（click_zones.h の並び。空＝既定、"none"＝なし、他は操作の名前）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す
+    bool simpleHideSideNav = true;        // シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す（窓の一番上に寄せると重ねて出す）。初期値はオン（ユーザーの希望）
     bool checkUpdate = true;              // 起動時に更新を確認する
     int lastUpdateCheckDay = 0;           // 最後に確認した日（1601年からの日数）
     std::wstring notifiedVersion;         // 小窓で知らせた版（同じ版は二度知らせない）

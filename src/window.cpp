@@ -69,6 +69,13 @@ static bool g_tbPeek = false;    // 今出している
 static RECT g_tbBand = {};       // 帯（メインの窓のクライアント座標）
 static HWND g_tbBandWnd = nullptr; // 重ねている時の帯の背景（ツールバーの後ろ・画像の手前）
 
+// 設定 simpleHideSideNav: シンプルモードでサイドバーが無い時、小さなツールバーを画像の上に重ね、窓の一番上に寄せた時だけ出す
+static bool g_navOverlay = false; // 今の配置で重ねている
+static bool g_navPeek = false;    // 今出している
+static RECT g_navBand = {};       // 出している時の列の場所（メインの窓のクライアント座標）
+static RECT g_navTrigger = {};    // 寄せると出す細い帯（窓の一番上）
+static constexpr int kNavTriggerH_96 = 6;
+
 // 帯の背景はメインの窓の背景と同じ色（ダークはバーの色、ライトは窓の既定の色）
 static LRESULT CALLBACK ToolbarBandProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -103,6 +110,17 @@ static HWND ToolbarBandWindow(HWND parent)
     g_tbBandWnd = CreateWindowExW(0, wc.lpszClassName, L"", WS_CHILD | WS_CLIPSIBLINGS,
         0, 0, 0, 0, parent, nullptr, wc.hInstance, nullptr);
     return g_tbBandWnd;
+}
+
+// 重ねた小さなツールバー（シンプルモード）を、画像より手前に出す・隠す
+static void ShowOverlaySideNav(bool show)
+{
+    for (HWND w : { g_app.wnd.hwndSideNav, g_app.wnd.hwndSideNavRight })
+    {
+        if (!w) continue;
+        if (show) SetWindowPos(w, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        else ShowWindow(w, SW_HIDE);
+    }
 }
 
 // 重ねたツールバーを出す（帯の背景・ツールバーの順に手前へ）・隠す
@@ -492,6 +510,8 @@ static UiVisibility CurrentUiVisibility()
     s.addressBar = g_app.showAddressBar;
     s.statusBar = g_app.showStatusBar;
     s.treeMode = GetTreeMode();
+    // 動画の間は重ねない（mpv の窓の上には重ねない。ビューアーのツールバーと同じ）
+    s.simpleHideSideNav = GetCachedSettings().simpleHideSideNav && !g_app.nav.isMediaMode;
     return ComputeUiVisibility(s);
 }
 
@@ -603,8 +623,8 @@ static void ApplyUiVisibility(bool show)
     auto set = [show](HWND h, bool want) { if (want == show) SetShown(h, want); };
     set(w.hwndNavBar, v.navBar);
     set(w.hwndNavBarRight, v.navBar);
-    set(w.hwndSideNav, v.sideNav);
-    set(w.hwndSideNavRight, v.sideNav);
+    set(w.hwndSideNav, v.sideNav && (!g_navOverlay || g_navPeek));
+    set(w.hwndSideNavRight, v.sideNav && (!g_navOverlay || g_navPeek));
     set(w.hwndStatusBar, v.statusBar);
     set(w.hwndViewerTbLeft, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
     set(w.hwndViewerTbRight, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
@@ -698,8 +718,11 @@ void LayoutChildren(HWND hwndParent)
     }
     // ツールバーを画像に重ねるか（動画は帯を取る。mpv の窓の上には重ねない）
     g_tbOverlay = CurrentUiVisibility().viewerToolbar && GetCachedSettings().autoHideViewerToolbar && !g_app.nav.isMediaMode;
-    if (g_tbOverlay) SetTimer(hwndParent, kToolbarPeekTimer, 100, nullptr);
-    else { KillTimer(hwndParent, kToolbarPeekTimer); g_tbPeek = false; }
+    g_navOverlay = CurrentUiVisibility().sideNavOverlay;
+    if (!g_tbOverlay) g_tbPeek = false;
+    if (!g_navOverlay) g_navPeek = false;
+    if (g_tbOverlay || g_navOverlay) SetTimer(hwndParent, kToolbarPeekTimer, 100, nullptr);
+    else KillTimer(hwndParent, kToolbarPeekTimer);
     ApplyUiVisibility(false);
     ViewerPageGaugeChanged(); // サイドバーを出した・設定を切った時に、出していたページゲージを消す
 
@@ -775,7 +798,9 @@ void LayoutChildren(HWND hwndParent)
     // シンプルモードの小さなツールバーは、ツリーが無い時は窓の一番上の段に置く（ある時は左の列の上）
     const bool sideNavTop = vis.sideNav && !vis.sidebar;
     const int sideNavTopY = y;
-    if (sideNavTop) y += kSideNavH;
+    if (sideNavTop && !g_navOverlay) y += kSideNavH; // 重ねる時は段を取らず、画像を上まで広げる
+    g_navBand = { 0, sideNavTopY, clientW, sideNavTopY + kSideNavH };
+    g_navTrigger = { 0, sideNavTopY, clientW, sideNavTopY + DpiScale(kNavTriggerH_96, dpi) };
 
     // ステータスバー
     int statusBarH = 0;
@@ -837,6 +862,7 @@ void LayoutChildren(HWND hwndParent)
         rightBarW = std::min(rightBarW, areaW);
         PlaceChild(g_app.wnd.hwndSideNav, 0, barY, areaW - rightBarW, kSideNavH); // 間の空きも左の窓の地で埋める
         PlaceChild(right, areaW - rightBarW, barY, rightBarW, kSideNavH);
+        if (g_navOverlay && g_navPeek) ShowOverlaySideNav(true); // 画像より手前に
     }
     constexpr int headerH = 24; // 全モード統一（通常/本棚/履歴）
     const bool shelfMode = (GetTreeMode() == 1);
@@ -1033,23 +1059,39 @@ void LayoutChildren(HWND hwndParent)
 // ボタンを押している間・メニューを開いている間は隠さない
 static void UpdateToolbarPeek(HWND hwnd)
 {
+    POINT pt;
+    GetCursorPos(&pt);
+    const HWND under = WindowFromPoint(pt);
+    POINT cp = pt;
+    ScreenToClient(hwnd, &cp);
+    const bool inWindow = under && GetAncestor(under, GA_ROOT) == hwnd;
+    // ボタンを押している間・メニューを開いている間は隠さない
+    auto busy = [hwnd] {
+        const HWND cap = GetCapture();
+        GUITHREADINFO gi = { sizeof(gi) };
+        return (cap && GetAncestor(cap, GA_ROOT) == hwnd)
+            || (GetGUIThreadInfo(GetCurrentThreadId(), &gi) && (gi.flags & GUI_INMENUMODE));
+    };
+
+    // シンプルモードの小さなツールバー: 窓の一番上の細い帯で出し、出ている間は列の上にあれば出したまま
+    bool navWant = false;
+    if (g_navOverlay)
+    {
+        navWant = inWindow && (PtInRect(&g_navTrigger, cp) || (g_navPeek && PtInRect(&g_navBand, cp)));
+        if (!navWant && g_navPeek && busy()) navWant = true;
+    }
+    if (navWant != g_navPeek)
+    {
+        g_navPeek = navWant;
+        ShowOverlaySideNav(navWant);
+    }
+
     bool want = false;
     if (g_tbOverlay)
     {
-        POINT pt;
-        GetCursorPos(&pt);
-        const HWND under = WindowFromPoint(pt);
-        POINT cp = pt;
-        ScreenToClient(hwnd, &cp);
-        want = under && GetAncestor(under, GA_ROOT) == hwnd && PtInRect(&g_tbBand, cp);
-        if (!want && g_tbPeek)
-        {
-            const HWND cap = GetCapture();
-            GUITHREADINFO gi = { sizeof(gi) };
-            if ((cap && GetAncestor(cap, GA_ROOT) == hwnd)
-                || (GetGUIThreadInfo(GetCurrentThreadId(), &gi) && (gi.flags & GUI_INMENUMODE)))
-                want = true;
-        }
+        // 小さなツールバーを出している間、その下に重なるビューアーのツールバーは出さない
+        want = inWindow && PtInRect(&g_tbBand, cp) && !(g_navPeek && PtInRect(&g_navBand, cp));
+        if (!want && g_tbPeek && busy()) want = true;
     }
     if (want == g_tbPeek) return;
     g_tbPeek = want;

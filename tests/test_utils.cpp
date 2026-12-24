@@ -357,6 +357,7 @@ TEST(UiVisibility, AllCombinations) {
             s.addressBar = m & 32;
             s.statusBar = m & 64;
             s.simpleViewerToolbar = (m + tree) & 1; // 組み合わせを散らす
+            s.simpleHideSideNav = ((m >> 1) + tree) & 1;
             const UiVisibility v = ComputeUiVisibility(s);
             const bool chrome = !s.fullscreen && !s.simple;
             EXPECT_EQ(v.navBar, chrome && s.navBar);
@@ -370,6 +371,7 @@ TEST(UiVisibility, AllCombinations) {
             EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, side ? 1 : 0);
             if (tree == 1) EXPECT_FALSE(v.folderHeader);
             EXPECT_EQ(v.sideNav, !s.fullscreen && s.simple); // シンプルモードなら、サイドバーが無くても出す（戻せなくならないように）
+            EXPECT_EQ(v.sideNavOverlay, v.sideNav && !side && s.simpleHideSideNav); // 重ねるのはサイドバーが無い時だけ
         }
 }
 

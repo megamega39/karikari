@@ -11,6 +11,7 @@ struct UiState {
     bool statusBar = true;  // ステータスバーだけを隠す設定（アドレスバーと同じ）
     int treeMode = 0;      // 0=通常, 1=本棚, 2=履歴
     bool simpleViewerToolbar = false; // シンプルモードでもビューアーのツールバーを出す
+    bool simpleHideSideNav = false;   // シンプルモードでサイドバーが無い時は、小さなツールバーを窓の上に重ねて、寄せた時だけ出す
 };
 
 struct UiVisibility {
@@ -21,6 +22,7 @@ struct UiVisibility {
     bool bookshelfHeader;
     bool history;
     bool sideNav;          // シンプルモードの時だけツリーの上に出す小さなツールバー
+    bool sideNavOverlay;   // その小さなツールバーを段に置かず、画像の上に重ねる（窓の一番上に寄せた時だけ出す）
 };
 
 inline UiVisibility ComputeUiVisibility(const UiState& s)
@@ -39,6 +41,7 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     v.bookshelfHeader = side && s.treeMode == 1;
     v.history = side && (s.treeMode == 2 || s.treeMode == 3);
     v.sideNav = !s.fullscreen && s.simple; // ナビバーが隠れても切り替え・戻せるように。ツリーが無い時は窓の一番上に出す
+    v.sideNavOverlay = v.sideNav && !side && s.simpleHideSideNav; // サイドバーがある時は左の列の上に置いたまま
     return v;
 }
 

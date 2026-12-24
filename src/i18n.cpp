@@ -309,6 +309,8 @@ static void LoadJa()
         {L"settings.showaddress",   L"アドレスバーを表示"},
         {L"settings.showstatus",    L"ステータスバーを表示"},
         {L"settings.autohidetoolbar", L"ビューアーのツールバーは、カーソルを合わせた時だけ出す"},
+        {L"settings.simplehidesidenav", L"シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す"},
+        {L"settings.simplehidesidenav.note", L"窓の一番上にカーソルを寄せると、列を画像の上に出します"},
         {L"settings.pagegauge",       L"ビューアーの下にカーソルを寄せるとページゲージを出す"},
         {L"settings.action",        L"アクション"},
         {L"settings.key",           L"キー"},
@@ -442,6 +444,7 @@ static void LoadJa()
             L"  ・履歴モード: 過去に開いた書庫と動画・音声が新しい順に並びます\r\n"
             L"  ・★モード: ★を付けたファイルが並びます\r\n"
             L"  ・シンプルモードでは、ツリーの上の小さなボタンで切り替えや設定ができ、ビューアーのツールバーも出せます\r\n"
+            L"  ・シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠せます（設定）。窓の一番上にカーソルを寄せると出ます\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ お気に入り\r\n"
@@ -799,6 +802,8 @@ static void LoadEn()
         {L"settings.showaddress",   L"Show address bar"},
         {L"settings.showstatus",    L"Show status bar"},
         {L"settings.autohidetoolbar", L"Show the viewer toolbar only when the cursor is over it"},
+        {L"settings.simplehidesidenav", L"In simple mode, also hide the small button row when the sidebar is hidden"},
+        {L"settings.simplehidesidenav.note", L"Move the cursor to the very top of the window to show the row over the image"},
         {L"settings.pagegauge",       L"Show a page gauge when the cursor is at the bottom of the viewer"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Key"},
@@ -932,6 +937,7 @@ static void LoadEn()
             L"  ・History Mode: Lists previously opened archives, videos and audio, newest first\r\n"
             L"  ・Star Mode: Lists the files you have starred\r\n"
             L"  ・In simple mode, the small buttons above the tree switch modes, open settings, and can show the viewer toolbar\r\n"
+            L"  ・In simple mode with the sidebar hidden, the small button row can be hidden too (settings). Move the cursor to the top of the window to show it\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favorites\r\n"
@@ -1289,6 +1295,8 @@ static void LoadZhCN()
         {L"settings.showaddress",   L"显示地址栏"},
         {L"settings.showstatus",    L"显示状态栏"},
         {L"settings.autohidetoolbar", L"仅在光标移到查看器工具栏上时显示"},
+        {L"settings.simplehidesidenav", L"简洁模式下隐藏侧边栏时，也隐藏上方的小按钮行"},
+        {L"settings.simplehidesidenav.note", L"将光标移到窗口最上方时，在图像上显示该行"},
         {L"settings.pagegauge",       L"光标移到查看器底部时显示页面进度条"},
         {L"settings.action",        L"操作"},
         {L"settings.key",           L"按键"},
@@ -1422,6 +1430,7 @@ static void LoadZhCN()
             L"  ・历史模式: 按时间倒序显示以前打开过的压缩包、视频和音频\r\n"
             L"  ・★模式：列出已加星标的文件\r\n"
             L"  ・简洁模式下，可用树上方的小按钮切换、打开设置，也可以显示查看器工具栏\r\n"
+            L"  ・简洁模式下隐藏侧边栏时，也可隐藏上方的小按钮行（设置）。将光标移到窗口最上方即可显示\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 收藏夹\r\n"
@@ -1779,6 +1788,8 @@ static void LoadZhTW()
         {L"settings.showaddress",   L"顯示網址列"},
         {L"settings.showstatus",    L"顯示狀態列"},
         {L"settings.autohidetoolbar", L"僅在游標移到檢視器工具列上時顯示"},
+        {L"settings.simplehidesidenav", L"簡潔模式下隱藏側邊欄時，也隱藏上方的小按鈕列"},
+        {L"settings.simplehidesidenav.note", L"將游標移到視窗最上方時，在圖片上顯示該列"},
         {L"settings.pagegauge",       L"游標移到檢視器底部時顯示頁面進度條"},
         {L"settings.action",        L"動作"},
         {L"settings.key",           L"按鍵"},
@@ -1912,6 +1923,7 @@ static void LoadZhTW()
             L"  ・歷史模式: 按時間倒序顯示以前開啟過的壓縮檔、影片和音訊\r\n"
             L"  ・★模式：列出已加星號的檔案\r\n"
             L"  ・簡潔模式下，可用樹狀圖上方的小按鈕切換、開啟設定，也可以顯示檢視器工具列\r\n"
+            L"  ・簡潔模式下隱藏側邊欄時，也可隱藏上方的小按鈕列（設定）。將游標移到視窗最上方即可顯示\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 我的最愛\r\n"
@@ -2269,6 +2281,8 @@ static void LoadKo()
         {L"settings.showaddress",   L"주소 표시줄 표시"},
         {L"settings.showstatus",    L"상태 표시줄 표시"},
         {L"settings.autohidetoolbar", L"커서를 올렸을 때만 뷰어 도구 모음 표시"},
+        {L"settings.simplehidesidenav", L"심플 모드에서 사이드바를 숨기면 위쪽의 작은 버튼 줄도 숨기기"},
+        {L"settings.simplehidesidenav.note", L"창 맨 위로 커서를 가져가면 이미지 위에 그 줄을 표시합니다"},
         {L"settings.pagegauge",       L"커서를 뷰어 아래쪽으로 가져가면 페이지 게이지 표시"},
         {L"settings.action",        L"동작"},
         {L"settings.key",           L"키"},
@@ -2402,6 +2416,7 @@ static void LoadKo()
             L"  ・기록 모드: 이전에 열었던 압축 파일, 동영상, 오디오를 최신 순으로 나열합니다\r\n"
             L"  ・★ 모드: 별표를 단 파일이 표시됩니다\r\n"
             L"  ・심플 모드에서는 트리 위의 작은 버튼으로 전환·설정을 할 수 있고, 뷰어 도구 모음도 표시할 수 있습니다\r\n"
+            L"  ・심플 모드에서 사이드바를 숨기면 위쪽의 작은 버튼 줄도 숨길 수 있습니다(설정). 창 맨 위로 커서를 가져가면 나타납니다\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ 즐겨찾기\r\n"
@@ -2759,6 +2774,8 @@ static void LoadEs()
         {L"settings.showaddress",   L"Mostrar barra de direcciones"},
         {L"settings.showstatus",    L"Mostrar barra de estado"},
         {L"settings.autohidetoolbar", L"Mostrar la barra del visor solo al pasar el cursor"},
+        {L"settings.simplehidesidenav", L"En modo simple, ocultar también la fila de botones pequeños al ocultar la barra lateral"},
+        {L"settings.simplehidesidenav.note", L"Lleva el cursor al borde superior de la ventana para mostrar la fila sobre la imagen"},
         {L"settings.pagegauge",       L"Mostrar una barra de páginas al llevar el cursor abajo del visor"},
         {L"settings.action",        L"Acción"},
         {L"settings.key",           L"Tecla"},
@@ -2892,6 +2909,7 @@ static void LoadEs()
             L"  ・Modo historial: Lista los comprimidos, vídeos y audios abiertos, más recientes primero\r\n"
             L"  ・Modo ★: Muestra los archivos que has marcado con ★\r\n"
             L"  ・En modo simple, los botones pequeños sobre el árbol cambian de modo, abren los ajustes y pueden mostrar la barra del visor\r\n"
+            L"  ・En modo simple con la barra lateral oculta, también se puede ocultar la fila de botones pequeños (ajustes). Aparece al llevar el cursor al borde superior de la ventana\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoritos\r\n"
@@ -3249,6 +3267,8 @@ static void LoadPtBR()
         {L"settings.showaddress",   L"Mostrar barra de endereço"},
         {L"settings.showstatus",    L"Mostrar barra de status"},
         {L"settings.autohidetoolbar", L"Mostrar a barra do visualizador só ao passar o cursor"},
+        {L"settings.simplehidesidenav", L"No modo simples, ocultar também a fileira de botões pequenos ao ocultar a barra lateral"},
+        {L"settings.simplehidesidenav.note", L"Leve o cursor ao topo da janela para mostrar a fileira sobre a imagem"},
         {L"settings.pagegauge",       L"Mostrar uma barra de páginas ao levar o cursor à parte inferior do visualizador"},
         {L"settings.action",        L"Ação"},
         {L"settings.key",           L"Tecla"},
@@ -3382,6 +3402,7 @@ static void LoadPtBR()
             L"  ・Modo histórico: Lista os compactados, vídeos e áudios abertos, mais recentes primeiro\r\n"
             L"  ・Modo ★: Mostra os arquivos marcados com ★\r\n"
             L"  ・No modo simples, os botões pequenos acima da árvore alternam modos, abrem as configurações e podem mostrar a barra do visualizador\r\n"
+            L"  ・No modo simples com a barra lateral oculta, a fileira de botões pequenos também pode ser ocultada (configurações). Ela aparece ao levar o cursor ao topo da janela\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoritos\r\n"
@@ -3739,6 +3760,8 @@ static void LoadFr()
         {L"settings.showaddress",   L"Afficher la barre d’adresse"},
         {L"settings.showstatus",    L"Afficher la barre d’état"},
         {L"settings.autohidetoolbar", L"Afficher la barre de la visionneuse seulement au survol"},
+        {L"settings.simplehidesidenav", L"En mode simple, masquer aussi la rangée de petits boutons quand la barre latérale est masquée"},
+        {L"settings.simplehidesidenav.note", L"Amenez le curseur tout en haut de la fenêtre pour afficher la rangée sur l’image"},
         {L"settings.pagegauge",       L"Afficher une jauge de pages quand le curseur est en bas de la visionneuse"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Touche"},
@@ -3872,6 +3895,7 @@ static void LoadFr()
             L"  ・Mode historique : Liste les archives, vidéos et audios ouverts, les plus récents en premier\r\n"
             L"  ・Mode ★ : affiche les fichiers marqués d'une étoile\r\n"
             L"  ・En mode simple, les petits boutons au-dessus de l’arborescence changent de mode, ouvrent les paramètres et peuvent afficher la barre de la visionneuse\r\n"
+            L"  ・En mode simple avec la barre latérale masquée, la rangée de petits boutons peut aussi être masquée (paramètres). Elle apparaît en amenant le curseur en haut de la fenêtre\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoris\r\n"
@@ -4229,6 +4253,8 @@ static void LoadDe()
         {L"settings.showaddress",   L"Adressleiste anzeigen"},
         {L"settings.showstatus",    L"Statusleiste anzeigen"},
         {L"settings.autohidetoolbar", L"Betrachter-Leiste nur beim Darüberfahren anzeigen"},
+        {L"settings.simplehidesidenav", L"Im einfachen Modus bei ausgeblendeter Seitenleiste auch die kleine Schaltflächenzeile ausblenden"},
+        {L"settings.simplehidesidenav.note", L"Mit dem Mauszeiger an den oberen Fensterrand fahren, um die Zeile über dem Bild anzuzeigen"},
         {L"settings.pagegauge",       L"Seitenleiste anzeigen, wenn der Cursor unten im Betrachter ist"},
         {L"settings.action",        L"Aktion"},
         {L"settings.key",           L"Taste"},
@@ -4362,6 +4388,7 @@ static void LoadDe()
             L"  ・Verlaufsmodus: Listet geöffnete Archive, Videos und Audiodateien auf, neueste zuerst\r\n"
             L"  ・★-Modus: Zeigt die mit einem Stern markierten Dateien\r\n"
             L"  ・Im einfachen Modus schalten die kleinen Schaltflächen über dem Baum um, öffnen die Einstellungen und können die Viewer-Symbolleiste anzeigen\r\n"
+            L"  ・Im einfachen Modus mit ausgeblendeter Seitenleiste lässt sich auch die kleine Schaltflächenzeile ausblenden (Einstellungen). Sie erscheint, wenn der Mauszeiger an den oberen Fensterrand fährt\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Favoriten\r\n"
@@ -4719,6 +4746,8 @@ static void LoadRu()
         {L"settings.showaddress",   L"Показывать адресную строку"},
         {L"settings.showstatus",    L"Показывать строку состояния"},
         {L"settings.autohidetoolbar", L"Показывать панель просмотра только при наведении"},
+        {L"settings.simplehidesidenav", L"В простом режиме при скрытой боковой панели скрывать и ряд маленьких кнопок"},
+        {L"settings.simplehidesidenav.note", L"Наведите курсор на самый верх окна, чтобы показать ряд поверх изображения"},
         {L"settings.pagegauge",       L"Показывать шкалу страниц при наведении курсора на низ области просмотра"},
         {L"settings.action",        L"Действие"},
         {L"settings.key",           L"Клавиша"},
@@ -4852,6 +4881,7 @@ static void LoadRu()
             L"  ・Режим истории: Список открытых архивов, видео и аудио, сначала новейшие\r\n"
             L"  ・Режим ★: показывает файлы, отмеченные звездой\r\n"
             L"  ・В простом режиме маленькие кнопки над деревом переключают режимы, открывают настройки и могут показать панель просмотрщика\r\n"
+            L"  ・В простом режиме при скрытой боковой панели можно скрыть и ряд маленьких кнопок (настройки). Он появляется, если навести курсор на верх окна\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Избранное\r\n"
@@ -5209,6 +5239,8 @@ static void LoadVi()
         {L"settings.showaddress",   L"Hiện thanh địa chỉ"},
         {L"settings.showstatus",    L"Hiện thanh trạng thái"},
         {L"settings.autohidetoolbar", L"Chỉ hiện thanh công cụ trình xem khi đưa con trỏ tới"},
+        {L"settings.simplehidesidenav", L"Ở chế độ đơn giản, khi ẩn thanh bên thì ẩn luôn hàng nút nhỏ phía trên"},
+        {L"settings.simplehidesidenav.note", L"Đưa con trỏ lên mép trên cùng của cửa sổ để hiện hàng nút trên ảnh"},
         {L"settings.pagegauge",       L"Hiện thanh trang khi đưa con trỏ xuống dưới trình xem"},
         {L"settings.action",        L"Hành động"},
         {L"settings.key",           L"Phím"},
@@ -5342,6 +5374,7 @@ static void LoadVi()
             L"  ・Chế độ lịch sử: Liệt kê tệp nén, video và âm thanh đã mở, mới nhất trước\r\n"
             L"  ・Chế độ ★: Hiển thị các tệp đã gắn sao\r\n"
             L"  ・Ở chế độ đơn giản, các nút nhỏ phía trên cây thư mục dùng để chuyển chế độ, mở cài đặt và có thể hiện thanh công cụ trình xem\r\n"
+            L"  ・Ở chế độ đơn giản khi ẩn thanh bên, có thể ẩn luôn hàng nút nhỏ (cài đặt). Đưa con trỏ lên mép trên cửa sổ để hiện\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ Mục yêu thích\r\n"
@@ -5699,6 +5732,8 @@ static void LoadTh()
         {L"settings.showaddress",   L"แสดงแถบที่อยู่"},
         {L"settings.showstatus",    L"แสดงแถบสถานะ"},
         {L"settings.autohidetoolbar", L"แสดงแถบเครื่องมือของตัวแสดงภาพเฉพาะเมื่อชี้เคอร์เซอร์"},
+        {L"settings.simplehidesidenav", L"ในโหมดเรียบง่าย เมื่อซ่อนแถบด้านข้าง ให้ซ่อนแถวปุ่มเล็กด้านบนด้วย"},
+        {L"settings.simplehidesidenav.note", L"เลื่อนเคอร์เซอร์ไปที่ขอบบนสุดของหน้าต่างเพื่อแสดงแถวปุ่มบนภาพ"},
         {L"settings.pagegauge",       L"แสดงแถบหน้าเมื่อเลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพ"},
         {L"settings.action",        L"การดำเนินการ"},
         {L"settings.key",           L"ปุ่ม"},
@@ -5832,6 +5867,7 @@ static void LoadTh()
             L"  ・โหมดประวัติ: แสดงไฟล์บีบอัด วิดีโอ และเสียงที่เคยเปิด ล่าสุดก่อน\r\n"
             L"  ・โหมด ★: แสดงไฟล์ที่ติดดาวไว้\r\n"
             L"  ・ในโหมดเรียบง่าย ปุ่มเล็กเหนือแผนผังโฟลเดอร์ใช้สลับโหมด เปิดการตั้งค่า และแสดงแถบเครื่องมือตัวแสดงได้\r\n"
+            L"  ・ในโหมดเรียบง่ายเมื่อซ่อนแถบด้านข้าง สามารถซ่อนแถวปุ่มเล็กได้ด้วย (การตั้งค่า) เลื่อนเคอร์เซอร์ไปที่ขอบบนของหน้าต่างเพื่อแสดง\r\n"
             L"  ・⤒ {ui.treetop}　○ {ui.treereveal}　⤓ {ui.treebottom}\r\n"
             L"\r\n"
             L"■ รายการโปรด\r\n"
