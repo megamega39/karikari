@@ -1,4 +1,5 @@
 #include "media.h"
+#include "detach.h"
 #include "file_utils.h"
 #include "icon_font.h"
 #include "command.h"
@@ -831,7 +832,7 @@ void MediaPlay(const std::wstring& path) {
         MediaInit(g_app.hInstance);
         RegisterMediaPlayerClass(g_app.hInstance);
         if (!g_app.wnd.hwndMediaPlayer)
-            CreateMediaPlayer(g_app.wnd.hwndMain, g_app.hInstance);
+            CreateMediaPlayer(RightPaneParent(), g_app.hInstance); // ビューアーを切り離していれば、その窓の中に
         initialized = true;
         // 初回作成後にレイアウト更新（プレーヤーの位置/サイズ設定）
         LayoutChildren(g_app.wnd.hwndMain);

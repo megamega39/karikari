@@ -10,6 +10,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_executable(karikari WIN32
     src/main.cpp
     src/window.cpp
+    src/detach.cpp
     src/viewer.cpp
     src/decoder.cpp
     src/svg.cpp

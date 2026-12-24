@@ -12,11 +12,13 @@ struct UiState {
     int treeMode = 0;      // 0=通常, 1=本棚, 2=履歴
     bool simpleViewerToolbar = false; // シンプルモードでもビューアーのツールバーを出す
     bool simpleHideSideNav = false;   // シンプルモードでサイドバーが無い時は、小さなツールバーを窓の上に重ねて、寄せた時だけ出す
+    bool detached = false;            // ビューアーを別の窓に切り離している（全画面になるのはその窓だけ。メインはサイドバーを必ず出す）
 };
 
 struct UiVisibility {
     bool navBar, addressBar, statusBar, viewerToolbar;
     bool sidebar;          // 一覧・フィルター・仕切り（どのツリーでも共通）
+    bool mainSplitter;     // サイドバーとビューアーの間の仕切り（切り離している時は右にビューアーが無いので出さない）
     bool tree;             // 通常・本棚
     bool folderHeader;     // 通常（見出しと並べ替え）
     bool bookshelfHeader;
@@ -27,20 +29,23 @@ struct UiVisibility {
 
 inline UiVisibility ComputeUiVisibility(const UiState& s)
 {
-    const bool chrome = !s.fullscreen && !s.simple; // バーを出せる状態か
-    const bool side = !s.fullscreen && s.sidebar;
+    const bool mainFull = s.fullscreen && !s.detached; // 切り離している時、全画面になるのはビューアーの窓だけ
+    const bool chrome = !mainFull && !s.simple; // メインの窓のバーを出せる状態か
+    const bool side = !mainFull && (s.sidebar || s.detached); // 切り離している時は、メインが空にならないようにサイドバーを必ず出す
     UiVisibility v = {};
     v.navBar = chrome && s.navBar;
-    v.addressBar = v.statusBar = v.viewerToolbar = chrome && s.bars;
+    v.addressBar = v.statusBar = chrome && s.bars;
     v.addressBar = v.addressBar && s.addressBar;
     v.statusBar = v.statusBar && s.statusBar;
+    v.viewerToolbar = !s.fullscreen && !s.simple && s.bars; // ビューアーの窓（切り離していればその窓）の全画面で隠す
     if (!s.fullscreen && s.simple && s.simpleViewerToolbar) v.viewerToolbar = true; // 小さなツールバーのボタンで出せる
     v.sidebar = side;
+    v.mainSplitter = side && !s.detached;
     v.tree = side && s.treeMode != 2 && s.treeMode != 3; // 履歴・★はツリーの代わりに一覧
     v.folderHeader = side && s.treeMode == 0;
     v.bookshelfHeader = side && s.treeMode == 1;
     v.history = side && (s.treeMode == 2 || s.treeMode == 3);
-    v.sideNav = !s.fullscreen && s.simple; // ナビバーが隠れても切り替え・戻せるように。ツリーが無い時は窓の一番上に出す
+    v.sideNav = !mainFull && s.simple; // ナビバーが隠れても切り替え・戻せるように。ツリーが無い時は窓の一番上に出す
     v.sideNavOverlay = v.sideNav && !side && s.simpleHideSideNav; // サイドバーがある時は左の列の上に置いたまま
     return v;
 }

@@ -149,6 +149,14 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showStatusBar", s.showStatusBar);
     JsonGetBool(json, L"autoHideViewerToolbar", s.autoHideViewerToolbar);
     JsonGetBool(json, L"simpleHideSideNav", s.simpleHideSideNav);
+    JsonGetBool(json, L"detachedViewer", s.detachedViewer);
+    JsonGetBool(json, L"detachedMaximized", s.detachedMaximized);
+    {
+        int dx, dy, dw, dh;
+        if (JsonGetInt(json, L"detachedX", dx) && JsonGetInt(json, L"detachedY", dy) &&
+            JsonGetInt(json, L"detachedW", dw) && JsonGetInt(json, L"detachedH", dh) && IsSaneWindowPlace(dx, dy, dw, dh))
+            s.detachedRect = { dx, dy, dx + dw, dy + dh };
+    }
     JsonGetBool(json, L"pageGauge", s.pageGauge);
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
     JsonGetBool(json, L"gestureTrail", s.gestureTrail);
@@ -277,6 +285,15 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"showStatusBar\": " + std::wstring(s.showStatusBar ? L"true" : L"false") + L",\n";
     json += L"  \"autoHideViewerToolbar\": " + std::wstring(s.autoHideViewerToolbar ? L"true" : L"false") + L",\n";
     json += L"  \"simpleHideSideNav\": " + std::wstring(s.simpleHideSideNav ? L"true" : L"false") + L",\n";
+    json += L"  \"detachedViewer\": " + std::wstring(s.detachedViewer ? L"true" : L"false") + L",\n";
+    json += L"  \"detachedMaximized\": " + std::wstring(s.detachedMaximized ? L"true" : L"false") + L",\n";
+    if (!IsRectEmpty(&s.detachedRect))
+    {
+        json += L"  \"detachedX\": " + std::to_wstring(s.detachedRect.left) + L",\n";
+        json += L"  \"detachedY\": " + std::to_wstring(s.detachedRect.top) + L",\n";
+        json += L"  \"detachedW\": " + std::to_wstring(s.detachedRect.right - s.detachedRect.left) + L",\n";
+        json += L"  \"detachedH\": " + std::to_wstring(s.detachedRect.bottom - s.detachedRect.top) + L",\n";
+    }
     json += L"  \"pageGauge\": " + std::wstring(s.pageGauge ? L"true" : L"false") + L",\n";
     json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
     json += L"  \"gestureTrail\": " + std::wstring(s.gestureTrail ? L"true" : L"false") + L",\n";

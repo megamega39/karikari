@@ -1,4 +1,5 @@
 #include "viewer_toolbar.h"
+#include "detach.h"
 #include "archive_utils.h"
 #include "viewer_toolbar_fit.h"
 #include <vector>
@@ -46,6 +47,8 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uE735", true  },  // 20: Star (FavoriteStarFill, 付いている)
     { L"\uE8B0", true  },  // 21: Click zones (Cursor)
     { L"\uE768", true  },  // 22: Slideshow (Play)
+    { L"\uE8A7", true  },  // 23: Detach (OpenInNewWindow, 切り離していない)
+    { L"\uE73F", true  },  // 24: Attach (BackToWindow, 切り離している)
 };
 
 // 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
@@ -226,6 +229,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_CLICK_ZONES, 21, 0 },
         { 0, IDM_VIEW_SLIDESHOW,  22, 0 },
         { 0, IDM_VIEW_STAR,       19, 0 },
+        { 0, IDM_VIEW_DETACH,     23, 0 },
     };
     g_zoomLabelSepIndex = -1;
     HWND hRight = CreateToolbarBase(parent, hInst, IDC_VIEWER_TOOLBAR + 1, hil);
@@ -422,6 +426,10 @@ void UpdateViewerToolbarState()
     tbi.dwMask = TBIF_IMAGE;
     tbi.iImage = g_app.viewer.isRTL ? 14 : 13;  // 14=←, 13=→
     SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_BINDING, (LPARAM)&tbi);
+
+    // ビューアーの切り離し: 切り離している時は「戻す」の絵
+    tbi.iImage = IsViewerDetached() ? 24 : 23;
+    SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_DETACH, (LPARAM)&tbi);
 
     UpdateStarButton();
 }

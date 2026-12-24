@@ -1,4 +1,5 @@
 #include "nav.h"
+#include "detach.h"
 #include "natural_sort.h"
 #include "task_pool.h"
 #include "navbar.h"
@@ -1088,6 +1089,7 @@ static void SyncListViewAndStatus(int index, const std::wstring& path, bool sele
     const std::wstring title = L"karikari - " + ArchivePathForDisplay(PathBaseName(path))
         + L" - " + std::to_wstring(index + 1) + L"/" + std::to_wstring(total);
     SetWindowTextW(g_app.wnd.hwndMain, title.c_str());
+    ViewerDetachSyncTitle(); // 切り離したビューアーの窓にも
 }
 
 void GoToFile(int index)

@@ -349,6 +349,28 @@ TEST(NaturalSort, TotalOrder) {
 
 // === 部品の表示/非表示 ===
 
+// ビューアーを切り離している時: 全画面になるのはビューアーの窓だけ。メインはサイドバーを必ず出し、仕切りは出さない
+TEST(UiVisibility, Detached) {
+    for (int m = 0; m < 64; m++) {
+        UiState s;
+        s.detached = true;
+        s.fullscreen = m & 1; s.simple = m & 2; s.sidebar = m & 4; s.bars = m & 8; s.navBar = m & 16;
+        s.simpleHideSideNav = m & 32;
+        const UiVisibility v = ComputeUiVisibility(s);
+        EXPECT_TRUE(v.sidebar);        // サイドバーを隠していても、全画面でも
+        EXPECT_FALSE(v.mainSplitter);
+        EXPECT_FALSE(v.sideNavOverlay); // サイドバーがあるので重ねない
+        EXPECT_EQ(v.navBar, !s.simple && s.navBar); // メインの窓は全画面にならない
+        EXPECT_EQ(v.sideNav, s.simple);
+        EXPECT_EQ(v.viewerToolbar, !s.fullscreen && ((!s.simple && s.bars) || (s.simple && s.simpleViewerToolbar)));
+    }
+    UiState s; // 切り離していない時は、仕切りはサイドバーと一緒
+    s.sidebar = true;
+    EXPECT_TRUE(ComputeUiVisibility(s).mainSplitter);
+    s.sidebar = false;
+    EXPECT_FALSE(ComputeUiVisibility(s).mainSplitter);
+}
+
 TEST(UiVisibility, AllCombinations) {
     for (int m = 0; m < 128; m++)
         for (int tree = 0; tree < 3; tree++) {

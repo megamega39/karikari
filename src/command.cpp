@@ -1,4 +1,5 @@
 #include "command.h"
+#include "detach.h"
 #include "shell_open.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
@@ -338,6 +339,10 @@ void HandleCommand(HWND hwnd, UINT cmd)
     }
     case IDM_VIEW_SLIDESHOW:
         SlideshowToggle();
+        break;
+
+    case IDM_VIEW_DETACH:
+        ToggleViewerDetach();
         break;
 
     case IDM_VIEW_CLICK_ZONES:
@@ -746,6 +751,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"history")        HandleCommand(hwnd, IDM_NAV_HISTORY);
     else if (action == L"stars")          HandleCommand(hwnd, IDM_NAV_STARS);
     else if (action == L"star_toggle")    HandleCommand(hwnd, IDM_VIEW_STAR);
+    else if (action == L"detach_viewer")  HandleCommand(hwnd, IDM_VIEW_DETACH);
     else if (action == L"keep_zoom")      HandleCommand(hwnd, IDM_VIEW_KEEP_ZOOM);
     else if (action == L"simple_viewer_toolbar") HandleCommand(hwnd, IDM_NAV_SIMPLE_VIEWER_TB);
     else if (action == L"list_view")      HandleCommand(hwnd, IDM_NAV_LIST);
@@ -895,7 +901,7 @@ static void CALLBACK HoldTimerProc(HWND, UINT, UINT_PTR id, DWORD)
 {
     if (id != g_holdTimer) return; // 停止後に届いた古いタイマー
     HWND main = g_app.wnd.hwndMain;
-    if (!IsWindow(main) || !IsWindowEnabled(main) || GetForegroundWindow() != main
+    if (!IsWindow(main) || !IsWindowEnabled(main) || !IsAppRootWindow(GetForegroundWindow())
         || !IsButtonHeld(g_holdCombo.mouse)
         || !SameCombo(g_holdCombo, WithModifiers(g_holdCombo))
         || FindAction(g_holdCombo) != g_holdAction)
@@ -1027,7 +1033,9 @@ static void EndGesture()
 static void ShowGestureOverlay(POINT pt)
 {
     const bool trail = GetCachedSettings().gestureTrail;
-    GestureOverlayShow(g_app.wnd.hwndMain, trail ? g_gesture.trail : std::vector<POINT>{},
+    // 線はジェスチャーを始めた窓（切り離したビューアーの窓も）の上に重ねる
+    HWND root = g_gesture.capture ? GetAncestor(g_gesture.capture, GA_ROOT) : nullptr;
+    GestureOverlayShow(IsAppRootWindow(root) ? root : g_app.wnd.hwndMain, trail ? g_gesture.trail : std::vector<POINT>{},
                        pt, GestureLabel(g_gesture.tracker));
 }
 
@@ -1221,7 +1229,7 @@ bool PreDispatchInput(const MSG& msg)
     if (!key && !mouse) return false;
 
     HWND main = g_app.wnd.hwndMain;
-    if (!main || GetAncestor(msg.hwnd, GA_ROOT) != main || !IsWindowEnabled(main)) return false;
+    if (!main || !IsAppRootWindow(GetAncestor(msg.hwnd, GA_ROOT)) || !IsWindowEnabled(main)) return false; // 切り離したビューアーの窓も
     if (HandleGestureInput(msg)) return true;
 
     auto xCode = [&msg] { return GET_XBUTTON_WPARAM(msg.wParam) == XBUTTON1 ? MouseCode::X1 : MouseCode::X2; };

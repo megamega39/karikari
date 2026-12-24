@@ -48,6 +48,7 @@
 #include <tuple>
 #include <unordered_set>
 #include "edit_menu.h"
+#include "detach.h"
 
 // グローバルUIフォント
 HFONT g_uiFont = nullptr;
@@ -121,6 +122,16 @@ static void ShowOverlaySideNav(bool show)
         if (show) SetWindowPos(w, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
         else ShowWindow(w, SW_HIDE);
     }
+}
+
+// 右側の部品（ビューアー・そのツールバーと帯・動画・サムネイルの並び）の親を替える（ビューアーの切り離し。detach.cpp）。
+// ツールバーの知らせの送り先は作った時の親（メイン）のままなので、ボタンの処理は変わらない
+void MoveRightPaneTo(HWND parent)
+{
+    HWND wins[] = { g_app.wnd.hwndViewer, g_app.wnd.hwndMediaPlayer, ShelfViewWindow(),
+                    g_tbBandWnd, g_app.wnd.hwndViewerTbLeft, g_app.wnd.hwndViewerTbRight };
+    for (HWND w : wins)
+        if (w && GetParent(w) != parent) SetParent(w, parent);
 }
 
 // 重ねたツールバーを出す（帯の背景・ツールバーの順に手前へ）・隠す
@@ -375,6 +386,7 @@ void ApplyThemeToMainWindow()
     HWND hwnd = g_app.wnd.hwndMain;
     if (!hwnd) return;
     ThemeApplyTitleBar(hwnd);
+    ViewerDetachApplyTheme();
     ApplyThemeToChildren();
     RebuildGridForTheme(); // サムネイルの余白の色を作り直す
     RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
@@ -512,6 +524,7 @@ static UiVisibility CurrentUiVisibility()
     s.treeMode = GetTreeMode();
     // 動画の間は重ねない（mpv の窓の上には重ねない。ビューアーのツールバーと同じ）
     s.simpleHideSideNav = GetCachedSettings().simpleHideSideNav && !g_app.nav.isMediaMode;
+    s.detached = IsViewerDetached();
     return ComputeUiVisibility(s);
 }
 
@@ -628,7 +641,7 @@ static void ApplyUiVisibility(bool show)
     set(w.hwndStatusBar, v.statusBar);
     set(w.hwndViewerTbLeft, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
     set(w.hwndViewerTbRight, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
-    set(w.hwndMainSplitter, v.sidebar);
+    set(w.hwndMainSplitter, v.mainSplitter);
     set(w.hwndSidebarSplitter, v.sidebar);
     set(w.hwndFilterBox, v.sidebar);
     set(w.hwndFilterPad, v.sidebar);
@@ -699,7 +712,7 @@ void LayoutChildren(HWND hwndParent)
     kNavBarH = DpiScale(ScaleNavBar(kNavBarH_96, GetCachedSettings().navBarScale), dpi); // 設定のボタンの大きさ（%）に合わせる
 
     {
-        const int w = ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kMainSplitterW);
+        const int w = IsViewerDetached() ? clientW : ClampSplit(g_app.mainSplitPos, clientW, kMinPanelSize, kMainSplitterW);
         const int hw = w - GetSystemMetrics(SM_CXVSCROLL); // ボタンは、ツリーのスクロールバーの上に出さない
         g_sortNameW = TreeSortNameW(SortTextWidth(g_sortLabel), hw);
         auto labelW = [](HWND h) { return std::max(28, LabelTextWidth(h) + 4); };
@@ -717,7 +730,9 @@ void LayoutChildren(HWND hwndParent)
         g_treeFilterW = std::max(0, right - g_treeFilterX);
     }
     // ツールバーを画像に重ねるか（動画は帯を取る。mpv の窓の上には重ねない）
-    g_tbOverlay = CurrentUiVisibility().viewerToolbar && GetCachedSettings().autoHideViewerToolbar && !g_app.nav.isMediaMode;
+    // 切り離した窓では、設定に関係なく重ねる（画像を窓いっぱいに出し、窓の一番上に寄せた時だけツールバーを出す）
+    g_tbOverlay = CurrentUiVisibility().viewerToolbar && (GetCachedSettings().autoHideViewerToolbar || IsViewerDetached())
+                  && !g_app.nav.isMediaMode;
     g_navOverlay = CurrentUiVisibility().sideNavOverlay;
     if (!g_tbOverlay) g_tbPeek = false;
     if (!g_navOverlay) g_navPeek = false;
@@ -726,8 +741,9 @@ void LayoutChildren(HWND hwndParent)
     ApplyUiVisibility(false);
     ViewerPageGaugeChanged(); // サイドバーを出した・設定を切った時に、出していたページゲージを消す
 
-    // 全画面時: ビューアー/メディアプレーヤーを全面配置
-    if (g_app.isFullscreen)
+    // 全画面時: ビューアー/メディアプレーヤーを全面配置（切り離している時は、メインは普通に並べ、
+    // 切り離した窓の中は下の右側の配置で全面になる。ツールバーは全画面では出さない）
+    if (g_app.isFullscreen && !IsViewerDetached())
     {
         SetTopLine(hwndParent, {});
         if (HWND shelf = ShelfViewWindow()) ShowWindow(shelf, SW_HIDE);
@@ -833,9 +849,17 @@ void LayoutChildren(HWND hwndParent)
     g_layoutSidebarSplit = sidebarSplit;
     g_layoutMainY = sideY; // 仕切りのドラッグは左の列の上端から測る
 
-    const int leftW = mainSplit;
+    const int leftW = IsViewerDetached() ? clientW : mainSplit; // 切り離している時は、サイドバーが窓の幅いっぱい
     const int rightX = vis.sidebar ? leftW + kMainSplitterW : 0; // 非表示ならビューアーを全幅に
     const int rightW = clientW - rightX;
+    // 右側（ビューアー・ツールバー・動画・サムネイルの並び）を置く場所。切り離している時は、その窓の中全体
+    int paneX = rightX, paneY = mainY, paneW = rightW, paneH = mainH;
+    if (HWND pane = RightPaneParent(); pane != hwndParent)
+    {
+        RECT pr = {};
+        GetClientRect(pane, &pr);
+        paneX = 0; paneY = 0; paneW = pr.right; paneH = pr.bottom;
+    }
 
     // メインスプリッター（垂直バー）
     if (g_app.wnd.hwndMainSplitter)
@@ -977,7 +1001,7 @@ void LayoutChildren(HWND hwndParent)
 
     // ツールバーはボタンを上詰めで並べるので、ボタンが帯の上下の中央に来るように窓を下げて置く
     auto PlaceViewerToolbar = [&](HWND tb, int x, int w) {
-        int y = mainY, h = kViewerToolbarH;
+        int y = paneY, h = kViewerToolbarH;
         RECT rc = {};
         if (SendMessageW(tb, TB_GETITEMRECT, 0, (LPARAM)&rc))
         {
@@ -988,30 +1012,30 @@ void LayoutChildren(HWND hwndParent)
     };
     if (vis.viewerToolbar)
     {
-        FitViewerToolbar(rightW); // 幅を測る前に、入りきらない組を隠す
+        FitViewerToolbar(paneW); // 幅を測る前に、入りきらない組を隠す
         if (g_app.wnd.hwndViewerTbLeft)
         {
             int lbW = GetToolbarWidth(g_app.wnd.hwndViewerTbLeft);
-            PlaceViewerToolbar(g_app.wnd.hwndViewerTbLeft, rightX, lbW);
+            PlaceViewerToolbar(g_app.wnd.hwndViewerTbLeft, paneX, lbW);
         }
         if (g_app.wnd.hwndViewerTbRight)
         {
             int rbW = GetToolbarWidth(g_app.wnd.hwndViewerTbRight);
-            PlaceViewerToolbar(g_app.wnd.hwndViewerTbRight, rightX + rightW - rbW, rbW);
+            PlaceViewerToolbar(g_app.wnd.hwndViewerTbRight, paneX + paneW - rbW, rbW);
         }
-        g_tbBand = { rightX, mainY, rightX + rightW, mainY + kViewerToolbarH };
+        g_tbBand = { paneX, paneY, paneX + paneW, paneY + kViewerToolbarH };
         if (g_tbOverlay)
         {
-            if (HWND band = ToolbarBandWindow(hwndParent))
-                MoveWindow(band, rightX, mainY, rightW, kViewerToolbarH, FALSE);
+            if (HWND band = ToolbarBandWindow(RightPaneParent()))
+                MoveWindow(band, paneX, paneY, paneW, kViewerToolbarH, FALSE);
             if (g_tbPeek) ShowOverlayToolbar(true); // 画像より手前に
         }
     }
     if (!g_tbOverlay && g_tbBandWnd) ShowWindow(g_tbBandWnd, SW_HIDE);
 
     int viewerToolbarOffset = (vis.viewerToolbar && !g_tbOverlay) ? kViewerToolbarH : 0;
-    int contentY = mainY + viewerToolbarOffset;
-    int contentH = mainH - viewerToolbarOffset;
+    int contentY = paneY + viewerToolbarOffset;
+    int contentH = paneH - viewerToolbarOffset;
 
     if (g_app.nav.isMediaMode)
     {
@@ -1021,17 +1045,17 @@ void LayoutChildren(HWND hwndParent)
         if (g_app.wnd.hwndMediaPlayer)
         {
             ShowWindow(g_app.wnd.hwndMediaPlayer, SW_SHOW);
-            MoveWindow(g_app.wnd.hwndMediaPlayer, rightX, contentY, rightW, contentH, TRUE);
+            MoveWindow(g_app.wnd.hwndMediaPlayer, paneX, contentY, paneW, contentH, TRUE);
         }
     }
-    else if (ShelfViewShouldShow())
+    else if (ShelfViewShouldShow() && !g_app.isFullscreen) // 全画面では並びを出さず、ビューアーを出す（切り離した窓の全画面）
     {
         // 本棚画面: ビューアーの場所に表紙（通常モードではフォルダの中身）を並べる
         if (g_app.wnd.hwndMediaPlayer) ShowWindow(g_app.wnd.hwndMediaPlayer, SW_HIDE);
         if (g_app.wnd.hwndViewer) ShowWindow(g_app.wnd.hwndViewer, SW_HIDE);
         if (HWND shelf = ShelfViewWindow())
         {
-            MoveWindow(shelf, rightX, contentY, rightW, contentH, TRUE);
+            MoveWindow(shelf, paneX, contentY, paneW, contentH, TRUE);
             ShowWindow(shelf, SW_SHOW);
         }
     }
@@ -1043,9 +1067,9 @@ void LayoutChildren(HWND hwndParent)
         if (g_app.wnd.hwndViewer)
         {
             ShowWindow(g_app.wnd.hwndViewer, SW_SHOW);
-            MoveWindow(g_app.wnd.hwndViewer, rightX, contentY, rightW, contentH, TRUE);
+            MoveWindow(g_app.wnd.hwndViewer, paneX, contentY, paneW, contentH, TRUE);
             // ワーカースレッド用にビューサイズをキャッシュ（GetClientRect代替）
-            g_app.viewer.cachedViewW.store(rightW, std::memory_order_relaxed);
+            g_app.viewer.cachedViewW.store(paneW, std::memory_order_relaxed);
             g_app.viewer.cachedViewH.store(contentH, std::memory_order_relaxed);
         }
     }
@@ -1089,8 +1113,12 @@ static void UpdateToolbarPeek(HWND hwnd)
     bool want = false;
     if (g_tbOverlay)
     {
-        // 小さなツールバーを出している間、その下に重なるビューアーのツールバーは出さない
-        want = inWindow && PtInRect(&g_tbBand, cp) && !(g_navPeek && PtInRect(&g_navBand, cp));
+        // 帯はビューアーのある窓（切り離していればその窓）の座標。小さなツールバーを出している間、その下に重なる所では出さない
+        HWND pane = RightPaneParent();
+        POINT tp = pt;
+        ScreenToClient(pane, &tp);
+        const bool inPane = under && GetAncestor(under, GA_ROOT) == pane;
+        want = inPane && PtInRect(&g_tbBand, tp) && !(pane == hwnd && g_navPeek && PtInRect(&g_navBand, cp));
         if (!want && g_tbPeek && busy()) want = true;
     }
     if (want == g_tbPeek) return;
@@ -1857,6 +1885,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         case IDM_VIEW_CLICK_ZONES: s = TipWithKey(I18nGet(L"settings.clickzones"), L"toggle_click_zones"); break;
         case IDM_VIEW_SLIDESHOW:  s = TipWithKey(I18nGet(L"kb.slideshow"), L"slideshow") + L" \u2014 " + I18nGet(L"slideshow.tip"); break;
         case IDM_VIEW_STAR:       s = TipWithKey(I18nGet(L"viewer.star"), L"star_toggle"); break;
+        case IDM_VIEW_DETACH:     s = TipWithKey(I18nGet(IsViewerDetached() ? L"viewer.attach" : L"viewer.detach"), L"detach_viewer"); break;
         }
         if (!s.empty())
             wcsncpy_s(tip->pszText, tip->cchTextMax, s.c_str(), _TRUNCATE);
@@ -2401,13 +2430,17 @@ void SetMainTitle(const std::wstring& path)
 {
     std::wstring title = L"karikari - " + ArchivePathForDisplay(path);
     SetWindowTextW(g_app.wnd.hwndMain, title.c_str());
+    ViewerDetachSyncTitle();
 }
 
 void ToggleFullscreen(HWND hwnd)
 {
+    // ビューアーを切り離している時は、その窓を全画面にする（メインの窓はそのまま。配置はメインの窓から行う）
+    HWND main = g_app.wnd.hwndMain;
+    if (IsViewerDetached()) hwnd = RightPaneParent();
     // 全画面に入る前にシンプルモード状態を記憶（表示の切り替えは下の LayoutChildren が行う）
     static bool s_wasSimpleMode = false;
-    if (!g_app.isFullscreen && g_app.simpleMode)
+    if (!g_app.isFullscreen && g_app.simpleMode && !IsViewerDetached())
     {
         s_wasSimpleMode = true;
         g_app.simpleMode = false;
@@ -2427,7 +2460,7 @@ void ToggleFullscreen(HWND hwnd)
 
         // 大きさを変えると WM_SIZE で配置されるので、先に状態を変えておく
         g_app.isFullscreen = true;
-        LayoutChildren(hwnd);
+        LayoutChildren(main);
         SetWindowLongW(hwnd, GWL_STYLE, g_app.savedStyle & ~(WS_CAPTION | WS_THICKFRAME));
         SetWindowPos(hwnd, HWND_TOP,
                      mi.rcMonitor.left, mi.rcMonitor.top,
@@ -2451,7 +2484,7 @@ void ToggleFullscreen(HWND hwnd)
 
         s_wasSimpleMode = false;
     }
-    LayoutChildren(hwnd);
+    LayoutChildren(main);
 }
 
 static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -3551,6 +3584,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         return 0;
 
+    case WM_CLOSE:
+        ViewerDetachOnAppClose(); // 切り離した窓が先に壊れないよう、部品をメインに戻してから閉じる
+        break;
+
+    case WM_ENABLE:
+        ViewerDetachEnable(wParam != 0); // 設定の小窓などの間は、切り離した窓も押せなくする
+        break;
+
     case WM_DESTROY:
     {
         // ツリーキャッシュ保存（アイコン + サブフォルダ）
@@ -3587,6 +3628,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         settings.viewMode = g_app.viewer.viewMode;
         settings.isRTL = g_app.viewer.isRTL;
         settings.scaleMode = (int)g_app.viewer.scaleMode;
+        ViewerDetachFillSettings(settings);
 
         // ファイルリスト列順序・幅を保存
         if (g_app.wnd.hwndList)
@@ -3688,6 +3730,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
 
     // Step 2: 空のUIを先に描画
     UpdateWindow(hwnd);
+    if (hasSettings) ViewerDetachRestore(settings); // 前回ビューアーを切り離していたら、切り離した窓も出す
 
     // 旧版が残した仮表示用の画像（閲覧画像の複製）を削除
     DeleteFileW((GetDataDir() + L"\\last_view.cache").c_str());

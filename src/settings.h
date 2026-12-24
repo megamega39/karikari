@@ -80,6 +80,9 @@ struct AppSettings {
     std::wstring clickZoneActions[kClickZoneCount]; // 各マスの操作（click_zones.h の並び。空＝既定、"none"＝なし、他は操作の名前）
     bool simpleMode = false;              // シンプルモード（バーを隠す。サイドバーは残す）
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す
+    bool detachedViewer = false;          // ビューアーを別の窓に切り離していた（次に開いた時も切り離す。detach.cpp）
+    RECT detachedRect = {};               // 切り離した窓の位置と大きさ（普通の大きさの時。空なら未保存）
+    bool detachedMaximized = false;       // 切り離した窓を最大化していた
     bool simpleHideSideNav = true;        // シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す（窓の一番上に寄せると重ねて出す）。初期値はオン（ユーザーの希望）
     bool checkUpdate = true;              // 起動時に更新を確認する
     int lastUpdateCheckDay = 0;           // 最後に確認した日（1601年からの日数）

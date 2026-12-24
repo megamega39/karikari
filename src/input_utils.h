@@ -303,6 +303,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"view_auto",      L"自動判定",          { K('3') });
     Add(L"toggle_binding", L"綴じ方向切替",      { K('B') });
     Add(L"fullscreen",     L"全画面切替",        { K(VK_F11), M(MouseCode::DoubleClick) });
+    Add(L"detach_viewer",  L"ビューアーを切り離す・戻す", {});
     // ズーム
     Add(L"zoom_in",        L"拡大",              { K(VK_OEM_PLUS, true), K(VK_ADD, true) });
     Add(L"zoom_out",       L"縮小",              { K(VK_OEM_MINUS, true), K(VK_SUBTRACT, true) });

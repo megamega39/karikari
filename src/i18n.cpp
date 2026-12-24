@@ -52,6 +52,8 @@ static void LoadJa()
         {L"ctx.removehistory",   L"履歴から削除"},
         {L"ui.stars",          L"星マーク"},
         {L"viewer.star",       L"★を付ける・外す"},
+        {L"viewer.detach",     L"ビューアーを別のウィンドウに切り離す"},
+        {L"viewer.attach",     L"ビューアーをメインのウィンドウに戻す"},
         {L"ctx.removestar",    L"★を外す"},
         {L"stars.uncategorized", L"未分類"},
         {L"stars.dropHere",    L"ここへドラッグして移す"},
@@ -179,6 +181,7 @@ static void LoadJa()
         {L"search.limit",     L"%d 件（上限）"},
         {L"ctx.searchhere",     L"このフォルダ以下を検索…"},
         {L"kb.slideshow",     L"自動ページ送り"},
+        {L"kb.detach_viewer",  L"ビューアーを切り離す・戻す"},
         {L"kb.slideshow_shuffle",     L"自動ページ送りのシャッフル"},
         {L"slideshow.shuffle",     L"シャッフル（ランダムに表示）"},
         {L"slideshow.interval",     L"自動ページ送りの間隔"},
@@ -435,7 +438,10 @@ static void LoadJa()
             L"  ・ビューアーのツールバーの再生のボタンか A キーで始める・止める。ボタンの右クリックで間隔（1〜60 秒）を選べます\r\n"
             L"  ・メニューの「シャッフル」をオンにすると、今のフォルダ・書庫の中からランダムに選んで表示します（同じ画像が続くこともあり、止まらずに続きます）。手でめくる時は普通の順です\r\n"
             L"  ・自分でページをめくっても続き、待ち時間は最初からになります。本の最後では「{settings.wrap}」に従います（オフなら止まる）\r\n"
-            L"  ・動画・音声のページと、サムネイルの並びを出している間は送らずに待ちます\r\n"},
+            L"  ・動画・音声のページと、サムネイルの並びを出している間は送らずに待ちます\r\n"
+            L"\r\n"
+            L"■ ビューアーを切り離す・戻す\r\n"
+            L"  ・ビューアーツールバーの右端のボタンで、ビューアーを別のウィンドウに切り離せます。切り離したウィンドウを閉じると元に戻ります。切り離したウィンドウでは、ツールバーは一番上にカーソルを寄せた時だけ出ます\r\n"},
         {L"help.text.tree",
             L"■ 4つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
@@ -556,6 +562,8 @@ static void LoadEn()
         {L"ctx.removehistory",   L"Remove from History"},
         {L"ui.stars",          L"Starred"},
         {L"viewer.star",       L"Star / unstar"},
+        {L"viewer.detach",     L"Detach the viewer into its own window"},
+        {L"viewer.attach",     L"Put the viewer back into the main window"},
         {L"ctx.removestar",    L"Remove star"},
         {L"stars.uncategorized", L"Uncategorized"},
         {L"stars.dropHere",    L"Drag items here"},
@@ -679,6 +687,7 @@ static void LoadEn()
         {L"search.limit",     L"%d found (limit)"},
         {L"ctx.searchhere",     L"Search in this folder…"},
         {L"kb.slideshow",     L"Auto page turn"},
+        {L"kb.detach_viewer",  L"Detach / attach the viewer"},
         {L"kb.slideshow_shuffle",     L"Auto page turn shuffle"},
         {L"slideshow.shuffle",     L"Shuffle (random order)"},
         {L"slideshow.interval",     L"Auto page turn interval"},
@@ -928,7 +937,10 @@ static void LoadEn()
             L"  ・Start or stop it with the play button on the viewer toolbar or the A key. Right-click the button to choose the interval (1 to 60 seconds)\r\n"
             L"  ・Turn on \"Shuffle\" in the menu to show a random page from the current folder or archive each time (the same one may repeat, and it does not stop). Turning pages by hand keeps the normal order\r\n"
             L"  ・Turning a page yourself keeps it running and restarts the wait. At the end of a book it follows “{settings.wrap}” (stops when off)\r\n"
-            L"  ・It waits on video and audio pages and while a thumbnail list is shown\r\n"},
+            L"  ・It waits on video and audio pages and while a thumbnail list is shown\r\n"
+            L"\r\n"
+            L"■ Detach / attach the viewer\r\n"
+            L"  ・The button at the right end of the viewer toolbar detaches the viewer into its own window. Close that window to put it back. In that window, the toolbar appears only when you move the cursor to the top\r\n"},
         {L"help.text.tree",
             L"■ Four Modes\r\n"
             L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
@@ -1049,6 +1061,8 @@ static void LoadZhCN()
         {L"ctx.removehistory",   L"从历史记录中删除"},
         {L"ui.stars",          L"星标"},
         {L"viewer.star",       L"添加/取消星标"},
+        {L"viewer.detach",     L"将查看器分离到单独的窗口"},
+        {L"viewer.attach",     L"将查看器放回主窗口"},
         {L"ctx.removestar",    L"取消星标"},
         {L"stars.uncategorized", L"未分类"},
         {L"stars.dropHere",    L"拖到此处以移动"},
@@ -1172,6 +1186,7 @@ static void LoadZhCN()
         {L"search.limit",     L"%d 个（上限）"},
         {L"ctx.searchhere",     L"在此文件夹中搜索…"},
         {L"kb.slideshow",     L"自动翻页"},
+        {L"kb.detach_viewer",  L"分离/放回查看器"},
         {L"kb.slideshow_shuffle",     L"自动翻页随机播放"},
         {L"slideshow.shuffle",     L"随机播放"},
         {L"slideshow.interval",     L"自动翻页间隔"},
@@ -1421,7 +1436,10 @@ static void LoadZhCN()
             L"  ・用查看器工具栏的播放按钮或 A 键开始・停止。右键点击按钮可选择间隔（1〜60 秒）\r\n"
             L"  ・在菜单中打开「随机播放」，每次从当前文件夹或压缩包中随机选择显示（可能连续出现同一张，不会停止）。手动翻页时仍按正常顺序\r\n"
             L"  ・手动翻页后仍继续，等待时间重新计算。到达最后时遵循「{settings.wrap}」（关闭时停止）\r\n"
-            L"  ・在视频・音频页面和显示缩略图列表时会等待，不翻页\r\n"},
+            L"  ・在视频・音频页面和显示缩略图列表时会等待，不翻页\r\n"
+            L"\r\n"
+            L"■ 分离/放回查看器\r\n"
+            L"  ・用查看器工具栏最右侧的按钮，可将查看器分离到单独的窗口。关闭该窗口即可放回。在分离的窗口中，只有将光标移到最上方时才显示工具栏\r\n"},
         {L"help.text.tree",
             L"■ 四种模式\r\n"
             L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
@@ -1542,6 +1560,8 @@ static void LoadZhTW()
         {L"ctx.removehistory",   L"從歷史記錄中刪除"},
         {L"ui.stars",          L"星號"},
         {L"viewer.star",       L"加上/取消星號"},
+        {L"viewer.detach",     L"將檢視器分離到獨立的視窗"},
+        {L"viewer.attach",     L"將檢視器放回主視窗"},
         {L"ctx.removestar",    L"取消星號"},
         {L"stars.uncategorized", L"未分類"},
         {L"stars.dropHere",    L"拖曳到此處以移動"},
@@ -1665,6 +1685,7 @@ static void LoadZhTW()
         {L"search.limit",     L"%d 個（上限）"},
         {L"ctx.searchhere",     L"在此資料夾中搜尋…"},
         {L"kb.slideshow",     L"自動翻頁"},
+        {L"kb.detach_viewer",  L"分離/放回檢視器"},
         {L"kb.slideshow_shuffle",     L"自動翻頁隨機播放"},
         {L"slideshow.shuffle",     L"隨機播放"},
         {L"slideshow.interval",     L"自動翻頁間隔"},
@@ -1914,7 +1935,10 @@ static void LoadZhTW()
             L"  ・用檢視器工具列的播放按鈕或 A 鍵開始・停止。右鍵點擊按鈕可選擇間隔（1〜60 秒）\r\n"
             L"  ・在選單中開啟「隨機播放」，每次從目前資料夾或壓縮檔中隨機選擇顯示（可能連續出現同一張，不會停止）。手動翻頁時仍按一般順序\r\n"
             L"  ・手動翻頁後仍繼續，等待時間重新計算。到達最後時依照「{settings.wrap}」（關閉時停止）\r\n"
-            L"  ・在影片・音訊頁面和顯示縮圖清單時會等待，不翻頁\r\n"},
+            L"  ・在影片・音訊頁面和顯示縮圖清單時會等待，不翻頁\r\n"
+            L"\r\n"
+            L"■ 分離/放回檢視器\r\n"
+            L"  ・用檢視器工具列最右側的按鈕，可將檢視器分離到獨立的視窗。關閉該視窗即可放回。在分離的視窗中，只有將游標移到最上方時才顯示工具列\r\n"},
         {L"help.text.tree",
             L"■ 四種模式\r\n"
             L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
@@ -2035,6 +2059,8 @@ static void LoadKo()
         {L"ctx.removehistory",   L"기록에서 제거"},
         {L"ui.stars",          L"별표"},
         {L"viewer.star",       L"별표 추가/해제"},
+        {L"viewer.detach",     L"뷰어를 별도 창으로 분리"},
+        {L"viewer.attach",     L"뷰어를 메인 창으로 되돌리기"},
         {L"ctx.removestar",    L"별표 해제"},
         {L"stars.uncategorized", L"미분류"},
         {L"stars.dropHere",    L"여기로 드래그하여 이동"},
@@ -2158,6 +2184,7 @@ static void LoadKo()
         {L"search.limit",     L"%d개 (상한)"},
         {L"ctx.searchhere",     L"이 폴더에서 검색…"},
         {L"kb.slideshow",     L"자동 페이지 넘기기"},
+        {L"kb.detach_viewer",  L"뷰어 분리/되돌리기"},
         {L"kb.slideshow_shuffle",     L"자동 페이지 넘기기 셔플"},
         {L"slideshow.shuffle",     L"셔플(무작위로 표시)"},
         {L"slideshow.interval",     L"자동 페이지 넘기기 간격"},
@@ -2407,7 +2434,10 @@ static void LoadKo()
             L"  ・뷰어 도구 모음의 재생 버튼이나 A 키로 시작・정지합니다. 버튼을 오른쪽 클릭하면 간격(1〜60초)을 고를 수 있습니다\r\n"
             L"  ・메뉴에서 「셔플」을 켜면 지금의 폴더·압축 파일 안에서 무작위로 골라 표시합니다(같은 이미지가 이어질 수도 있으며 멈추지 않습니다). 직접 넘길 때는 보통 순서입니다\r\n"
             L"  ・직접 페이지를 넘겨도 계속되며 대기 시간은 처음부터 다시 셉니다. 책의 끝에서는 「{settings.wrap}」를 따릅니다 (꺼져 있으면 멈춤)\r\n"
-            L"  ・동영상・음성 페이지와 썸네일 목록을 표시하는 동안에는 넘기지 않고 기다립니다\r\n"},
+            L"  ・동영상・음성 페이지와 썸네일 목록을 표시하는 동안에는 넘기지 않고 기다립니다\r\n"
+            L"\r\n"
+            L"■ 뷰어 분리/되돌리기\r\n"
+            L"  ・뷰어 도구 모음 오른쪽 끝의 버튼으로 뷰어를 별도 창으로 분리할 수 있습니다. 그 창을 닫으면 원래대로 돌아갑니다. 분리한 창에서는 커서를 맨 위로 가져갈 때만 도구 모음이 나타납니다\r\n"},
         {L"help.text.tree",
             L"■ 네 가지 모드\r\n"
             L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
@@ -2528,6 +2558,8 @@ static void LoadEs()
         {L"ctx.removehistory",   L"Quitar del historial"},
         {L"ui.stars",          L"Destacados"},
         {L"viewer.star",       L"Destacar / quitar"},
+        {L"viewer.detach",     L"Separar el visor en su propia ventana"},
+        {L"viewer.attach",     L"Devolver el visor a la ventana principal"},
         {L"ctx.removestar",    L"Quitar destacado"},
         {L"stars.uncategorized", L"Sin categoría"},
         {L"stars.dropHere",    L"Arrastra aquí para mover"},
@@ -2651,6 +2683,7 @@ static void LoadEs()
         {L"search.limit",     L"%d encontrados (límite)"},
         {L"ctx.searchhere",     L"Buscar en esta carpeta…"},
         {L"kb.slideshow",     L"Pasar página automáticamente"},
+        {L"kb.detach_viewer",  L"Separar / devolver el visor"},
         {L"kb.slideshow_shuffle",     L"Paso automático aleatorio"},
         {L"slideshow.shuffle",     L"Aleatorio"},
         {L"slideshow.interval",     L"Intervalo del paso automático"},
@@ -2900,7 +2933,10 @@ static void LoadEs()
             L"  ・Inícielo o deténgalo con el botón de reproducir de la barra del visor o con la tecla A. Haga clic derecho en el botón para elegir el intervalo (de 1 a 60 segundos)\r\n"
             L"  ・Active «Aleatorio» en el menú para mostrar cada vez una página al azar de la carpeta o el archivo actual (puede repetirse y no se detiene). Al pasar páginas a mano se mantiene el orden normal\r\n"
             L"  ・Si pasa una página usted mismo, sigue funcionando y la espera vuelve a empezar. Al final de un libro sigue «{settings.wrap}» (se detiene si está desactivado)\r\n"
-            L"  ・Espera en las páginas de vídeo y audio y mientras se muestra una lista de miniaturas\r\n"},
+            L"  ・Espera en las páginas de vídeo y audio y mientras se muestra una lista de miniaturas\r\n"
+            L"\r\n"
+            L"■ Separar / devolver el visor\r\n"
+            L"  ・El botón del extremo derecho de la barra del visor separa el visor en su propia ventana. Al cerrar esa ventana vuelve a su sitio. En esa ventana, la barra aparece solo al llevar el cursor arriba\r\n"},
         {L"help.text.tree",
             L"■ Cuatro modos\r\n"
             L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
@@ -3021,6 +3057,8 @@ static void LoadPtBR()
         {L"ctx.removehistory",   L"Remover do histórico"},
         {L"ui.stars",          L"Com estrela"},
         {L"viewer.star",       L"Marcar / desmarcar estrela"},
+        {L"viewer.detach",     L"Separar o visualizador em uma janela própria"},
+        {L"viewer.attach",     L"Devolver o visualizador à janela principal"},
         {L"ctx.removestar",    L"Remover estrela"},
         {L"stars.uncategorized", L"Sem categoria"},
         {L"stars.dropHere",    L"Arraste para cá para mover"},
@@ -3144,6 +3182,7 @@ static void LoadPtBR()
         {L"search.limit",     L"%d encontrados (limite)"},
         {L"ctx.searchhere",     L"Pesquisar nesta pasta…"},
         {L"kb.slideshow",     L"Virar página automaticamente"},
+        {L"kb.detach_viewer",  L"Separar / devolver o visualizador"},
         {L"kb.slideshow_shuffle",     L"Virada automática aleatória"},
         {L"slideshow.shuffle",     L"Aleatório"},
         {L"slideshow.interval",     L"Intervalo da virada automática"},
@@ -3393,7 +3432,10 @@ static void LoadPtBR()
             L"  ・Inicie ou pare com o botão de reproduzir da barra do visualizador ou com a tecla A. Clique com o botão direito no botão para escolher o intervalo (de 1 a 60 segundos)\r\n"
             L"  ・Ative “Aleatório” no menu para mostrar a cada vez uma página aleatória da pasta ou do arquivo atual (pode repetir e não para). Ao virar páginas manualmente, a ordem normal é mantida\r\n"
             L"  ・Se você virar uma página, continua e a espera recomeça. No fim de um livro, segue “{settings.wrap}” (para se estiver desativado)\r\n"
-            L"  ・Espera em páginas de vídeo e áudio e enquanto uma lista de miniaturas é exibida\r\n"},
+            L"  ・Espera em páginas de vídeo e áudio e enquanto uma lista de miniaturas é exibida\r\n"
+            L"\r\n"
+            L"■ Separar / devolver o visualizador\r\n"
+            L"  ・O botão na ponta direita da barra do visualizador separa o visualizador em uma janela própria. Ao fechar essa janela, ele volta. Nessa janela, a barra só aparece ao levar o cursor ao topo\r\n"},
         {L"help.text.tree",
             L"■ Quatro modos\r\n"
             L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
@@ -3514,6 +3556,8 @@ static void LoadFr()
         {L"ctx.removehistory",   L"Retirer de l'historique"},
         {L"ui.stars",          L"Favoris étoilés"},
         {L"viewer.star",       L"Ajouter / retirer l'étoile"},
+        {L"viewer.detach",     L"Détacher la visionneuse dans sa propre fenêtre"},
+        {L"viewer.attach",     L"Remettre la visionneuse dans la fenêtre principale"},
         {L"ctx.removestar",    L"Retirer l'étoile"},
         {L"stars.uncategorized", L"Sans catégorie"},
         {L"stars.dropHere",    L"Glissez ici pour déplacer"},
@@ -3637,6 +3681,7 @@ static void LoadFr()
         {L"search.limit",     L"%d trouvés (limite)"},
         {L"ctx.searchhere",     L"Rechercher dans ce dossier…"},
         {L"kb.slideshow",     L"Tourner les pages automatiquement"},
+        {L"kb.detach_viewer",  L"Détacher / rattacher la visionneuse"},
         {L"kb.slideshow_shuffle",     L"Défilement automatique aléatoire"},
         {L"slideshow.shuffle",     L"Aléatoire"},
         {L"slideshow.interval",     L"Intervalle du défilement automatique"},
@@ -3886,7 +3931,10 @@ static void LoadFr()
             L"  ・Démarrez-le ou arrêtez-le avec le bouton de lecture de la barre de la visionneuse ou la touche A. Clic droit sur le bouton pour choisir l'intervalle (de 1 à 60 secondes)\r\n"
             L"  ・Activez « Aléatoire » dans le menu pour afficher à chaque fois une page au hasard du dossier ou de l'archive en cours (elle peut se répéter et ne s'arrête pas). En tournant les pages à la main, l'ordre normal est conservé\r\n"
             L"  ・Si vous tournez une page vous-même, il continue et l'attente recommence. À la fin d'un livre, il suit « {settings.wrap} » (s'arrête si désactivé)\r\n"
-            L"  ・Il attend sur les pages vidéo et audio et pendant l'affichage d'une liste de miniatures\r\n"},
+            L"  ・Il attend sur les pages vidéo et audio et pendant l'affichage d'une liste de miniatures\r\n"
+            L"\r\n"
+            L"■ Détacher / rattacher la visionneuse\r\n"
+            L"  ・Le bouton à droite de la barre de la visionneuse la détache dans sa propre fenêtre. Fermez cette fenêtre pour la remettre en place. Dans cette fenêtre, la barre n’apparaît qu’en amenant le curseur en haut\r\n"},
         {L"help.text.tree",
             L"■ Quatre modes\r\n"
             L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
@@ -4007,6 +4055,8 @@ static void LoadDe()
         {L"ctx.removehistory",   L"Aus dem Verlauf entfernen"},
         {L"ui.stars",          L"Markiert"},
         {L"viewer.star",       L"Stern setzen / entfernen"},
+        {L"viewer.detach",     L"Betrachter in ein eigenes Fenster lösen"},
+        {L"viewer.attach",     L"Betrachter ins Hauptfenster zurückholen"},
         {L"ctx.removestar",    L"Stern entfernen"},
         {L"stars.uncategorized", L"Ohne Kategorie"},
         {L"stars.dropHere",    L"Zum Verschieben hierher ziehen"},
@@ -4130,6 +4180,7 @@ static void LoadDe()
         {L"search.limit",     L"%d gefunden (Grenze)"},
         {L"ctx.searchhere",     L"In diesem Ordner suchen…"},
         {L"kb.slideshow",     L"Automatisch blättern"},
+        {L"kb.detach_viewer",  L"Betrachter lösen / zurückholen"},
         {L"kb.slideshow_shuffle",     L"Zufälliges automatisches Umblättern"},
         {L"slideshow.shuffle",     L"Zufällig"},
         {L"slideshow.interval",     L"Intervall für automatisches Blättern"},
@@ -4379,7 +4430,10 @@ static void LoadDe()
             L"  ・Mit der Wiedergabe-Schaltfläche in der Betrachter-Leiste oder der Taste A starten und stoppen. Rechtsklick auf die Schaltfläche wählt das Intervall (1 bis 60 Sekunden)\r\n"
             L"  ・Mit „Zufällig“ im Menü wird jedes Mal eine zufällige Seite aus dem aktuellen Ordner oder Archiv gezeigt (Wiederholungen sind möglich, es hält nicht an). Beim Umblättern von Hand bleibt die normale Reihenfolge\r\n"
             L"  ・Wenn Sie selbst blättern, läuft es weiter und die Wartezeit beginnt neu. Am Ende eines Buches gilt „{settings.wrap}“ (aus: es stoppt)\r\n"
-            L"  ・Auf Video- und Audioseiten und während eine Miniaturliste angezeigt wird, wartet es\r\n"},
+            L"  ・Auf Video- und Audioseiten und während eine Miniaturliste angezeigt wird, wartet es\r\n"
+            L"\r\n"
+            L"■ Betrachter lösen / zurückholen\r\n"
+            L"  ・Mit der Schaltfläche ganz rechts in der Betrachter-Leiste lässt sich der Betrachter in ein eigenes Fenster lösen. Schließen Sie das Fenster, um ihn zurückzuholen. In diesem Fenster erscheint die Leiste nur, wenn der Mauszeiger oben ist\r\n"},
         {L"help.text.tree",
             L"■ Vier Modi\r\n"
             L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
@@ -4500,6 +4554,8 @@ static void LoadRu()
         {L"ctx.removehistory",   L"Удалить из истории"},
         {L"ui.stars",          L"Избранное ★"},
         {L"viewer.star",       L"Отметить / снять звезду"},
+        {L"viewer.detach",     L"Открепить окно просмотра в отдельное окно"},
+        {L"viewer.attach",     L"Вернуть окно просмотра в главное окно"},
         {L"ctx.removestar",    L"Снять звезду"},
         {L"stars.uncategorized", L"Без категории"},
         {L"stars.dropHere",    L"Перетащите сюда"},
@@ -4623,6 +4679,7 @@ static void LoadRu()
         {L"search.limit",     L"найдено: %d (предел)"},
         {L"ctx.searchhere",     L"Искать в этой папке…"},
         {L"kb.slideshow",     L"Автолистание"},
+        {L"kb.detach_viewer",  L"Открепить / вернуть просмотр"},
         {L"kb.slideshow_shuffle",     L"Случайное автоперелистывание"},
         {L"slideshow.shuffle",     L"Случайный порядок"},
         {L"slideshow.interval",     L"Интервал автолистания"},
@@ -4872,7 +4929,10 @@ static void LoadRu()
             L"  ・Запуск и остановка — кнопкой воспроизведения на панели просмотра или клавишей A. Щелчок правой кнопкой по кнопке — выбор интервала (от 1 до 60 секунд)\r\n"
             L"  ・Включите «Случайный порядок» в меню, чтобы каждый раз показывать случайную страницу из текущей папки или архива (возможны повторы, показ не останавливается). При ручном перелистывании порядок обычный\r\n"
             L"  ・Если перелистнуть вручную, автолистание продолжается, а ожидание начинается заново. В конце книги действует «{settings.wrap}» (если выключено — остановка)\r\n"
-            L"  ・На страницах с видео и аудио и пока показан список миниатюр оно ждёт\r\n"},
+            L"  ・На страницах с видео и аудио и пока показан список миниатюр оно ждёт\r\n"
+            L"\r\n"
+            L"■ Открепить / вернуть просмотр\r\n"
+            L"  ・Кнопка справа на панели просмотра открепляет просмотр в отдельное окно. Закройте это окно, чтобы вернуть его. В этом окне панель появляется, только если навести курсор на верх\r\n"},
         {L"help.text.tree",
             L"■ Четыре режима\r\n"
             L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
@@ -4993,6 +5053,8 @@ static void LoadVi()
         {L"ctx.removehistory",   L"Xóa khỏi lịch sử"},
         {L"ui.stars",          L"Gắn sao"},
         {L"viewer.star",       L"Gắn / bỏ sao"},
+        {L"viewer.detach",     L"Tách trình xem ra cửa sổ riêng"},
+        {L"viewer.attach",     L"Đưa trình xem về cửa sổ chính"},
         {L"ctx.removestar",    L"Bỏ sao"},
         {L"stars.uncategorized", L"Chưa phân loại"},
         {L"stars.dropHere",    L"Kéo vào đây để chuyển"},
@@ -5116,6 +5178,7 @@ static void LoadVi()
         {L"search.limit",     L"%d kết quả (giới hạn)"},
         {L"ctx.searchhere",     L"Tìm trong thư mục này…"},
         {L"kb.slideshow",     L"Tự lật trang"},
+        {L"kb.detach_viewer",  L"Tách / gắn lại trình xem"},
         {L"kb.slideshow_shuffle",     L"Lật trang tự động ngẫu nhiên"},
         {L"slideshow.shuffle",     L"Ngẫu nhiên"},
         {L"slideshow.interval",     L"Khoảng thời gian tự lật trang"},
@@ -5365,7 +5428,10 @@ static void LoadVi()
             L"  ・Bắt đầu hoặc dừng bằng nút phát trên thanh công cụ trình xem hoặc phím A. Nhấp chuột phải vào nút để chọn khoảng thời gian (1 đến 60 giây)\r\n"
             L"  ・Bật “Ngẫu nhiên” trong menu để mỗi lần hiện một trang ngẫu nhiên trong thư mục hoặc tệp nén hiện tại (có thể lặp lại và không dừng). Khi lật trang bằng tay vẫn theo thứ tự thường\r\n"
             L"  ・Khi tự lật trang, chức năng vẫn tiếp tục và thời gian chờ được tính lại. Ở cuối sách sẽ theo “{settings.wrap}” (tắt thì dừng)\r\n"
-            L"  ・Sẽ chờ ở trang video, âm thanh và khi đang hiện danh sách hình thu nhỏ\r\n"},
+            L"  ・Sẽ chờ ở trang video, âm thanh và khi đang hiện danh sách hình thu nhỏ\r\n"
+            L"\r\n"
+            L"■ Tách / gắn lại trình xem\r\n"
+            L"  ・Nút ở đầu phải thanh công cụ trình xem tách trình xem ra cửa sổ riêng. Đóng cửa sổ đó để gắn lại. Trong cửa sổ đó, thanh công cụ chỉ hiện khi đưa con trỏ lên trên cùng\r\n"},
         {L"help.text.tree",
             L"■ Bốn chế độ\r\n"
             L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
@@ -5486,6 +5552,8 @@ static void LoadTh()
         {L"ctx.removehistory",   L"ลบออกจากประวัติ"},
         {L"ui.stars",          L"ติดดาว"},
         {L"viewer.star",       L"ติดดาว / เอาดาวออก"},
+        {L"viewer.detach",     L"แยกตัวแสดงภาพออกเป็นหน้าต่างของตัวเอง"},
+        {L"viewer.attach",     L"นำตัวแสดงภาพกลับเข้าหน้าต่างหลัก"},
         {L"ctx.removestar",    L"เอาดาวออก"},
         {L"stars.uncategorized", L"ไม่มีหมวดหมู่"},
         {L"stars.dropHere",    L"ลากมาที่นี่เพื่อย้าย"},
@@ -5609,6 +5677,7 @@ static void LoadTh()
         {L"search.limit",     L"พบ %d รายการ (สูงสุด)"},
         {L"ctx.searchhere",     L"ค้นหาในโฟลเดอร์นี้…"},
         {L"kb.slideshow",     L"เปลี่ยนหน้าอัตโนมัติ"},
+        {L"kb.detach_viewer",  L"แยก / นำกลับตัวแสดงภาพ"},
         {L"kb.slideshow_shuffle",     L"สุ่มเปลี่ยนหน้าอัตโนมัติ"},
         {L"slideshow.shuffle",     L"สุ่ม"},
         {L"slideshow.interval",     L"ช่วงเวลาเปลี่ยนหน้าอัตโนมัติ"},
@@ -5858,7 +5927,10 @@ static void LoadTh()
             L"  ・เริ่มหรือหยุดด้วยปุ่มเล่นบนแถบเครื่องมือของตัวแสดงภาพหรือปุ่ม A คลิกขวาที่ปุ่มเพื่อเลือกช่วงเวลา (1 ถึง 60 วินาที)\r\n"
             L"  ・เปิด “สุ่ม” ในเมนูเพื่อแสดงหน้าแบบสุ่มจากโฟลเดอร์หรือไฟล์บีบอัดปัจจุบันทุกครั้ง (อาจซ้ำกันและไม่หยุด) เมื่อเปลี่ยนหน้าด้วยมือจะเป็นลำดับปกติ\r\n"
             L"  ・ถ้าเปลี่ยนหน้าเองจะยังทำงานต่อและเริ่มนับเวลาใหม่ เมื่อถึงท้ายเล่มจะทำตาม “{settings.wrap}” (ถ้าปิดจะหยุด)\r\n"
-            L"  ・จะรอในหน้าวิดีโอ เสียง และขณะแสดงรายการภาพย่อ\r\n"},
+            L"  ・จะรอในหน้าวิดีโอ เสียง และขณะแสดงรายการภาพย่อ\r\n"
+            L"\r\n"
+            L"■ แยก / นำกลับตัวแสดงภาพ\r\n"
+            L"  ・ปุ่มด้านขวาสุดของแถบเครื่องมือตัวแสดงภาพจะแยกตัวแสดงภาพออกเป็นหน้าต่างของตัวเอง ปิดหน้าต่างนั้นเพื่อนำกลับ ในหน้าต่างนั้น แถบเครื่องมือจะแสดงเมื่อเลื่อนเคอร์เซอร์ไปด้านบนสุดเท่านั้น\r\n"},
         {L"help.text.tree",
             L"■ สี่โหมด\r\n"
             L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"

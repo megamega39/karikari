@@ -1,4 +1,5 @@
 #include "shelfview.h"
+#include "detach.h"
 #include "bookshelf.h"
 #include "context_menu.h"
 #include "filelist.h"
@@ -282,10 +283,10 @@ static LRESULT CALLBACK ShelfListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 static void EnsureWindow(HWND parent)
 {
     if (g_list) return;
-    g_notify = parent;
+    g_notify = parent; // 知らせはメインの窓へ。置く場所は、ビューアーを切り離していればその窓
     g_list = CreateWindowExW(0, WC_LISTVIEWW, nullptr,
         WS_CHILD | WS_CLIPSIBLINGS | LVS_ICON | LVS_SINGLESEL | LVS_AUTOARRANGE | LVS_OWNERDATA,
-        0, 0, 100, 100, parent, nullptr, (HINSTANCE)GetWindowLongPtrW(parent, GWLP_HINSTANCE), nullptr);
+        0, 0, 100, 100, RightPaneParent(), nullptr, (HINSTANCE)GetWindowLongPtrW(parent, GWLP_HINSTANCE), nullptr);
     SendMessageW(g_list, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, LVS_EX_DOUBLEBUFFER);
     SetWindowTheme(g_list, L"DarkMode_Explorer", nullptr); // 黒い地に合う選択の色とスクロールバー
     ListView_SetBkColor(g_list, kShelfBack);
