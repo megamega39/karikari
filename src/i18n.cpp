@@ -393,7 +393,7 @@ static void LoadJa()
             L"  ・Home / End で最初や最後のページに飛べます\r\n"
             L"  ・「{settings.clickzones}」は初めからオンです（ビューアーのツールバーのカーソルのボタンで切り替え）。画像を 13 か所に分け、場所ごとに操作が決まっています\r\n"
             L"  ・「{settings.tab.click}」タブの「{settings.zonemore}」をオンにすると、上下の段は 7 つ、左右の列は上・真ん中・下の 3 つずつになり、周りが 20 か所になります（足した場所は初めは「{settings.zone.none}」）。足した場所を「{settings.zone.none}」にしておくと、その分は隣の真ん中のボタンに含まれます\r\n"
-            L"  ・「{settings.tab.click}」タブの「操作する場所の広さ」で、左右と上下の操作する場所をまとめて狭くできます（5〜25%。20 が初期の広さ。横の図で広さが分かります）\r\n"
+            L"  ・「{settings.tab.click}」タブの「操作する場所の広さ」で、左右と上下の操作する場所をまとめて狭くできます（5〜25%。19 が初期の広さ。横の図で広さが分かります）\r\n"
             L"  ・既定では、左右でページ（左が次）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「{kb.image_only}」と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★\r\n"
             L"  ・「{settings.reversepage}」をオンにすると、ページと最初・最後のページの左右が逆になります\r\n"
             L"  ・場所ごとの操作は、設定の「{settings.tab.click}」タブで真ん中以外の場所それぞれ変えられます（真ん中はダブルクリックで全画面）\r\n"
@@ -489,6 +489,12 @@ static void LoadJa()
             L"  ・★ボタン（ナビバー）で★画面を出すと、本棚と同じ形で、星の数ごとの棚が並びます。中の物をクリックすると元の場所で開きます\r\n"
             L"  ・設定の「{settings.display}」の「{settings.starrating}」で、星を付けるボタンを隠せます。付けた星は残ります\r\n"
             L"\r\n"
+            L"■ NAS・ほかのパソコン（ネットワーク）\r\n"
+            L"  ・ツリーのドライブの下の「{tree.network}」を開くと、同じネットワークの NAS やパソコンが並びます（全部出るまで 30 秒ほどかかることがあります）\r\n"
+            L"  ・出てこない時は「{net.add}」を押して、NAS の名前か IP アドレスを入れます。外すには、右クリック→「{net.remove}」を選びます\r\n"
+            L"  ・パスワードが要る時は Windows の画面が出ます。karikari の設定には保存しません\r\n"
+            L"  ・「{net.offline}」と出た時は、いったん閉じて開き直すと、もう一度つなぎます\r\n"
+            L"\r\n"
             L"■ ツリーを絞り込む\r\n"
             L"  ・見出しの行の入力欄に文字を打つと、名前にその文字を含むものだけが残ります\r\n"
             L"  ・通常モード: 開いているフォルダの中から探します（閉じているフォルダの中は探しません）\r\n"
@@ -532,7 +538,12 @@ static void LoadJa()
             L"■ マウスジェスチャーを変える\r\n"
             L"  ・「{settings.tab.gesture}」タブで、ジェスチャーの追加・変更・削除ができます。描くか、矢印のボタンで入れます\r\n"
             L"  ・ジェスチャーに使うボタン（右・左）、軌跡を出すかとその色も選べます\r\n"
-            L"  ・右の画面（ビューアーと一覧）の右クリックメニューは初期では出ません。このタブで出すようにできます\r\n"},
+            L"  ・右の画面（ビューアーと一覧）の右クリックメニューは初期では出ません。このタブで出すようにできます\r\n"
+            L"\r\n"
+            L"■ ツールバーのボタンを選ぶ・並べ替える\r\n"
+            L"  ・「{settings.display}」タブの「{settings.toolbarbuttons}」の「{toolbar.edit}」を押すと、設定を保存して閉じ、編集が始まります\r\n"
+            L"  ・ボタンはドラッグで動かせます。ツールバーを右クリックすると、出す・隠すを選べます（「{toolbar.reset}」もここ）\r\n"
+            L"  ・終わったら「{toolbar.done}」か Esc キーを押します\r\n"},
     };
 }
 
@@ -910,7 +921,7 @@ static void LoadEn()
             L"  ・Press Home/End to jump to the first or last page\r\n"
             L"  ・“{settings.clickzones}” is on by default (toggle it with the cursor button on the viewer toolbar). The image is split into 13 areas, each with its own action\r\n"
             L"  ・Turn on “{settings.zonemore}” on the “{settings.tab.click}” tab to split the top and bottom rows into 7 and the left and right columns into top / middle / bottom, for 20 areas around the edges (the added areas start as “{settings.zone.none}”). Added areas left as “{settings.zone.none}” become part of the neighboring middle button\r\n"
-            L"  ・\"Size of the click areas\" on the “{settings.tab.click}” tab makes the left/right and top/bottom areas narrower at once (5 to 25%; 20 is the default; the picture next to it shows the size)\r\n"
+            L"  ・\"Size of the click areas\" on the “{settings.tab.click}” tab makes the left/right and top/bottom areas narrower at once (5 to 25%; 19 is the default; the picture next to it shows the size)\r\n"
             L"  ・By default: left/right turn pages (left is next), the top-left/top-right corners jump to the last/first page, the top/bottom centers move to the previous/next archive or folder, the inner top areas run “{kb.image_only}” and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars\r\n"
             L"  ・Turning on “{settings.reversepage}” swaps left and right for pages and for the first/last page\r\n"
             L"  ・You can change the action of each area other than the center in the “{settings.tab.click}” tab of the settings (double-clicking the center toggles fullscreen)\r\n"
@@ -1006,6 +1017,12 @@ static void LoadEn()
             L"  ・The ★ button on the navigation bar shows the star screen: one shelf for each number of stars, just like the bookshelf. Click an item to open it where it is\r\n"
             L"  ・Turn off “{settings.starrating}” in the “{settings.display}” tab of the settings to hide the rating buttons. Your ratings are kept\r\n"
             L"\r\n"
+            L"■ NAS and other PCs (network)\r\n"
+            L"  ・Open “{tree.network}” below the drives in the tree to list the NAS devices and PCs on your network (it can take about 30 seconds to find them all)\r\n"
+            L"  ・If yours is not listed, click “{net.add}” and enter its name or IP address. To remove it, right-click and select “{net.remove}”\r\n"
+            L"  ・If a password is needed, Windows asks for it. It is not saved in karikari's settings\r\n"
+            L"  ・If you see “{net.offline}”, collapse the item and expand it again to retry\r\n"
+            L"\r\n"
             L"■ Filtering the Tree\r\n"
             L"  ・Type in the box in the header row to keep only items whose names contain the text\r\n"
             L"  ・Normal Mode: Searches inside open folders (not inside closed folders)\r\n"
@@ -1049,7 +1066,12 @@ static void LoadEn()
             L"■ Change mouse gestures\r\n"
             L"  ・Add, edit and remove gestures in the \"{settings.tab.gesture}\" tab. Draw them or use the arrow buttons\r\n"
             L"  ・You can also choose the button (right or left), whether to show the trail, and its color\r\n"
-            L"  ・The right-click menu in the right pane (viewer and list) is off by default. You can turn it on in this tab\r\n"},
+            L"  ・The right-click menu in the right pane (viewer and list) is off by default. You can turn it on in this tab\r\n"
+            L"\r\n"
+            L"■ Choosing and rearranging toolbar buttons\r\n"
+            L"  ・Press “{toolbar.edit}” at “{settings.toolbarbuttons}” in the “{settings.display}” tab. The settings are saved and closed, and editing starts\r\n"
+            L"  ・Drag buttons to move them. Right-click a toolbar to show or hide buttons (“{toolbar.reset}” is there too)\r\n"
+            L"  ・When you are done, press “{toolbar.done}” or the Esc key\r\n"},
     };
 }
 
@@ -1427,7 +1449,7 @@ static void LoadZhCN()
             L"  ・按 Home / End 跳转到第一页或最后一页\r\n"
             L"  ・「{settings.clickzones}」默认开启（用查看器工具栏的光标按钮切换）。图片分为 13 个区域，每个区域有各自的操作\r\n"
             L"  ・打开「{settings.tab.click}」选项卡中的「{settings.zonemore}」后，上下两行各分为 7 个，左右两列各分为上・中・下 3 个，四周共 20 个区域（新增区域初始为「{settings.zone.none}」）。新增区域保持「{settings.zone.none}」时，该部分归入相邻的中间按钮\r\n"
-            L"  ・在「{settings.tab.click}」选项卡的「操作区域的大小」中，可以一起缩小左右和上下的操作区域（5〜25%，20 为默认，旁边的图显示大小）\r\n"
+            L"  ・在「{settings.tab.click}」选项卡的「操作区域的大小」中，可以一起缩小左右和上下的操作区域（5〜25%，19 为默认，旁边的图显示大小）\r\n"
             L"  ・默认：左右翻页（左为下一页），左上角/右上角跳到最后一页/第一页，上下中间切换上一个/下一个压缩包・文件夹，上方内侧为「{kb.image_only}」和返回上级文件夹，下方一行为书架・历史・缩略图列表・★\r\n"
             L"  ・开启「{settings.reversepage}」后，翻页和第一页/最后一页的左右相反\r\n"
             L"  ・可在设置的「{settings.tab.click}」选项卡中更改中间以外每个区域的操作（双击中间切换全屏）\r\n"
@@ -1521,6 +1543,12 @@ static void LoadZhCN()
             L"  ・点击导航栏上的★按钮会显示★画面，与书架形式相同，按星级分层排列。点击其中的项目即可在原位置打开。压缩包和 PDF 以整个压缩包为单位\r\n"
             L"  ・可在设置的「{settings.display}」中通过「{settings.starrating}」关闭。关闭后评分仍会保留\r\n"
             L"\r\n"
+            L"■ NAS 和其他电脑（网络）\r\n"
+            L"  ・展开树中驱动器下方的「{tree.network}」，即可列出同一网络中的 NAS 和电脑（全部找到可能需要约 30 秒）\r\n"
+            L"  ・如果没有列出，请点击「{net.add}」，输入 NAS 的名称或 IP 地址。要移除，请右键选择「{net.remove}」\r\n"
+            L"  ・需要密码时会显示 Windows 的输入窗口。密码不会保存在 karikari 的设置中\r\n"
+            L"  ・显示「{net.offline}」时，折叠后重新展开即可再次连接\r\n"
+            L"\r\n"
             L"■ 筛选树\r\n"
             L"  ・在标题行的输入框中输入文字，只保留名称中包含该文字的项目\r\n"
             L"  ・普通模式: 在已展开的文件夹中查找（不查找未展开的文件夹）\r\n"
@@ -1564,7 +1592,12 @@ static void LoadZhCN()
             L"■ 更改鼠标手势\r\n"
             L"  ・在「{settings.tab.gesture}」选项卡中可添加、修改、删除手势。可直接绘制或用箭头按钮输入\r\n"
             L"  ・还可选择使用的按键（右键/左键）、是否显示轨迹及其颜色\r\n"
-            L"  ・右侧（查看器和列表）的右键菜单默认不显示，可在此选项卡中开启\r\n"},
+            L"  ・右侧（查看器和列表）的右键菜单默认不显示，可在此选项卡中开启\r\n"
+            L"\r\n"
+            L"■ 选择和重新排列工具栏按钮\r\n"
+            L"  ・在「{settings.display}」选项卡的「{settings.toolbarbuttons}」中点击「{toolbar.edit}」，会保存并关闭设置，然后开始编辑\r\n"
+            L"  ・拖动按钮即可移动。右键点击工具栏可选择显示或隐藏（「{toolbar.reset}」也在这里）\r\n"
+            L"  ・完成后请点击「{toolbar.done}」或按 Esc 键\r\n"},
     };
 }
 
@@ -1942,7 +1975,7 @@ static void LoadZhTW()
             L"  ・按 Home / End 跳到第一頁或最後一頁\r\n"
             L"  ・「{settings.clickzones}」預設開啟（用檢視器工具列的游標按鈕切換）。圖片分為 13 個區域，每個區域有各自的操作\r\n"
             L"  ・開啟「{settings.tab.click}」分頁中的「{settings.zonemore}」後，上下兩列各分為 7 個，左右兩欄各分為上・中・下 3 個，四周共 20 個區域（新增區域初始為「{settings.zone.none}」）。新增區域保持「{settings.zone.none}」時，該部分歸入相鄰的中間按鈕\r\n"
-            L"  ・在「{settings.tab.click}」分頁的「操作區域的大小」中，可以一起縮小左右和上下的操作區域（5〜25%，20 為預設，旁邊的圖顯示大小）\r\n"
+            L"  ・在「{settings.tab.click}」分頁的「操作區域的大小」中，可以一起縮小左右和上下的操作區域（5〜25%，19 為預設，旁邊的圖顯示大小）\r\n"
             L"  ・預設：左右翻頁（左為下一頁），左上角/右上角跳到最後一頁/第一頁，上下中間切換上一個/下一個壓縮檔・資料夾，上方內側為「{kb.image_only}」和回到上層資料夾，下方一列為書架・歷史・縮圖清單・★\r\n"
             L"  ・開啟「{settings.reversepage}」後，翻頁和第一頁/最後一頁的左右相反\r\n"
             L"  ・可在設定的「{settings.tab.click}」分頁中變更中間以外每個區域的操作（在中間按兩下切換全螢幕）\r\n"
@@ -2036,6 +2069,12 @@ static void LoadZhTW()
             L"  ・按一下導覽列上的★按鈕會顯示★畫面，與書架形式相同，依星級分層排列。按一下其中的項目即可在原位置開啟。壓縮檔和 PDF 以整個壓縮檔為單位\r\n"
             L"  ・可在設定的「{settings.display}」中透過「{settings.starrating}」關閉。關閉後評分仍會保留\r\n"
             L"\r\n"
+            L"■ NAS 和其他電腦（網路）\r\n"
+            L"  ・展開樹中磁碟機下方的「{tree.network}」，即可列出同一網路中的 NAS 和電腦（全部找到可能需要約 30 秒）\r\n"
+            L"  ・如果沒有列出，請點擊「{net.add}」，輸入 NAS 的名稱或 IP 位址。要移除，請按右鍵選擇「{net.remove}」\r\n"
+            L"  ・需要密碼時會顯示 Windows 的輸入視窗。密碼不會儲存在 karikari 的設定中\r\n"
+            L"  ・顯示「{net.offline}」時，收合後重新展開即可再次連線\r\n"
+            L"\r\n"
             L"■ 篩選樹狀目錄\r\n"
             L"  ・在標題列的輸入框中輸入文字，只保留名稱中包含該文字的項目\r\n"
             L"  ・一般模式: 在已展開的資料夾中尋找（不尋找未展開的資料夾）\r\n"
@@ -2079,7 +2118,12 @@ static void LoadZhTW()
             L"■ 變更滑鼠手勢\r\n"
             L"  ・在「{settings.tab.gesture}」分頁中可新增、修改、刪除手勢。可直接繪製或用箭頭按鈕輸入\r\n"
             L"  ・還可選擇使用的按鍵（右鍵/左鍵）、是否顯示軌跡及其顏色\r\n"
-            L"  ・右側（檢視器和清單）的右鍵選單預設不顯示，可在此分頁中開啟\r\n"},
+            L"  ・右側（檢視器和清單）的右鍵選單預設不顯示，可在此分頁中開啟\r\n"
+            L"\r\n"
+            L"■ 選擇和重新排列工具列按鈕\r\n"
+            L"  ・在「{settings.display}」分頁的「{settings.toolbarbuttons}」中按下「{toolbar.edit}」，會儲存並關閉設定，然後開始編輯\r\n"
+            L"  ・拖曳按鈕即可移動。在工具列上按右鍵可選擇顯示或隱藏（「{toolbar.reset}」也在這裡）\r\n"
+            L"  ・完成後請按「{toolbar.done}」或 Esc 鍵\r\n"},
     };
 }
 
@@ -2457,7 +2501,7 @@ static void LoadKo()
             L"  ・Home / End를 눌러 첫 페이지 또는 마지막 페이지로 이동합니다\r\n"
             L"  ・「{settings.clickzones}」는 처음부터 켜져 있습니다 (뷰어 도구 모음의 커서 버튼으로 전환). 이미지를 13개 영역으로 나누어 영역마다 동작이 정해져 있습니다\r\n"
             L"  ・「{settings.tab.click}」 탭의 「{settings.zonemore}」를 켜면 위아래 줄은 7개, 좌우 열은 위・가운데・아래 3개씩이 되어 가장자리가 20개 영역이 됩니다(추가된 영역은 처음에 「{settings.zone.none}」). 추가된 영역을 「{settings.zone.none}」으로 두면 그 부분은 옆의 가운데 버튼에 포함됩니다\r\n"
-            L"  ・「{settings.tab.click}」 탭의 「조작 영역의 크기」로 좌우와 위아래의 조작 영역을 한꺼번에 좁힐 수 있습니다(5〜25%. 20이 기본. 옆의 그림으로 크기를 알 수 있습니다)\r\n"
+            L"  ・「{settings.tab.click}」 탭의 「조작 영역의 크기」로 좌우와 위아래의 조작 영역을 한꺼번에 좁힐 수 있습니다(5〜25%. 19이 기본. 옆의 그림으로 크기를 알 수 있습니다)\r\n"
             L"  ・기본값: 좌우는 페이지 (왼쪽이 다음), 왼쪽 위/오른쪽 위 모서리는 마지막/첫 페이지, 위아래 가운데는 이전/다음 압축 파일·폴더, 위쪽 안쪽은 「{kb.image_only}」와 상위 폴더로, 아래 줄은 책장·기록·썸네일 목록·★\r\n"
             L"  ・「{settings.reversepage}」를 켜면 페이지와 첫/마지막 페이지의 좌우가 반대가 됩니다\r\n"
             L"  ・설정의 「{settings.tab.click}」 탭에서 가운데를 제외한 영역마다 동작을 각각 바꿀 수 있습니다 (가운데를 더블 클릭하면 전체 화면)\r\n"
@@ -2551,6 +2595,12 @@ static void LoadKo()
             L"  ・탐색 모음의 ★ 버튼을 누르면 ★ 화면이 나타나고, 서재와 같은 형태로 별 개수별 책장이 표시됩니다. 항목을 클릭하면 원래 위치에서 엽니다. 압축 파일과 PDF는 압축 파일 전체에 매겨집니다\r\n"
             L"  ・설정의 「{settings.display}」에서 「{settings.starrating}」으로 끌 수 있습니다. 꺼도 별점은 남습니다\r\n"
             L"\r\n"
+            L"■ NAS와 다른 PC(네트워크)\r\n"
+            L"  ・트리의 드라이브 아래에 있는 「{tree.network}」를 펼치면 같은 네트워크의 NAS와 PC가 표시됩니다(모두 찾는 데 30초 정도 걸릴 수 있습니다)\r\n"
+            L"  ・표시되지 않으면 「{net.add}」를 누르고 NAS 이름이나 IP 주소를 입력합니다. 제거하려면 오른쪽 클릭→「{net.remove}」를 선택합니다\r\n"
+            L"  ・비밀번호가 필요하면 Windows 화면이 나타납니다. karikari 설정에는 저장되지 않습니다\r\n"
+            L"  ・「{net.offline}」라고 표시되면 접었다가 다시 펼치면 다시 연결합니다\r\n"
+            L"\r\n"
             L"■ 트리 필터\r\n"
             L"  ・제목 줄의 입력란에 글자를 입력하면 이름에 그 글자가 들어간 항목만 남습니다\r\n"
             L"  ・일반 모드: 열려 있는 폴더 안에서 찾습니다 (닫힌 폴더 안은 찾지 않습니다)\r\n"
@@ -2594,7 +2644,12 @@ static void LoadKo()
             L"■ 마우스 제스처 변경\r\n"
             L"  ・「{settings.tab.gesture}」 탭에서 제스처를 추가, 변경, 삭제할 수 있습니다. 직접 그리거나 화살표 버튼으로 입력합니다\r\n"
             L"  ・사용할 버튼(오른쪽/왼쪽), 궤적 표시 여부와 그 색도 선택할 수 있습니다\r\n"
-            L"  ・오른쪽 화면(뷰어와 목록)의 오른쪽 클릭 메뉴는 기본적으로 표시되지 않습니다. 이 탭에서 켤 수 있습니다\r\n"},
+            L"  ・오른쪽 화면(뷰어와 목록)의 오른쪽 클릭 메뉴는 기본적으로 표시되지 않습니다. 이 탭에서 켤 수 있습니다\r\n"
+            L"\r\n"
+            L"■ 도구 모음 버튼 선택과 순서 바꾸기\r\n"
+            L"  ・「{settings.display}」 탭의 「{settings.toolbarbuttons}」에서 「{toolbar.edit}」을 누르면 설정을 저장하고 닫은 뒤 편집이 시작됩니다\r\n"
+            L"  ・버튼은 끌어서 옮길 수 있습니다. 도구 모음을 오른쪽 클릭하면 표시하거나 숨길 수 있습니다(「{toolbar.reset}」도 여기에 있습니다)\r\n"
+            L"  ・끝나면 「{toolbar.done}」 또는 Esc 키를 누릅니다\r\n"},
     };
 }
 
@@ -2972,7 +3027,7 @@ static void LoadEs()
             L"  ・Presione Home / End para ir a la primera o última página\r\n"
             L"  ・«{settings.clickzones}» está activado de forma predeterminada (cámbielo con el botón del cursor en la barra del visor). La imagen se divide en 13 zonas, cada una con su acción\r\n"
             L"  ・Active «{settings.zonemore}» en la pestaña «{settings.tab.click}» para dividir las filas superior e inferior en 7 y las columnas izquierda y derecha en arriba / centro / abajo, con 20 zonas alrededor (las zonas nuevas empiezan como «{settings.zone.none}»). Las zonas nuevas que se dejan en «{settings.zone.none}» pasan a formar parte del botón central vecino\r\n"
-            L"  ・«Tamaño de las zonas de clic» en la pestaña «{settings.tab.click}» estrecha a la vez las zonas izquierda/derecha y superior/inferior (de 5 a 25 %; 20 es el valor inicial; el dibujo de al lado muestra el tamaño)\r\n"
+            L"  ・«Tamaño de las zonas de clic» en la pestaña «{settings.tab.click}» estrecha a la vez las zonas izquierda/derecha y superior/inferior (de 5 a 25 %; 19 es el valor inicial; el dibujo de al lado muestra el tamaño)\r\n"
             L"  ・Predeterminado: izquierda/derecha pasan página (izquierda = siguiente), las esquinas superior izquierda/derecha llevan a la última/primera página, los centros superior/inferior cambian al archivo comprimido o carpeta anterior/siguiente, las zonas interiores superiores ejecutan «{kb.image_only}» y suben a la carpeta superior, y la fila inferior abre la estantería, el historial, la lista de miniaturas y las estrellas\r\n"
             L"  ・Al activar «{settings.reversepage}» se invierten izquierda y derecha para las páginas y para la primera/última página\r\n"
             L"  ・Puede cambiar la acción de cada zona que no sea el centro en la pestaña «{settings.tab.click}» de la configuración (el doble clic en el centro alterna la pantalla completa)\r\n"
@@ -3066,6 +3121,12 @@ static void LoadEs()
             L"  ・El botón ★ de la barra de navegación muestra la pantalla ★: como la estantería, con un estante por cada número de estrellas. Haz clic en un elemento para abrirlo en su ubicación. En un archivo comprimido o PDF se puntúa el archivo entero\r\n"
             L"  ・Se desactiva con «{settings.starrating}» en la pestaña «{settings.display}» de la configuración. Las puntuaciones se conservan\r\n"
             L"\r\n"
+            L"■ NAS y otros equipos (red)\r\n"
+            L"  ・Abra «{tree.network}», debajo de las unidades del árbol, para ver los NAS y equipos de su red (puede tardar unos 30 segundos en encontrarlos todos)\r\n"
+            L"  ・Si el suyo no aparece, haga clic en «{net.add}» e introduzca su nombre o dirección IP. Para quitarlo, haga clic derecho y elija «{net.remove}»\r\n"
+            L"  ・Si hace falta una contraseña, Windows la pedirá. No se guarda en la configuración de karikari\r\n"
+            L"  ・Si aparece «{net.offline}», contraiga el elemento y vuelva a expandirlo para reintentar\r\n"
+            L"\r\n"
             L"■ Filtrar el árbol\r\n"
             L"  ・Escriba en el cuadro de la fila del encabezado para dejar solo los elementos cuyo nombre contiene el texto\r\n"
             L"  ・Modo normal: Busca dentro de las carpetas abiertas (no dentro de las cerradas)\r\n"
@@ -3109,7 +3170,12 @@ static void LoadEs()
             L"■ Cambiar los gestos del ratón\r\n"
             L"  ・Añada, edite y quite gestos en la pestaña \"{settings.tab.gesture}\". Dibújelos o use los botones de flecha\r\n"
             L"  ・También puede elegir el botón (derecho o izquierdo), si se muestra el trazo y su color\r\n"
-            L"  ・El menú contextual del panel derecho (visor y lista) está desactivado por defecto. Puede activarlo en esta pestaña\r\n"},
+            L"  ・El menú contextual del panel derecho (visor y lista) está desactivado por defecto. Puede activarlo en esta pestaña\r\n"
+            L"\r\n"
+            L"■ Elegir y reordenar los botones de las barras\r\n"
+            L"  ・Pulse «{toolbar.edit}» en «{settings.toolbarbuttons}», en la pestaña «{settings.display}». La configuración se guarda y se cierra, y empieza la edición\r\n"
+            L"  ・Arrastre los botones para moverlos. Haga clic derecho en una barra para mostrarlos u ocultarlos (ahí está también «{toolbar.reset}»)\r\n"
+            L"  ・Al terminar, pulse «{toolbar.done}» o la tecla Esc\r\n"},
     };
 }
 
@@ -3487,7 +3553,7 @@ static void LoadPtBR()
             L"  ・Pressione Home / End para ir à primeira ou última página\r\n"
             L"  ・“{settings.clickzones}” vem ativado por padrão (alterne com o botão do cursor na barra do visualizador). A imagem é dividida em 13 áreas, cada uma com sua ação\r\n"
             L"  ・Ative “{settings.zonemore}” na aba “{settings.tab.click}” para dividir as linhas de cima e de baixo em 7 e as colunas esquerda e direita em cima / meio / baixo, com 20 áreas nas bordas (as áreas novas começam como “{settings.zone.none}”). As áreas novas deixadas como “{settings.zone.none}” passam a fazer parte do botão do meio vizinho\r\n"
-            L"  ・“Tamanho das áreas de clique” na aba “{settings.tab.click}” estreita de uma vez as áreas esquerda/direita e superior/inferior (de 5 a 25%; 20 é o padrão; o desenho ao lado mostra o tamanho)\r\n"
+            L"  ・“Tamanho das áreas de clique” na aba “{settings.tab.click}” estreita de uma vez as áreas esquerda/direita e superior/inferior (de 5 a 25%; 19 é o padrão; o desenho ao lado mostra o tamanho)\r\n"
             L"  ・Padrão: esquerda/direita viram a página (esquerda = próxima), os cantos superior esquerdo/direito vão para a última/primeira página, os centros de cima/baixo trocam para o arquivo compactado ou pasta anterior/seguinte, as áreas internas de cima executam “{kb.image_only}” e sobem para a pasta pai, e a linha de baixo abre a estante, o histórico, a lista de miniaturas e as estrelas\r\n"
             L"  ・Ativar “{settings.reversepage}” inverte esquerda e direita para as páginas e para a primeira/última página\r\n"
             L"  ・Você pode mudar a ação de cada área fora do centro na aba “{settings.tab.click}” das configurações (o clique duplo no centro alterna a tela cheia)\r\n"
@@ -3581,6 +3647,12 @@ static void LoadPtBR()
             L"  ・O botão ★ da barra de navegação mostra a tela ★: como a estante, com uma prateleira para cada número de estrelas. Clique em um item para abri-lo no local original. Em um arquivo compactado ou PDF, o arquivo inteiro é avaliado\r\n"
             L"  ・Desative em “{settings.starrating}” na aba “{settings.display}” das configurações. As avaliações são mantidas\r\n"
             L"\r\n"
+            L"■ NAS e outros PCs (rede)\r\n"
+            L"  ・Abra “{tree.network}”, abaixo das unidades na árvore, para listar os NAS e PCs da sua rede (pode levar cerca de 30 segundos para encontrar todos)\r\n"
+            L"  ・Se o seu não aparecer, clique em “{net.add}” e digite o nome ou o endereço IP. Para remover, clique com o botão direito e escolha “{net.remove}”\r\n"
+            L"  ・Se for preciso uma senha, o Windows a pedirá. Ela não é salva nas configurações do karikari\r\n"
+            L"  ・Se aparecer “{net.offline}”, recolha o item e expanda-o novamente para tentar de novo\r\n"
+            L"\r\n"
             L"■ Filtrar a árvore\r\n"
             L"  ・Digite na caixa da linha do cabeçalho para manter só os itens cujo nome contém o texto\r\n"
             L"  ・Modo normal: Procura dentro das pastas abertas (não dentro das fechadas)\r\n"
@@ -3624,7 +3696,12 @@ static void LoadPtBR()
             L"■ Mudar os gestos do mouse\r\n"
             L"  ・Adicione, edite e remova gestos na aba \"{settings.tab.gesture}\". Desenhe-os ou use os botões de seta\r\n"
             L"  ・Também é possível escolher o botão (direito ou esquerdo), se o traço aparece e a sua cor\r\n"
-            L"  ・O menu do botão direito no painel direito (visualizador e lista) vem desativado. Você pode ativá-lo nesta aba\r\n"},
+            L"  ・O menu do botão direito no painel direito (visualizador e lista) vem desativado. Você pode ativá-lo nesta aba\r\n"
+            L"\r\n"
+            L"■ Escolher e reorganizar os botões das barras\r\n"
+            L"  ・Pressione “{toolbar.edit}” em “{settings.toolbarbuttons}”, na aba “{settings.display}”. As configurações são salvas e fechadas, e a edição começa\r\n"
+            L"  ・Arraste os botões para movê-los. Clique com o botão direito em uma barra para mostrar ou ocultar botões (“{toolbar.reset}” também fica ali)\r\n"
+            L"  ・Ao terminar, pressione “{toolbar.done}” ou a tecla Esc\r\n"},
     };
 }
 
@@ -4002,7 +4079,7 @@ static void LoadFr()
             L"  ・Appuyez sur Début / Fin pour aller à la première ou dernière page\r\n"
             L"  ・« {settings.clickzones} » est activé par défaut (basculez-le avec le bouton du curseur dans la barre de la visionneuse). L'image est divisée en 13 zones, chacune avec son action\r\n"
             L"  ・Activez « {settings.zonemore} » dans l'onglet « {settings.tab.click} » pour diviser les rangées du haut et du bas en 7 et les colonnes gauche et droite en haut / milieu / bas, soit 20 zones sur les bords (les zones ajoutées sont d’abord « {settings.zone.none} »). Les zones ajoutées laissées sur « {settings.zone.none} » font partie du bouton du milieu voisin\r\n"
-            L"  ・« Taille des zones de clic » dans l’onglet « {settings.tab.click} » rétrécit à la fois les zones gauche/droite et haut/bas (de 5 à 25 % ; 20 par défaut ; le dessin à côté montre la taille)\r\n"
+            L"  ・« Taille des zones de clic » dans l’onglet « {settings.tab.click} » rétrécit à la fois les zones gauche/droite et haut/bas (de 5 à 25 % ; 19 par défaut ; le dessin à côté montre la taille)\r\n"
             L"  ・Par défaut : gauche/droite tournent les pages (gauche = suivante), les coins supérieurs gauche/droit mènent à la dernière/première page, les centres haut/bas passent à l'archive ou au dossier précédent/suivant, les zones intérieures du haut lancent « {kb.image_only} » et remontent au dossier parent, et la rangée du bas ouvre la bibliothèque, l'historique, la liste des miniatures et les étoiles\r\n"
             L"  ・Activer « {settings.reversepage} » inverse la gauche et la droite pour les pages et pour la première/dernière page\r\n"
             L"  ・Vous pouvez changer l'action de chaque zone hors du centre dans l'onglet « {settings.tab.click} » des paramètres (le double-clic au centre bascule en plein écran)\r\n"
@@ -4096,6 +4173,12 @@ static void LoadFr()
             L"  ・Le bouton ★ de la barre de navigation affiche l’écran ★ : comme la bibliothèque, avec une étagère par nombre d’étoiles. Cliquez sur un élément pour l’ouvrir à son emplacement. Pour une archive ou un PDF, c’est toute l’archive qui est notée\r\n"
             L"  ・Désactivez-les avec « {settings.starrating} » dans l’onglet « {settings.display} » des paramètres. Vos notes sont conservées\r\n"
             L"\r\n"
+            L"■ NAS et autres PC (réseau)\r\n"
+            L"  ・Ouvrez « {tree.network} », sous les lecteurs de l’arborescence, pour afficher les NAS et les PC de votre réseau (il faut parfois environ 30 secondes pour tous les trouver)\r\n"
+            L"  ・Si le vôtre n’apparaît pas, cliquez sur « {net.add} » et saisissez son nom ou son adresse IP. Pour le retirer, clic droit puis « {net.remove} »\r\n"
+            L"  ・Si un mot de passe est nécessaire, Windows le demande. Il n’est pas enregistré dans les paramètres de karikari\r\n"
+            L"  ・Si « {net.offline} » s’affiche, repliez l’élément puis dépliez-le pour réessayer\r\n"
+            L"\r\n"
             L"■ Filtrer l'arborescence\r\n"
             L"  ・Tapez dans la case de la ligne d'en-tête pour ne garder que les éléments dont le nom contient le texte\r\n"
             L"  ・Mode normal : Cherche dans les dossiers ouverts (pas dans les dossiers fermés)\r\n"
@@ -4139,7 +4222,12 @@ static void LoadFr()
             L"■ Modifier les gestes de la souris\r\n"
             L"  ・Ajoutez, modifiez et supprimez des gestes dans l'onglet « {settings.tab.gesture} ». Tracez-les ou utilisez les boutons fléchés\r\n"
             L"  ・Vous pouvez aussi choisir le bouton (droit ou gauche), l'affichage du tracé et sa couleur\r\n"
-            L"  ・Le menu contextuel du volet droit (visionneuse et liste) est désactivé par défaut. Vous pouvez l'activer dans cet onglet\r\n"},
+            L"  ・Le menu contextuel du volet droit (visionneuse et liste) est désactivé par défaut. Vous pouvez l'activer dans cet onglet\r\n"
+            L"\r\n"
+            L"■ Choisir et réorganiser les boutons des barres\r\n"
+            L"  ・Cliquez sur « {toolbar.edit} » à « {settings.toolbarbuttons} », dans l’onglet « {settings.display} ». Les paramètres sont enregistrés et fermés, et la modification commence\r\n"
+            L"  ・Faites glisser les boutons pour les déplacer. Clic droit sur une barre pour les afficher ou les masquer (« {toolbar.reset} » s’y trouve aussi)\r\n"
+            L"  ・Quand vous avez fini, cliquez sur « {toolbar.done} » ou appuyez sur Échap\r\n"},
     };
 }
 
@@ -4517,7 +4605,7 @@ static void LoadDe()
             L"  ・Drücken Sie Pos1 / Ende, um zur ersten oder letzten Seite zu springen\r\n"
             L"  ・„{settings.clickzones}“ ist von Anfang an eingeschaltet (umschalten mit der Cursor-Schaltfläche in der Betrachter-Leiste). Das Bild ist in 13 Bereiche geteilt, jeder mit eigener Aktion\r\n"
             L"  ・Mit „{settings.zonemore}“ im Reiter „{settings.tab.click}“ werden die obere und untere Reihe in 7 und die linke und rechte Spalte in oben / Mitte / unten geteilt, also 20 Bereiche an den Rändern (die neuen Bereiche sind zuerst „{settings.zone.none}“). Neue Bereiche, die auf „{settings.zone.none}“ bleiben, gehören zur benachbarten mittleren Schaltfläche\r\n"
-            L"  ・„Größe der Klickbereiche“ im Reiter „{settings.tab.click}“ macht die Bereiche links/rechts und oben/unten auf einmal schmaler (5 bis 25 %; 20 ist der Standard; das Bild daneben zeigt die Größe)\r\n"
+            L"  ・„Größe der Klickbereiche“ im Reiter „{settings.tab.click}“ macht die Bereiche links/rechts und oben/unten auf einmal schmaler (5 bis 25 %; 19 ist der Standard; das Bild daneben zeigt die Größe)\r\n"
             L"  ・Standard: links/rechts blättern (links = nächste Seite), die Ecken oben links/rechts springen zur letzten/ersten Seite, die Mitte oben/unten wechselt zum vorherigen/nächsten Archiv oder Ordner, die inneren oberen Bereiche führen „{kb.image_only}“ aus und gehen zum übergeordneten Ordner, die untere Reihe öffnet Bücherregal, Verlauf, Miniaturliste und Sterne\r\n"
             L"  ・Mit „{settings.reversepage}“ werden links und rechts für Seiten und für die erste/letzte Seite getauscht\r\n"
             L"  ・Die Aktion jedes Bereichs außer der Mitte können Sie in den Einstellungen im Reiter „{settings.tab.click}“ ändern (Doppelklick in der Mitte schaltet in den Vollbildmodus)\r\n"
@@ -4611,6 +4699,12 @@ static void LoadDe()
             L"  ・Die ★-Schaltfläche der Navigationsleiste zeigt die ★-Ansicht: wie das Bücherregal, mit einem Regal für jede Sternezahl. Ein Klick öffnet das Element an seinem Ort. Bei Archiven und PDFs gilt die Bewertung für das ganze Archiv\r\n"
             L"  ・Ausschalten mit „{settings.starrating}“ im Reiter „{settings.display}“ der Einstellungen. Die Bewertungen bleiben erhalten\r\n"
             L"\r\n"
+            L"■ NAS und andere PCs (Netzwerk)\r\n"
+            L"  ・Unter den Laufwerken im Baum zeigt „{tree.network}“ die NAS-Geräte und PCs in Ihrem Netzwerk (es kann etwa 30 Sekunden dauern, bis alle gefunden sind)\r\n"
+            L"  ・Fehlt Ihr Gerät, klicken Sie auf „{net.add}“ und geben Sie den Namen oder die IP-Adresse ein. Zum Entfernen: Rechtsklick und „{net.remove}“\r\n"
+            L"  ・Ist ein Passwort nötig, fragt Windows danach. In den Einstellungen von karikari wird es nicht gespeichert\r\n"
+            L"  ・Erscheint „{net.offline}“, klappen Sie den Eintrag zu und wieder auf, um es erneut zu versuchen\r\n"
+            L"\r\n"
             L"■ Baum filtern\r\n"
             L"  ・Geben Sie Text in das Feld in der Kopfzeile ein, um nur Einträge zu behalten, deren Name ihn enthält\r\n"
             L"  ・Normalmodus: Sucht in geöffneten Ordnern (nicht in geschlossenen)\r\n"
@@ -4654,7 +4748,12 @@ static void LoadDe()
             L"■ Mausgesten ändern\r\n"
             L"  ・Im Tab „{settings.tab.gesture}\" Gesten hinzufügen, ändern und entfernen. Zeichnen oder die Pfeilschaltflächen nutzen\r\n"
             L"  ・Außerdem wählbar: die Taste (rechts oder links), ob die Spur angezeigt wird, und ihre Farbe\r\n"
-            L"  ・Das Kontextmenü im rechten Bereich (Betrachter und Liste) ist anfangs aus. In diesem Tab lässt es sich einschalten\r\n"},
+            L"  ・Das Kontextmenü im rechten Bereich (Betrachter und Liste) ist anfangs aus. In diesem Tab lässt es sich einschalten\r\n"
+            L"\r\n"
+            L"■ Schaltflächen der Leisten auswählen und anordnen\r\n"
+            L"  ・Klicken Sie im Reiter „{settings.display}“ bei „{settings.toolbarbuttons}“ auf „{toolbar.edit}“. Die Einstellungen werden gespeichert und geschlossen, und die Bearbeitung beginnt\r\n"
+            L"  ・Ziehen Sie Schaltflächen, um sie zu verschieben. Ein Rechtsklick auf eine Leiste blendet sie ein oder aus (dort finden Sie auch „{toolbar.reset}“)\r\n"
+            L"  ・Zum Beenden klicken Sie auf „{toolbar.done}“ oder drücken Esc\r\n"},
     };
 }
 
@@ -5032,7 +5131,7 @@ static void LoadRu()
             L"  ・Нажмите Home / End для перехода к первой или последней странице\r\n"
             L"  ・«{settings.clickzones}» включено по умолчанию (переключается кнопкой с курсором на панели просмотра). Изображение разделено на 13 областей, у каждой своё действие\r\n"
             L"  ・Включите «{settings.zonemore}» на вкладке «{settings.tab.click}», чтобы разделить верхний и нижний ряды на 7, а левый и правый столбцы — на верх / середину / низ: всего 20 областей по краям (новые области сначала — «{settings.zone.none}»). Новые области, оставленные как «{settings.zone.none}», становятся частью соседней средней кнопки\r\n"
-            L"  ・«Размер областей щелчка» на вкладке «{settings.tab.click}» сразу сужает области слева/справа и сверху/снизу (от 5 до 25 %; 20 — по умолчанию; рисунок рядом показывает размер)\r\n"
+            L"  ・«Размер областей щелчка» на вкладке «{settings.tab.click}» сразу сужает области слева/справа и сверху/снизу (от 5 до 25 %; 19 — по умолчанию; рисунок рядом показывает размер)\r\n"
             L"  ・По умолчанию: слева/справа — листание (слева — следующая), верхний левый/правый угол — последняя/первая страница, центр сверху/снизу — предыдущий/следующий архив или папка, внутренние верхние области — «{kb.image_only}» и переход в родительскую папку, нижний ряд — книжная полка, история, список миниатюр и звёзды\r\n"
             L"  ・Если включить «{settings.reversepage}», лево и право меняются местами для страниц и для первой/последней страницы\r\n"
             L"  ・Действие каждой области, кроме центра, можно изменить на вкладке «{settings.tab.click}» в настройках (двойной щелчок в центре переключает полноэкранный режим)\r\n"
@@ -5126,6 +5225,12 @@ static void LoadRu()
             L"  ・Кнопка ★ на панели навигации открывает экран ★: он устроен как книжная полка, с разделом для каждого числа звёзд. Щёлкните элемент, чтобы открыть его на его месте. Для архива или PDF оценка ставится всему архиву\r\n"
             L"  ・Отключается параметром «{settings.starrating}» на вкладке «{settings.display}» в настройках. Оценки сохраняются\r\n"
             L"\r\n"
+            L"■ NAS и другие компьютеры (сеть)\r\n"
+            L"  ・Раскройте «{tree.network}» под дисками в дереве, чтобы увидеть NAS и компьютеры в вашей сети (поиск всех устройств может занять около 30 секунд)\r\n"
+            L"  ・Если нужного нет, нажмите «{net.add}» и введите имя или IP-адрес. Чтобы убрать, щёлкните правой кнопкой и выберите «{net.remove}»\r\n"
+            L"  ・Если нужен пароль, его запросит Windows. В настройках karikari он не сохраняется\r\n"
+            L"  ・Если появилось «{net.offline}», сверните и снова раскройте пункт, чтобы повторить попытку\r\n"
+            L"\r\n"
             L"■ Фильтр дерева\r\n"
             L"  ・Введите текст в поле в строке заголовка — останутся только элементы, в имени которых он есть\r\n"
             L"  ・Обычный режим: Ищет в открытых папках (не в закрытых)\r\n"
@@ -5169,7 +5274,12 @@ static void LoadRu()
             L"■ Изменение жестов мышью\r\n"
             L"  ・На вкладке «{settings.tab.gesture}» можно добавлять, изменять и удалять жесты. Нарисуйте жест или используйте кнопки со стрелками\r\n"
             L"  ・Также можно выбрать кнопку (правая или левая), показ следа и его цвет\r\n"
-            L"  ・Контекстное меню справа (просмотр и список) по умолчанию выключено. Его можно включить на этой вкладке\r\n"},
+            L"  ・Контекстное меню справа (просмотр и список) по умолчанию выключено. Его можно включить на этой вкладке\r\n"
+            L"\r\n"
+            L"■ Выбор и порядок кнопок панелей\r\n"
+            L"  ・На вкладке «{settings.display}» в пункте «{settings.toolbarbuttons}» нажмите «{toolbar.edit}». Настройки сохранятся и закроются, и начнётся правка\r\n"
+            L"  ・Перетаскивайте кнопки, чтобы переместить их. Щёлкните панель правой кнопкой, чтобы показать или скрыть кнопки (там же «{toolbar.reset}»)\r\n"
+            L"  ・Когда закончите, нажмите «{toolbar.done}» или клавишу Esc\r\n"},
     };
 }
 
@@ -5547,7 +5657,7 @@ static void LoadVi()
             L"  ・Nhấn Home / End để đến trang đầu hoặc trang cuối\r\n"
             L"  ・“{settings.clickzones}” được bật sẵn (chuyển bằng nút con trỏ trên thanh công cụ trình xem). Ảnh được chia thành 13 vùng, mỗi vùng có thao tác riêng\r\n"
             L"  ・Bật “{settings.zonemore}” ở thẻ “{settings.tab.click}” để chia hàng trên và dưới thành 7, cột trái và phải thành trên / giữa / dưới, tổng cộng 20 vùng quanh mép (vùng mới ban đầu là “{settings.zone.none}”). Vùng mới để là “{settings.zone.none}” sẽ thuộc về nút giữa bên cạnh\r\n"
-            L"  ・“Độ lớn vùng nhấp” ở thẻ “{settings.tab.click}” giúp thu hẹp cùng lúc vùng trái/phải và trên/dưới (5 đến 25%; 20 là mặc định; hình bên cạnh cho thấy độ lớn)\r\n"
+            L"  ・“Độ lớn vùng nhấp” ở thẻ “{settings.tab.click}” giúp thu hẹp cùng lúc vùng trái/phải và trên/dưới (5 đến 25%; 19 là mặc định; hình bên cạnh cho thấy độ lớn)\r\n"
             L"  ・Mặc định: trái/phải để lật trang (trái là trang sau), góc trên trái/phải đến trang cuối/trang đầu, giữa trên/dưới chuyển tệp nén hoặc thư mục trước/sau, các vùng phía trong hàng trên chạy “{kb.image_only}” và lên thư mục cha, hàng dưới mở giá sách, lịch sử, danh sách hình thu nhỏ và dấu sao\r\n"
             L"  ・Bật “{settings.reversepage}” sẽ đảo trái/phải cho lật trang và cho trang đầu/cuối\r\n"
             L"  ・Có thể đổi thao tác của từng vùng ngoài vùng giữa ở thẻ “{settings.tab.click}” của cài đặt (nhấp đúp vào vùng giữa để chuyển toàn màn hình)\r\n"
@@ -5641,6 +5751,12 @@ static void LoadVi()
             L"  ・Nút ★ trên thanh điều hướng hiển thị màn hình ★: giống tủ sách, mỗi mức sao là một kệ. Nhấp vào một mục để mở tại vị trí gốc. Với tệp nén hoặc PDF, cả tệp được xếp hạng\r\n"
             L"  ・Tắt bằng “{settings.starrating}” trong thẻ “{settings.display}” của phần cài đặt. Các xếp hạng vẫn được giữ lại\r\n"
             L"\r\n"
+            L"■ NAS và máy tính khác (mạng)\r\n"
+            L"  ・Mở “{tree.network}” bên dưới các ổ đĩa trong cây để xem các NAS và máy tính trong mạng của bạn (có thể mất khoảng 30 giây để tìm thấy tất cả)\r\n"
+            L"  ・Nếu không thấy thiết bị của bạn, hãy nhấp “{net.add}” rồi nhập tên hoặc địa chỉ IP. Để xóa, nhấp chuột phải và chọn “{net.remove}”\r\n"
+            L"  ・Nếu cần mật khẩu, Windows sẽ hỏi. Mật khẩu không được lưu trong cài đặt của karikari\r\n"
+            L"  ・Nếu hiện “{net.offline}”, hãy thu gọn mục đó rồi mở lại để thử lại\r\n"
+            L"\r\n"
             L"■ Lọc cây thư mục\r\n"
             L"  ・Gõ vào ô ở hàng tiêu đề để chỉ giữ lại các mục có tên chứa chữ đó\r\n"
             L"  ・Chế độ bình thường: Tìm trong các thư mục đang mở (không tìm trong thư mục đã đóng)\r\n"
@@ -5684,7 +5800,12 @@ static void LoadVi()
             L"■ Đổi cử chỉ chuột\r\n"
             L"  ・Thêm, sửa và xóa cử chỉ trong thẻ \"{settings.tab.gesture}\". Vẽ trực tiếp hoặc dùng các nút mũi tên\r\n"
             L"  ・Cũng có thể chọn nút (phải hoặc trái), có hiện vệt hay không và màu của vệt\r\n"
-            L"  ・Menu chuột phải ở khung phải (trình xem và danh sách) mặc định tắt. Có thể bật trong thẻ này\r\n"},
+            L"  ・Menu chuột phải ở khung phải (trình xem và danh sách) mặc định tắt. Có thể bật trong thẻ này\r\n"
+            L"\r\n"
+            L"■ Chọn và sắp xếp nút trên thanh công cụ\r\n"
+            L"  ・Nhấn “{toolbar.edit}” ở mục “{settings.toolbarbuttons}” trong thẻ “{settings.display}”. Cài đặt được lưu và đóng lại, rồi bắt đầu chỉnh sửa\r\n"
+            L"  ・Kéo các nút để di chuyển. Nhấp chuột phải vào thanh công cụ để hiện hoặc ẩn nút (“{toolbar.reset}” cũng ở đó)\r\n"
+            L"  ・Khi xong, nhấn “{toolbar.done}” hoặc phím Esc\r\n"},
     };
 }
 
@@ -6062,7 +6183,7 @@ static void LoadTh()
             L"  ・กด Home / End เพื่อไปหน้าแรกหรือหน้าสุดท้าย\r\n"
             L"  ・“{settings.clickzones}” เปิดอยู่ตั้งแต่แรก (สลับด้วยปุ่มรูปเคอร์เซอร์บนแถบเครื่องมือของตัวแสดงภาพ) ภาพถูกแบ่งเป็น 13 พื้นที่ แต่ละพื้นที่มีการทำงานของตัวเอง\r\n"
             L"  ・เปิด “{settings.zonemore}” ในแท็บ “{settings.tab.click}” เพื่อแบ่งแถวบนและล่างเป็น 7 และคอลัมน์ซ้ายขวาเป็น บน / กลาง / ล่าง รวม 20 พื้นที่รอบขอบ (พื้นที่ที่เพิ่มจะเริ่มเป็น “{settings.zone.none}”) พื้นที่ที่เพิ่มซึ่งตั้งเป็น “{settings.zone.none}” จะรวมเข้ากับปุ่มกลางที่อยู่ติดกัน\r\n"
-            L"  ・“ขนาดพื้นที่คลิก” ในแท็บ “{settings.tab.click}” จะทำให้พื้นที่ซ้าย/ขวาและบน/ล่างแคบลงพร้อมกัน (5 ถึง 25% ค่าเริ่มต้นคือ 20 รูปข้าง ๆ แสดงขนาด)\r\n"
+            L"  ・“ขนาดพื้นที่คลิก” ในแท็บ “{settings.tab.click}” จะทำให้พื้นที่ซ้าย/ขวาและบน/ล่างแคบลงพร้อมกัน (5 ถึง 25% ค่าเริ่มต้นคือ 19 รูปข้าง ๆ แสดงขนาด)\r\n"
             L"  ・ค่าเริ่มต้น: ซ้าย/ขวาเปลี่ยนหน้า (ซ้ายคือหน้าถัดไป) มุมซ้ายบน/ขวาบนไปหน้าสุดท้าย/หน้าแรก กึ่งกลางบน/ล่างไปไฟล์บีบอัดหรือโฟลเดอร์ก่อนหน้า/ถัดไป พื้นที่ด้านในของแถวบนคือ “{kb.image_only}” และไปโฟลเดอร์แม่ แถวล่างเปิดชั้นหนังสือ ประวัติ รายการภาพย่อ และดาว\r\n"
             L"  ・เมื่อเปิด “{settings.reversepage}” ซ้ายและขวาของการเปลี่ยนหน้าและหน้าแรก/หน้าสุดท้ายจะสลับกัน\r\n"
             L"  ・เปลี่ยนการทำงานของแต่ละพื้นที่ที่ไม่ใช่ตรงกลางได้ที่แท็บ “{settings.tab.click}” ในการตั้งค่า (ดับเบิลคลิกตรงกลางเพื่อสลับเต็มหน้าจอ)\r\n"
@@ -6156,6 +6277,12 @@ static void LoadTh()
             L"  ・ปุ่ม ★ บนแถบนำทางจะแสดงหน้าจอ ★ ในรูปแบบเดียวกับชั้นหนังสือ โดยมีหนึ่งชั้นต่อจำนวนดาว คลิกรายการเพื่อเปิดที่ตำแหน่งเดิม สำหรับไฟล์บีบอัดหรือ PDF จะให้คะแนนทั้งไฟล์\r\n"
             L"  ・ปิดได้ที่ “{settings.starrating}” ในแท็บ “{settings.display}” ของการตั้งค่า คะแนนที่ให้ไว้จะยังคงอยู่\r\n"
             L"\r\n"
+            L"■ NAS และพีซีเครื่องอื่น (เครือข่าย)\r\n"
+            L"  ・เปิด “{tree.network}” ใต้ไดรฟ์ในแผนผัง เพื่อแสดง NAS และพีซีในเครือข่ายของคุณ (อาจใช้เวลาประมาณ 30 วินาทีจึงจะพบทั้งหมด)\r\n"
+            L"  ・หากไม่พบเครื่องของคุณ ให้คลิก “{net.add}” แล้วป้อนชื่อหรือที่อยู่ IP หากต้องการนำออก ให้คลิกขวาแล้วเลือก “{net.remove}”\r\n"
+            L"  ・หากต้องใช้รหัสผ่าน Windows จะถาม รหัสผ่านจะไม่ถูกบันทึกในการตั้งค่าของ karikari\r\n"
+            L"  ・หากขึ้นว่า “{net.offline}” ให้ยุบรายการแล้วเปิดใหม่เพื่อลองอีกครั้ง\r\n"
+            L"\r\n"
             L"■ กรองแผนผังโฟลเดอร์\r\n"
             L"  ・พิมพ์ในช่องที่แถวหัวเรื่อง จะเหลือเฉพาะรายการที่ชื่อมีข้อความนั้น\r\n"
             L"  ・โหมดปกติ: ค้นหาในโฟลเดอร์ที่เปิดอยู่ (ไม่ค้นหาในโฟลเดอร์ที่ปิดอยู่)\r\n"
@@ -6199,7 +6326,12 @@ static void LoadTh()
             L"■ เปลี่ยนท่าทางเมาส์\r\n"
             L"  ・เพิ่ม แก้ไข และลบท่าทางได้ในแท็บ \"{settings.tab.gesture}\" วาดเองหรือใช้ปุ่มลูกศร\r\n"
             L"  ・เลือกปุ่มที่ใช้ (ขวาหรือซ้าย) การแสดงเส้นทางและสีได้ด้วย\r\n"
-            L"  ・เมนูคลิกขวาในแผงขวา (ตัวแสดงภาพและรายการ) ปิดไว้ตั้งแต่แรก เปิดได้ในแท็บนี้\r\n"},
+            L"  ・เมนูคลิกขวาในแผงขวา (ตัวแสดงภาพและรายการ) ปิดไว้ตั้งแต่แรก เปิดได้ในแท็บนี้\r\n"
+            L"\r\n"
+            L"■ เลือกและจัดเรียงปุ่มบนแถบเครื่องมือ\r\n"
+            L"  ・กด “{toolbar.edit}” ที่ “{settings.toolbarbuttons}” ในแท็บ “{settings.display}” การตั้งค่าจะถูกบันทึกและปิด แล้วเริ่มการแก้ไข\r\n"
+            L"  ・ลากปุ่มเพื่อย้าย คลิกขวาที่แถบเครื่องมือเพื่อแสดงหรือซ่อนปุ่ม (“{toolbar.reset}” ก็อยู่ที่นั่น)\r\n"
+            L"  ・เมื่อเสร็จแล้ว กด “{toolbar.done}” หรือปุ่ม Esc\r\n"},
     };
 }
 

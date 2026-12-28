@@ -12,10 +12,11 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 
 - **Archive & PDF support** — Open CBZ / CBR / ZIP / RAR / 7z / LZH / TAR.GZ / PDF / EPUB (image-based) as a book in spread view. Right-to-left and left-to-right binding. Archives that contain other archives open like folders
 - **Folder tree** — Browse folders freely with the tree view on the left, just like a file explorer
+- **NAS & network** — Open "Network" below the drives in the tree to browse the shared folders of NAS devices and other PCs on your network. If yours is not found, add it by name or IP address. When a password is needed, Windows asks for it; it is not saved in karikari's settings
 - **Cover view** — Open a folder or a bookshelf and its contents appear as covers on the right. The star screen and the history screen show covers too. Archives show their first page, and folders show their first image. Covers are kept on disk, so they appear right away next time
 - **Archive thumbnails** — Opening an archive first shows its pages as thumbnails. Change the thumbnail size with Ctrl+Wheel or by scrolling while pressing the wheel
 - **Mouse gestures** — Hold the right button and move to go back, forward, up, to the previous / next archive, or to the first / last page. Gestures can be changed, and the left button can be used too
-- **Screen clicks** — Left-click areas of the image to operate. The image is split into 13 areas (5 across in the top and bottom rows, 3 in the middle row), and each area other than the center can have its own action (in the center, double-click toggles fullscreen). Turn on "More areas" on the "Screen clicks" tab to make it 20 areas around the edges (7 across in the top and bottom rows, and the left and right columns split into 3). "Size of the click areas" on the "Screen clicks" tab of the settings makes the left/right and top/bottom areas narrower (5 to 25%, default 20; a picture shows the size). On by default (toggle it with the cursor button on the viewer toolbar). By default: left / right turn pages (left goes forward, as in manga; this can be switched in Settings), the top-left / top-right corners jump to the last / first page, the top and bottom centers move to the previous / next archive or folder, the inner top areas switch to "Image only" (simple mode + hidden sidebar in one click) and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars
+- **Screen clicks** — Left-click areas of the image to operate. The image is split into 13 areas (5 across in the top and bottom rows, 3 in the middle row), and each area other than the center can have its own action (in the center, double-click toggles fullscreen). Turn on "More areas" on the "Screen clicks" tab to make it 20 areas around the edges (7 across in the top and bottom rows, and the left and right columns split into 3). "Size of the click areas" on the "Screen clicks" tab of the settings makes the left/right and top/bottom areas narrower (5 to 25%, default 19; a picture shows the size). On by default (toggle it with the cursor button on the viewer toolbar). By default: left / right turn pages (left goes forward, as in manga; this can be switched in Settings), the top-left / top-right corners jump to the last / first page, the top and bottom centers move to the previous / next archive or folder, the inner top areas switch to "Image only" (simple mode + hidden sidebar in one click) and go up to the parent folder, and the bottom row opens the bookshelf, history, thumbnail list and stars
 - **Page gauge** — Move the cursor to the bottom of the viewer to show a gauge. Click or drag to jump to a page, with a small preview of that page (can be turned off in Settings)
 - **Auto page turn** — Start or stop with the play button on the viewer toolbar or the A key; right-click the button to choose the interval or turn on Shuffle (a random page from the current folder or archive each time). At the end of a book it follows "Loop at edges"
 - **Touch** — Pinch to zoom, swipe sideways to turn pages, and drag to move a zoomed image
@@ -34,6 +35,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Detach the viewer** — The button at the right end of the viewer toolbar moves the viewer into its own window, so the tree and file list stay in the main window — handy with two monitors. Close that window to put the viewer back. Its position is remembered, fullscreen applies to that window only, and its toolbar appears only when the cursor is at the top
 - **File operations** — Rename (F2), delete to the Recycle Bin, copy the path, and show in Explorer
 - **Drag & drop** — Drop a file, folder or archive on the window to open it
+- **Customizable toolbars** — Choose which buttons appear in the top bar and the viewer toolbar, and drag them into the order you like, to either side. Start from "Toolbar buttons" on the "Display" tab of Settings
 - **Custom keybindings** — Freely assign keys, mouse buttons, the wheel, F13–F24 and media keys
 - **Multilingual** — Japanese, English, Chinese (Simplified/Traditional), Korean, Spanish, Portuguese, French, German, Russian, Vietnamese, and Thai
 
@@ -169,10 +171,11 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 
 - **書庫・PDF 対応** — CBZ / CBR / ZIP / RAR / 7z / LZH / TAR.GZ / PDF / EPUB（画像の物）を1冊の本として開き、見開き表示。右綴じ・左綴じ切替対応。書庫の中に書庫がある時は、フォルダのように中へ入れる
 - **フォルダツリー** — 左側のツリービューでフォルダを自由に行き来。エクスプローラー感覚でファイルを探せる
+- **NAS・ネットワーク** — ツリーのドライブの下の「ネットワーク」から、NAS やほかのパソコンの共有フォルダをたどって開ける。見つからない時は、名前か IP アドレスで追加できる。パスワードが要る時は Windows の画面で聞き、karikari の設定には保存しない
 - **表紙の並び** — フォルダや本棚を開くと、右に中身が表紙で並ぶ。★画面と履歴画面でも表紙が並ぶ。書庫は1ページ目、フォルダは中の1枚目の画像で表示。表紙はディスクに残すので、次からはすぐ出る
 - **書庫のサムネイル一覧** — 書庫を開くと、まず中のページがサムネイルで並ぶ。Ctrl+ホイールか、ホイールを押し込みながら回して大きさを変えられる
 - **マウスジェスチャー** — 右ボタンを押したまま動かして、戻る・進む・上へ・前後の書庫・最初と最後のページ。割り当ては変えられ、左ボタンでも描ける
-- **画面クリック操作** — 画像の場所を左クリックして操作。画像を 13 か所（上下の段は横 5 つ、真ん中の段は 3 つ）に分け、真ん中以外の場所ごとに操作を選べる（真ん中はダブルクリックで全画面）。「画面クリック操作」タブの「場所を増やす」をオンにすると、周りが 20 か所（上下の段は横 7 つ、左右の列は縦 3 つずつ）になる。設定の「画面クリック操作」タブの「操作する場所の広さ」で、左右と上下の操作する場所をまとめて狭くできる（5〜25%、初期値 20。横の図で広さが分かる）。初めからオン（ビューアーのツールバーのカーソルのボタンで切り替え）。既定は、左右でページ（漫画と同じく左が次。設定で逆にできる）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「画像だけ表示」（シンプルモードとサイドバーを隠すを 1 回で切り替え）と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★
+- **画面クリック操作** — 画像の場所を左クリックして操作。画像を 13 か所（上下の段は横 5 つ、真ん中の段は 3 つ）に分け、真ん中以外の場所ごとに操作を選べる（真ん中はダブルクリックで全画面）。「画面クリック操作」タブの「場所を増やす」をオンにすると、周りが 20 か所（上下の段は横 7 つ、左右の列は縦 3 つずつ）になる。設定の「画面クリック操作」タブの「操作する場所の広さ」で、左右と上下の操作する場所をまとめて狭くできる（5〜25%、初期値 19。横の図で広さが分かる）。初めからオン（ビューアーのツールバーのカーソルのボタンで切り替え）。既定は、左右でページ（漫画と同じく左が次。設定で逆にできる）、上の左端・右端で最後・最初のページ、上下の真ん中で前後の書庫・フォルダ、上の内側で「画像だけ表示」（シンプルモードとサイドバーを隠すを 1 回で切り替え）と親フォルダへ、下の段で本棚・履歴・サムネイル一覧・★
 - **ページゲージ** — ビューアーの下にカーソルを寄せると帯が出る。押すかドラッグでそのページへ飛べ、ページの小さな絵も出る（設定で切れる）
 - **自動ページ送り** — ビューアーのツールバーの再生のボタンか A キーで始める・止める。ボタンの右クリックで間隔を選べ、シャッフル（今のフォルダ・書庫の中からランダムに表示）もオンにできる。本の最後では「端でループする」に従う
 - **タッチ操作** — ピンチで拡大・縮小、横に払ってページ、拡大中はドラッグで画像を動かす
@@ -191,6 +194,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **ビューアーの切り離し** — ビューアーツールバーの右端のボタンで、ビューアーを別のウィンドウに出せる。メインのウィンドウにはツリーとファイル一覧が残るので、2 画面で使う時に便利。切り離したウィンドウを閉じると元に戻る。位置は覚えていて、全画面はそのウィンドウだけ。ツールバーは一番上にカーソルを寄せた時だけ出る
 - **ファイル操作** — 名前の変更（F2）、ごみ箱への削除、パスのコピー、エクスプローラーで表示
 - **ドラッグ＆ドロップ** — ファイル・フォルダ・書庫をウィンドウに落とすと開く
+- **ツールバーの編集** — 一番上の列とビューアーのツールバーのボタンを、出す・隠す、ドラッグで並べ替え（左右の端もまたげる）。設定の「表示」タブの「ツールバーのボタン」から始める
 - **キー・マウス割り当て** — キーボード、マウスボタン、ホイール、F13～F24、メディアキーを自由にカスタマイズ可能
 - **多言語対応** — 日本語・英語・中国語（簡体/繁体）・韓国語・スペイン語・ポルトガル語・フランス語・ドイツ語・ロシア語・ベトナム語・タイ語
 

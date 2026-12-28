@@ -34,6 +34,10 @@ karikari は、Windows 向けの画像・動画・音声ビューアです。左
 - フォルダや本棚を開くと、中身を表紙で並べて表示。書庫を開くと、まず中のページをサムネイルで表示
 - マウスジェスチャー（右ボタンを押したまま動かす）で、戻る・進む・前後の書庫をその場で操作
 - 画面クリック操作: 画像を 13 か所に分け、場所ごとに操作を割り当て（左右でページ、上下の真ん中で前後の書庫、下の段に本棚・履歴・サムネイル一覧・★など）。設定で周りを 20 か所に増やしたり、操作する場所を狭くしたりできる
+- NAS やほかのパソコンの共有フォルダも、ツリーの「ネットワーク」から開ける
+- 5 段階の星評価: 本や画像に ★1〜5 を付け、★画面で星の数ごとに見返せる
+- ビューアーを別のウィンドウに切り離して、2 画面で使える
+- ツールバーのボタンを選ぶ・並べ替える
 - 自動ページ送り（間隔 1〜60 秒、シャッフルも）
 - 深い絞り込み: ツリーで選んだフォルダから下を全部探し、名前が一致したフォルダ・書庫・画像・動画だけを表示
 - ビューアーの下にカーソルを寄せるとページゲージ（ページの小さな絵付き）。タッチ操作にも対応
@@ -63,6 +67,10 @@ karikari is an image, video, and audio viewer for Windows. Browse folders and ar
 - Open a folder or a bookshelf and its contents appear as covers. Opening an archive first shows its pages as thumbnails
 - Mouse gestures (hold the right button and move) for back, forward, and the previous / next archive
 - Screen clicks: the image is split into 13 areas, each with its own action (left / right: pages, top / bottom centers: previous / next archive, bottom row: bookshelf, history, thumbnail list, stars and more). Settings can make it 20 areas around the edges or make the click areas narrower
+- Open shared folders on a NAS or other PCs from "Network" in the tree
+- Star ratings: rate books and images from 1 to 5 and look back at them by stars
+- Detach the viewer into its own window for use with two monitors
+- Choose and rearrange the toolbar buttons
 - Auto page turn (every 1–60 seconds, with Shuffle)
 - Deep filter: search every folder below the one selected in the tree and show only the matching folders, archives, images and videos
 - Move the cursor to the bottom of the viewer for a page gauge with page previews. Touch is supported too
