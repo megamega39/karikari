@@ -1,57 +1,42 @@
 #include <gtest/gtest.h>
-#include "bookshelf_format.h"
 #include "rating_logic.h"
 
-static const BookshelfItem kBook{ L"a.zip", L"C:\\a.zip" };
+static StarEntry Entry(const std::wstring& path, int rating) { return { path, path.substr(path.find_last_of(L'\\') + 1), L"archive", {}, L"", rating }; }
 
-static int RatingIn(const std::vector<BookshelfCategory>& cats, const std::wstring& path)
-{
-    int found = 0, n = 0;
-    for (auto& c : cats)
-        for (auto& i : c.items)
-            if (RatingOfShelfId(c.id) && _wcsicmp(i.path.c_str(), path.c_str()) == 0) { found = RatingOfShelfId(c.id); n++; }
-    EXPECT_LE(n, 1); // 星の棚は、いつも1つだけ
-    return found;
-}
-
-TEST(Rating, CreatesShelvesOnFirstUseOnly) {
-    std::vector<BookshelfCategory> cats{ { L"x", L"棚", { kBook }, L"" } };
-    ApplyRating(cats, kBook, 0);
-    EXPECT_EQ(cats.size(), 1u); // 外すだけなら作らない
-    ApplyRating(cats, kBook, 4);
-    EXPECT_EQ(cats.size(), 6u);
-    EXPECT_EQ(RatingIn(cats, L"c:\\A.zip"), 4);
-    EXPECT_EQ(cats[0].items.size(), 1u); // ふつうの棚には触らない
-}
-
-TEST(Rating, MovesAndRemoves) {
-    std::vector<BookshelfCategory> cats;
-    ApplyRating(cats, kBook, 5);
-    ApplyRating(cats, kBook, 2);
-    EXPECT_EQ(RatingIn(cats, kBook.path), 2);
-    ApplyRating(cats, kBook, 2); // 重ねて入れない
-    EXPECT_EQ(RatingIn(cats, kBook.path), 2);
-    ApplyRating(cats, kBook, 0);
-    EXPECT_EQ(RatingIn(cats, kBook.path), 0);
-    EXPECT_EQ(cats.size(), 5u);
-}
-
-TEST(Rating, ShelvesComeFirstFromFive) {
-    std::vector<BookshelfCategory> cats{ { L"x", L"あ", {}, L"" }, { L"y", L"い", {}, L"" } };
-    ApplyRating(cats, kBook, 1);
-    for (bool desc : { false, true })
+// 前の版のカテゴリー → 同じ名前の棚。★は残る。本棚の星の棚 → ★。2 回やっても増えない
+TEST(Rating, MigratesOldData) {
+    StarsData d;
+    d.categories = { { L"c1", L"好き" }, { L"c2", L"空" } };
+    d.items = { Entry(L"C:\\a.zip", 0), Entry(L"C:\\b.zip", 0), Entry(L"C:\\o.zip|in.zip", 0) };
+    d.items[0].cat = d.items[2].cat = L"c1";
+    std::vector<BookshelfCategory> shelves{
+        { L"x", L"ふつう", { { L"b.zip", L"C:\\b.zip" } }, L"" },
+        { L"rating-5", L"★★★★★", { { L"B.zip", L"C:\\B.zip" }, { L"n.zip", L"C:\\n.zip" } }, L"" },
+        { L"rating-1", L"★", {}, L"" } };
+    for (int i = 0; i < 2; i++)
     {
-        std::stable_sort(cats.begin(), cats.end(), [&](auto& a, auto& b) { return ShelfCategoryLess(a, b, desc); });
-        for (int i = 0; i < 5; i++) EXPECT_EQ(RatingOfShelfId(cats[i].id), 5 - i);
-        EXPECT_EQ(cats[5].id, desc ? L"y" : L"x");
+        MigrateToRatings(d, shelves, Entry);
+        ASSERT_EQ(shelves.size(), 3u);
+        EXPECT_EQ(shelves[0].items.size(), 1u);
+        EXPECT_EQ(shelves[1].name, L"好き");
+        ASSERT_EQ(shelves[1].items.size(), 1u); // 書庫の中の物は棚に入れない
+        EXPECT_EQ(shelves[1].items[0].path, L"C:\\a.zip");
+        EXPECT_EQ(shelves[2].name, L"空");
+        ASSERT_EQ(d.items.size(), 4u);
+        EXPECT_EQ(d.items[0].path, L"C:\\n.zip");
+        EXPECT_EQ(d.items[0].rating, 5);
+        EXPECT_EQ(d.items[1].rating, 0);
+        EXPECT_EQ(d.items[2].rating, 5); // 未評価だった★に星が付く
     }
 }
 
-TEST(Rating, SurvivesSaveAndLoad) {
-    std::vector<BookshelfCategory> cats, back;
-    ApplyRating(cats, kBook, 3);
-    ASSERT_TRUE(ParseBookshelf(SerializeBookshelf(cats), back));
-    EXPECT_EQ(RatingIn(back, kBook.path), 3);
+TEST(Rating, Folding) {
+    int f = kStarFoldAll;
+    for (int r = 0; r <= kMaxRating; r++) EXPECT_TRUE(IsStarFolded(f, r));
+    f = SetStarFolded(f, 5, false);
+    EXPECT_FALSE(IsStarFolded(f, 5));
+    EXPECT_TRUE(IsStarFolded(f, 0));
+    EXPECT_EQ(SetStarFolded(f, 5, true), kStarFoldAll);
 }
 
 TEST(Rating, StarAt) {

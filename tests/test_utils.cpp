@@ -373,7 +373,7 @@ TEST(UiVisibility, Detached) {
 
 TEST(UiVisibility, AllCombinations) {
     for (int m = 0; m < 128; m++)
-        for (int tree = 0; tree < 3; tree++) {
+        for (int tree = 0; tree < 4; tree++) {
             UiState s;
             s.fullscreen = m & 1; s.simple = m & 2; s.sidebar = m & 4; s.bars = m & 8; s.navBar = m & 16; s.treeMode = tree;
             s.addressBar = m & 32;
@@ -391,7 +391,7 @@ TEST(UiVisibility, AllCombinations) {
             // ツリーか履歴のどちらか一方だけ
             EXPECT_EQ(v.tree + v.history, side ? 1 : 0);
             EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, side ? 1 : 0);
-            if (tree == 1) EXPECT_FALSE(v.folderHeader);
+            EXPECT_EQ(v.bookshelfHeader, side && (tree == 1 || tree == 3)); // ★は本棚と同じ見出し
             EXPECT_EQ(v.sideNav, !s.fullscreen && s.simple); // シンプルモードなら、サイドバーが無くても出す（戻せなくならないように）
             EXPECT_EQ(v.sideNavOverlay, v.sideNav && !side && s.simpleHideSideNav); // 重ねるのはサイドバーが無い時だけ
         }

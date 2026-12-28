@@ -28,6 +28,7 @@
 #include "viewer_toolbar.h"
 #include "i18n.h"
 #include "shelfview.h"
+#include "rating.h"
 #include "path_info.h"
 #include "slideshow.h"
 #include <shlwapi.h>
@@ -255,7 +256,7 @@ bool NavPlaceGone(const std::wstring& place)
 std::wstring NavPlaceName(const std::wstring& place)
 {
     if (IsShelfPlace(place)) return ShelfPlaceName(place);
-    if (IsStarsPlace(place)) return I18nGet(L"ui.stars");
+    if (IsStarsPlace(place)) return StarsScreenName(StarsPlaceRating(place));
     if (IsHistoryPlace(place)) return I18nGet(L"ui.history");
     if (IsFolderViewPlace(place)) return NavPlaceName(place.substr(5));
     if (IsInnerArchivePlace(place)) return ArchivePlaceName(place);
@@ -296,7 +297,6 @@ void EnterBookshelfMode()
     }
 }
 
-extern std::wstring g_starsFilterText; // window.cpp
 extern std::wstring g_historyFilterText; // window.cpp
 
 // ★モードにする（★画面は出さない）。もう★モードなら何もしない
@@ -304,10 +304,11 @@ void EnterStarsMode()
 {
     if (GetTreeMode() == 3) return;
     if (GetTreeMode() == 0) SaveNormalTreeState();
+    UpdateSortButtonLabels();
+    const bool was = g_app.isRevealing;
+    g_app.isRevealing = true;
     ShowStarsTree();
-    if (g_app.wnd.hwndHistoryFilter)
-        SetWindowTextW(g_app.wnd.hwndHistoryFilter, g_starsFilterText.c_str()); // 履歴と★で別々に覚えた絞り込み
-    BuildHistoryList();
+    g_app.isRevealing = was;
     if (g_app.wnd.hwndNavBar)
     {
         SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(FALSE, 0));
@@ -323,7 +324,7 @@ void EnterHistoryMode()
     if (GetTreeMode() == 0) SaveNormalTreeState();
     ShowHistoryTree();
     if (g_app.wnd.hwndHistoryFilter)
-        SetWindowTextW(g_app.wnd.hwndHistoryFilter, g_historyFilterText.c_str()); // 履歴と★で別々に覚えた絞り込み
+        SetWindowTextW(g_app.wnd.hwndHistoryFilter, g_historyFilterText.c_str());
     BuildHistoryList();
     LayoutChildren(g_app.wnd.hwndMain);
 }
@@ -563,7 +564,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     const std::wstring from = NavCurrentPlace(); // 本棚画面を閉じる前に
     ViewerClearMissing();
     if (IsShelfPlace(path)) { OpenShelfPlace(path, opts.updateHistory); return; }
-    if (IsStarsPlace(path)) { EnterStarsMode(); ShowStarsScreen(opts.updateHistory); return; }
+    if (IsStarsPlace(path)) { EnterStarsMode(); ShowStarsScreen(opts.updateHistory, StarsPlaceRating(path)); return; }
     if (IsHistoryPlace(path)) { EnterHistoryMode(); ShowHistoryScreen(opts.updateHistory); return; }
     if (IsFolderViewPlace(path))
     {
@@ -1127,7 +1128,7 @@ void GoToFile(int index)
     g_app.nav.shownFile = path;
     g_app.nav.shownFile2 = (g_app.viewer.pagesInView == 2 && index + 1 < (int)g_app.nav.viewableFiles.size())
         ? g_app.nav.viewableFiles[index + 1] : std::wstring();
-    UpdateStarButton();
+    UpdateRatingBar();
 
     SyncListViewAndStatus(index, path);
     PrefetchStart(index, g_app.nav.lastNavDirection);
@@ -1147,7 +1148,7 @@ void ClearShownFile()
     g_app.nav.currentFileIndex = -1;
     g_app.nav.shownFile.clear();
     g_app.nav.shownFile2.clear();
-    UpdateStarButton();
+    UpdateRatingBar();
 }
 
 // 一覧の中身が変わった後に呼ぶ。表示中のファイルをパスで探し、番号と選択を合わせる（画像は読み直さない）

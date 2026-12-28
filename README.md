@@ -26,8 +26,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Dark mode** — Switch between light and dark themes
 - **Prefetch** — Background preloading of upcoming pages for instant page turns
 - **Bookshelf, favorites & history** — Pin frequently visited folders and archives for quick access. A shelf made with "Add Folder as Shelf" follows the folder as its contents change
-- **Stars** — Star any image, video or archive with one click and see them all on the star screen. Sort them into categories by drag and drop
-- **Star ratings** — Point at the five stars on the viewer toolbar and click to rate a book or image from 1 to 5. Rated items are grouped by stars in the bookshelf. Click the same number again to clear it. Can be turned off in Settings
+- **Star ratings** — Point at the five stars on the viewer toolbar and click to rate a book or image from 1 to 5. The star screen shows them like a bookshelf, with one shelf for each number of stars. Click the same number again to clear it. Can be turned off in Settings
 - **Filters** — Type part of a name to narrow down the folder tree, the bookshelf, the file list or the history
 - **Deep filter** — Press the magnifier button to the right of the tree filter box (Ctrl+Shift+F) and the box searches deeply: type part of a name and press Enter to go through every folder below the folder selected in the tree (not inside archives). The tree then shows only the folders, archives, images and videos that match, in bold. Click a row to open it. "Search in this folder…" on a folder's right-click menu searches from that folder. Clear the box or press Esc to get the tree back
 - **List & grid view** — Switch the file list between a list and thumbnails. Hover preview shows an image or archive when you point at it
@@ -184,8 +183,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **ダークモード** — ライトとダークを切り替え
 - **先読み** — 次のページをバックグラウンドで先読み。ページ送りで待たされない
 - **本棚・お気に入り・履歴** — よく見るフォルダや書庫を登録してすぐアクセス。「フォルダを本棚として追加」で作った棚は、元のフォルダの中身の変化に合わせて増減する
-- **★（星マーク）** — 好きな画像・動画・書庫を1クリックで登録し、★画面でいつでも見られる。ドラッグでカテゴリーに分けられる
-- **5 段階の星評価** — ビューアーツールバーの 5 つの星に乗せてクリックするだけで、本や画像に ★1〜5 を付けられる。付けた物は本棚に星の数ごとに並ぶ。同じ数をもう一度押すと外れる。設定で切れる
+- **5 段階の星評価** — ビューアーツールバーの 5 つの星に乗せてクリックするだけで、本や画像に ★1〜5 を付けられる。付けた物は★画面に、本棚と同じ形で星の数ごとに並ぶ。同じ数をもう一度押すと外れる。設定で切れる
 - **絞り込み** — 名前の一部を打つと、フォルダツリー・本棚・ファイル一覧・履歴を絞り込める
 - **深い絞り込み** — ツリーの絞り込み欄の右の虫めがねのボタン（Ctrl+Shift+F）を押すと、絞り込み欄が深く探すようになる。名前の一部を入れて Enter を押すと、ツリーで選んでいるフォルダから下を全部たどる（書庫の中は探さない）。ツリーは一致したフォルダ・書庫・画像・動画だけの形になり、一致した物は太字。行を押すと開く。フォルダの右クリックの「このフォルダ以下を検索…」でも、そのフォルダから探せる。欄を空にするか Esc で元のツリーに戻る
 - **リスト・グリッド表示** — ファイル一覧をリストとサムネイルで切り替え。ホバープレビューで、マウスを乗せた画像や書庫の中身をその場で表示

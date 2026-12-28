@@ -5,8 +5,9 @@
 #include "settings.h"
 #include "shelfview.h"
 #include "theme.h"
-#include "tree.h"
+#include "stars.h"
 #include "viewer_toolbar.h"
+#include "window.h"
 #include <commctrl.h>
 #include <windowsx.h>
 
@@ -15,36 +16,33 @@ static int g_barHover = 0;       // マウスを乗せている星（0 = 無し�
 static std::wstring g_barTarget; // 星を付ける相手
 static int g_barRating = 0;
 
+int RatingShownOf(const std::wstring& path)
+{
+    return GetCachedSettings().starRating ? StarsRatingOf(path) : 0;
+}
+
 void RatePath(const std::wstring& path, int rating)
 {
-    if (!GetCachedSettings().starRating) return;
-    if (path.empty() || path.find(kArchiveSep) != std::wstring::npos) return; // 書庫の中の物には付けない
-    const int next = rating == BookshelfRatingOf(path) ? 0 : rating;
-    BookshelfSetRating(path, next);
+    if (!GetCachedSettings().starRating || path.empty()) return;
+    if (path.find(kArchiveSep) != std::wstring::npos && !IsInnerArchivePlace(path)) return; // 書庫の中の画像には付けない
+    const bool clear = rating == 0 || rating == StarsRatingOf(path);
+    if (clear) StarsRemove(path);
+    else StarsSetRating(path, rating);
     if (g_app.wnd.hwndStatusBar)
-        SendMessageW(g_app.wnd.hwndStatusBar, SB_SETTEXTW, 3, (LPARAM)(next ? RatingText(next) : I18nGet(L"status.ratingRemoved")).c_str());
-    if (GetTreeMode() == 1) ReloadBookshelfTreeKeepView();
-    ShelfViewRatingsChanged();
-    UpdateRatingBar();
+        SendMessageW(g_app.wnd.hwndStatusBar, SB_SETTEXTW, 3, (LPARAM)(clear ? I18nGet(L"status.ratingRemoved") : RatingText(rating)).c_str());
+    OnStarsChanged(true);
 }
 
 void RatingSettingChanged()
 {
-    if (GetTreeMode() == 1) ReloadBookshelfTree(); // 見ていた星の棚が隠れた時は、棚の一覧に戻る
     ShelfViewRatingsChanged();
     UpdateRatingBar();
-}
-
-static std::wstring CurrentRatingTarget()
-{
-    const std::wstring target = CurrentStarTarget();
-    return OuterArchivePath(target); // 中の書庫を見ている時も、外の本に付ける
 }
 
 void RateCurrent(int rating)
 {
     std::wstring path;
-    if (!ShelfViewRatingTarget(path)) path = CurrentRatingTarget();
+    if (!ShelfViewRatingTarget(path)) path = CurrentStarTarget();
     RatePath(path, rating);
 }
 
@@ -154,8 +152,8 @@ HWND CreateRatingBar(HWND parent, HINSTANCE hInst)
 void UpdateRatingBar()
 {
     if (!g_bar) return;
-    std::wstring target = CurrentRatingTarget();
-    const int rating = BookshelfRatingOf(target);
+    std::wstring target = CurrentStarTarget();
+    const int rating = RatingShownOf(target);
     if (target == g_barTarget && rating == g_barRating) return;
     if (target.empty()) g_barHover = 0;
     g_barTarget = std::move(target);

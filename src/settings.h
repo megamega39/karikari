@@ -84,7 +84,8 @@ struct AppSettings {
     RECT detachedRect = {};               // 切り離した窓の位置と大きさ（普通の大きさの時。空なら未保存）
     bool detachedMaximized = false;       // 切り離した窓を最大化していた
     bool simpleHideSideNav = true;        // シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す（窓の一番上に寄せると重ねて出す）。初期値はオン（ユーザーの希望）
-    bool starRating = true;               // 5 段階の星を使う。オフなら星を出さず、本棚の星の棚も隠す（付けた星は残す）
+    bool starRating = true;               // 5 段階の星を使う。オフならツールバーの星・表紙の印・メニューを出さない（★画面と付けた星は残す）
+    int starFolded = 0x3F;                // ★画面の左の一覧で畳んでいる段（ビット 1〜5 = 星の数、0 = 未評価）。初めは全部畳む
     bool checkUpdate = true;              // 起動時に更新を確認する
     int lastUpdateCheckDay = 0;           // 最後に確認した日（1601年からの日数）
     std::wstring notifiedVersion;         // 小窓で知らせた版（同じ版は二度知らせない）

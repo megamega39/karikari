@@ -1,27 +1,20 @@
 #pragma once
 #include "stars_format.h"
+#include "bookshelf.h"
 
-// ★（星マーク）: 好きなファイルを登録しておく一覧。新しく付けた物が先頭。
-// 単位はファイル（画像・動画）。書庫・PDF は書庫まるごと1つ。保存先は stars.json。
-// カテゴリーに分けられる（1つのファイルは1つのカテゴリーだけ。空 = 未分類）。空のカテゴリーも消すまで残る
+// 星の付いた物の一覧。新しく付けた物が先頭。星は 1〜5 で、前の版の★（1 種類だけ）は 0（未評価）として残す。
+// 単位はファイル（画像・動画）。書庫・PDF は書庫まるごと1つ。保存先は stars.json
 
-bool StarsToggle(const std::wstring& path); // 付けたら true（未分類に入る）、外したら false。保存もする
-bool StarsHas(const std::wstring& path);
+bool StarsHas(const std::wstring& path);     // 未評価の物も含む
+int StarsRatingOf(const std::wstring& path); // 1〜5。未評価・付いていなければ 0
+void StarsSetRating(const std::wstring& path, int rating); // 無ければ足す。0 なら未評価にする。保存もする
 void StarsRemove(const std::wstring& path); // 保存もする
 void StarsClear();                          // 全部外す。保存もする
 void StarsRemoveMany(const std::vector<std::wstring>& paths); // まとめて外す。保存は1回
 bool StarsRenamePath(const std::wstring& oldPath, const std::wstring& newPath); // 名前の変更に付いていく。変わったら true（保存もする）
 const std::vector<StarEntry>& StarsGetAll(); // ★を付けた順
-std::vector<const StarEntry*> StarsInDisplayOrder(); // 出す順（未分類 → カテゴリーの並び順）。左の一覧と右の並びで同じ
+std::vector<const StarEntry*> StarsInDisplayOrder(int only = -1); // 出す順（★5 → ★1 → 未評価、中は付けた順）
+std::vector<BookshelfCategory> StarsAsShelves(); // ★5 → ★1 → 未評価を棚の形で（空の段も。未評価は中身がある時だけ）
 void StarsLoad();
 void StarsSave();
-
-// カテゴリー（どれも保存もする）
-const std::vector<StarCategory>& StarsGetCategories();
-std::wstring StarsCategoryOf(const std::wstring& path); // 入っているカテゴリーの id（未分類・★なしは空）
-std::wstring StarsCategoryName(const std::wstring& id);
-std::wstring StarsAddCategory(const std::wstring& name); // 作った id を返す（空のまま作る）
-void StarsRenameCategory(const std::wstring& id, const std::wstring& name);
-void StarsRemoveCategory(const std::wstring& id);       // 中身は未分類へ戻す
-bool StarsMoveCategory(const std::wstring& id, const std::wstring& beforeId); // beforeId の前へ（空なら最後へ）。順番が変わったら true
-void StarsMoveTo(const std::wstring& path, const std::wstring& catId);
+void StarsMigrate(); // 起動時、本棚を読んだ後に。前の版のカテゴリーを本棚の棚へ移し、試作の版の本棚の星の棚をここへ移す

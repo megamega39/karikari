@@ -149,6 +149,7 @@ TEST(StarsFormat, RoundTrip)
         e.accessTime.dwLowDateTime = 1000u + i;
         e.accessTime.dwHighDateTime = 7;
         e.cat = (i % 3 == 0) ? L"" : (i % 3 == 1) ? L"c1" : L"c2";
+        e.rating = i % 6;
         d.items.push_back(e);
         i++;
     }
@@ -163,6 +164,7 @@ TEST(StarsFormat, RoundTrip)
         EXPECT_EQ(back.items[k].path, d.items[k].path);
         EXPECT_EQ(back.items[k].name, d.items[k].name);
         EXPECT_EQ(back.items[k].cat, d.items[k].cat);
+        EXPECT_EQ(back.items[k].rating, d.items[k].rating);
         EXPECT_EQ(back.items[k].accessTime.dwLowDateTime, d.items[k].accessTime.dwLowDateTime);
         EXPECT_EQ(back.items[k].accessTime.dwHighDateTime, d.items[k].accessTime.dwHighDateTime);
     }
@@ -181,79 +183,17 @@ TEST(StarsFormat, ReadsOldArray)
     EXPECT_EQ(d.items[1].name, L"b.zip");
 }
 
-// ★: 空のカテゴリーは残り（ドラッグで移す先）、無いカテゴリーを指す物は未分類になる
-TEST(StarsFormat, PrunesCategories)
-{
-    StarsData d;
-    d.categories = { { L"c1", L"A" }, { L"c2", L"空" } };
-    d.items = { { L"C:\\1.png", L"1.png", L"image", {}, L"c1" }, { L"C:\\2.png", L"2.png", L"image", {}, L"c9" } };
-    PruneStarCategories(d);
-    ASSERT_EQ(d.categories.size(), 2u);
-    EXPECT_EQ(d.items[0].cat, L"c1");
-    EXPECT_EQ(d.items[1].cat, L"");
-}
-
-// ★: 空のカテゴリーも書いて読んで残る
-TEST(StarsFormat, KeepsEmptyCategory)
-{
-    StarsData d;
-    d.categories = { { L"c1", L"空" } };
-    StarsData back;
-    ASSERT_TRUE(ParseStars(SerializeStars(d), back));
-    ASSERT_EQ(back.categories.size(), 1u);
-    EXPECT_EQ(back.categories[0].name, L"空");
-    EXPECT_TRUE(back.items.empty());
-}
-
-// ★: 出す順は 未分類 → カテゴリーの並び順。中は★を付けた順のまま
+// ★: 出す順は ★5 → ★1 → 未評価。中は★を付けた順のまま。段だけも出せる
 TEST(StarsFormat, DisplayOrder)
 {
     StarsData d;
-    d.categories = { { L"b", L"B" }, { L"a", L"A" } };
-    d.items = {
-        { L"C:\\1", L"1", L"image", {}, L"a" },
-        { L"C:\\2", L"2", L"image", {}, L"" },
-        { L"C:\\3", L"3", L"image", {}, L"b" },
-        { L"C:\\4", L"4", L"image", {}, L"a" },
-        { L"C:\\5", L"5", L"image", {}, L"" },
-    };
-    std::wstring order;
-    for (const StarEntry* e : StarsDisplayOrder(d)) order += e->name;
-    EXPECT_EQ(order, L"25314");
-}
-
-// ★: カテゴリーの並べ替え。前へ・後ろへ・最後へ。同じ場所と無い id は変えない。中の★と空のカテゴリーはそのまま
-TEST(StarsFormat, MoveCategory)
-{
-    StarsData d;
-    d.categories = { { L"a", L"A" }, { L"b", L"B" }, { L"c", L"C" } }; // B は空
-    d.items = {
-        { L"C:\\1", L"1", L"image", {}, L"a" },
-        { L"C:\\2", L"2", L"image", {}, L"" },
-        { L"C:\\3", L"3", L"image", {}, L"c" },
-    };
-    auto order = [](const StarsData& x) { std::wstring s; for (auto& c : x.categories) s += c.id; return s; };
-
-    EXPECT_FALSE(MoveStarCategory(d, L"b", L"b")); // 自分の前
-    EXPECT_FALSE(MoveStarCategory(d, L"b", L"c")); // 今の場所
-    EXPECT_FALSE(MoveStarCategory(d, L"c", L""));  // もう最後
-    EXPECT_FALSE(MoveStarCategory(d, L"x", L"a"));
-    EXPECT_FALSE(MoveStarCategory(d, L"a", L"x"));
-    EXPECT_EQ(order(d), L"abc");
-
-    EXPECT_TRUE(MoveStarCategory(d, L"c", L"a")); // 前へ
-    EXPECT_EQ(order(d), L"cab");
-    EXPECT_TRUE(MoveStarCategory(d, L"c", L"b")); // 後ろへ
-    EXPECT_EQ(order(d), L"acb");
-    EXPECT_TRUE(MoveStarCategory(d, L"a", L""));  // 最後へ
-    EXPECT_EQ(order(d), L"cba");
-
-    StarsData back;
-    ASSERT_TRUE(ParseStars(SerializeStars(d), back));
-    EXPECT_EQ(order(back), L"cba");
-    std::wstring items;
-    for (const StarEntry* e : StarsDisplayOrder(back)) items += e->name;
-    EXPECT_EQ(items, L"231");
+    int ratings[] = { 1, 0, 5, 1, 0, 3 };
+    for (int i = 0; i < 6; i++) d.items.push_back({ L"C:\\" + std::to_wstring(i), std::to_wstring(i), L"image", {}, L"", ratings[i] });
+    auto order = [&](int only) { std::wstring s; for (const StarEntry* e : StarsDisplayOrder(d, only)) s += e->name; return s; };
+    EXPECT_EQ(order(-1), L"250314");
+    EXPECT_EQ(order(1), L"03");
+    EXPECT_EQ(order(0), L"14");
+    EXPECT_EQ(order(4), L"");
 }
 
 // ★: 名前の変更に付いていく。フォルダなら中の★も。名前の途中まで同じ物と、表示名を変えた物の表示名はそのまま
@@ -274,18 +214,4 @@ TEST(StarsFormat, RenamePaths)
     EXPECT_EQ(d.items[1].name, L"好き");
     EXPECT_EQ(d.items[2].path, L"C:\\ab\\3.png");
     EXPECT_FALSE(RenameStarPaths(d, L"C:\\none", L"C:\\other"));
-}
-
-// ★: カテゴリーを消すと並びから消え、中の★は未分類で残る。他のカテゴリーはそのまま
-TEST(StarsFormat, RemoveCategory)
-{
-    StarsData d;
-    d.categories = { { L"c1", L"A" }, { L"c2", L"B" } };
-    d.items = { { L"C:\\1.png", L"1.png", L"image", {}, L"c1" }, { L"C:\\2.png", L"2.png", L"image", {}, L"c2" } };
-    RemoveStarCategory(d, L"c1");
-    ASSERT_EQ(d.categories.size(), 1u);
-    EXPECT_EQ(d.categories[0].id, L"c2");
-    ASSERT_EQ(d.items.size(), 2u);
-    EXPECT_EQ(d.items[0].cat, L"");
-    EXPECT_EQ(d.items[1].cat, L"c2");
 }

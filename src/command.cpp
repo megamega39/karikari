@@ -241,18 +241,6 @@ void HandleCommand(HWND hwnd, UINT cmd)
         else BeginDeepSearchAt(L"");
         break;
 
-    // 見ている物に★を付ける・外す
-    case IDM_VIEW_STAR:
-    {
-        const std::wstring target = CurrentStarTarget();
-        if (target.empty()) break;
-        const bool added = StarsToggle(target);
-        if (g_app.wnd.hwndStatusBar) // 右端の知らせの欄に出す
-            SendMessageW(g_app.wnd.hwndStatusBar, SB_SETTEXTW, 3, (LPARAM)I18nGet(added ? L"status.starAdded" : L"status.starRemoved").c_str());
-        OnStarsChanged();
-        break;
-    }
-
     // 本棚表示（トグル：もう一度押すと通常に戻る）
     case IDM_NAV_BOOKSHELF:
     {
@@ -474,6 +462,16 @@ void HandleCommand(HWND hwnd, UINT cmd)
 
     case IDM_BOOKSHELF_CLEAR:
     {
+        if (GetTreeMode() == 3) // 同じ見出しを★でも使う。本棚には触らない
+        {
+            if (!StarsGetAll().empty() && MessageBoxW(hwnd, I18nGet(L"dlg.starsclear").c_str(), I18nGet(L"dlg.confirm").c_str(),
+                MB_YESNO | MB_ICONQUESTION) == IDYES)
+            {
+                StarsClear();
+                OnStarsChanged();
+            }
+            break;
+        }
         if (MessageBoxW(hwnd, I18nGet(L"dlg.bookshelfclear").c_str(), I18nGet(L"dlg.confirm").c_str(),
             MB_YESNO | MB_ICONQUESTION) == IDYES)
         {
@@ -752,7 +750,6 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"history")        HandleCommand(hwnd, IDM_NAV_HISTORY);
     else if (action == L"stars")          HandleCommand(hwnd, IDM_NAV_STARS);
     else if (action.size() == 6 && action.compare(0, 5, L"rate_") == 0) RateCurrent(action[5] - L'0');
-    else if (action == L"star_toggle")    HandleCommand(hwnd, IDM_VIEW_STAR);
     else if (action == L"detach_viewer")  HandleCommand(hwnd, IDM_VIEW_DETACH);
     else if (action == L"keep_zoom")      HandleCommand(hwnd, IDM_VIEW_KEEP_ZOOM);
     else if (action == L"simple_viewer_toolbar") HandleCommand(hwnd, IDM_NAV_SIMPLE_VIEWER_TB);
@@ -1240,7 +1237,6 @@ bool PreDispatchInput(const MSG& msg)
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
         if (msg.wParam == VK_MENU) return false;
-        if (msg.wParam == VK_ESCAPE && CancelStarDrag()) return true;
         return HandleBoundKey((UINT)msg.wParam);
     case WM_KEYUP:
     case WM_SYSKEYUP:

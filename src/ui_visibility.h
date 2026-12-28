@@ -41,10 +41,10 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     if (!s.fullscreen && s.simple && s.simpleViewerToolbar) v.viewerToolbar = true; // 小さなツールバーのボタンで出せる
     v.sidebar = side;
     v.mainSplitter = side && !s.detached;
-    v.tree = side && s.treeMode != 2 && s.treeMode != 3; // 履歴・★はツリーの代わりに一覧
+    v.tree = side && s.treeMode != 2; // 履歴はツリーの代わりに一覧
     v.folderHeader = side && s.treeMode == 0;
-    v.bookshelfHeader = side && s.treeMode == 1;
-    v.history = side && (s.treeMode == 2 || s.treeMode == 3);
+    v.bookshelfHeader = side && (s.treeMode == 1 || s.treeMode == 3); // ★は本棚と同じ形
+    v.history = side && s.treeMode == 2;
     v.sideNav = !mainFull && s.simple; // ナビバーが隠れても切り替え・戻せるように。ツリーが無い時は窓の一番上に出す
     v.sideNavOverlay = v.sideNav && !side && s.simpleHideSideNav; // サイドバーがある時は左の列の上に置いたまま
     return v;

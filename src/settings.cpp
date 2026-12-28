@@ -160,6 +160,7 @@ bool LoadSettings(AppSettings& s)
     }
     JsonGetBool(json, L"pageGauge", s.pageGauge);
     JsonGetBool(json, L"starRating", s.starRating);
+    JsonGetInt(json, L"starFolded", s.starFolded);
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
     JsonGetBool(json, L"gestureTrail", s.gestureTrail);
     JsonGetInt(json, L"gestureButton", s.gestureButton);
@@ -298,6 +299,7 @@ bool SaveSettings(const AppSettings& s)
     }
     json += L"  \"pageGauge\": " + std::wstring(s.pageGauge ? L"true" : L"false") + L",\n";
     json += L"  \"starRating\": " + std::wstring(s.starRating ? L"true" : L"false") + L",\n";
+    json += L"  \"starFolded\": " + std::to_wstring(s.starFolded) + L",\n";
     json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
     json += L"  \"gestureTrail\": " + std::wstring(s.gestureTrail ? L"true" : L"false") + L",\n";
     json += L"  \"gestureButton\": " + std::to_wstring(s.gestureButton) + L",\n";

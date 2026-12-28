@@ -288,36 +288,6 @@ void CopyImageToClipboard(HWND hwnd)
     CloseClipboard();
 }
 
-// 名前を聞く（前後の空白は取る）。取り消し・空なら false
-static bool AskStarCategoryName(HWND hwnd, const std::wstring& current, std::wstring& name)
-{
-    wchar_t buf[256] = {};
-    if (!ShowInputDialog(hwnd, I18nGet(L"dlg.starcatname").c_str(), I18nGet(L"dlg.starcatprompt").c_str(), buf, 256, current.c_str()))
-        return false;
-    name = buf;
-    const size_t first = name.find_first_not_of(L" \t　");
-    if (first == std::wstring::npos) return false;
-    name = name.substr(first, name.find_last_not_of(L" \t　") - first + 1);
-    return true;
-}
-
-static void RenameStarCategory(HWND hwnd, const std::wstring& catId)
-{
-    std::wstring name;
-    if (catId.empty() || !AskStarCategoryName(hwnd, StarsCategoryName(catId), name)) return;
-    StarsRenameCategory(catId, name);
-    OnStarsChanged();
-}
-
-// 中身は★を付けたまま未分類へ戻す
-static void DeleteStarCategory(HWND hwnd, const std::wstring& catId)
-{
-    if (catId.empty()) return;
-    if (MessageBoxW(hwnd, I18nGet(L"dlg.stardeletecat").c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES) return;
-    StarsRemoveCategory(catId);
-    OnStarsChanged();
-}
-
 // 見つからない★があれば「見つからない★を外す（N件）」を足す
 static void AppendRemoveMissingStars(HMENU hMenu)
 {
@@ -328,31 +298,14 @@ static void AppendRemoveMissingStars(HMENU hMenu)
     AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_MISSING_STARS, text);
 }
 
-void ShowStarCategoryMenu(HWND hwnd, const std::wstring& catId, POINT pt)
+void ShowStarsMenu(HWND hwnd, POINT pt)
 {
     HMENU hMenu = CreatePopupMenu();
-    AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_NEW, I18nGet(L"ctx.starnewcat").c_str());
     AppendRemoveMissingStars(hMenu);
-    if (!catId.empty()) // 未分類は名前の変更・削除ができない
-    {
-        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_RENAME, I18nGet(L"ctx.starrenamecat").c_str());
-        AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_DELETE, I18nGet(L"ctx.stardeletecat").c_str());
-    }
-    const UINT cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
+    if (GetMenuItemCount(hMenu) > 0
+        && TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr) == CTX_REMOVE_MISSING_STARS)
+        RemoveMissingStars(hwnd);
     DestroyMenu(hMenu);
-    if (cmd == CTX_STAR_CAT_NEW)
-    {
-        std::wstring name;
-        if (AskStarCategoryName(hwnd, L"", name))
-        {
-            StarsAddCategory(name); // 空のまま作る。ドラッグで入れる
-            OnStarsChanged();
-        }
-    }
-    else if (cmd == CTX_REMOVE_MISSING_STARS) RemoveMissingStars(hwnd);
-    else if (cmd == CTX_STAR_CAT_RENAME) RenameStarCategory(hwnd, catId);
-    else if (cmd == CTX_STAR_CAT_DELETE) DeleteStarCategory(hwnd, catId);
 }
 
 // ファイル/フォルダ用コンテキストメニュー共通ヘルパー
@@ -398,42 +351,20 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     }
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
 
-    // ★が付いていれば、どこで押しても外せる（★の一覧では先頭に出している）
-    if (!starsList && StarsHas(path))
+    const bool rate = GetCachedSettings().starRating;
+    // 5 段階の星を使わない時も、付いている★はどこで押しても外せる（使う時は下の「星を外す」で）
+    if (!starsList && !rate && StarsHas(path))
         AppendMenuW(hMenu, MF_STRING, CTX_REMOVE_STAR, I18nGet(L"ctx.removestar").c_str());
 
-    // ★のカテゴリー（★付きの時）。移す先の一覧と、入っているカテゴリーの名前の変更・削除
-    std::vector<StarCategory> starCats; // メニューを出している間に変わってもよいように写す
-    std::wstring starCat;
-    if (StarsHas(path))
-    {
-        starCats = StarsGetCategories();
-        starCat = StarsCategoryOf(path);
-        HMENU hMove = CreatePopupMenu();
-        AppendMenuW(hMove, MF_STRING | (starCat.empty() ? MF_CHECKED : 0u), CTX_STAR_CAT_BASE, I18nGet(L"stars.uncategorized").c_str());
-        for (int i = 0; i < (int)starCats.size(); i++)
-            AppendMenuW(hMove, MF_STRING | (starCats[i].id == starCat ? MF_CHECKED : 0u), CTX_STAR_CAT_BASE + 1 + i,
-                        EscapeMenuText(starCats[i].name).c_str());
-        AppendMenuW(hMove, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMove, MF_STRING, CTX_STAR_CAT_NEW, I18nGet(L"ctx.starnewcat").c_str());
-        AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hMove, I18nGet(L"ctx.starmove").c_str());
-        if (!starCat.empty())
-        {
-            AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_RENAME, I18nGet(L"ctx.starrenamecat").c_str());
-            AppendMenuW(hMenu, MF_STRING, CTX_STAR_CAT_DELETE, I18nGet(L"ctx.stardeletecat").c_str());
-        }
-        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-    }
-
     // 5 段階の星
-    const int rating = BookshelfRatingOf(path);
-    if (!inner && GetCachedSettings().starRating)
+    const int rating = StarsRatingOf(path);
+    if (rate)
     {
         HMENU hRate = CreatePopupMenu();
         for (int r = kMaxRating; r >= 1; r--)
             AppendMenuW(hRate, MF_STRING | (r == rating ? MF_CHECKED : 0u), CTX_RATE_BASE + r, RatingText(r).c_str());
         AppendMenuW(hRate, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hRate, MF_STRING | (rating ? 0u : MF_GRAYED), CTX_RATE_BASE, I18nGet(L"ctx.rateclear").c_str());
+        AppendMenuW(hRate, MF_STRING | (StarsHas(path) ? 0u : MF_GRAYED), CTX_RATE_BASE, I18nGet(L"ctx.rateclear").c_str());
         AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hRate, I18nGet(L"ctx.rate").c_str());
     }
 
@@ -446,9 +377,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
 
     // 本棚に追加（サブメニュー）
     HMENU hShelfMenu = CreatePopupMenu();
-    auto cats = BookshelfGetCategories(); // メニューを出している間に変わってもよいように写す
-    auto isRatingShelf = [](const std::wstring& id) { return RatingOfShelfId(id) > 0; }; // 星の棚は、上の星のメニューで
-    cats.erase(std::remove_if(cats.begin(), cats.end(), [&](const BookshelfCategory& c) { return isRatingShelf(c.id); }), cats.end());
+    const auto cats = BookshelfGetCategories(); // メニューを出している間に変わってもよいように写す
     constexpr int kMaxShelves = CTX_SHELF_REMOVE_BASE - CTX_SHELF_BASE;
     for (int i = 0; i < (int)cats.size() && i < kMaxShelves; i++)
         AppendMenuW(hShelfMenu, MF_STRING, CTX_SHELF_BASE + i, EscapeMenuText(cats[i].name).c_str());
@@ -468,7 +397,6 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     // 本棚から解除（本棚に含まれている場合）
     // 本棚の中で押したときは、その棚だけ。ほかの場所では、入っている棚から選ぶ
     std::vector<std::wstring> inShelves = BookshelfFindShelves(path);
-    inShelves.erase(std::remove_if(inShelves.begin(), inShelves.end(), isRatingShelf), inShelves.end());
     if (!shelfId.empty() && std::find(inShelves.begin(), inShelves.end(), shelfId) != inShelves.end()) inShelves = { shelfId };
     if (inShelves.size() == 1)
         AppendMenuW(hMenu, MF_STRING, CTX_SHELF_REMOVE_BASE, I18nGet(L"ctx.removeshelf").c_str());
@@ -610,23 +538,6 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     }
     else if (cmd == CTX_REMOVE_STAR && !path.empty()) { StarsRemove(path); OnStarsChanged(); }
     else if (cmd == CTX_REMOVE_MISSING_STARS) RemoveMissingStars(hwnd);
-    else if (cmd >= CTX_STAR_CAT_BASE && cmd <= CTX_STAR_CAT_BASE + starCats.size())
-    {
-        const UINT i = cmd - CTX_STAR_CAT_BASE;
-        StarsMoveTo(path, i == 0 ? std::wstring() : starCats[i - 1].id);
-        OnStarsChanged();
-    }
-    else if (cmd == CTX_STAR_CAT_NEW)
-    {
-        std::wstring name;
-        if (AskStarCategoryName(hwnd, L"", name))
-        {
-            StarsMoveTo(path, StarsAddCategory(name));
-            OnStarsChanged();
-        }
-    }
-    else if (cmd == CTX_STAR_CAT_RENAME) RenameStarCategory(hwnd, starCat);
-    else if (cmd == CTX_STAR_CAT_DELETE) DeleteStarCategory(hwnd, starCat);
     else if (cmd == CTX_ADD_FAV) { FavoritesAdd(path); RefreshFavoritesInTree(); }
     else if (cmd == CTX_REMOVE_FAV) { FavoritesRemove(path); RefreshFavoritesInTree(); }
     else if (cmd >= CTX_SHELF_REMOVE_BASE && cmd < CTX_SHELF_REMOVE_BASE + inShelves.size())

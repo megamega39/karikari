@@ -3,7 +3,8 @@
 
 // 星を付ける（今と同じ数なら外す。0 も外す）。本棚・表紙の並び・ツールバーの星を合わせる
 void RatePath(const std::wstring& path, int rating);
-void RatingSettingChanged(); // 設定で星をオン・オフした後に、本棚と表紙の印を合わせる
+void RatingSettingChanged(); // 設定で星をオン・オフした後に、表紙の印とツールバーを合わせる
+int RatingShownOf(const std::wstring& path); // 印に出す星の数。設定でオフなら 0
 void RateCurrent(int rating); // キーで付ける時。表紙の並びを出していれば、選んでいる物。ほかは見ている物
 
 // ビューアーのツールバーの星。乗せた所まで光り、クリックで付く

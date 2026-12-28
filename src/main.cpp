@@ -109,6 +109,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     NavHistoryLoad();
     FavoritesLoad();
     BookshelfLoad();
+    StarsMigrate();
     // MediaInit は遅延初期化（libmpv-2.dll 112MB の LoadLibrary が重いため）
     // MediaPlay 初回呼び出し時に自動初期化
     RegisterViewerClass(hInstance);

@@ -234,7 +234,6 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_ARCHIVE_LIST, 18, 0 },
         { 0, IDM_VIEW_CLICK_ZONES, 21, 0 },
         { 0, IDM_VIEW_SLIDESHOW,  22, 0 },
-        { 0, IDM_VIEW_STAR,       19, 0 },
         { 0, IDM_VIEW_DETACH,     23, 0 },
     };
     g_zoomLabelSepIndex = -1;
@@ -452,7 +451,7 @@ void UpdateViewerToolbarState()
     tbi.iImage = IsViewerDetached() ? 24 : 23;
     SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_DETACH, (LPARAM)&tbi);
 
-    UpdateStarButton();
+    UpdateRatingBar();
 }
 
 // ★を付ける相手: 書庫（PDF も）を見ているなら書庫まるごと、そうでなければ見ている画像・動画
@@ -462,19 +461,4 @@ std::wstring CurrentStarTarget()
     if (!g_app.nav.isMediaMode && ShelfViewShouldShow() && !ShelfViewIsFolder()) return L"";
     if (g_app.nav.inArchiveMode) return ArchiveOfPlace(g_app.nav.currentArchive); // 中のフォルダなら、それが入っている書庫
     return g_app.nav.shownFile;
-}
-
-// ★のボタン: 見ている物が★付きなら塗った★。何も見ていなければ押せない
-void UpdateStarButton()
-{
-    HWND tb = g_app.wnd.hwndViewerTbRight;
-    if (!tb) return;
-    const std::wstring target = CurrentStarTarget();
-    TBBUTTONINFOW tbi = {};
-    tbi.cbSize = sizeof(tbi);
-    tbi.dwMask = TBIF_IMAGE;
-    tbi.iImage = StarsHas(target) ? 20 : 19;
-    SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_STAR, (LPARAM)&tbi);
-    SendMessageW(tb, TB_ENABLEBUTTON, IDM_VIEW_STAR, MAKELONG(!target.empty(), 0));
-    UpdateRatingBar();
 }

@@ -8,9 +8,8 @@ constexpr UINT WM_SHELF_COVER_DONE = WM_APP + 65; // 表紙ができた（wParam
 void ShelfViewOpen(HWND parent, const std::wstring& categoryId); // categoryId が空なら棚の一覧。配置は LayoutChildren
 void ShelfViewOpenFolder(HWND parent, const std::wstring& folder); // 通常モードでフォルダの中身を並べる
 void ShelfViewOpenArchive(HWND parent, const std::wstring& archive); // 書庫の中の画像を並べる（ツリーのモードによらず出す）
-void ShelfViewOpenStars(HWND parent); // ★の付いた物を並べる（★モードの間だけ出す）
+void ShelfViewOpenStars(HWND parent, int rating); // ★の付いた物を並べる。rating はその段だけ（0 = 未評価、-1 = 段の一覧）（★モードの間だけ出す）
 void ShelfViewOpenHistory(HWND parent); // 履歴を新しい順に並べる（履歴モードの間だけ出す）
-void ShelfViewHold(bool hold); // 止めている間、ShelfViewRefresh で本の並びを変えない（星を付け直した本が、その場で消えないように）
 void ShelfViewRatingsChanged(); // 星が変わった。描き直す（並びは変えない）
 bool ShelfViewRatingTarget(std::wstring& path); // 表紙の並び（書庫の中身以外）を出していれば true。path は選んでいる物（無ければ空）
 void ShelfViewSyncFolder();
@@ -34,7 +33,8 @@ bool ShelfViewReturnToArchive(bool force = false);
 bool ShelfViewShouldShow(); // 今の配置で出すか（本棚は本棚モード、フォルダは通常モードの時だけ）
 // 戻る・進むの記録に入れる本棚画面の場所: "SHELF:"（棚の一覧）か "SHELF:" + 棚の id
 bool IsShelfPlace(const std::wstring& place);
-bool IsStarsPlace(const std::wstring& place); // ★画面の場所 "STARS:"
+bool IsStarsPlace(const std::wstring& place); // ★画面の場所 "STARS:"（段の一覧）・"STARS:5"（その段だけ。0 = 未評価）
+int StarsPlaceRating(const std::wstring& place); // 段（0〜5）。段の一覧なら -1
 bool IsHistoryPlace(const std::wstring& place); // 履歴画面の場所 "HISTORY:"
 std::wstring ShelfViewPlace();                         // 出ている本棚画面の場所（出ていなければ空）
 bool ShelfPlaceExists(const std::wstring& place);      // 棚が消えていたら false

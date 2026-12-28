@@ -13,7 +13,7 @@ void RefreshFavoritesInTree();
 void SaveTreeCaches(); // アプリ終了時にアイコン/サブフォルダキャッシュを保存
 void ShowBookshelfTree();  // 本棚（お気に入り）のみ表示
 void ShowHistoryTree();    // 履歴のみ表示
-void ShowStarsTree();      // ★の一覧のみ表示（履歴と同じ左の一覧を使う）
+void ShowStarsTree();      // ★のツリー（本棚と同じ形。棚の代わりに星の段）
 void ShowNormalTree();    // 通常のフォルダツリーに戻す
 void SaveNormalTreeState(); // 通常ツリーの展開状態を保存（モード切替前に呼ぶ）
 void RefreshTree();         // ツリーを再構築（展開状態+スクロール位置を保���）
@@ -21,7 +21,8 @@ void ForgetDriveNames();    // 覚えたドライブの名前を捨てる（F5�
 void RemoveTreeItemByPath(const std::wstring& path); // パス一致するツリーノードを削除
 int GetTreeMode();         // 0=通常, 1=本棚, 2=履歴, 3=★
 // ツリーを隠して左に一覧（履歴の ListView）を出すモードか（履歴・★）
-inline bool IsListTreeMode(int mode) { return mode == 2 || mode == 3; }
+inline bool IsListTreeMode(int mode) { return mode == 2; }               // 履歴: ツリーの代わりに一覧
+inline bool IsShelfTreeMode(int mode) { return mode == 1 || mode == 3; } // 本棚・★: 棚と中身のツリー
 
 // ツリーのフィルター（通常・本棚）。名前に text を含む項目だけ残す。空なら元に戻す
 // モードを切り替えると空に戻る
@@ -60,7 +61,8 @@ TreeSortItem MakeTreeSortItem(const std::wstring& name, const std::wstring& path
 bool TreeSortLess(const TreeSortItem& a, const TreeSortItem& b);      // フォルダの中身
 bool TreeShelfItemLess(const TreeSortItem& a, const TreeSortItem& b); // 棚の中の本
 void UpdateTreePathInfo(const std::vector<std::wstring>& paths);
-void ReloadBookshelfTreeKeepView(); // 同じく作り直すが、選んだ行・スクロールの位置と、右の表紙の並びはそのまま（星を付けた時）
 void ReloadBookshelfTree();
+void SelectOpenStarNode(); // ★モードで、開いている物の行を選ぶ（画面は切り替えない。無ければ何もしない）
+int TreeStarFolded(); // 終わる時に覚える、★の段の開け閉め（設定 starFolded）
 std::wstring ShelfIdOfTreeItem(HTREEITEM hItem);
 void SelectBookshelfNode(const std::wstring& tag); // 本棚モードで "BOOKSHELF_ROOT" か "CAT:" + id の行を選ぶ（画面は切り替えない）

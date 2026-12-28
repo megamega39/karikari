@@ -5,14 +5,16 @@
 #include "utils.h"
 
 // ★のデータとファイル形式（読み書き）。形は {"categories":[{id,name}], "items":[{path,name,type,time,cat}]}
-// 以前の形（履歴と同じ配列）も読み、全部を未分類とする
+// 5 段階の星は items の rating。カテゴリーは前の版の物で、起動した時に本棚の棚へ移す（rating_logic.h）。
+// 以前の形（履歴と同じ配列）も読み、全部を未評価とする
 
 struct StarEntry {
     std::wstring path;
     std::wstring name;       // 表示名
     std::wstring entryType;  // "image" | "media" | "archive"
     FILETIME accessTime = {}; // ★を付けた時（UTC）
-    std::wstring cat;        // カテゴリーの id。空 = 未分類
+    std::wstring cat;        // 前の版のカテゴリーの id。空 = 無し
+    int rating = 0;          // 星の数（1〜5）。0 = 未評価（前の版の★）
 };
 
 struct StarCategory {
@@ -21,11 +23,11 @@ struct StarCategory {
 };
 
 struct StarsData {
-    std::vector<StarCategory> categories; // 出す順（作ると最後に入る。ドラッグで並べ替えられる）
+    std::vector<StarCategory> categories; // 前の版の物だけ
     std::vector<StarEntry> items;         // ★を付けた順（新しい物が先）
 };
 
-// 無いカテゴリーを指す物は未分類にする（空のカテゴリーは残す。ドラッグで移す先にするため）
+// 無いカテゴリーを指す物は、カテゴリー無しにする
 inline void PruneStarCategories(StarsData& d)
 {
     for (auto& e : d.items)
@@ -35,31 +37,6 @@ inline void PruneStarCategories(StarsData& d)
             [&e](const StarCategory& c) { return c.id == e.cat; });
         if (!known) e.cat.clear();
     }
-}
-
-// カテゴリーを消す。中の★は★を付けたまま未分類へ戻す
-inline void RemoveStarCategory(StarsData& d, const std::wstring& id)
-{
-    for (auto& e : d.items)
-        if (e.cat == id) e.cat.clear();
-    d.categories.erase(std::remove_if(d.categories.begin(), d.categories.end(),
-        [&id](const StarCategory& c) { return c.id == id; }), d.categories.end());
-}
-
-// カテゴリーを beforeId の前へ移す（beforeId が空なら最後へ）。順番が変わったら true。無い id なら何もしない
-inline bool MoveStarCategory(StarsData& d, const std::wstring& id, const std::wstring& beforeId)
-{
-    auto& cats = d.categories;
-    auto find = [&cats](const std::wstring& key) {
-        return std::find_if(cats.begin(), cats.end(), [&key](const StarCategory& c) { return c.id == key; });
-    };
-    const auto from = find(id);
-    const auto to = beforeId.empty() ? cats.end() : find(beforeId);
-    if (from == cats.end() || (!beforeId.empty() && to == cats.end())) return false;
-    if (to == from || to == from + 1) return false; // 今と同じ場所
-    if (from < to) std::rotate(from, from + 1, to);
-    else std::rotate(to, from, from + 1);
-    return true;
 }
 
 // oldPath（ファイルかフォルダ）の名前が newPath に変わった時、★のパスを置き換える（フォルダなら中の★も）。
@@ -78,14 +55,13 @@ inline bool RenameStarPaths(StarsData& d, const std::wstring& oldPath, const std
     return any;
 }
 
-// 出す順: 未分類 → カテゴリーの並び順。それぞれの中は★を付けた順（新しい物が先）
-inline std::vector<const StarEntry*> StarsDisplayOrder(const StarsData& d)
+// 出す順: ★5 → ★1 → 未評価。それぞれの中は★を付けた順（新しい物が先）。only が 0〜5 ならその段だけ（0 = 未評価）
+inline std::vector<const StarEntry*> StarsDisplayOrder(const StarsData& d, int only = -1)
 {
     std::vector<const StarEntry*> out;
-    out.reserve(d.items.size());
-    for (auto& e : d.items) if (e.cat.empty()) out.push_back(&e);
-    for (auto& c : d.categories)
-        for (auto& e : d.items) if (e.cat == c.id) out.push_back(&e);
+    for (int r = 5; r >= 0; r--)
+        if (only < 0 || only == r)
+            for (auto& e : d.items) if (e.rating == r) out.push_back(&e);
     return out;
 }
 
@@ -109,6 +85,7 @@ inline std::wstring SerializeStars(const StarsData& d)
         json += L"\"name\": \"" + EscapeJsonPath(e.name) + L"\", ";
         json += L"\"type\": \"" + EscapeJsonPath(e.entryType) + L"\", ";
         json += L"\"time\": " + std::to_wstring(ul.QuadPart) + L", ";
+        json += L"\"rating\": " + std::to_wstring(e.rating) + L", ";
         json += L"\"cat\": \"" + EscapeJsonPath(e.cat) + L"\" }";
         json += (i + 1 < d.items.size()) ? L",\n" : L"\n";
     }
@@ -163,6 +140,8 @@ inline bool ParseStars(const std::wstring& json, StarsData& out)
             if (!str(obj, L"name", e.name) || e.name.empty()) e.name = e.path.substr(e.path.find_last_of(L'\\') + 1);
             str(obj, L"type", e.entryType);
             str(obj, L"cat", e.cat);
+            const size_t r = JsonField(json, obj, L"rating"); // 無くてよい（前の版）
+            if (r != std::wstring::npos) e.rating = std::clamp(_wtoi(json.c_str() + r), 0, 5);
             const size_t t = JsonField(json, obj, L"time");
             if (t != std::wstring::npos)
             {

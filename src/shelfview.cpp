@@ -17,6 +17,7 @@
 #include "utils.h"
 #include "path_info.h"
 #include "stars.h"
+#include "rating_logic.h"
 #include "history.h"
 #include "rating.h"
 #include <uxtheme.h>
@@ -43,6 +44,7 @@ static bool g_archiveMode = false; // true: 書庫の中の画像を並べてい
 static std::wstring g_folder;     // フォルダの中身を並べている時の、そのフォルダ（書庫なら書庫のパス）
 static std::wstring g_categoryId; // 本棚: 空なら棚の一覧
 static bool g_starsMode = false;  // true: ★の付いた物を並べている（g_folderMode は false、g_categoryId は空）
+static int g_starsRating = -1;     // ★の並びで出す段（1〜5、0 = 未評価、-1 = 段の一覧）
 static bool g_historyMode = false; // true: 履歴を新しい順に並べている（★と同じ扱い）
 static std::wstring g_lastCategory; // 最後に中を見た棚（↑で本から戻る先を選ぶ）
 static HFONT g_font = nullptr; // 名前の文字（一覧の文字を太く大きく）
@@ -66,7 +68,6 @@ constexpr UINT_PTR kSaveSizeTimer = 0x5353; // 大きさを変え終えてから
 static int g_coverBase = 0; // サムネイルの幅（96 DPI で）。0 ならまだ設定から読んでいない
 static unsigned g_tick = 0;
 static int g_coverW = 0, g_coverH = 0;
-static bool g_hold = false;      // ShelfViewHold
 static int g_minSpacingX = 0, g_spacingY = 0, g_spacingX = 0; // 表紙の間隔（横は幅に合わせて広げる）
 
 // === 表紙を作る作業スレッド ===
@@ -235,7 +236,7 @@ static std::wstring RatablePath(int row)
 {
     if (row < 0 || row >= (int)g_rows.size()) return L"";
     const std::wstring& key = g_rows[row].key;
-    return key.compare(0, 4, L"CAT:") == 0 || key.find(kArchiveSep) != std::wstring::npos ? std::wstring() : key;
+    return key.compare(0, 4, L"CAT:") == 0 || (key.find(kArchiveSep) != std::wstring::npos && !IsInnerArchivePlace(key)) ? std::wstring() : key;
 }
 
 static void FillDark(HDC dc, const RECT& rc, BYTE alpha)
@@ -253,7 +254,7 @@ static void FillDark(HDC dc, const RECT& rc, BYTE alpha)
 // 星の付いている表紙の左下に、小さく「★3」と重ねる（ここでは見せるだけ。乗せて付ける形は、ユーザーの判断で外した）
 static void DrawRating(HDC dc, int row)
 {
-    const int rating = BookshelfRatingOf(RatablePath(row));
+    const int rating = RatingShownOf(RatablePath(row));
     RECT icon = {};
     if (rating <= 0 || !ListView_GetItemRect(g_list, row, &icon, LVIR_ICON)) return;
     const int left = (icon.left + icon.right - g_coverW) / 2;
@@ -271,8 +272,6 @@ static void DrawRating(HDC dc, int row)
     SetBkMode(dc, mode);
     SelectObject(dc, old);
 }
-
-void ShelfViewHold(bool hold) { g_hold = hold; }
 
 void ShelfViewRatingsChanged()
 {
@@ -367,8 +366,18 @@ static std::vector<ShelfRow> CollectRows()
     }
     else if (g_starsMode)
     {
-        // ★は左の一覧と同じ順（未分類 → カテゴリーの並び順、中は付けた順）。開く時はそのパスを NavigateTo に渡す
-        for (const StarEntry* e : StarsInDisplayOrder()) rows.push_back({ e->name, e->path, e->path });
+        // 本棚と同じ形: 一番上は段の一覧（中身のある段だけ。絵は1つ目の表紙）、段の中はツリーと同じ並び
+        for (const BookshelfCategory& c : StarsAsShelves())
+        {
+            if (g_starsRating >= 0 && c.id != StarShelfId(g_starsRating)) continue;
+            std::vector<TreeSortItem> keys;
+            for (auto& item : c.items) keys.push_back(MakeTreeSortItem(item.name, item.path));
+            std::stable_sort(keys.begin(), keys.end(), TreeShelfItemLess);
+            if (g_starsRating >= 0)
+                for (auto& k : keys) rows.push_back({ k.name, k.path, k.path });
+            else if (!keys.empty())
+                rows.push_back({ c.name + L" (" + std::to_wstring(keys.size()) + L")", L"CAT:" + c.id, keys[0].path });
+        }
     }
     else if (g_archiveMode && !g_app.nav.archiveFolders)
     {
@@ -396,7 +405,8 @@ static std::vector<ShelfRow> CollectRows()
         for (auto& c : BookshelfGetCategories()) cats.push_back(&c);
         const bool desc = GetTreeSortDescending();
         std::stable_sort(cats.begin(), cats.end(), [desc](const BookshelfCategory* a, const BookshelfCategory* b) {
-            return ShelfCategoryLess(*a, *b, desc);
+            const int cmp = NaturalPathCompare(a->name, b->name);
+            return desc ? cmp > 0 : cmp < 0;
         });
         for (auto* c : cats)
         {
@@ -636,10 +646,11 @@ void ShelfViewOpenArchive(HWND parent, const std::wstring& archive)
     if (!wasOpen || !same) LayoutChildren(parent);
 }
 
-void ShelfViewOpenStars(HWND parent)
+void ShelfViewOpenStars(HWND parent, int rating)
 {
     EnsureWindow(parent);
-    const bool same = !g_rows.empty() && g_starsMode;
+    const bool same = !g_rows.empty() && g_starsMode && g_starsRating == rating;
+    g_starsRating = rating;
     g_folderMode = false;
     g_archiveMode = false;
     g_starsMode = true;
@@ -734,6 +745,7 @@ std::wstring ShelfViewListPath() { return g_open && g_folderMode ? g_folder : L"
 void ShelfViewRefresh()
 {
     if (!g_open || g_folderMode) return;
+    if (g_starsMode && g_starsRating == 0 && StarsInDisplayOrder(0).empty()) { ShelfViewGoUp(); return; } // 未評価の段が消えた
     if (g_starsMode || g_historyMode)
     {
         if (SignatureOf(CollectRows()) != g_signature) Rebuild(false); // ★を付けた・外した、履歴を消した
@@ -746,21 +758,27 @@ void ShelfViewRefresh()
     }
     // ツリーを作り直すと選択が外れるので、今の階層に合わせ直す
     SelectBookshelfNode(g_categoryId.empty() ? L"BOOKSHELF_ROOT" : L"CAT:" + g_categoryId);
-    if (g_hold && !g_categoryId.empty()) return;
     // 中身が同じなら作り直さない（絵を作り直すとちらつく）
     if (SignatureOf(CollectRows()) != g_signature) Rebuild(false);
 }
 
 void ShelfViewGoUp()
 {
-    if (!g_open || g_folderMode || g_starsMode || g_historyMode || g_categoryId.empty()) return;
+    if (!g_open || g_folderMode || g_historyMode || (g_starsMode ? g_starsRating < 0 : g_categoryId.empty())) return;
     SelectBookshelfNode(L"BOOKSHELF_ROOT");
     ShowShelfLevel(L"");
 }
 
 bool ShelfViewReturnToShelf()
 {
-    if ((g_open && !g_archiveMode) || GetTreeMode() != 1) return false; // 書庫の中身の並びからも棚へ戻る
+    if ((g_open && !g_archiveMode) || !IsShelfTreeMode(GetTreeMode())) return false; // 書庫の中身の並びからも棚へ戻る
+    if (GetTreeMode() == 3)
+    {
+        const std::wstring open = g_app.nav.inArchiveMode ? ArchiveOfPlace(g_app.nav.currentArchive) : g_app.nav.shownFile;
+        if (!StarsHas(open)) return false;
+        ShowStarsScreen(true, StarsRatingOf(open));
+        return true;
+    }
     const std::wstring& book = g_app.nav.inArchiveMode ? g_app.nav.currentArchive : g_app.nav.currentFolder;
     if (book.empty()) return false;
     auto holds = [&book](const BookshelfCategory& c) {
@@ -825,9 +843,13 @@ bool IsShelfPlace(const std::wstring& place) { return place.compare(0, 6, L"SHEL
 std::wstring ShelfViewPlace()
 {
     if (!g_open || g_folderMode) return L"";
-    return g_historyMode ? L"HISTORY:" : g_starsMode ? L"STARS:" : L"SHELF:" + g_categoryId;
+    return g_historyMode ? L"HISTORY:" : g_starsMode ? L"STARS:" + (g_starsRating < 0 ? std::wstring() : std::to_wstring(g_starsRating)) : L"SHELF:" + g_categoryId;
 }
-bool IsStarsPlace(const std::wstring& place) { return place == L"STARS:"; }
+bool IsStarsPlace(const std::wstring& place) { return place.compare(0, 6, L"STARS:") == 0; }
+int StarsPlaceRating(const std::wstring& place)
+{
+    return IsStarsPlace(place) && place.size() == 7 && place[6] >= L'0' && place[6] <= L'5' ? place[6] - L'0' : -1;
+}
 bool IsHistoryPlace(const std::wstring& place) { return place == L"HISTORY:"; }
 
 bool ShelfPlaceExists(const std::wstring& place)

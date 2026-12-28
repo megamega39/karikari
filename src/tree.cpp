@@ -1,5 +1,8 @@
 #include "tree.h"
+#include "stars.h"
 #include "rating_logic.h"
+#include "settings.h"
+#include "nav.h"
 #include "archive_utils.h"
 #include "path_info.h"
 #include "natural_sort.h"
@@ -839,7 +842,7 @@ static void ResortBookshelf(HWND hwnd)
     auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
     HTREEITEM root = next(TVGN_ROOT, nullptr);
     if (!root) return;
-    auto& cats = BookshelfGetCategories();
+    const std::vector<BookshelfCategory> cats = g_treeMode == 3 ? StarsAsShelves() : BookshelfGetCategories();
     auto sortBy = [hwnd](HTREEITEM parent, std::vector<std::pair<TreeSortItem, LPARAM>>& items, auto less) {
         std::stable_sort(items.begin(), items.end(), [&](auto& a, auto& b) { return less(a.first, b.first); });
         SortRanks ranks;
@@ -869,6 +872,7 @@ static void ResortBookshelf(HWND hwnd)
         }
         sortBy(hCat, items, ShelfItemLess);
     }
+    if (g_treeMode == 3) return; // 段の順は変えない
     sortBy(root, shelves, [](const TreeSortItem& a, const TreeSortItem& b) {
         const int cmp = NaturalPathCompare(a.name, b.name);
         return g_treeSortDescending ? cmp > 0 : cmp < 0;
@@ -919,7 +923,7 @@ void SetTreeSortMode(TreeSortMode mode, bool descending)
     // 並べ替えとスクロールの途中を見せず、終わってから1度だけ描く。
     // WM_SETREDRAW で止めると、再開したときにツリーが位置を決め直して動くのが見えてしまう
     LockWindowUpdate(hwnd);
-    if (g_treeMode == 1)
+    if (IsShelfTreeMode(g_treeMode))
         ResortBookshelf(hwnd);
     else
     {
@@ -1066,18 +1070,42 @@ static void RestoreExpandedPaths(HWND hwnd, HTREEITEM hItem, const std::unordere
     }
 }
 
-void ShowBookshelfTree()
+// 棚の開き方: この起動で見た物が無ければ、★の段は前回の終わりの形、棚は畳む
+static bool IsShelfNodeOpen(const std::wstring& id)
+{
+    const auto it = g_catExpandState.find(id);
+    if (it != g_catExpandState.end()) return it->second;
+    const int rating = StarShelfRating(id);
+    return rating >= 0 && !IsStarFolded(GetCachedSettings().starFolded, rating);
+}
+
+int TreeStarFolded()
+{
+    if (g_treeMode == 3) SaveBookshelfExpandState();
+    int folded = kStarFoldAll;
+    for (int r = 0; r <= kMaxRating; r++) folded = SetStarFolded(folded, r, !IsShelfNodeOpen(StarShelfId(r)));
+    return folded;
+}
+
+// 本棚（1）か★（3）のツリーを作る
+static void ShowShelfTree(int mode)
 {
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
-    BookshelfSyncStart(g_app.wnd.hwndMain); // 元のフォルダのある棚を裏で読んで合わせる（WM_SHELF_SYNCED）
+    const bool stars = mode == 3;
+    if (!stars) BookshelfSyncStart(g_app.wnd.hwndMain); // 元のフォルダのある棚を裏で読んで合わせる（WM_SHELF_SYNCED）
 
     // 現在の展開状態を保存（再構築前に。絞り込んだ形のときは記録しない）
-    if (g_treeMode == 1)
+    if (IsShelfTreeMode(g_treeMode))
         SaveBookshelfExpandState();
 
-    if (g_treeMode != 1) ResetTreeFilterForModeChange();
-    g_treeMode = 1;
+    const bool entering = g_treeMode != mode;
+    if (entering)
+    {
+        if (stars && !ShelfViewIsArchive()) ShelfViewClose(false); // 本棚の並びは本棚モードの間だけ
+        ResetTreeFilterForModeChange();
+    }
+    g_treeMode = mode;
     g_normalTreeKept = false; // ツリーを本棚で作り直すので、通常ツリーは残らない
     const bool filtering = !g_treeFilterLower.empty();
     g_shelfBuiltFiltered = filtering;
@@ -1089,21 +1117,22 @@ void ShowBookshelfTree()
     int arcIcon = GetIconIndex(L"dummy.zip", false, true);
 
     // 本棚ルートノード
-    HTREEITEM hRoot = InsertTreeItemWithIcon(hwnd, TVI_ROOT, I18nGet(L"ui.bookshelf").c_str(), L"BOOKSHELF_ROOT", true, arcIcon);
+    HTREEITEM hRoot = InsertTreeItemWithIcon(hwnd, TVI_ROOT, I18nGet(stars ? L"ui.stars" : L"ui.bookshelf").c_str(), L"BOOKSHELF_ROOT", true, arcIcon);
 
     // フォルダアイコン
     int folderIcon = g_genericFolderIcon >= 0 ? g_genericFolderIcon : GetIconIndex(L"C:\\", false);
     int folderIconOpen = g_genericFolderIconOpen >= 0 ? g_genericFolderIconOpen : GetIconIndex(L"C:\\", true);
 
     // カテゴリとアイテムを追加（現在のソート順に従う）
-    auto& cats = BookshelfGetCategories();
+    const std::vector<BookshelfCategory> cats = stars ? StarsAsShelves() : BookshelfGetCategories();
     bool sortDesc = GetTreeSortDescending();
 
     // カテゴリをソート順にコピー
     std::vector<size_t> catOrder(cats.size());
     for (size_t i = 0; i < cats.size(); i++) catOrder[i] = i;
-    std::sort(catOrder.begin(), catOrder.end(), [&](size_t a, size_t b) {
-        return ShelfCategoryLess(cats[a], cats[b], sortDesc);
+    if (!stars) std::sort(catOrder.begin(), catOrder.end(), [&](size_t a, size_t b) { // ★の段は、いつも★5 から
+        int cmp = NaturalPathCompare(cats[a].name, cats[b].name);
+        return sortDesc ? cmp > 0 : cmp < 0;
     });
 
     for (size_t ci : catOrder)
@@ -1118,8 +1147,7 @@ void ShowBookshelfTree()
         if (filtering && !catHit && !anyShown) continue;
 
         std::wstring catTag = L"CAT:" + cat.id;
-        HTREEITEM hCat = InsertTreeItemWithIcon(hwnd, hRoot,
-            RatingOfShelfId(cat.id) ? cat.name + L" (" + std::to_wstring(cat.items.size()) + L")" : cat.name, catTag, anyShown, folderIcon, folderIconOpen);
+        HTREEITEM hCat = InsertTreeItemWithIcon(hwnd, hRoot, cat.name, catTag, anyShown, folderIcon, folderIconOpen);
         if (catHit) SetTreeItemBold(hwnd, hCat);
 
         // アイテムをソート順にコピー
@@ -1129,7 +1157,7 @@ void ShowBookshelfTree()
         for (size_t i = 0; i < cat.items.size(); i++)
         {
             itemOrder[i] = i;
-            infos[i] = GetPathInfo(cat.items[i].path);
+            infos[i] = GetPathInfo(OuterArchivePath(cat.items[i].path)); // 書庫の中の物は、外の書庫で見る
             keys[i] = { cat.items[i].name, cat.items[i].path, infos[i].isDir, infos[i].lastWrite, infos[i].size };
         }
         std::stable_sort(itemOrder.begin(), itemOrder.end(), [&](size_t a, size_t b) {
@@ -1156,8 +1184,7 @@ void ShowBookshelfTree()
             continue;
         }
         // ユーザーが展開した状態を復元（記録がなければ未展開）
-        auto it = g_catExpandState.find(cat.id);
-        if (it != g_catExpandState.end() && it->second)
+        if (IsShelfNodeOpen(cat.id))
             SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hCat);
     }
 
@@ -1166,13 +1193,44 @@ void ShowBookshelfTree()
 
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
-    ShelfViewRefresh(); // 本棚画面を出していれば、棚や本の増減を反映する
+    if (!stars) { ShelfViewRefresh(); return; } // 本棚画面を出していれば、棚や本の増減を反映する
+    // ★: 右の並びはその場では変えない（OnStarsChanged が決める）。作り直して外れた選択だけ戻す
+    if (IsStarsPlace(ShelfViewPlace()))
+    {
+        const int rating = StarsPlaceRating(ShelfViewPlace());
+        SelectBookshelfNode(rating < 0 ? L"BOOKSHELF_ROOT" : L"CAT:" + StarShelfId(rating));
+    }
+    else if (!entering) SelectOpenStarNode(); // 入った時に選ぶと、その段が勝手に開く
+}
+
+void ShowBookshelfTree() { ShowShelfTree(1); }
+void ShowStarsTree() { ShowShelfTree(3); }
+
+void SelectOpenStarNode()
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    const std::wstring open = g_app.nav.inArchiveMode ? ArchiveOfPlace(g_app.nav.currentArchive) : g_app.nav.shownFile;
+    if (g_treeMode != 3 || !hwnd || open.empty()) return;
+    auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
+    const std::wstring tag = L"ITEM:" + open;
+    HTREEITEM root = next(TVGN_ROOT, nullptr);
+    for (HTREEITEM cat = root ? next(TVGN_CHILD, root) : nullptr; cat; cat = next(TVGN_NEXT, cat))
+        for (HTREEITEM h = next(TVGN_CHILD, cat); h; h = next(TVGN_NEXT, h))
+        {
+            if (_wcsicmp(GetTreeItemPath(h).c_str(), tag.c_str()) != 0) continue;
+            const bool was = g_app.isRevealing;
+            g_app.isRevealing = true; // 選択の変化で開き直さない
+            TreeView_SelectItem(hwnd, h);
+            TreeView_EnsureVisible(hwnd, h);
+            g_app.isRevealing = was;
+            return;
+        }
 }
 
 void SelectBookshelfNode(const std::wstring& tag)
 {
     HWND hwnd = g_app.wnd.hwndTree;
-    if (g_treeMode != 1 || !hwnd) return;
+    if (!IsShelfTreeMode(g_treeMode) || !hwnd) return;
     auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
     HTREEITEM root = next(TVGN_ROOT, nullptr);
     HTREEITEM found = nullptr;
@@ -1198,7 +1256,7 @@ void UpdateTreePathInfo(const std::vector<std::wstring>& paths)
     auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
     auto update = [&](HTREEITEM h) {
         std::wstring path = GetTreeItemPath(h);
-        if (path.compare(0, 5, L"ITEM:") == 0) path = path.substr(5);
+        if (path.compare(0, 5, L"ITEM:") == 0) path = OuterArchivePath(path.substr(5));
         if (!changed.count(ToLowerW(path))) return false;
         const PathInfo info = GetPathInfo(path);
         SetTreeItemMissing(hwnd, h, !info.exists);
@@ -1217,7 +1275,7 @@ void UpdateTreePathInfo(const std::vector<std::wstring>& paths)
     {
         for (HTREEITEM h = next(TVGN_CHILD, g_hFavoritesRoot); h; h = next(TVGN_NEXT, h)) update(h);
     }
-    else if (g_treeMode == 1)
+    else if (IsShelfTreeMode(g_treeMode))
     {
         bool any = false;
         HTREEITEM root = next(TVGN_ROOT, nullptr);
@@ -1233,43 +1291,8 @@ void ReloadBookshelfTree()
 {
     const bool was = g_app.isRevealing;
     g_app.isRevealing = true;
-    ShowBookshelfTree();
+    ShowShelfTree(g_treeMode == 3 ? 3 : 1);
     g_app.isRevealing = was;
-}
-
-void ReloadBookshelfTreeKeepView()
-{
-    HWND hwnd = g_app.wnd.hwndTree;
-    if (g_treeMode != 1 || !hwnd) return;
-    auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
-    const HTREEITEM sel = TreeView_GetSelection(hwnd);
-    const std::wstring tag = sel ? GetTreeItemPath(sel) : L"";
-    const HTREEITEM selParent = sel ? next(TVGN_PARENT, sel) : nullptr;
-    const std::wstring parentTag = selParent ? GetTreeItemPath(selParent) : L"";
-    const int pos = GetScrollPos(hwnd, SB_VERT);
-
-    ShelfViewHold(true);
-    ReloadBookshelfTree();
-    ShelfViewHold(false);
-
-    // 同じ棚の同じ行を選び直す（星の棚から移って無くなっていれば、選ばない）
-    if (parentTag.compare(0, 4, L"CAT:") == 0)
-        for (HTREEITEM cat = next(TVGN_CHILD, next(TVGN_ROOT, nullptr)); cat; cat = next(TVGN_NEXT, cat))
-        {
-            if (GetTreeItemPath(cat) != parentTag) continue;
-            for (HTREEITEM h = next(TVGN_CHILD, cat); h; h = next(TVGN_NEXT, h))
-            {
-                if (GetTreeItemPath(h) != tag) continue;
-                const bool was = g_app.isRevealing;
-                g_app.isRevealing = true; // 選択の変化で開かない
-                TreeView_SelectItem(hwnd, h);
-                g_app.isRevealing = was;
-                break;
-            }
-            break;
-        }
-    else if (tag.compare(0, 4, L"CAT:") == 0) SelectBookshelfNode(tag);
-    SendMessageW(hwnd, WM_VSCROLL, MAKEWPARAM(SB_THUMBPOSITION, pos), 0);
 }
 
 // 右クリックした項目が、棚に直接入っているものなら、その棚の id
@@ -1282,14 +1305,14 @@ std::wstring ShelfIdOfTreeItem(HTREEITEM hItem)
     return tag.compare(0, 4, L"CAT:") == 0 ? tag.substr(4) : L"";
 }
 
-// 履歴（2）・★（3）: ツリーを隠し、左に一覧（ListView）を出すモードにする
-static void ShowListTree(int mode)
+// 履歴: ツリーを隠し、左に一覧（ListView）を出すモードにする
+void ShowHistoryTree()
 {
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
 
     // 本棚モードから離れる前に展開状態を保存
-    if (g_treeMode == 1)
+    if (IsShelfTreeMode(g_treeMode))
         SaveBookshelfExpandState();
     if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
@@ -1297,7 +1320,7 @@ static void ShowListTree(int mode)
     // 絞り込んで刈った形や本棚の中身なら、残しても使えないので空にする。履歴と★の間の行き来では残したまま
     const bool keep = (g_treeMode == 0 && g_treeFilterLower.empty()) || (IsListTreeMode(g_treeMode) && g_normalTreeKept);
     ResetTreeFilterForModeChange();
-    g_treeMode = mode;
+    g_treeMode = 2;
     g_normalTreeKept = keep;
     if (keep) return;
 
@@ -1307,9 +1330,6 @@ static void ShowListTree(int mode)
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
 }
-
-void ShowHistoryTree() { ShowListTree(2); }
-void ShowStarsTree() { ShowListTree(3); }
 
 // 通常ツリーの展開状態を保存（モード切替前に呼ぶ）
 void SaveNormalTreeState()
@@ -1805,10 +1825,10 @@ void RefreshTree()
     if (!hwnd) return;
     ForgetFilterListing(); // 作り直す指示（F5・改名など）は、ディスクの今の中身で作る
 
-    if (g_treeMode == 1)
+    if (IsShelfTreeMode(g_treeMode))
     {
-        // 本棚モード: ShowBookshelfTreeが展開状態を自動保存/復元
-        ShowBookshelfTree();
+        // 本棚・★モード: ShowShelfTreeが展開状態を自動保存/復元
+        ReloadBookshelfTree();
         return;
     }
     if (IsListTreeMode(g_treeMode)) { g_normalTreeKept = false; return; } // 履歴・★モードはツリー不使用。戻る時に作り直す
@@ -1831,7 +1851,7 @@ void SetTreeFilter(const std::wstring& text)
     if (lower == g_treeFilterLower) return;
     HWND hwnd = g_app.wnd.hwndTree;
 
-    if (g_treeMode == 1)
+    if (IsShelfTreeMode(g_treeMode))
     {
         g_treeFilterLower = lower;
         ReloadBookshelfTree();
@@ -1879,7 +1899,7 @@ void ShowNormalTree()
     if (g_treeMode == 0) return; // 既に通常モード
 
     // 本棚モードから離れる前に展開状態を保存
-    if (g_treeMode == 1)
+    if (IsShelfTreeMode(g_treeMode))
         SaveBookshelfExpandState();
     if (!ShelfViewIsArchive()) ShelfViewClose(false); // 本棚画面は本棚モードの間だけ（書庫の中身の並びはどのモードでも出す）
 
@@ -2011,6 +2031,13 @@ void SelectTreePath(const std::wstring& target)
     if (!hwnd || path.empty()) return;
 
     g_app.isRevealing = true;
+
+    if (g_treeMode == 3)
+    {
+        SelectOpenStarNode();
+        g_app.isRevealing = false;
+        return;
+    }
 
     // 本棚モード: "ITEM:パス" タグでノードを直接検索
     if (g_treeMode == 1)

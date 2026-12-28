@@ -1,9 +1,6 @@
 #include "bookshelf.h"
 #include "bookshelf_format.h"
 #include "path_moved.h"
-#include "rating_logic.h"
-#include "settings.h"
-#include <unordered_map>
 #include <unordered_set>
 #include "natural_sort.h"
 #include "utils.h"
@@ -17,10 +14,6 @@
 #include "filelist.h"
 
 static std::vector<BookshelfCategory> g_categories;
-static std::unordered_map<std::wstring, int> g_ratings; // 小文字のパス → 星の数（棚から作る控え）
-static bool g_ratingsStale = true;                      // 棚が変わったので、次に聞かれた時に作り直す
-static std::vector<BookshelfCategory> g_plainShelves;   // 星の棚を除いた写し（設定で星をオフにしている時に見せる）
-static bool g_plainStale = true;
 
 static std::wstring GetBookshelfPath()
 {
@@ -60,7 +53,6 @@ void BookshelfSave()
 void BookshelfLoad()
 {
     g_categories.clear();
-    g_ratingsStale = g_plainStale = true;
     const std::wstring json = ReadFileToWString(GetBookshelfPath());
     if (json.empty()) return;
     const bool complete = ParseBookshelf(json, g_categories);
@@ -85,24 +77,14 @@ static void ChangeShelves(Fn fn)
         }
     }
     fn();
-    g_ratingsStale = g_plainStale = true;
     SaveShelves();
 }
 
 // === CRUD操作 ===
 
-const std::vector<BookshelfCategory>& BookshelfGetCategories()
-{
-    if (GetCachedSettings().starRating) return g_categories;
-    if (g_plainStale)
-    {
-        g_plainShelves.clear();
-        for (const auto& c : g_categories)
-            if (!RatingOfShelfId(c.id)) g_plainShelves.push_back(c);
-        g_plainStale = false;
-    }
-    return g_plainShelves;
-}
+void BookshelfChange(const std::function<void(std::vector<BookshelfCategory>&)>& fn) { ChangeShelves([&] { fn(g_categories); }); }
+
+const std::vector<BookshelfCategory>& BookshelfGetCategories() { return g_categories; }
 
 std::wstring BookshelfAddCategory(const std::wstring& name, const std::wstring& source)
 {
@@ -136,11 +118,6 @@ void BookshelfRenameCategory(const std::wstring& id, const std::wstring& newName
 void BookshelfAddItems(const std::wstring& categoryId, const std::vector<BookshelfItem>& items)
 {
     if (items.empty()) return;
-    if (const int rating = RatingOfShelfId(categoryId)) // 星の棚に入るのは、いつも1つだけ
-    {
-        ChangeShelves([&] { for (auto& item : items) ApplyRating(g_categories, item, rating); });
-        return;
-    }
     ChangeShelves([&] {
         for (auto& cat : g_categories)
         {
@@ -189,35 +166,9 @@ bool BookshelfRenamePath(const std::wstring& oldPath, const std::wstring& newPat
     return true;
 }
 
-void BookshelfSetRating(const std::wstring& path, int rating)
-{
-    if (path.empty()) return;
-    ChangeShelves([&] { ApplyRating(g_categories, { path.substr(path.find_last_of(L'\\') + 1), path }, rating); });
-}
-
-int BookshelfRatingOf(const std::wstring& path)
-{
-    if (!GetCachedSettings().starRating) return 0;
-    if (g_ratingsStale)
-    {
-        g_ratings.clear();
-        for (const auto& cat : g_categories)
-            if (const int r = RatingOfShelfId(cat.id))
-                for (const auto& item : cat.items) g_ratings[ToLowerW(item.path)] = r;
-        g_ratingsStale = false;
-    }
-    if (path.empty() || g_ratings.empty()) return 0;
-    const auto it = g_ratings.find(ToLowerW(path));
-    return it == g_ratings.end() ? 0 : it->second;
-}
-
 void BookshelfClear()
 {
-    const bool keepRatings = !GetCachedSettings().starRating; // 隠している星の棚は、見えないまま消さない
-    ChangeShelves([&] {
-        g_categories.erase(std::remove_if(g_categories.begin(), g_categories.end(),
-            [&](const BookshelfCategory& c) { return !keepRatings || !RatingOfShelfId(c.id); }), g_categories.end());
-    });
+    ChangeShelves([] { g_categories.clear(); });
 }
 
 std::vector<std::wstring> BookshelfFindShelves(const std::wstring& path)
@@ -267,7 +218,6 @@ void BookshelfSyncStart(HWND notify)
     auto job = std::make_unique<ShelfSyncJob>();
     for (const auto& cat : g_categories)
     {
-        if (RatingOfShelfId(cat.id)) continue; // 星の棚は、付けた物だけ
         const std::wstring src = cat.source.empty() ? ShelfInferSource(cat) : cat.source;
         if (!src.empty()) job->entries.push_back({ cat.id, src });
     }
@@ -298,7 +248,6 @@ bool BookshelfSyncApply(LPARAM result)
         std::vector<BookshelfCategory> latest;
         if (!json.empty() && ParseBookshelf(json, latest)) g_categories = std::move(latest);
     }
-    g_ratingsStale = g_plainStale = true;
     bool changed = false;
     for (const auto& e : job->entries)
         for (auto& cat : g_categories)

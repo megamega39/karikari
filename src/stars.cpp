@@ -3,8 +3,13 @@
 #include "archive.h"
 #include "media.h"
 #include "utils.h"
+#include "rating_logic.h"
+#include "i18n.h"
+#include <unordered_map>
 
 static StarsData g_data;
+static std::unordered_map<std::wstring, int> g_ratings; // 小文字のパス → 星の数（表紙を描く時に何度も聞くので控える）
+static bool g_ratingsStale = true;
 
 static std::wstring GetStarsPath()
 {
@@ -30,7 +35,6 @@ bool StarsHas(const std::wstring& path)
 void StarsRemove(const std::wstring& path)
 {
     g_data.items.erase(std::remove_if(g_data.items.begin(), g_data.items.end(), SamePath(path)), g_data.items.end());
-    PruneStarCategories(g_data);
     StarsSave();
 }
 
@@ -38,7 +42,6 @@ void StarsRemoveMany(const std::vector<std::wstring>& paths)
 {
     for (const auto& p : paths)
         g_data.items.erase(std::remove_if(g_data.items.begin(), g_data.items.end(), SamePath(p)), g_data.items.end());
-    PruneStarCategories(g_data);
     StarsSave();
 }
 
@@ -55,93 +58,90 @@ void StarsClear()
     StarsSave();
 }
 
-bool StarsToggle(const std::wstring& path)
+int StarsRatingOf(const std::wstring& path)
 {
-    if (path.empty()) return false;
-    if (StarsHas(path)) { StarsRemove(path); return false; }
+    if (g_ratingsStale)
+    {
+        g_ratings.clear();
+        for (const auto& e : g_data.items)
+            if (e.rating > 0) g_ratings[ToLowerW(e.path)] = e.rating;
+        g_ratingsStale = false;
+    }
+    if (path.empty() || g_ratings.empty()) return 0;
+    const auto it = g_ratings.find(ToLowerW(path));
+    return it == g_ratings.end() ? 0 : it->second;
+}
 
+static StarEntry NewEntry(const std::wstring& path, int rating)
+{
     StarEntry e;
+    e.rating = rating;
     e.path = path;
     e.name = IsInnerArchivePlace(path) ? ArchivePlaceName(path) : path.substr(path.find_last_of(L'\\') + 1);
     e.entryType = IsArchiveFile(path) ? L"archive" : IsMediaFile(path) ? L"media" : L"image";
     SYSTEMTIME st;
     GetSystemTime(&st);
     SystemTimeToFileTime(&st, &e.accessTime);
-    g_data.items.insert(g_data.items.begin(), std::move(e)); // 未分類に入る
+    return e;
+}
+
+void StarsSetRating(const std::wstring& path, int rating)
+{
+    if (path.empty() || rating < 0 || rating > kMaxRating) return;
+    if (StarEntry* e = Find(path)) e->rating = rating;
+    else g_data.items.insert(g_data.items.begin(), NewEntry(path, rating));
     StarsSave();
-    return true;
 }
 
 const std::vector<StarEntry>& StarsGetAll() { return g_data.items; }
-std::vector<const StarEntry*> StarsInDisplayOrder() { return StarsDisplayOrder(g_data); }
-const std::vector<StarCategory>& StarsGetCategories() { return g_data.categories; }
+std::vector<const StarEntry*> StarsInDisplayOrder(int only) { return StarsDisplayOrder(g_data, only); }
 
-std::wstring StarsCategoryOf(const std::wstring& path)
+std::vector<BookshelfCategory> StarsAsShelves()
 {
-    const StarEntry* e = Find(path);
-    return e ? e->cat : L"";
-}
-
-std::wstring StarsCategoryName(const std::wstring& id)
-{
-    for (auto& c : g_data.categories)
-        if (c.id == id) return c.name;
-    return L"";
-}
-
-std::wstring StarsAddCategory(const std::wstring& name)
-{
-    // 重ならない id（作った順の番号）
-    int n = 1;
-    for (;;)
+    std::vector<BookshelfCategory> shelves;
+    for (int r = kMaxRating; r >= 0; r--)
     {
-        std::wstring id = L"c" + std::to_wstring(n++);
-        if (std::none_of(g_data.categories.begin(), g_data.categories.end(), [&id](const StarCategory& c) { return c.id == id; }))
-        {
-            g_data.categories.push_back({ id, name });
-            StarsSave();
-            return id;
-        }
+        BookshelfCategory c{ StarShelfId(r), r ? RatingText(r) : I18nGet(L"stars.unrated"), {}, L"" };
+        for (const StarEntry* e : StarsInDisplayOrder(r)) c.items.push_back({ e->name, e->path });
+        if (r > 0 || !c.items.empty()) shelves.push_back(std::move(c));
     }
-}
-
-void StarsRenameCategory(const std::wstring& id, const std::wstring& name)
-{
-    for (auto& c : g_data.categories)
-        if (c.id == id) c.name = name;
-    StarsSave();
-}
-
-void StarsRemoveCategory(const std::wstring& id)
-{
-    RemoveStarCategory(g_data, id);
-    StarsSave();
-}
-
-bool StarsMoveCategory(const std::wstring& id, const std::wstring& beforeId)
-{
-    if (!MoveStarCategory(g_data, id, beforeId)) return false;
-    StarsSave();
-    return true;
-}
-
-void StarsMoveTo(const std::wstring& path, const std::wstring& catId)
-{
-    if (StarEntry* e = Find(path)) e->cat = catId;
-    PruneStarCategories(g_data);
-    StarsSave();
+    return shelves;
 }
 
 void StarsSave()
 {
+    g_ratingsStale = true;
     WriteWStringToFile(GetStarsPath(), SerializeStars(g_data));
 }
 
 void StarsLoad()
 {
     g_data = {};
+    g_ratingsStale = true;
     const std::wstring json = ReadFileToWString(GetStarsPath());
     if (json.empty()) return;
     const bool complete = ParseStars(json, g_data);
     BackupIfUnparsed(GetStarsPath(), json, !complete);
+}
+
+void StarsMigrate()
+{
+    const auto& shelves = BookshelfGetCategories();
+    const bool ratingShelf = std::any_of(shelves.begin(), shelves.end(),
+        [](const BookshelfCategory& c) { return RatingOfShelfId(c.id) > 0; });
+    if (g_data.categories.empty() && !ratingShelf) return;
+
+    // 移す前の控え（前からあれば上書きしない）
+    for (const wchar_t* name : { L"stars", L"bookshelf" })
+    {
+        const std::wstring base = GetDataDir() + L"\\" + name;
+        CopyFileW((base + L".json").c_str(), (base + L"-before-rating.json").c_str(), TRUE);
+    }
+    BookshelfChange([](std::vector<BookshelfCategory>& cats) {
+        MigrateToRatings(g_data, cats, NewEntry);
+        StarsSave(); // 棚から消すより先に、星をこちらへ残す（途中で落ちても無くならない）
+    });
+    g_data.categories.clear();
+    PruneStarCategories(g_data);
+    StarsSave();
 }
