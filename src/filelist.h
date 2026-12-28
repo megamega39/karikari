@@ -13,6 +13,7 @@ DWORD ListFolderItems(const std::wstring& folderPath, std::vector<FileItem>& out
 void SetFolderItems(const std::wstring& folderPath, std::vector<FileItem> items);
 void PopulateListView();
 void SortFileList(int column);
+int FileListSortMark(int column); // 列見出しに出す三角。1 = 昇順（▲）、-1 = 降順（▼）、0 = 出さない
 void RebuildViewableFiles();
 void SetListItems(std::vector<FileItem> items, bool newPlace); // 一覧の全項目を設定する唯一の入口（絞り込みと索引も更新）
 // 一覧を変えて描き直し、現在位置と選択を合わせ直す。項目を変えないなら change は空でよい

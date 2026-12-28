@@ -22,6 +22,7 @@ void ThemeApplyControl(HWND hwnd); // ボタン
 void ThemeApplyEdit(HWND hwnd);
 void ThemeApplyTooltip(HWND hwnd);
 
+void ThemeAttachList(HWND hwnd); // ファイル一覧を作った時に呼ぶ。列見出しに並べ替えの三角を描く（ライトでも）
 void ThemeAttachToolbar(HWND hwnd); // 上に置いた文字の背景を、ツールバーに合わせる（ライトでも）
 void ThemeApplyToolbar(HWND hwnd);
 void ThemeAttachFilter(HWND hwnd); // 入力欄の文字を上下の中央に置く（枠も描く）

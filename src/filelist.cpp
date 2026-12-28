@@ -129,6 +129,13 @@ static void ApplyListFilter()
     RebuildViewableFiles();
 }
 
+// 列見出しの三角を描き直す
+static void RedrawSortMark()
+{
+    HWND header = g_app.wnd.hwndList ? ListView_GetHeader(g_app.wnd.hwndList) : nullptr;
+    if (header) InvalidateRect(header, nullptr, TRUE);
+}
+
 // 一覧の全項目を設定する唯一の入口。newPlace: 別の場所に移った（絞り込みと並べ替えを解除する）
 void SetListItems(std::vector<FileItem> items, bool newPlace)
 {
@@ -143,6 +150,7 @@ void SetListItems(std::vector<FileItem> items, bool newPlace)
     }
     else if (g_listSorted) SortItems(g_allFileItems);
     ApplyListFilter();
+    RedrawSortMark();
 }
 
 DWORD ListFolderItems(const std::wstring& folderPath, std::vector<FileItem>& out)
@@ -496,6 +504,12 @@ static int CompareFileItems(const FileItem& a, const FileItem& b)
     return g_sortAscending ? cmp : -cmp;
 }
 
+int FileListSortMark(int column)
+{
+    if (!g_listSorted || column != g_sortColumn) return 0;
+    return g_sortAscending ? 1 : -1;
+}
+
 void SortFileList(int column)
 {
     if (column == g_sortColumn)
@@ -511,6 +525,7 @@ void SortFileList(int column)
         SortItems(g_allFileItems);
         ApplyListFilter();
     });
+    RedrawSortMark();
 }
 
 void RebuildViewableFiles()
@@ -1120,6 +1135,7 @@ static HWND RecreateListView(HWND parent, DWORD style)
         parent, (HMENU)(UINT_PTR)IDC_LISTVIEW, hInst, nullptr);
 
     g_app.wnd.hwndList = hwnd;
+    ThemeAttachList(hwnd);
     AttachRedrawGuard(hwnd);
 
     // テーマ + フォント

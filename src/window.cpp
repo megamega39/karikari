@@ -2427,6 +2427,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         for (HWND h : { g_app.wnd.hwndFolderLabel, g_app.wnd.hwndBookshelfToolbar })
             if (h) SetWindowLongPtrW(h, GWL_STYLE, GetWindowLongPtrW(h, GWL_STYLE) | WS_CLIPSIBLINGS);
 
+        ThemeAttachList(g_app.wnd.hwndList);
         // ListViewカラム
         LVCOLUMNW lvc = {};
         lvc.mask = LVCF_TEXT | LVCF_WIDTH;

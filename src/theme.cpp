@@ -1,4 +1,5 @@
 #include "theme.h"
+#include "filelist.h"
 #include <dwmapi.h>
 #include <uxtheme.h>
 #include <vsstyle.h>
@@ -106,32 +107,73 @@ void ThemeApplyTitleBar(HWND hwnd)
         DwmSetWindowAttribute(hwnd, 19, &dark, sizeof(dark));         // 20H1 より前の番号
 }
 
-// 列見出しの通知は一覧に届く。文字色はテーマでは変わらないので、ここで指定する
+// 並べ替えた列の見出しの文字の右に、向きの三角を描く（leeyes と同じ形・大きさ。Windows 標準の印は文字の上に小さく出て目立たない）
+static void DrawSortMark(HWND header, int column, HDC hdc, const RECT& rc, bool ascending)
+{
+    wchar_t text[64] = L"";
+    HDITEMW item = {};
+    item.mask = HDI_TEXT;
+    item.pszText = text;
+    item.cchTextMax = _countof(text);
+    SendMessageW(header, HDM_GETITEMW, column, (LPARAM)&item);
+    HFONT font = (HFONT)SendMessageW(header, WM_GETFONT, 0, 0);
+    HGDIOBJ old = font ? SelectObject(hdc, font) : nullptr;
+    SIZE size = {};
+    GetTextExtentPoint32W(hdc, text, lstrlenW(text), &size);
+    if (old) SelectObject(hdc, old);
+
+    const int rows = MulDiv(6, GetDeviceCaps(hdc, LOGPIXELSY), 96);
+    const int width = rows * 2 - 1;
+    // 文字は左端から 6 px。列の右端に置くと、欄が狭い時に隠れて見えない
+    auto px = [hdc](int v) { return MulDiv(v, GetDeviceCaps(hdc, LOGPIXELSX), 96); };
+    const int left = std::min((int)rc.left + px(6) + (int)size.cx + px(12), (int)rc.right - width - px(5));
+    const int top = (rc.top + rc.bottom - rows) / 2;
+    if (left < rc.left) return;
+    HBRUSH brush = CreateSolidBrush(g_dark ? ThemeColor(ThemeRole::DimText) : RGB(128, 128, 128));
+    for (int i = 0; i < rows; i++) // 1 行ずつ 2 px 狭くする
+    {
+        const int y = ascending ? top + rows - 1 - i : top + i;
+        RECT line = { left + i, y, left + width - i, y + 1 };
+        FillRect(hdc, &line, brush);
+    }
+    DeleteObject(brush);
+}
+
+// 列見出しの通知は一覧に届く。ダークの文字色はテーマでは変わらないので、ここで指定する。並べ替えの三角もここで描く
 static LRESULT CALLBACK ListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
-    if (msg == WM_NOTIFY && g_dark)
+    if (msg == WM_NOTIFY)
     {
         auto* hdr = (NMHDR*)lParam;
-        if (hdr->code == NM_CUSTOMDRAW && hdr->hwndFrom == ListView_GetHeader(hwnd))
+        const bool files = hwnd == g_app.wnd.hwndList;
+        if ((g_dark || files) && hdr->code == NM_CUSTOMDRAW && hdr->hwndFrom == ListView_GetHeader(hwnd))
         {
             auto* cd = (NMCUSTOMDRAW*)lParam;
+            const int mark = files ? FileListSortMark((int)cd->dwItemSpec) : 0;
             if (cd->dwDrawStage == CDDS_PREPAINT) return CDRF_NOTIFYITEMDRAW;
             if (cd->dwDrawStage == CDDS_ITEMPREPAINT)
             {
-                SetTextColor(cd->hdc, ThemeColor(ThemeRole::Text));
-                return CDRF_DODEFAULT;
+                if (g_dark) SetTextColor(cd->hdc, ThemeColor(ThemeRole::Text));
+                return mark ? CDRF_NOTIFYPOSTPAINT : CDRF_DODEFAULT;
             }
+            if (cd->dwDrawStage == CDDS_ITEMPOSTPAINT && mark) DrawSortMark(hdr->hwndFrom, (int)cd->dwItemSpec, cd->hdc, cd->rc, mark > 0);
+            return CDRF_DODEFAULT;
         }
     }
     if (msg == WM_NCDESTROY) RemoveWindowSubclass(hwnd, ListProc, id);
     return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
+void ThemeAttachList(HWND hwnd)
+{
+    if (hwnd) SetWindowSubclass(hwnd, ListProc, 0x7448, 0); // 2 回呼んでも 1 つだけ付く
+}
+
 void ThemeApplyList(HWND hwnd, const wchar_t* lightTheme, COLORREF lightBk)
 {
     if (!hwnd) return;
     SetTheme(hwnd, L"DarkMode_Explorer", lightTheme);
-    SetWindowSubclass(hwnd, ListProc, 0x7448, 0);
+    ThemeAttachList(hwnd);
     if (HWND header = ListView_GetHeader(hwnd))
         SetTheme(header, L"DarkMode_ItemsView", nullptr);
     const COLORREF bk = g_dark ? ThemeColor(ThemeRole::Panel) : lightBk;
