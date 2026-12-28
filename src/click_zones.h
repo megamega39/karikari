@@ -16,7 +16,7 @@ enum class ClickZone {
 constexpr int kClickZoneCount = 21;
 
 // 操作する場所の広さ（設定 clickZoneEdge）。真ん中の段の左右の列の幅（画面の幅の %）。上下の段の高さはその 6 割
-constexpr int kClickZoneEdgeDefault = 20, kClickZoneEdgeMin = 5, kClickZoneEdgeMax = 25;
+constexpr int kClickZoneEdgeDefault = 19, kClickZoneEdgeMin = 5, kClickZoneEdgeMax = 25;
 inline int ClickZoneClampEdge(int edge)
 {
     return edge < kClickZoneEdgeMin ? kClickZoneEdgeMin : edge > kClickZoneEdgeMax ? kClickZoneEdgeMax : edge;
