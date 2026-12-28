@@ -90,29 +90,29 @@ karikari is an image, video, and audio viewer for Windows. Browse folders and ar
 
 **Search terms**: image viewer, manga, comic, archive, video
 
-## このバージョンの最新情報（1.9.2。ストアの前の版 1.8.1 からのまとめ）
+## このバージョンの最新情報（1.9.4。ストアの前の版 1.9.2 からのまとめ）
 
 **日本語**
-- 自動ページ送り（再生のボタン・A キー。間隔 1〜60 秒、シャッフルも）
-- 深い絞り込み（ツリーで選んだフォルダから下を全部探す。Ctrl+Shift+F）
-- ビューアーの下にカーソルを寄せるとページゲージ（ページの小さな絵付き）。タッチ操作に対応
-- 画面クリック操作を 13 か所に。操作する場所の広さの設定と、周りを 20 か所に増やす設定
-- 画像の EPUB、APNG・SVG・PSD、tar.gz などに対応
-- 「フォルダを本棚として追加」で作った棚が、元のフォルダの変化に合わせるように
-- 設定に「表示」タブと項目の説明。アドレスバーとステータスバーは初めは隠す
+- 画像の補正（薄い線・黄ばんだ紙・暗いスキャン・ぼやけを見やすく。E キー。初めはオフで、元のファイルは変わりません）
+- ツリーの「ネットワーク」から、NAS やほかのパソコンの共有フォルダを開けるように
+- 本や画像に ★1〜5 を付けられる星評価。★画面に星の数ごとに並びます
+- 画面の上に並ぶボタンを隠す・並べ替える
+- ビューアーを別のウィンドウに切り離せるように
+- 一番上の列のボタンの大きさの設定、シンプルモードで上のボタンの列も隠す設定
+- ファイル一覧の見出しに、並べ替えの向き（▲▼）
 
 **English**
-- Auto page turn (play button or the A key; every 1–60 seconds, with Shuffle)
-- Deep filter: search every folder below the one selected in the tree (Ctrl+Shift+F)
-- Page gauge with page previews at the bottom of the viewer; touch support
-- Screen clicks with 13 areas, an area size setting, and an option for 20 areas around the edges
-- Image-based EPUB, APNG, SVG, PSD, tar.gz and more
-- A shelf made with "Add Folder as Shelf" follows its folder
-- New "Display" tab in Settings with descriptions; the address bar and status bar are hidden at first
+- Image correction for faint lines, yellowed paper, dark scans and blurry pages (E key; off at first, and the original files are never changed)
+- Open shared folders on a NAS or other PCs from "Network" in the tree
+- Star ratings: rate books and images from 1 to 5; the star screen groups them by stars
+- Hide or rearrange the buttons at the top of the screen
+- Detach the viewer into its own window
+- Settings for the size of the top row buttons and for hiding the small button row in simple mode
+- The file list header shows the sort direction
 
 ## スクリーンショット
 
-README の画像（`sample.png`、`sample_folder.png`、`sample_simple.png` と、それぞれの `_ja`、1440x880）をそのまま使える。日本語の欄に `_ja`（ダーク）、英語の欄にもう一方（ライト）。2026-12-23 に 1.9.2 で撮り直した
+README の画像（`sample.png`、`sample_folder.png`、`sample_simple.png` と、それぞれの `_ja`、1440x880）をそのまま使える。日本語の欄に `_ja`（ダーク）、英語の欄にもう一方（ライト）。2026-12-29 に 1.9.4 で撮り直した
 
 ## 年齢区分
 
