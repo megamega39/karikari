@@ -2222,6 +2222,7 @@ void ShowSettingsDialog(HWND hwndParent)
         Label(L"corr.title", right - cw - itemX - S(12));
         GL(TX(MkButton(hDlg, right - cw, ty, cw, S(26), IDC_CORRECTION, I18nGet(L"settings.correction.open").c_str()), L"settings.correction.open"));
         ty += S(32);
+        Note(L"settings.correction.note", false);
     }
     Section(L"settings.uisection"); // バーなどを出すかどうか
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");

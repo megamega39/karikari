@@ -36,7 +36,7 @@ An image, video, and audio viewer for Windows. Navigate folders and archives int
 - **Detach the viewer** — The button at the right end of the viewer toolbar moves the viewer into its own window, so the tree and file list stay in the main window — handy with two monitors. Close that window to put the viewer back. Its position is remembered, fullscreen applies to that window only, and its toolbar appears only when the cursor is at the top
 - **File operations** — Rename (F2), delete to the Recycle Bin, copy the path, and show in Explorer
 - **Drag & drop** — Drop a file, folder or archive on the window to open it
-- **Customizable toolbars** — Choose which buttons appear in the top bar and the viewer toolbar, and drag them into the order you like, to either side. Start from "Toolbar buttons" on the "Display" tab of Settings
+- **Customizable toolbars** — Choose which buttons appear in the top bar and the viewer toolbar, and drag them into the order you like, to either side. Start from "Change the buttons at the top of the screen" on the "Display" tab of Settings
 - **Custom keybindings** — Freely assign keys, mouse buttons, the wheel, F13–F24 and media keys
 - **Multilingual** — Japanese, English, Chinese (Simplified/Traditional), Korean, Spanish, Portuguese, French, German, Russian, Vietnamese, and Thai
 
@@ -196,7 +196,7 @@ Windows 向けの画像・動画・音声ビューア。ツリービューでフ
 - **ビューアーの切り離し** — ビューアーツールバーの右端のボタンで、ビューアーを別のウィンドウに出せる。メインのウィンドウにはツリーとファイル一覧が残るので、2 画面で使う時に便利。切り離したウィンドウを閉じると元に戻る。位置は覚えていて、全画面はそのウィンドウだけ。ツールバーは一番上にカーソルを寄せた時だけ出る
 - **ファイル操作** — 名前の変更（F2）、ごみ箱への削除、パスのコピー、エクスプローラーで表示
 - **ドラッグ＆ドロップ** — ファイル・フォルダ・書庫をウィンドウに落とすと開く
-- **ツールバーの編集** — 一番上の列とビューアーのツールバーのボタンを、出す・隠す、ドラッグで並べ替え（左右の端もまたげる）。設定の「表示」タブの「ツールバーのボタン」から始める
+- **ツールバーの編集** — 一番上の列とビューアーのツールバーのボタンを、出す・隠す、ドラッグで並べ替え（左右の端もまたげる）。設定の「表示」タブの「画面の上に並ぶボタンを変える」から始める
 - **キー・マウス割り当て** — キーボード、マウスボタン、ホイール、F13～F24、メディアキーを自由にカスタマイズ可能
 - **多言語対応** — 日本語・英語・中国語（簡体/繁体）・韓国語・スペイン語・ポルトガル語・フランス語・ドイツ語・ロシア語・ベトナム語・タイ語
 
