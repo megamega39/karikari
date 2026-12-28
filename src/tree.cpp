@@ -11,6 +11,8 @@
 #include "natural_sort.h"
 #include "icon_font.h"
 #include "archive.h"
+#include "filelist.h"
+#include "media.h"
 #include "bookshelf.h"
 #include <unordered_map>
 #include <unordered_set>
@@ -48,13 +50,19 @@ static int g_genericFolderIconOpen = -1;
 
 // useFileAttrs=true: ファイルシステムにアクセスせず属性だけでアイコン取得（高速）
 // ルートレベルのドライブ・特殊フォルダは false、子フォルダ/書庫は true で呼ぶ
+// 名前だけで、開けるファイル（書庫・画像・動画・音声）と分かるか。それ以外はフォルダとみなす
+static bool LooksLikeFile(const std::wstring& path)
+{
+    return IsArchiveFile(path) || IsMediaFile(path) || IsImageFile(path);
+}
+
 static int GetIconIndex(const std::wstring& path, bool open = false, bool useFileAttrs = false)
 {
     // 属性だけで決める時は、アイコンは拡張子（フォルダかどうか）だけで決まる。パスごとに問い合わせない
-    const bool isArchive = useFileAttrs && IsArchiveFile(path);
+    const bool isFile = useFileAttrs && LooksLikeFile(path);
     std::wstring key;
     if (useFileAttrs)
-        key = L"*attr:" + (isArchive ? ToLowerW(PathFindExtensionW(path.c_str())) : std::wstring(L"<dir>"));
+        key = L"*attr:" + (isFile ? ToLowerW(PathFindExtensionW(path.c_str())) : std::wstring(L"<dir>"));
     else
         key = path;
     key += open ? L"|O" : L"|C";
@@ -69,7 +77,7 @@ static int GetIconIndex(const std::wstring& path, bool open = false, bool useFil
     {
         // ファイルシステムにアクセスせず、拡張子/属性だけでアイコンを推定（高速）
         DWORD fileAttr = FILE_ATTRIBUTE_DIRECTORY;
-        if (isArchive) fileAttr = FILE_ATTRIBUTE_NORMAL;
+        if (isFile) fileAttr = FILE_ATTRIBUTE_NORMAL;
         flags |= SHGFI_USEFILEATTRIBUTES;
         SHGetFileInfoW(path.c_str(), fileAttr, &sfi, sizeof(sfi), flags);
     }
@@ -1139,7 +1147,7 @@ bool GetTreeSortDescending() { return g_treeSortDescending; }
 static TreeSortItem MakeSortItem(const std::wstring& name, const std::wstring& path, bool waitLocal = false)
 {
     const PathInfo info = GetPathInfo(path, waitLocal); // 応答しないネットワーク・止まった HDD を待たない
-    return { name, path, info.exists ? info.isDir : !IsArchiveFile(path), info.lastWrite, info.size };
+    return { name, path, info.exists ? info.isDir : !LooksLikeFile(path), info.lastWrite, info.size };
 }
 
 // 兄弟を order の順（項目のデータ → 順位）に並べ替える。作り直さないので、選択・開閉は変わらない
