@@ -1,4 +1,5 @@
 #include "navbar.h"
+#include "toolbar_custom.h"
 #include "icon_font.h"
 #include "i18n.h"
 #include "utils.h"
@@ -30,7 +31,7 @@ static const NavButtonDef kNavButtons[] = {
     { IDM_NAV_HOVER,     L"\uE7B3", L"ホバープレビュー" },
 };
 
-// 右端に配置するボタン
+// 初めは右端に配置するボタン（並べ替えで左右を移れるので、絵は左右で同じ 1 つの一覧を使う。左の続きの番号）
 static const NavButtonDef kNavButtonsRight[] = {
     { IDM_NAV_TOGGLE_SIDEBAR, L"\uE700", L"サイドバー表示切替" },
     { IDM_NAV_SIMPLE_MODE, L"S", L"シンプルモード" },
@@ -64,6 +65,9 @@ static void RenderTextToBitmap(HDC hdcMem, HFONT hFont, const wchar_t* text, int
     }
     SelectObject(hdcMem, hOldFont);
 }
+
+static void RenderLetterToBitmap(HDC hdcScreen, const wchar_t* text, int cx, int cy, void* pBits,
+                                 BYTE tR, BYTE tG, BYTE tB, int kHeight = 23); // kHeight: 字の高さ
 
 // イメージリストをファイルキャッシュから読み込み/保存
 #include <shlobj.h>
@@ -118,58 +122,47 @@ void SaveImageListCache(HIMAGELIST hil, const wchar_t* cacheName)
     }
 }
 
-// アイコンフォントでビットマップを作成してイメージリストに追加
-static HIMAGELIST CreateIconImageList(int cx, int cy)
+// ナビバーの絵の一覧（左右で共有。kNavButtons、kNavButtonsRight の順）。disabled は灰色
+static HIMAGELIST CreateNavIconList(bool disabled)
 {
-    // キャッシュから読み込み試行（ボタンの数が変わっていたら作り直す。古い絵で並びがずれないように）
-    int expectedCount = 0;
-    for (auto& b : kNavButtons) if (b.icon) expectedCount++;
+    std::vector<const wchar_t*> icons;
+    for (auto& b : kNavButtons) if (b.icon) icons.push_back(b.icon);
+    for (auto& b : kNavButtonsRight) if (b.icon) icons.push_back(b.icon);
+
     // キャッシュは元の大きさ（100%）の絵だけ。他の大きさは毎回描く（20 個ほどなので速い）
-    const bool useCache = NavPct() == 100;
-    HIMAGELIST cached = useCache ? LoadImageListCache(IconCacheName(ThemeIsDark() ? L"navbar_icons_dark" : L"navbar_icons").c_str()) : nullptr;
-    if (cached && ImageList_GetImageCount(cached) == expectedCount) return cached;
+    const bool useCache = !disabled && NavPct() == 100;
+    const std::wstring cacheName = IconCacheName(ThemeIsDark() ? L"navbar_icons_dark" : L"navbar_icons");
+    HIMAGELIST cached = useCache ? LoadImageListCache(cacheName.c_str()) : nullptr;
+    // ボタンの数が変わっていたら作り直す（古い絵で並びがずれないように）
+    if (cached && ImageList_GetImageCount(cached) == (int)icons.size()) return cached;
     if (cached) ImageList_Destroy(cached);
-    const BYTE fg = ThemeIsDark() ? 0xD8 : 50;
-    HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 16, 4);
 
-    HFONT hFont = CreateFontW(
-        NS(27), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    const BYTE fg = disabled ? (ThemeIsDark() ? 0x58 : 180) : (ThemeIsDark() ? 0xD8 : 50);
+    const int sz = NS(36);
+    HIMAGELIST hil = ImageList_Create(sz, sz, ILC_COLOR32, (int)icons.size(), 4);
+    HFONT hFont = CreateFontW(NS(27), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH,
-        IconFontName());
-
+        ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
     HDC hdcScreen = GetDC(nullptr);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
-
-    for (auto& btn : kNavButtons)
+    for (const wchar_t* icon : icons)
     {
-        if (!btn.icon) continue;
-
         BITMAPINFO bmi = {};
         bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = cx;
-        bmi.bmiHeader.biHeight = -cy;
-        bmi.bmiHeader.biPlanes = 1;
-        bmi.bmiHeader.biBitCount = 32;
-        bmi.bmiHeader.biCompression = BI_RGB;
-
+        bmi.bmiHeader.biWidth = sz; bmi.bmiHeader.biHeight = -sz;
+        bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
         void* pBits = nullptr;
         HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
-
-        RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, cx, cy, pBits, fg, fg, fg);
-
+        // 英字は専用の描き方、PUA グリフ（U+E000〜）は Segoe Fluent Icons
+        if (icon[0] < 0xE000) RenderLetterToBitmap(hdcScreen, icon, sz, sz, pBits, fg, fg, fg, NS(23));
+        else RenderTextToBitmap(hdcMem, hFont, icon, 1, sz, sz, pBits, fg, fg, fg);
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
         DeleteObject(hbmp);
     }
-
-    DeleteDC(hdcMem);
-    ReleaseDC(nullptr, hdcScreen);
-    DeleteObject(hFont);
-
-    // キャッシュに保存（次回起動時はビットマップ生成をスキップ）
-    if (useCache) SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"navbar_icons_dark" : L"navbar_icons").c_str());
+    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen); DeleteObject(hFont);
+    if (useCache) SaveImageListCache(hil, cacheName.c_str());
     return hil;
 }
 
@@ -188,50 +181,22 @@ static void SetNavButtonSize(HWND hwnd, int width)
     SendMessageW(hwnd, TB_AUTOSIZE, 0, 0);
 }
 
-// 左の列のボタンの大きさ（設定の % を掛ける）
-static void SizeLeftNavButtons(HWND hwnd)
+// 左右のボタンの大きさ（設定の % を掛ける）。ボタンが左右を移った時にも呼ぶ
+void SizeNavBarButtons()
 {
-    // ツールバーの高さを固定
-    SetNavButtonSize(hwnd, NS(58));
+    HWND left = g_app.wnd.hwndNavBar, right = g_app.wnd.hwndNavBarRight;
+    if (left) SetNavButtonSize(left, NS(58));
+    if (right) SetNavButtonSize(right, NS(52));
     // 戻る・進むは、▼ が絵の近くに来るように詰める（cx は ▼ の分を含む）
-    for (UINT cmd : { IDM_NAV_BACK, IDM_NAV_FORWARD })
-    {
-        TBBUTTONINFOW info = {};
-        info.cbSize = sizeof(info);
-        info.dwMask = TBIF_SIZE;
-        info.cx = (WORD)NS(58);
-        SendMessageW(hwnd, TB_SETBUTTONINFOW, cmd, (LPARAM)&info);
-    }
-}
-
-// 無効時用イメージリスト（グレーアウト表示）
-static HIMAGELIST CreateDisabledImageList()
-{
-    const BYTE gray = ThemeIsDark() ? 0x58 : 180;
-    const int sz = NS(36);
-    HIMAGELIST hilDisabled = ImageList_Create(sz, sz, ILC_COLOR32, 16, 4);
-    HFONT hFont = CreateFontW(NS(27), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
-    HDC hdcScreen = GetDC(nullptr);
-    HDC hdcMem = CreateCompatibleDC(hdcScreen);
-    for (auto& btn : kNavButtons)
-    {
-        if (!btn.icon) continue;
-        BITMAPINFO bmi = {};
-        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = sz; bmi.bmiHeader.biHeight = -sz;
-        bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
-        void* pBits = nullptr;
-        HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
-        HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
-        RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, sz, sz, pBits, gray, gray, gray);
-        SelectObject(hdcMem, hOld);
-        ImageList_Add(hilDisabled, hbmp, nullptr);
-        DeleteObject(hbmp);
-    }
-    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen); DeleteObject(hFont);
-    return hilDisabled;
+    for (HWND tb : { left, right })
+        for (UINT cmd : { IDM_NAV_BACK, IDM_NAV_FORWARD })
+        {
+            TBBUTTONINFOW info = {};
+            info.cbSize = sizeof(info);
+            info.dwMask = TBIF_SIZE;
+            info.cx = (WORD)NS(58);
+            if (tb) SendMessageW(tb, TB_SETBUTTONINFOW, cmd, (LPARAM)&info); // 無い方は何も起きない
+        }
 }
 
 HWND CreateNavBar(HWND parent, HINSTANCE hInst)
@@ -251,14 +216,11 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
     DWORD exStyle = (DWORD)SendMessageW(hwnd, TB_GETEXTENDEDSTYLE, 0, 0);
     SendMessageW(hwnd, TB_SETEXTENDEDSTYLE, 0, exStyle | TBSTYLE_EX_DRAWDDARROWS);
 
-    // イメージリスト作成・設定（ボタンサイズに合わせて32x32）
-    HIMAGELIST hil = CreateIconImageList(NS(36), NS(36));
-    SendMessageW(hwnd, TB_SETIMAGELIST, 0, (LPARAM)hil);
-
-    SendMessageW(hwnd, TB_SETDISABLEDIMAGELIST, 0, (LPARAM)CreateDisabledImageList());
+    SendMessageW(hwnd, TB_SETIMAGELIST, 0, (LPARAM)CreateNavIconList(false));
+    SendMessageW(hwnd, TB_SETDISABLEDIMAGELIST, 0, (LPARAM)CreateNavIconList(true));
 
     // ボタン追加
-    int imgIndex = 0;
+    int imgIndex = 0, seps = 0;
     for (auto& def : kNavButtons)
     {
         TBBUTTON tb = {};
@@ -266,6 +228,7 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
         {
             tb.fsStyle = BTNS_SEP;
             tb.iBitmap = 12;
+            tb.idCommand = kToolbarSepId + seps++;
         }
         else
         {
@@ -280,9 +243,7 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
         SendMessageW(hwnd, TB_ADDBUTTONS, 1, (LPARAM)&tb);
     }
 
-    SizeLeftNavButtons(hwnd);
     g_navPctBuilt = NavPct();
-
     g_app.wnd.hwndNavBar = hwnd;
     return hwnd;
 }
@@ -290,7 +251,7 @@ HWND CreateNavBar(HWND parent, HINSTANCE hInst)
 // 英字をアイコンとして描く。行の高さで中央に置くと下に寄り、小さい文字向けの補正で形も崩れるため、
 // 大きく描いて実際の範囲を測り、隣のアイコンと同じ高さに縮めて置く
 static void RenderLetterToBitmap(HDC hdcScreen, const wchar_t* text, int cx, int cy, void* pBits,
-                                 BYTE tR, BYTE tG, BYTE tB, int kHeight = 23) // kHeight: 字の高さ
+                                 BYTE tR, BYTE tG, BYTE tB, int kHeight)
 {
     static constexpr int kBig = 512;
     memset(pBits, 0, cx * cy * 4);
@@ -349,51 +310,6 @@ static void RenderLetterToBitmap(HDC hdcScreen, const wchar_t* text, int cx, int
     DeleteDC(hdc);
 }
 
-static HIMAGELIST CreateRightIconImageList(int cx, int cy)
-{
-    int expectedCount = 0;
-    for (auto& b : kNavButtonsRight) if (b.icon) expectedCount++;
-
-    const bool useCache = NavPct() == 100; // 左の列と同じく、キャッシュは元の大きさだけ
-    HIMAGELIST cached = useCache ? LoadImageListCache(IconCacheName(ThemeIsDark() ? L"navbar_right2_dark" : L"navbar_right2").c_str()) : nullptr;
-    if (cached && ImageList_GetImageCount(cached) == expectedCount) return cached;
-    if (cached) ImageList_Destroy(cached);
-
-    const BYTE fg = ThemeIsDark() ? 0xD8 : 50;
-    HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, 4, 2);
-    HFONT hFontIcon = CreateFontW(NS(27), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
-
-    HDC hdcScreen = GetDC(nullptr);
-    HDC hdcMem = CreateCompatibleDC(hdcScreen);
-    for (auto& btn : kNavButtonsRight)
-    {
-        if (!btn.icon) continue; // セパレータはスキップ
-        BITMAPINFO bmi = {};
-        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = cx;
-        bmi.bmiHeader.biHeight = -cy;
-        bmi.bmiHeader.biPlanes = 1;
-        bmi.bmiHeader.biBitCount = 32;
-        bmi.bmiHeader.biCompression = BI_RGB;
-        void* pBits = nullptr;
-        HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
-        HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
-        // 英字は専用の描き方、PUA グリフ（U+E000〜）は Segoe Fluent Icons
-        if (btn.icon[0] < 0xE000) RenderLetterToBitmap(hdcScreen, btn.icon, cx, cy, pBits, fg, fg, fg, NS(23));
-        else RenderTextToBitmap(hdcMem, hFontIcon, btn.icon, 1, cx, cy, pBits, fg, fg, fg);
-        SelectObject(hdcMem, hOld);
-        ImageList_Add(hil, hbmp, nullptr);
-        DeleteObject(hbmp);
-    }
-    DeleteDC(hdcMem);
-    ReleaseDC(nullptr, hdcScreen);
-    DeleteObject(hFontIcon);
-    if (useCache) SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"navbar_right2_dark" : L"navbar_right2").c_str());
-    return hil;
-}
-
 HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
 {
     HWND hwnd = CreateWindowExW(
@@ -407,10 +323,14 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
 
     SendMessageW(hwnd, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
 
-    HIMAGELIST hil = CreateRightIconImageList(NS(36), NS(36));
-    SendMessageW(hwnd, TB_SETIMAGELIST, 0, (LPARAM)hil);
+    // 戻る・進むを右に移した時の ▼ のため、左と同じにしておく
+    SendMessageW(hwnd, TB_SETEXTENDEDSTYLE, TBSTYLE_EX_DRAWDDARROWS, TBSTYLE_EX_DRAWDDARROWS);
+    HWND left = g_app.wnd.hwndNavBar;
+    SendMessageW(hwnd, TB_SETIMAGELIST, 0, SendMessageW(left, TB_GETIMAGELIST, 0, 0));
+    SendMessageW(hwnd, TB_SETDISABLEDIMAGELIST, 0, SendMessageW(left, TB_GETDISABLEDIMAGELIST, 0, 0));
 
-    int imgIndex = 0;
+    int imgIndex = 0, seps = 0;
+    for (auto& def : kNavButtons) if (def.icon) imgIndex++; // 絵は左の続き
     for (auto& def : kNavButtonsRight)
     {
         TBBUTTON tb = {};
@@ -418,6 +338,7 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
         {
             tb.fsStyle = BTNS_SEP;
             tb.iBitmap = 12;
+            tb.idCommand = kToolbarSepId + seps++;
         }
         else
         {
@@ -429,9 +350,9 @@ HWND CreateNavBarRight(HWND parent, HINSTANCE hInst)
         SendMessageW(hwnd, TB_ADDBUTTONS, 1, (LPARAM)&tb);
     }
 
-    SetNavButtonSize(hwnd, NS(52));
-
     g_app.wnd.hwndNavBarRight = hwnd;
+    SizeNavBarButtons();
+    ToolbarCustomAttach(ToolbarSet::Nav, left, hwnd);
     return hwnd;
 }
 
@@ -536,11 +457,16 @@ void ApplyNavBarTheme()
     };
     if (HWND tb = g_app.wnd.hwndNavBar)
     {
-        replace(tb, TB_SETIMAGELIST, CreateIconImageList(NS(36), NS(36)));
-        replace(tb, TB_SETDISABLEDIMAGELIST, CreateDisabledImageList());
+        // 左右で共有しているので、右を新しい方に替えてから、左で古い方を捨てる
+        HIMAGELIST icons = CreateNavIconList(false), gray = CreateNavIconList(true);
+        if (HWND right = g_app.wnd.hwndNavBarRight)
+        {
+            SendMessageW(right, TB_SETIMAGELIST, 0, (LPARAM)icons);
+            SendMessageW(right, TB_SETDISABLEDIMAGELIST, 0, (LPARAM)gray);
+        }
+        replace(tb, TB_SETIMAGELIST, icons);
+        replace(tb, TB_SETDISABLEDIMAGELIST, gray);
     }
-    if (HWND tb = g_app.wnd.hwndNavBarRight)
-        replace(tb, TB_SETIMAGELIST, CreateRightIconImageList(NS(36), NS(36)));
     if (HWND tb = g_app.wnd.hwndSideNav)
     {
         replace(tb, TB_SETIMAGELIST, CreateSideIconList(kSideNavButtons, false));
@@ -563,13 +489,12 @@ void ApplyNavBarScale()
     if (pct == g_navPctBuilt) return;
     g_navPctBuilt = pct;
     ApplyNavBarTheme(); // 絵を今の大きさで作り直す
-    if (HWND tb = g_app.wnd.hwndNavBar) SizeLeftNavButtons(tb);
-    if (HWND tb = g_app.wnd.hwndNavBarRight) SetNavButtonSize(tb, NS(52));
+    SizeNavBarButtons();
 }
 
 void NavUpdateButtons()
 {
-    for (HWND tb : { g_app.wnd.hwndNavBar, g_app.wnd.hwndSideNav })
+    for (HWND tb : { g_app.wnd.hwndNavBar, g_app.wnd.hwndNavBarRight, g_app.wnd.hwndSideNav })
     {
         if (!tb) continue;
         SendMessageW(tb, TB_ENABLEBUTTON, IDM_NAV_BACK, MAKELONG(!g_app.nav.historyBack.empty(), 0));

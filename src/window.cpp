@@ -6,6 +6,7 @@
 #include "file_utils.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
+#include "toolbar_custom.h"
 #include "command.h"
 #include <windowsx.h>
 #include "shelfview.h"
@@ -533,6 +534,12 @@ static UiVisibility CurrentUiVisibility()
     return v;
 }
 
+bool AnyToolbarInUse()
+{
+    const UiVisibility v = CurrentUiVisibility();
+    return v.navBar || v.viewerToolbar;
+}
+
 // 今回の配置で動いた・表示された部品。最後にまとめて描き直す
 static std::vector<HWND> g_placedChildren;
 
@@ -794,13 +801,7 @@ void LayoutChildren(HWND hwndParent)
         if (g_app.wnd.hwndNavBarRight)
         {
             // 右ツールバーの幅を実測（セパレータ有無やボタン数に依存しない）
-            int btnCount = (int)SendMessageW(g_app.wnd.hwndNavBarRight, TB_BUTTONCOUNT, 0, 0);
-            if (btnCount > 0)
-            {
-                RECT rc = {};
-                if (SendMessageW(g_app.wnd.hwndNavBarRight, TB_GETITEMRECT, btnCount - 1, (LPARAM)&rc))
-                    rightW = rc.right + 4;
-            }
+            rightW = ToolbarVisibleRect(g_app.wnd.hwndNavBarRight).right + 4;
             PlaceChild(g_app.wnd.hwndNavBarRight, clientW - rightW, y, rightW, kNavBarH);
         }
         PlaceChild(g_app.wnd.hwndNavBar, 0, y, clientW - rightW, kNavBarH);
@@ -1007,19 +1008,15 @@ void LayoutChildren(HWND hwndParent)
 
     // --- 右: ツールバー（左右2分割） ---
     auto GetToolbarWidth = [](HWND tb) -> int {
-        int count = (int)SendMessageW(tb, TB_BUTTONCOUNT, 0, 0);
-        if (count <= 0) return 200;
-        RECT rc = {};
-        if (!SendMessageW(tb, TB_GETITEMRECT, count - 1, (LPARAM)&rc))
-            return 200;
-        return rc.right + 4;
+        const int right = ToolbarVisibleRect(tb).right;
+        return right > 0 ? right + 4 : kViewerToolbarH; // 全部移す・隠すをしても、右クリックとドラッグの行き先を残す
     };
 
     // ツールバーはボタンを上詰めで並べるので、ボタンが帯の上下の中央に来るように窓を下げて置く
     auto PlaceViewerToolbar = [&](HWND tb, int x, int w) {
         int y = paneY, h = kViewerToolbarH;
-        RECT rc = {};
-        if (SendMessageW(tb, TB_GETITEMRECT, 0, (LPARAM)&rc))
+        const RECT rc = ToolbarVisibleRect(tb); // 先頭のボタンは隠れている事がある
+        if (!IsRectEmpty(&rc))
         {
             const int offset = kViewerToolbarH / 2 - (rc.top + rc.bottom) / 2;
             if (offset > 0) { y += offset; h -= 2 * offset; }
@@ -1136,6 +1133,7 @@ static void UpdateToolbarPeek(HWND hwnd)
         const bool inPane = under && GetAncestor(under, GA_ROOT) == pane;
         want = inPane && PtInRect(&g_tbBand, tp) && !(pane == hwnd && g_navPeek && PtInRect(&g_navBand, cp));
         if (!want && g_tbPeek && busy()) want = true;
+        if (ToolbarArranging()) want = true; // 編集中は出したまま
     }
     if (want == g_tbPeek) return;
     g_tbPeek = want;
@@ -1481,38 +1479,21 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         return label;
     };
 
-    if ((pnm->hwndFrom == g_app.wnd.hwndNavBar || pnm->hwndFrom == g_app.wnd.hwndNavBarRight ||
+    if ((IsNavBar(pnm->hwndFrom) ||
          pnm->hwndFrom == g_app.wnd.hwndSideNav || pnm->hwndFrom == g_app.wnd.hwndSideNavRight)
         && pnm->code == TBN_GETINFOTIPW)
     {
         auto* tip = (LPNMTBGETINFOTIPW)pnm;
-        std::wstring s;
-        switch (tip->iItem)
-        {
-        case IDM_NAV_BACK:      s = TipWithKey(I18nGet(L"nav.back"), L"nav_back"); break;
-        case IDM_NAV_FORWARD:   s = TipWithKey(I18nGet(L"nav.forward"), L"nav_forward"); break;
-        case IDM_NAV_UP:        s = TipWithKey(I18nGet(L"nav.up"), L"nav_up"); break;
-        case IDM_NAV_REFRESH:   s = TipWithKey(I18nGet(L"nav.refresh"), L"refresh"); break;
-        case IDM_NAV_BOOKSHELF: s = TipWithKey(I18nGet(L"ui.bookshelf"), L"bookshelf"); break;
-        case IDM_NAV_HISTORY:   s = TipWithKey(I18nGet(L"ui.history"), L"history"); break;
-        case IDM_NAV_STARS:     s = TipWithKey(I18nGet(L"ui.stars"), L"stars"); break;
-        case IDM_NAV_LIST:     s = TipWithKey(I18nGet(L"nav.list"), L"list_view"); break;
-        case IDM_NAV_GRID:      s = TipWithKey(I18nGet(L"nav.grid"), L"grid_view"); break;
-        case IDM_NAV_HOVER:     s = TipWithKey(I18nGet(L"nav.hover"), L"hover_preview"); break;
-        case IDM_NAV_SETTINGS:  s = TipWithKey(I18nGet(L"ui.settings"), L"settings"); break;
-        case IDM_NAV_HELP:      s = TipWithKey(I18nGet(L"ui.help"), L"help"); break;
-        case IDM_NAV_TOGGLE_BARS: s = TipWithKey(I18nGet(L"nav.toggle_bars"), L"toggle_bars"); break;
-        case IDM_NAV_TOGGLE_SIDEBAR: s = TipWithKey(I18nGet(L"nav.toggle_sidebar"), L"toggle_sidebar"); break;
-        case IDM_NAV_SIMPLE_MODE: s = TipWithKey(I18nGet(L"menu.simple_mode"), L"simple_mode"); break;
-        case IDM_NAV_SIMPLE_VIEWER_TB: s = TipWithKey(I18nGet(L"nav.simple_viewertb"), L"simple_viewer_toolbar"); break;
-        }
+        const wchar_t *action, *label;
+        const std::wstring s = ToolbarArranging() && IsNavBar(pnm->hwndFrom) ? I18nGet(L"toolbar.arrangetip")
+            : ToolbarItemName(tip->iItem, action, label) ? TipWithKey(I18nGet(label), action) : L"";
         if (!s.empty() && tip->pszText && tip->cchTextMax > 0)
             wcsncpy_s(tip->pszText, tip->cchTextMax, s.c_str(), _TRUNCATE);
         return;
     }
 
     // 自動ページ送りのボタンの右クリック: 間隔を選ぶ
-    if (pnm->hwndFrom == g_app.wnd.hwndViewerTbRight && pnm->code == NM_RCLICK
+    if (IsViewerBar(pnm->hwndFrom) && pnm->code == NM_RCLICK && !ToolbarArranging()
         && ((LPNMMOUSE)pnm)->dwItemSpec == IDM_VIEW_SLIDESHOW)
     {
         POINT pt;
@@ -1521,40 +1502,33 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         return;
     }
 
+    // ツールバーの編集中の右クリック: ボタンを選ぶ（普段は、間違えて押した時に邪魔なので出さない）
+    if (ToolbarArranging() && pnm->code == NM_RCLICK && (IsNavBar(pnm->hwndFrom) || IsViewerBar(pnm->hwndFrom)))
+    {
+        POINT pt = ((LPNMMOUSE)pnm)->pt;
+        ClientToScreen(pnm->hwndFrom, &pt);
+        ToolbarCustomMenu(pt, IsNavBar(pnm->hwndFrom) ? ToolbarSet::Nav : ToolbarSet::Viewer);
+        return;
+    }
+
     // ビューアーツールバー ツールチップ
-    if ((pnm->hwndFrom == g_app.wnd.hwndViewerTbLeft || pnm->hwndFrom == g_app.wnd.hwndViewerTbRight) && pnm->code == TBN_GETINFOTIPW)
+    if (IsViewerBar(pnm->hwndFrom) && pnm->code == TBN_GETINFOTIPW)
     {
         auto* tip = (LPNMTBGETINFOTIPW)pnm;
+        const wchar_t *action, *label;
         std::wstring s;
-        switch (tip->iItem)
+        if (ToolbarArranging()) s = I18nGet(L"toolbar.arrangetip");
+        else if (ToolbarItemName(ToolbarCommand(tip->iItem), action, label))
         {
-        case IDM_VIEW_FIRST:      s = TipWithKey(I18nGet(L"kb.first_page"), L"first_page"); break;
-        case IDM_VIEW_PREV:       s = TipWithKey(I18nGet(L"kb.prev_page"), L"prev_page"); break;
-        case IDM_VIEW_NEXT:       s = TipWithKey(I18nGet(L"kb.next_page"), L"next_page"); break;
-        case IDM_VIEW_LAST:       s = TipWithKey(I18nGet(L"kb.last_page"), L"last_page"); break;
-        case IDM_VIEW_FIT_WINDOW: s = TipWithKey(I18nGet(L"kb.fit_window"), L"fit_window"); break;
-        case IDM_VIEW_FIT_WIDTH:  s = TipWithKey(I18nGet(L"kb.fit_width"), L"fit_width"); break;
-        case IDM_VIEW_FIT_HEIGHT: s = TipWithKey(I18nGet(L"kb.fit_height"), L"fit_height"); break;
-        case IDM_VIEW_ORIGINAL:   s = TipWithKey(I18nGet(L"kb.original"), L"original_size"); break;
-        case IDM_VIEW_ZOOMIN:     s = TipWithKey(I18nGet(L"kb.zoom_in"), L"zoom_in"); break;
-        case IDM_VIEW_ZOOMOUT:    s = TipWithKey(I18nGet(L"kb.zoom_out"), L"zoom_out"); break;
-        case IDM_VIEW_AUTO:       s = TipWithKey(I18nGet(L"kb.view_auto"), L"view_auto"); break;
-        case IDM_VIEW_SINGLE:     s = TipWithKey(I18nGet(L"kb.view_single"), L"view_single"); break;
-        case IDM_VIEW_SPREAD:     s = TipWithKey(I18nGet(L"kb.view_spread"), L"view_spread"); break;
-        case IDM_VIEW_BINDING:    s = TipWithKey(I18nGet(L"kb.binding"), L"toggle_binding"); break;
-        case IDM_VIEW_ROTATE_CW:  s = TipWithKey(I18nGet(L"kb.rotate"), L"rotate_cw"); break;
-        case IDM_VIEW_KEEP_ZOOM:  s = TipWithKey(I18nGet(L"settings.keepzoom"), L"keep_zoom"); break;
-        case IDM_VIEW_ENLARGE:    s = TipWithKey(I18nGet(L"settings.enlarge"), L"toggle_enlarge"); break;
-        case IDM_VIEW_ARCHIVE_LIST: s = TipWithKey(I18nGet(L"settings.archivelist"), L"toggle_archive_list"); break;
-        case IDM_VIEW_CLICK_ZONES: s = TipWithKey(I18nGet(L"settings.clickzones"), L"toggle_click_zones"); break;
-        case IDM_VIEW_SLIDESHOW:  s = TipWithKey(I18nGet(L"kb.slideshow"), L"slideshow") + L" \u2014 " + I18nGet(L"slideshow.tip"); break;
-        case IDM_VIEW_DETACH:     s = TipWithKey(I18nGet(IsViewerDetached() ? L"viewer.attach" : L"viewer.detach"), L"detach_viewer"); break;
+            if (tip->iItem == IDM_VIEW_DETACH && IsViewerDetached()) label = L"viewer.attach";
+            s = TipWithKey(I18nGet(label), action);
+            if (tip->iItem == IDM_VIEW_SLIDESHOW) s += L" \u2014 " + I18nGet(L"slideshow.tip");
         }
         if (!s.empty())
             wcsncpy_s(tip->pszText, tip->cchTextMax, s.c_str(), _TRUNCATE);
         return;
     }
-    if (pnm->hwndFrom == g_app.wnd.hwndNavBar)
+    if (IsNavBar(pnm->hwndFrom))
     {
         if (pnm->code == TBN_DROPDOWN)
         {
@@ -2682,7 +2656,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
             g_app.viewer.viewMode = s.viewMode;
             g_app.viewer.isRTL = s.isRTL;
-            ApplyPageButtonOrder(s.reversePageButtons);
+            ToolbarCustomReload();
             if (s.scaleMode >= 0 && s.scaleMode <= 3)
                 g_app.viewer.scaleMode = (ScaleMode)s.scaleMode;
         }
@@ -2726,7 +2700,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     case WM_SIZE:
         LayoutChildren(hwnd);
+        ToolbarArrangeFollow();
         return 0;
+
+    case WM_MOVE:
+        ToolbarArrangeFollow();
+        break;
 
     case WM_KEYDOWN:
         HandleKeyDown(hwnd, wParam);
@@ -2806,7 +2785,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             return 0;
         }
-        HandleCommand(hwnd, LOWORD(wParam));
+        HandleCommand(hwnd, IsViewerBar((HWND)lParam) ? ToolbarCommand(LOWORD(wParam)) : LOWORD(wParam));
         return 0;
 
     case WM_NOTIFY:
@@ -2826,12 +2805,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 return ThemeListDraw((NMLVCUSTOMDRAW*)pnm);
         }
         if (ThemeIsDark() && pnm->code == NM_CUSTOMDRAW &&
-            (pnm->hwndFrom == g_app.wnd.hwndNavBar || pnm->hwndFrom == g_app.wnd.hwndNavBarRight ||
-             pnm->hwndFrom == g_app.wnd.hwndViewerTbLeft || pnm->hwndFrom == g_app.wnd.hwndViewerTbRight ||
+            (IsNavBar(pnm->hwndFrom) || IsViewerBar(pnm->hwndFrom) ||
              pnm->hwndFrom == g_app.wnd.hwndSideNav || pnm->hwndFrom == g_app.wnd.hwndSideNavRight))
             return ThemeToolbarDraw((NMTBCUSTOMDRAW*)pnm);
         // TBN_DROPDOWNはTBDDRET_DEFAULTを返す必要がある
-        if (pnm->hwndFrom == g_app.wnd.hwndNavBar && pnm->code == TBN_DROPDOWN)
+        if (IsNavBar(pnm->hwndFrom) && pnm->code == TBN_DROPDOWN)
         {
             HandleNotify(hwnd, pnm);
             return TBDDRET_DEFAULT;

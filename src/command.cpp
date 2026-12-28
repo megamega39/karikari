@@ -3,6 +3,7 @@
 #include "shell_open.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
+#include "toolbar_custom.h"
 #include "context_menu.h"
 #include "bookshelf.h"
 #include "navbar.h"
@@ -350,8 +351,7 @@ void HandleCommand(HWND hwnd, UINT cmd)
     case IDM_NAV_HOVER:
     {
         g_app.hoverPreviewEnabled = !g_app.hoverPreviewEnabled;
-        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HOVER,
-                     MAKELONG(g_app.hoverPreviewEnabled, 0));
+        NavBarCheck(IDM_NAV_HOVER, g_app.hoverPreviewEnabled);
         if (!g_app.hoverPreviewEnabled && g_app.hwndHoverPreview)
         {
             DestroyWindow(g_app.hwndHoverPreview);
@@ -525,13 +525,9 @@ void HandleCommand(HWND hwnd, UINT cmd)
     UpdateViewerToolbarState();
 
     // ナビバー（とシンプルモードの小さなツールバー）の本棚・履歴・★ボタンのハイライト更新
-    for (HWND tb : { g_app.wnd.hwndNavBar, g_app.wnd.hwndSideNav })
-    {
-        if (!tb) continue;
-        SendMessageW(tb, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(GetTreeMode() == 1, 0));
-        SendMessageW(tb, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(GetTreeMode() == 2, 0));
-        SendMessageW(tb, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(GetTreeMode() == 3, 0));
-    }
+    NavBarCheck(IDM_NAV_BOOKSHELF, GetTreeMode() == 1);
+    NavBarCheck(IDM_NAV_HISTORY, GetTreeMode() == 2);
+    NavBarCheck(IDM_NAV_STARS, GetTreeMode() == 3);
 }
 
 static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused);
@@ -1229,6 +1225,7 @@ bool PreDispatchInput(const MSG& msg)
 
     HWND main = g_app.wnd.hwndMain;
     if (!main || !IsAppRootWindow(GetAncestor(msg.hwnd, GA_ROOT)) || !IsWindowEnabled(main)) return false; // 切り離したビューアーの窓も
+    if (ToolbarArrangeInput(msg)) return true;
     if (HandleGestureInput(msg)) return true;
 
     auto xCode = [&msg] { return GET_XBUTTON_WPARAM(msg.wParam) == XBUTTON1 ? MouseCode::X1 : MouseCode::X2; };

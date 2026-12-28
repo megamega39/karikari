@@ -13,6 +13,7 @@
 #include "hover_preview.h"
 #include "theme.h"
 #include "viewer_toolbar.h"
+#include "toolbar_custom.h"
 #include "update_check.h"
 #include "gesture_overlay.h"
 #include "modal_loop.h"
@@ -135,6 +136,8 @@ bool LoadSettings(AppSettings& s)
     JsonGetInt(json, L"navBarScale", s.navBarScale);
     JsonGetInt(json, L"theme", s.theme);
     JsonGetString(json, L"treeSortMode", s.treeSortMode);
+    JsonGetString(json, L"navBarButtons", s.navBarButtons);
+    JsonGetString(json, L"viewerToolbarButtons", s.viewerToolbarButtons);
     JsonGetBool(json, L"treeSortDescending", s.treeSortDescending);
     JsonGetInt(json, L"viewMode", s.viewMode);
     JsonGetBool(json, L"isRTL", s.isRTL);
@@ -256,6 +259,8 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"navBarScale\": " + std::to_wstring(s.navBarScale) + L",\n";
     json += L"  \"theme\": " + std::to_wstring(s.theme) + L",\n";
     json += L"  \"treeSortMode\": \"" + EscapeJsonPath(s.treeSortMode) + L"\",\n";
+    json += L"  \"navBarButtons\": \"" + EscapeJsonPath(s.navBarButtons) + L"\",\n";
+    json += L"  \"viewerToolbarButtons\": \"" + EscapeJsonPath(s.viewerToolbarButtons) + L"\",\n";
     json += L"  \"treeSortDescending\": " + std::wstring(s.treeSortDescending ? L"true" : L"false") + L",\n";
     json += L"  \"viewMode\": " + std::to_wstring(s.viewMode) + L",\n";
     json += L"  \"isRTL\": " + std::wstring(s.isRTL ? L"true" : L"false") + L",\n";
@@ -430,6 +435,7 @@ enum {
     IDC_NAVBAR_SCALE = 283, // ナビバーのボタンの大きさ（%）
     IDC_SIMPLE_HIDE_SIDENAV = 284, // シンプルモードで上の小さなボタンの列も隠す
     IDC_STAR_RATING = 285, // 5 段階の星を使う
+    IDC_EDIT_TOOLBARS = 286, // ツールバーのボタンの編集を始める
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -1451,6 +1457,7 @@ static void CloseSettingsDialog(HWND hDlg)
     g_hTab = nullptr;
 }
 
+static bool g_editToolbars = false; // 閉じた後、ツールバーの編集を始める
 static int g_themeOnOpen = ThemeLight; // キャンセルで戻す先
 static bool g_addressOnOpen = true;    // キャンセルで戻す先（アドレスバーの表示）
 static bool g_statusOnOpen = true;     // キャンセルで戻す先（ステータスバーの表示）
@@ -1665,6 +1672,10 @@ static void UpdateSettingsTexts(HWND hDlg)
         const int bw = SettingsButtonWidth(hDlg, L"settings.thumbdiskclear", 90);
         resize(IDC_THUMB_DISK_CLEAR, btn.right - bw, bw);
         resize(IDC_THUMB_DISK_USED, -1, btn.right - bw - used.left - MulDiv(12, g_settingsDpi, 96));
+        GetWindowRect(GetDlgItem(hDlg, IDC_EDIT_TOOLBARS), &btn);
+        MapWindowPoints(nullptr, hDlg, (LPPOINT)&btn, 2);
+        const int ew = SettingsButtonWidth(hDlg, L"toolbar.edit", 90);
+        resize(IDC_EDIT_TOOLBARS, btn.right - ew, ew);
     }
     RedrawWindow(hDlg, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
@@ -1858,6 +1869,13 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         {
             RemoveKeyFromSelection(hDlg);
         }
+        else if (LOWORD(wParam) == IDC_EDIT_TOOLBARS)
+        {
+            // この画面を開いたままだと後ろのツールバーに触れないので、保存して閉じてから始める
+            g_editToolbars = true;
+            SendMessageW(hDlg, WM_COMMAND, IDOK, 0);
+            return TRUE;
+        }
         else if (LOWORD(wParam) == IDC_THUMB_DISK_CLEAR)
         {
             const std::wstring text = InsertName(I18nGet(L"settings.thumbdiskclearconfirm"), FormatFileSizeUtil(ThumbDiskUsage()));
@@ -1955,7 +1973,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             if (langChanged) I18nSetLang(s.language);
             InvalidateSettingsCache();
             if (ThemeSetMode(s.theme)) ApplyThemeToMainWindow();
-            ApplyPageButtonOrder(s.reversePageButtons);
             ApplyFontSize(s.fontSize);
             ApplyNavBarScale(); // 列の高さが変わるので、下の LayoutChildren より前に
             ApplyThumbnailSize(s.thumbnailSize);
@@ -2181,6 +2198,14 @@ void ShowSettingsDialog(HWND hwndParent)
     Note(L"settings.fontsize.note", false);
     NumberOf(IDC_NAVBAR_SCALE, L"settings.navbarscale");
     Note(L"settings.navbarscale.note", false);
+    {
+        const int bw = SettingsButtonWidth(hDlg, L"toolbar.edit", 90);
+        Label(L"settings.toolbarbuttons", right - bw - itemX - S(12));
+        HWND edit = GL(TX(MkButton(hDlg, right - bw, ty, bw, S(26), IDC_EDIT_TOOLBARS, I18nGet(L"toolbar.edit").c_str()), L"toolbar.edit"));
+        EnableWindow(edit, AnyToolbarInUse()); // どちらも隠している時は、編集する物が見えない
+        ty += S(32);
+        Note(L"settings.toolbarbuttons.note", false);
+    }
     Section(L"settings.uisection"); // バーなどを出すかどうか
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
     Check(IDC_SHOW_STATUS, L"settings.showstatus");
@@ -2333,10 +2358,12 @@ void ShowSettingsDialog(HWND hwndParent)
     ShowWindow(hDlg, SW_SHOW);
     EnableWindow(hwndParent, FALSE);
 
+    g_editToolbars = false;
     RunModalLoop(hDlg, true);
 
     EnableWindow(hwndParent, TRUE);
     SetForegroundWindow(hwndParent);
+    if (g_editToolbars && !IsWindow(hDlg)) ToolbarArrangeBegin();
 
     // フォント解放。アプリの終了で抜けた時は画面が残っていて、まだ使っている
     if (!IsWindow(hDlg))

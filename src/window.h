@@ -29,4 +29,4 @@ extern HFONT g_uiFont;
 extern HFONT g_uiFontBold;
 extern HTREEITEM g_treeRClickItem;
 extern bool g_treeEditAllowed;
-
+bool AnyToolbarInUse(); // ナビバーかビューアーのツールバーを使う配置か（カーソルを寄せた時だけ出す設定も含む）

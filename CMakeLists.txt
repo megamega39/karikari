@@ -50,6 +50,7 @@ add_executable(karikari WIN32
     src/hover_preview.cpp
     src/context_menu.cpp
     src/viewer_toolbar.cpp
+    src/toolbar_custom.cpp
     src/slideshow.cpp
     src/deep_search.cpp
     src/edit_menu.cpp
@@ -150,6 +151,7 @@ if(BUILD_TESTS)
         tests/test_thumb_cache.cpp
         tests/test_thumb_disk.cpp
         tests/test_viewer_toolbar_fit.cpp
+        tests/test_toolbar_layout.cpp
         tests/test_sharp.cpp
         tests/test_text_format.cpp
         tests/test_click_zones.cpp

@@ -1,4 +1,5 @@
 #include "rating.h"
+#include "toolbar_custom.h"
 #include "archive_utils.h"
 #include "i18n.h"
 #include "icon_font.h"
@@ -90,6 +91,9 @@ static LRESULT CALLBACK RatingBarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
     };
     switch (msg)
     {
+    case WM_NCHITTEST:
+        if (ToolbarArranging()) return HTTRANSPARENT; // 並べ替え中は、下のツールバーがつかむ
+        break;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT:
     {

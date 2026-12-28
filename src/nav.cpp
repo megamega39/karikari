@@ -3,6 +3,7 @@
 #include "natural_sort.h"
 #include "task_pool.h"
 #include "navbar.h"
+#include "toolbar_custom.h"
 #include "nav_utils.h"
 #include "file_utils.h"
 #include "filelist.h"
@@ -287,12 +288,9 @@ void EnterBookshelfMode()
         g_app.isRevealing = true;
         ShowBookshelfTree();
         g_app.isRevealing = was;
-        if (g_app.wnd.hwndNavBar)
-        {
-            SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(TRUE, 0));
-            SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(FALSE, 0));
-            SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(FALSE, 0));
-        }
+        NavBarCheck(IDM_NAV_BOOKSHELF, true);
+        NavBarCheck(IDM_NAV_HISTORY, false);
+        NavBarCheck(IDM_NAV_STARS, false);
         LayoutChildren(g_app.wnd.hwndMain); // ツリーの見出し（本棚・全削除）を出す
     }
 }
@@ -309,12 +307,9 @@ void EnterStarsMode()
     g_app.isRevealing = true;
     ShowStarsTree();
     g_app.isRevealing = was;
-    if (g_app.wnd.hwndNavBar)
-    {
-        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_BOOKSHELF, MAKELONG(FALSE, 0));
-        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_HISTORY, MAKELONG(FALSE, 0));
-        SendMessageW(g_app.wnd.hwndNavBar, TB_CHECKBUTTON, IDM_NAV_STARS, MAKELONG(TRUE, 0));
-    }
+    NavBarCheck(IDM_NAV_BOOKSHELF, false);
+    NavBarCheck(IDM_NAV_HISTORY, false);
+    NavBarCheck(IDM_NAV_STARS, true);
     LayoutChildren(g_app.wnd.hwndMain);
 }
 

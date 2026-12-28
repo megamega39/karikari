@@ -2,6 +2,7 @@
 #include "detach.h"
 #include "archive_utils.h"
 #include "viewer_toolbar_fit.h"
+#include "toolbar_custom.h"
 #include <vector>
 #include "theme.h"
 #include "icon_font.h"
@@ -135,10 +136,6 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
     return hil;
 }
 
-// セパレータインデックス
-static int g_pageCounterSepIndex = -1;  // 左TB内
-static int g_zoomLabelSepIndex = -1;    // 右TB内
-static int g_ratingSepIndex = -1;       // 右TB内（5 段階の星）
 static HWND g_ratingBar = nullptr;
 
 struct VBtnDef { int type; UINT cmd; int imgIdx; int sepWidth; };
@@ -147,7 +144,7 @@ static HWND CreateToolbarBase(HWND parent, HINSTANCE hInst, UINT id, HIMAGELIST 
 {
     HWND hwnd = CreateWindowExW(
         0, TOOLBARCLASSNAMEW, nullptr,
-        WS_CHILD | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
+        WS_CHILD | WS_CLIPCHILDREN /* 重ねた数字や星を、ボタンの描き直しで消さない */ | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS
         | CCS_NODIVIDER | CCS_NOPARENTALIGN | CCS_NORESIZE,
         0, 0, 0, 0,
         parent, (HMENU)(UINT_PTR)id, hInst, nullptr);
@@ -157,23 +154,15 @@ static HWND CreateToolbarBase(HWND parent, HINSTANCE hInst, UINT id, HIMAGELIST 
     return hwnd;
 }
 
-// 区切りの番号。TB_HIDEBUTTON で組と一緒に隠せるように、左から順に kSepIdBase, +1, ... を付ける
-constexpr UINT kSepIdBase = 9000;
-constexpr UINT kRatingId = 9100; // 5 段階の星の場所
-
-static void AddToolbarButtons(HWND hwnd, const VBtnDef* btns, int count,
-                               int* pLabelSepIdx1 = nullptr, int* pLabelSepIdx2 = nullptr)
+static void AddToolbarButtons(HWND hwnd, const VBtnDef* btns, int count)
 {
-    int labelCount = 0, sepCount = 0;
+    int sepCount = 0;
     for (int i = 0; i < count; i++)
     {
         TBBUTTON tb = {};
-        if (btns[i].type == 1) { tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth; tb.idCommand = kSepIdBase + sepCount++; }
+        if (btns[i].type == 1) { tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth; tb.idCommand = kToolbarSepId + sepCount++; }
         else if (btns[i].type == 2) {
             tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth; tb.idCommand = btns[i].cmd;
-            if (labelCount == 0 && pLabelSepIdx1) *pLabelSepIdx1 = i;
-            else if (labelCount == 1 && pLabelSepIdx2) *pLabelSepIdx2 = i;
-            labelCount++;
         }
         else { tb.iBitmap = btns[i].imgIdx; tb.idCommand = btns[i].cmd; tb.fsState = TBSTATE_ENABLED; tb.fsStyle = BTNS_BUTTON; }
         SendMessageW(hwnd, TB_ADDBUTTONS, 1, (LPARAM)&tb);
@@ -190,13 +179,12 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     static const VBtnDef leftBtns[] = {
         { 0, IDM_VIEW_FIRST, 0, 0 },   // |<
         { 0, IDM_VIEW_PREV,  1, 0 },   // <
-        { 2, 0,              0, 90 },  // ページカウンター
+        { 2, kToolbarPageId, 0, 90 },  // ページカウンター
         { 0, IDM_VIEW_NEXT,  2, 0 },   // >
         { 0, IDM_VIEW_LAST,  3, 0 },   // >|
     };
-    g_pageCounterSepIndex = -1;
     HWND hLeft = CreateToolbarBase(parent, hInst, IDC_VIEWER_TOOLBAR, hil);
-    AddToolbarButtons(hLeft, leftBtns, _countof(leftBtns), &g_pageCounterSepIndex);
+    AddToolbarButtons(hLeft, leftBtns, _countof(leftBtns));
 
     g_app.wnd.hwndPageCounter = CreateWindowExW(
         0, L"STATIC", L"0 / 0",
@@ -221,7 +209,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_ROTATE_CW,  15, 0 },
         { 1, 0,                    0, 8 },
         { 0, IDM_VIEW_ZOOMIN,      8, 0 },
-        { 2, 0,                    0, 60 },  // ズーム率
+        { 2, kToolbarZoomId,       0, 60 },  // ズーム率
         { 0, IDM_VIEW_ZOOMOUT,     9, 0 },
         { 0, IDM_VIEW_KEEP_ZOOM,  16, 0 },
         { 1, 0,                    0, 8 },
@@ -229,16 +217,15 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_SINGLE,     11, 0 },
         { 0, IDM_VIEW_SPREAD,     12, 0 },
         { 1, 0,                    0, 8 },
-        { 2, kRatingId,            0, kRatingBarWidth }, // 5 段階の星
+        { 2, kToolbarRatingId,            0, kRatingBarWidth }, // 5 段階の星
         { 1, 0,                    0, 8 },
         { 0, IDM_VIEW_ARCHIVE_LIST, 18, 0 },
         { 0, IDM_VIEW_CLICK_ZONES, 21, 0 },
         { 0, IDM_VIEW_SLIDESHOW,  22, 0 },
         { 0, IDM_VIEW_DETACH,     23, 0 },
     };
-    g_zoomLabelSepIndex = -1;
     HWND hRight = CreateToolbarBase(parent, hInst, IDC_VIEWER_TOOLBAR + 1, hil);
-    AddToolbarButtons(hRight, rightBtns, _countof(rightBtns), &g_zoomLabelSepIndex, &g_ratingSepIndex);
+    AddToolbarButtons(hRight, rightBtns, _countof(rightBtns));
     g_ratingBar = CreateRatingBar(hRight, hInst);
 
     g_app.wnd.hwndZoomLabel = CreateWindowExW(
@@ -250,6 +237,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     // クリックでズームリセット（STATICの親がツールバーなのでサブクラスで転送）
     SetWindowSubclass(g_app.wnd.hwndZoomLabel, [](HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
         UINT_PTR, DWORD_PTR) -> LRESULT {
+        if (msg == WM_NCHITTEST && ToolbarArranging()) return HTTRANSPARENT; // 並べ替え中は、下のツールバーがつかむ
         if (msg == WM_LBUTTONUP)
             SendMessageW(g_app.wnd.hwndMain, WM_COMMAND, IDM_VIEW_ZOOM_RESET, 0);
         else if (msg == WM_RBUTTONUP) // 右クリックで拡大率の固定を切り替える（鍵のボタンと同じ）
@@ -275,6 +263,8 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         SendMessageW(hRight, TB_SETBUTTONINFOW, cmd, (LPARAM)&tbi);
     }
 
+    ToolbarCustomAttach(ToolbarSet::Viewer, hLeft, hRight);
+
     // 初期状態を設定
     UpdateViewerToolbarState();
 }
@@ -292,99 +282,55 @@ void ApplyViewerToolbarTheme()
     if (g_ratingBar) InvalidateRect(g_ratingBar, nullptr, FALSE);
 }
 
-void ApplyPageButtonOrder(bool reverse)
-{
-    HWND tb = g_app.wnd.hwndViewerTbLeft;
-    if (!tb) return;
-    const UINT normal[] = { IDM_VIEW_FIRST, IDM_VIEW_PREV, IDM_VIEW_NEXT, IDM_VIEW_LAST };
-    const int index[] = { 0, 1, 3, 4 }; // 2 はページ数
-    for (int i = 0; i < 4; i++)
-        SendMessageW(tb, TB_SETCMDID, index[i], reverse ? normal[3 - i] : normal[i]);
-}
-
-// 窓が狭い時は、右の組のボタンを使う回数が少ない組から隠す（順は viewer_toolbar_fit.h）。
-// 右の組の区切りは左から 9000（拡大の後）・9001（回転の後）・9002（鍵の後）・9003（見開きの後）
+// 窓が狭い時は、ボタンを使う回数が少ない組から隠す（順は viewer_toolbar_fit.h）。
+// 区切りは、隣り合うボタンが無くなれば一緒に消える（toolbar_layout.h）
 static const std::vector<UINT> kHideGroups[kViewerHideGroups] = {
-    { IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES, IDM_VIEW_SLIDESHOW },                            // ①（★との間の区切りは残す）
-    { IDM_VIEW_BINDING, IDM_VIEW_ROTATE_CW, kSepIdBase + 1 },                   // ②
+    { IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES, IDM_VIEW_SLIDESHOW },                            // ①
+    { IDM_VIEW_BINDING, IDM_VIEW_ROTATE_CW },                   // ②
     { IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL, IDM_VIEW_ENLARGE }, // ③ ウィンドウに合わせるは残す
     { IDM_VIEW_KEEP_ZOOM },                                                     // ④
-    { IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, kSepIdBase + 2 },        // ⑤
+    { IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD },      // ⑤
 };
-
-// ボタン1つの幅（区切りは自分の幅、ボタンはツールバーのボタンの幅）
-static int ToolbarItemWidth(HWND tb, UINT id)
-{
-    const int index = (int)SendMessageW(tb, TB_COMMANDTOINDEX, id, 0);
-    TBBUTTON b = {};
-    if (index < 0 || !SendMessageW(tb, TB_GETBUTTON, index, (LPARAM)&b)) return 0;
-    if (b.fsStyle & BTNS_SEP) return b.iBitmap;
-    return LOWORD(SendMessageW(tb, TB_GETBUTTONSIZE, 0, 0));
-}
-
-static int ToolbarMaxWidth(HWND tb)
-{
-    SIZE sz = {};
-    SendMessageW(tb, TB_GETMAXSIZE, 0, (LPARAM)&sz);
-    return sz.cx;
-}
 
 void FitViewerToolbar(int available)
 {
-    HWND left = g_app.wnd.hwndViewerTbLeft, right = g_app.wnd.hwndViewerTbRight;
-    if (!left || !right) return;
-    // 5 段階の星は、設定でオフなら右隣の区切り（9004）と一緒に隠す
+    if (!g_app.wnd.hwndViewerTbRight) return;
+    // 5 段階の星は、設定でオフなら隠す
     const bool stars = GetCachedSettings().starRating;
-    if ((SendMessageW(right, TB_ISBUTTONHIDDEN, kRatingId, 0) != 0) == stars)
-        for (UINT id : { kRatingId, kSepIdBase + 4 }) SendMessageW(right, TB_HIDEBUTTON, id, MAKELONG(!stars, 0));
-    if (g_ratingBar) ShowWindow(g_ratingBar, stars ? SW_SHOWNA : SW_HIDE);
-    // 全部出した時の右の組の幅 = 今の幅 + 今隠れている物の幅
-    int rightFull = ToolbarMaxWidth(right);
-    int groupW[kViewerHideGroups] = {};
-    for (int g = 0; g < kViewerHideGroups; g++)
-        for (UINT id : kHideGroups[g])
-        {
-            const int w = ToolbarItemWidth(right, id);
-            groupW[g] += w;
-            if (SendMessageW(right, TB_ISBUTTONHIDDEN, id, 0)) rightFull += w;
-        }
-    const int hide = ViewerGroupsToHide(available, ToolbarMaxWidth(left), rightFull, groupW, 8);
-    for (int g = 0; g < kViewerHideGroups; g++)
-        for (UINT id : kHideGroups[g])
-        {
-            const bool want = g < hide;
-            if ((SendMessageW(right, TB_ISBUTTONHIDDEN, id, 0) != 0) != want) // 変わる物だけ（ちらつかせない）
-                SendMessageW(right, TB_HIDEBUTTON, id, MAKELONG(want, 0));
-        }
+    auto hiddenAt = [stars](int groups) {
+        return [stars, groups](UINT id) {
+            if (id == kToolbarRatingId && !stars) return true;
+            for (int g = 0; g < groups; g++)
+                if (std::find(kHideGroups[g].begin(), kHideGroups[g].end(), id) != kHideGroups[g].end()) return true;
+            return false;
+        };
+    };
+    int width[kViewerHideGroups + 1];
+    for (int n = 0; n <= kViewerHideGroups; n++) width[n] = ToolbarWidthFor(ToolbarSet::Viewer, hiddenAt(n));
+    ToolbarApplyVisible(ToolbarSet::Viewer, hiddenAt(ViewerGroupsToHide(available, width, 8)));
+}
+
+// ツールバーの中の子の窓を、その場所の区切りに合わせる。区切りが左右どちらにあってもよい。隠れていれば一緒に隠す
+static void PlaceToolbarChild(HWND child, UINT id)
+{
+    if (!child) return;
+    for (HWND tb : { g_app.wnd.hwndViewerTbLeft, g_app.wnd.hwndViewerTbRight })
+    {
+        RECT rc = {};
+        if (!tb || SendMessageW(tb, TB_COMMANDTOINDEX, id, 0) < 0) continue;
+        if (GetParent(child) != tb) SetParent(child, tb);
+        const bool shown = !SendMessageW(tb, TB_ISBUTTONHIDDEN, id, 0) && SendMessageW(tb, TB_GETRECT, id, (LPARAM)&rc);
+        if (shown) MoveWindow(child, rc.left, rc.top + 2, rc.right - rc.left, rc.bottom - rc.top - 4, TRUE);
+        ShowWindow(child, shown ? SW_SHOWNA : SW_HIDE);
+        return;
+    }
 }
 
 void LayoutViewerToolbarLabels()
 {
-    // ページカウンター（左TB内）
-    if (g_app.wnd.hwndPageCounter && g_app.wnd.hwndViewerTbLeft && g_pageCounterSepIndex >= 0)
-    {
-        RECT rc;
-        SendMessageW(g_app.wnd.hwndViewerTbLeft, TB_GETITEMRECT, g_pageCounterSepIndex, (LPARAM)&rc);
-        MoveWindow(g_app.wnd.hwndPageCounter, rc.left, rc.top + 2,
-                   rc.right - rc.left, rc.bottom - rc.top - 4, TRUE);
-    }
-
-    // ズーム率（右TB内）
-    if (g_app.wnd.hwndZoomLabel && g_app.wnd.hwndViewerTbRight && g_zoomLabelSepIndex >= 0)
-    {
-        RECT rc;
-        SendMessageW(g_app.wnd.hwndViewerTbRight, TB_GETITEMRECT, g_zoomLabelSepIndex, (LPARAM)&rc);
-        MoveWindow(g_app.wnd.hwndZoomLabel, rc.left, rc.top + 2,
-                   rc.right - rc.left, rc.bottom - rc.top - 4, TRUE);
-    }
-
-    // 5 段階の星（右TB内）
-    if (g_ratingBar && g_app.wnd.hwndViewerTbRight && g_ratingSepIndex >= 0)
-    {
-        RECT rc;
-        SendMessageW(g_app.wnd.hwndViewerTbRight, TB_GETITEMRECT, g_ratingSepIndex, (LPARAM)&rc);
-        MoveWindow(g_ratingBar, rc.left, rc.top + 2, rc.right - rc.left, rc.bottom - rc.top - 4, TRUE);
-    }
+    PlaceToolbarChild(g_app.wnd.hwndPageCounter, kToolbarPageId);
+    PlaceToolbarChild(g_app.wnd.hwndZoomLabel, kToolbarZoomId);
+    PlaceToolbarChild(g_ratingBar, kToolbarRatingId);
 }
 
 void UpdatePageCounter(int current, int total)
@@ -403,15 +349,17 @@ void UpdateZoomLabel()
     SetWindowTextW(g_app.wnd.hwndZoomLabel, buf);
 }
 
-// 右ツールバーのボタン押下状態を更新（スケールモード、表示モード、綴じ方向）
+// ボタン押下状態を更新（スケールモード、表示モード、綴じ方向）
 void UpdateViewerToolbarState()
 {
-    HWND tb = g_app.wnd.hwndViewerTbRight;
-    if (!tb) return;
+    if (!g_app.wnd.hwndViewerTbRight) return;
 
-    auto SetChecked = [tb](UINT cmd, bool checked) {
-        SendMessageW(tb, TB_CHECKBUTTON, cmd, MAKELONG(checked, 0));
+    // ボタンは左右どちらの窓にもありうるので、両方に送る（無い方は何も起きない）
+    auto Send = [](UINT msg, UINT cmd, LPARAM lParam) {
+        SendMessageW(g_app.wnd.hwndViewerTbLeft, msg, cmd, lParam);
+        SendMessageW(g_app.wnd.hwndViewerTbRight, msg, cmd, lParam);
     };
+    auto SetChecked = [&Send](UINT cmd, bool checked) { Send(TB_CHECKBUTTON, cmd, MAKELONG(checked, 0)); };
 
     // スケールモード
     SetChecked(IDM_VIEW_FIT_WINDOW, g_app.viewer.scaleMode == FitWindow);
@@ -421,7 +369,7 @@ void UpdateViewerToolbarState()
 
     // 小さい画像も拡大（効くのは「ウィンドウに合わせる」の時だけなので、それ以外は灰色）
     SetChecked(IDM_VIEW_ENLARGE, GetCachedSettings().enlargeSmallImages);
-    SendMessageW(tb, TB_ENABLEBUTTON, IDM_VIEW_ENLARGE, MAKELONG(g_app.viewer.scaleMode == FitWindow, 0));
+    Send(TB_ENABLEBUTTON, IDM_VIEW_ENLARGE, MAKELONG(g_app.viewer.scaleMode == FitWindow, 0));
 
     // 表示モード
     SetChecked(IDM_VIEW_AUTO,   g_app.viewer.viewMode == 0);
@@ -445,11 +393,11 @@ void UpdateViewerToolbarState()
     tbi.cbSize = sizeof(tbi);
     tbi.dwMask = TBIF_IMAGE;
     tbi.iImage = g_app.viewer.isRTL ? 14 : 13;  // 14=←, 13=→
-    SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_BINDING, (LPARAM)&tbi);
+    Send(TB_SETBUTTONINFOW, IDM_VIEW_BINDING, (LPARAM)&tbi);
 
     // ビューアーの切り離し: 切り離している時は「戻す」の絵
     tbi.iImage = IsViewerDetached() ? 24 : 23;
-    SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_DETACH, (LPARAM)&tbi);
+    Send(TB_SETBUTTONINFOW, IDM_VIEW_DETACH, (LPARAM)&tbi);
 
     UpdateRatingBar();
 }
