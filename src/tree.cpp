@@ -1,4 +1,5 @@
 #include "tree.h"
+#include "rating_logic.h"
 #include "archive_utils.h"
 #include "path_info.h"
 #include "natural_sort.h"
@@ -1102,8 +1103,7 @@ void ShowBookshelfTree()
     std::vector<size_t> catOrder(cats.size());
     for (size_t i = 0; i < cats.size(); i++) catOrder[i] = i;
     std::sort(catOrder.begin(), catOrder.end(), [&](size_t a, size_t b) {
-        int cmp = NaturalPathCompare(cats[a].name, cats[b].name);
-        return sortDesc ? cmp > 0 : cmp < 0;
+        return ShelfCategoryLess(cats[a], cats[b], sortDesc);
     });
 
     for (size_t ci : catOrder)
@@ -1118,7 +1118,8 @@ void ShowBookshelfTree()
         if (filtering && !catHit && !anyShown) continue;
 
         std::wstring catTag = L"CAT:" + cat.id;
-        HTREEITEM hCat = InsertTreeItemWithIcon(hwnd, hRoot, cat.name, catTag, anyShown, folderIcon, folderIconOpen);
+        HTREEITEM hCat = InsertTreeItemWithIcon(hwnd, hRoot,
+            RatingOfShelfId(cat.id) ? cat.name + L" (" + std::to_wstring(cat.items.size()) + L")" : cat.name, catTag, anyShown, folderIcon, folderIconOpen);
         if (catHit) SetTreeItemBold(hwnd, hCat);
 
         // アイテムをソート順にコピー
@@ -1234,6 +1235,41 @@ void ReloadBookshelfTree()
     g_app.isRevealing = true;
     ShowBookshelfTree();
     g_app.isRevealing = was;
+}
+
+void ReloadBookshelfTreeKeepView()
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (g_treeMode != 1 || !hwnd) return;
+    auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
+    const HTREEITEM sel = TreeView_GetSelection(hwnd);
+    const std::wstring tag = sel ? GetTreeItemPath(sel) : L"";
+    const HTREEITEM selParent = sel ? next(TVGN_PARENT, sel) : nullptr;
+    const std::wstring parentTag = selParent ? GetTreeItemPath(selParent) : L"";
+    const int pos = GetScrollPos(hwnd, SB_VERT);
+
+    ShelfViewHold(true);
+    ReloadBookshelfTree();
+    ShelfViewHold(false);
+
+    // 同じ棚の同じ行を選び直す（星の棚から移って無くなっていれば、選ばない）
+    if (parentTag.compare(0, 4, L"CAT:") == 0)
+        for (HTREEITEM cat = next(TVGN_CHILD, next(TVGN_ROOT, nullptr)); cat; cat = next(TVGN_NEXT, cat))
+        {
+            if (GetTreeItemPath(cat) != parentTag) continue;
+            for (HTREEITEM h = next(TVGN_CHILD, cat); h; h = next(TVGN_NEXT, h))
+            {
+                if (GetTreeItemPath(h) != tag) continue;
+                const bool was = g_app.isRevealing;
+                g_app.isRevealing = true; // 選択の変化で開かない
+                TreeView_SelectItem(hwnd, h);
+                g_app.isRevealing = was;
+                break;
+            }
+            break;
+        }
+    else if (tag.compare(0, 4, L"CAT:") == 0) SelectBookshelfNode(tag);
+    SendMessageW(hwnd, WM_VSCROLL, MAKEWPARAM(SB_THUMBPOSITION, pos), 0);
 }
 
 // 右クリックした項目が、棚に直接入っているものなら、その棚の id

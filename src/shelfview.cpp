@@ -18,6 +18,7 @@
 #include "path_info.h"
 #include "stars.h"
 #include "history.h"
+#include "rating.h"
 #include <uxtheme.h>
 #include <algorithm>
 #include <commctrl.h>
@@ -65,6 +66,7 @@ constexpr UINT_PTR kSaveSizeTimer = 0x5353; // 大きさを変え終えてから
 static int g_coverBase = 0; // サムネイルの幅（96 DPI で）。0 ならまだ設定から読んでいない
 static unsigned g_tick = 0;
 static int g_coverW = 0, g_coverH = 0;
+static bool g_hold = false;      // ShelfViewHold
 static int g_minSpacingX = 0, g_spacingY = 0, g_spacingX = 0; // 表紙の間隔（横は幅に合わせて広げる）
 
 // === 表紙を作る作業スレッド ===
@@ -227,6 +229,64 @@ static void FitSpacing()
     ListView_Arrange(g_list, LVA_DEFAULT);
 }
 
+// === 表紙の星 ===
+// 星を付けられる行なら、そのパス（棚の表紙・書庫の中の物は空）
+static std::wstring RatablePath(int row)
+{
+    if (row < 0 || row >= (int)g_rows.size()) return L"";
+    const std::wstring& key = g_rows[row].key;
+    return key.compare(0, 4, L"CAT:") == 0 || key.find(kArchiveSep) != std::wstring::npos ? std::wstring() : key;
+}
+
+static void FillDark(HDC dc, const RECT& rc, BYTE alpha)
+{
+    HDC mem = CreateCompatibleDC(dc);
+    HBITMAP bmp = CreateCompatibleBitmap(dc, 1, 1);
+    HGDIOBJ old = SelectObject(mem, bmp);
+    SetPixel(mem, 0, 0, RGB(0, 0, 0));
+    AlphaBlend(dc, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, mem, 0, 0, 1, 1, { AC_SRC_OVER, 0, alpha, 0 });
+    SelectObject(mem, old);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+}
+
+// 星の付いている表紙の左下に、小さく「★3」と重ねる（ここでは見せるだけ。乗せて付ける形は、ユーザーの判断で外した）
+static void DrawRating(HDC dc, int row)
+{
+    const int rating = BookshelfRatingOf(RatablePath(row));
+    RECT icon = {};
+    if (rating <= 0 || !ListView_GetItemRect(g_list, row, &icon, LVIR_ICON)) return;
+    const int left = (icon.left + icon.right - g_coverW) / 2;
+    const int bottom = icon.top + MulDiv(2, GetDpiForWindow(g_list), 96) + g_coverH;
+    const std::wstring text = L"★" + std::to_wstring(rating);
+    HGDIOBJ old = SelectObject(dc, g_font ? (HGDIOBJ)g_font : GetStockObject(DEFAULT_GUI_FONT));
+    SIZE sz = {};
+    GetTextExtentPoint32W(dc, text.c_str(), (int)text.size(), &sz);
+    RECT rc = { left, bottom - sz.cy - 4, left + sz.cx + 10, bottom };
+    FillDark(dc, rc, 175);
+    const int mode = SetBkMode(dc, TRANSPARENT);
+    const COLORREF color = SetTextColor(dc, RGB(255, 200, 40));
+    DrawTextW(dc, text.c_str(), -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SetTextColor(dc, color);
+    SetBkMode(dc, mode);
+    SelectObject(dc, old);
+}
+
+void ShelfViewHold(bool hold) { g_hold = hold; }
+
+void ShelfViewRatingsChanged()
+{
+    if (g_list && g_open) InvalidateRect(g_list, nullptr, FALSE);
+}
+
+bool ShelfViewRatingTarget(std::wstring& path)
+{
+    path.clear();
+    if (!g_list || !g_open || g_archiveMode || !ShelfViewShouldShow() || !IsWindowVisible(g_list)) return false;
+    path = RatablePath(ListView_GetNextItem(g_list, -1, LVNI_FOCUSED));
+    return true;
+}
+
 // 中身が無い時の案内を自分で描く（黒い地では標準の案内の文字が見えないことがある）
 static LRESULT CALLBACK ShelfListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
@@ -336,8 +396,7 @@ static std::vector<ShelfRow> CollectRows()
         for (auto& c : BookshelfGetCategories()) cats.push_back(&c);
         const bool desc = GetTreeSortDescending();
         std::stable_sort(cats.begin(), cats.end(), [desc](const BookshelfCategory* a, const BookshelfCategory* b) {
-            const int cmp = NaturalPathCompare(a->name, b->name);
-            return desc ? cmp > 0 : cmp < 0;
+            return ShelfCategoryLess(*a, *b, desc);
         });
         for (auto* c : cats)
         {
@@ -687,6 +746,7 @@ void ShelfViewRefresh()
     }
     // ツリーを作り直すと選択が外れるので、今の階層に合わせ直す
     SelectBookshelfNode(g_categoryId.empty() ? L"BOOKSHELF_ROOT" : L"CAT:" + g_categoryId);
+    if (g_hold && !g_categoryId.empty()) return;
     // 中身が同じなら作り直さない（絵を作り直すとちらつく）
     if (SignatureOf(CollectRows()) != g_signature) Rebuild(false);
 }
@@ -892,6 +952,14 @@ bool ShelfViewNotify(LPNMHDR pnm, LRESULT& result)
                 RequestCover(row);
             }
         }
+        return true;
+    }
+    case NM_CUSTOMDRAW:
+    {
+        auto* cd = (NMLVCUSTOMDRAW*)pnm;
+        if (cd->nmcd.dwDrawStage == CDDS_PREPAINT) result = CDRF_NOTIFYITEMDRAW;
+        else if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) result = CDRF_NOTIFYPOSTPAINT;
+        else if (cd->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT) DrawRating(cd->nmcd.hdc, (int)cd->nmcd.dwItemSpec);
         return true;
     }
     case NM_CLICK: // 1回のクリックで開く

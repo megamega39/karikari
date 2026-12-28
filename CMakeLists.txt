@@ -36,6 +36,7 @@ add_executable(karikari WIN32
     src/media.cpp
     src/favorites.cpp
     src/bookshelf.cpp
+    src/rating.cpp
     src/i18n.cpp
     src/fswatcher.cpp
     src/command.cpp
@@ -162,6 +163,7 @@ if(BUILD_TESTS)
         tests/test_lzh_names.cpp
         tests/test_page_gauge.cpp
         tests/test_epub.cpp
+        tests/test_rating.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

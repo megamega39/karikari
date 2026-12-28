@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "rating.h"
 #include "initial_language.h"
 #include "window_place.h"
 #include "utils.h"
@@ -158,6 +159,7 @@ bool LoadSettings(AppSettings& s)
             s.detachedRect = { dx, dy, dx + dw, dy + dh };
     }
     JsonGetBool(json, L"pageGauge", s.pageGauge);
+    JsonGetBool(json, L"starRating", s.starRating);
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
     JsonGetBool(json, L"gestureTrail", s.gestureTrail);
     JsonGetInt(json, L"gestureButton", s.gestureButton);
@@ -295,6 +297,7 @@ bool SaveSettings(const AppSettings& s)
         json += L"  \"detachedH\": " + std::to_wstring(s.detachedRect.bottom - s.detachedRect.top) + L",\n";
     }
     json += L"  \"pageGauge\": " + std::wstring(s.pageGauge ? L"true" : L"false") + L",\n";
+    json += L"  \"starRating\": " + std::wstring(s.starRating ? L"true" : L"false") + L",\n";
     json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
     json += L"  \"gestureTrail\": " + std::wstring(s.gestureTrail ? L"true" : L"false") + L",\n";
     json += L"  \"gestureButton\": " + std::to_wstring(s.gestureButton) + L",\n";
@@ -424,6 +427,7 @@ enum {
     IDC_ZONE_MORE = 282,  // 場所を増やす
     IDC_NAVBAR_SCALE = 283, // ナビバーのボタンの大きさ（%）
     IDC_SIMPLE_HIDE_SIDENAV = 284, // シンプルモードで上の小さなボタンの列も隠す
+    IDC_STAR_RATING = 285, // 5 段階の星を使う
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -1685,6 +1689,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
     { IDC_SIMPLE_HIDE_SIDENAV, &AppSettings::simpleHideSideNav },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
+    { IDC_STAR_RATING,   &AppSettings::starRating },
     { IDC_CLICK_ZONES,   &AppSettings::clickZones },
     { IDC_ZONE_MORE,     &AppSettings::clickZonesMore },
     { IDC_GESTURE,       &AppSettings::mouseGesture },
@@ -1939,6 +1944,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             if (s.spreadThreshold > 3.0f) s.spreadThreshold = 3.0f;
 
 
+            const bool ratingChanged = s.starRating != GetCachedSettings().starRating;
             SaveSettings(s);
             SaveKeyBindings();
 
@@ -1963,6 +1969,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 LayoutChildren(g_app.wnd.hwndMain);
             }
             LayoutChildren(g_app.wnd.hwndMain); // ツールバーを重ねるか（autoHideViewerToolbar）
+            if (ratingChanged) RatingSettingChanged();
             CacheInit((size_t)s.cacheSizeMB * 1024 * 1024);
             ThumbDiskConfigure(s.thumbDiskCache, s.thumbDiskCacheMB);
             ThumbDiskTrimAsync(); // 上限を下げた時のため
@@ -2179,6 +2186,8 @@ void ShowSettingsDialog(HWND hwndParent)
     Check(IDC_SIMPLE_HIDE_SIDENAV, L"settings.simplehidesidenav");
     Note(L"settings.simplehidesidenav.note", true);
     Check(IDC_PAGE_GAUGE, L"settings.pagegauge");
+    Check(IDC_STAR_RATING, L"settings.starrating");
+    Note(L"settings.starrating.note", true);
 
     // === パフォーマンスタブ（キャッシュとサムネイルの保存。一般が長くなったので分けた） ===
     pagesBottom = std::max(pagesBottom, ty);

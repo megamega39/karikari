@@ -66,6 +66,9 @@ static void LoadJa()
         {L"dlg.stardeletecat", L"このカテゴリーを削除しますか？（中の★は未分類に戻ります）"},
         {L"status.starAdded",  L"★を付けました"},
         {L"status.starRemoved", L"★を外しました"},
+        {L"ctx.rate", L"星を付ける"},
+        {L"ctx.rateclear", L"星を外す"},
+        {L"status.ratingRemoved", L"星を外しました"},
         {L"stars.empty",       L"まだ★を付けた物はありません（ビューアーの上の★で付けられます）"},
         {L"history.empty",     L"まだ履歴はありません"},
         {L"dlg.starsclear",    L"★を全て外しますか？"},
@@ -182,6 +185,11 @@ static void LoadJa()
         {L"ctx.searchhere",     L"このフォルダ以下を検索…"},
         {L"kb.slideshow",     L"自動ページ送り"},
         {L"kb.detach_viewer",  L"ビューアーを切り離す・戻す"},
+        {L"kb.rate_1", L"星 1 を付ける・外す"},
+        {L"kb.rate_2", L"星 2 を付ける・外す"},
+        {L"kb.rate_3", L"星 3 を付ける・外す"},
+        {L"kb.rate_4", L"星 4 を付ける・外す"},
+        {L"kb.rate_5", L"星 5 を付ける・外す"},
         {L"kb.slideshow_shuffle",     L"自動ページ送りのシャッフル"},
         {L"slideshow.shuffle",     L"シャッフル（ランダムに表示）"},
         {L"slideshow.interval",     L"自動ページ送りの間隔"},
@@ -315,6 +323,8 @@ static void LoadJa()
         {L"settings.simplehidesidenav", L"シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す"},
         {L"settings.simplehidesidenav.note", L"窓の一番上にカーソルを寄せると、列を画像の上に出します"},
         {L"settings.pagegauge",       L"ビューアーの下にカーソルを寄せるとページゲージを出す"},
+        {L"settings.starrating", L"5 段階の星評価を使う"},
+        {L"settings.starrating.note", L"オンにすると、ツールバーの星をクリックして本や画像に ★1〜5 を付けられます。付けた物は、本棚に星の数ごとに並びます"},
         {L"settings.action",        L"アクション"},
         {L"settings.key",           L"キー"},
         {L"settings.addkey",        L"割り当てを追加..."},
@@ -471,6 +481,11 @@ static void LoadJa()
             L"  ・左の一覧を右クリックするとカテゴリーを作れます。行をドラッグしてカテゴリーへ移せます\r\n"
             L"  ・カテゴリーの見出しをドラッグすると、順番を変えられます\r\n"
             L"\r\n"
+            L"■ 5 段階の星評価\r\n"
+            L"  ・ビューアーツールバーの 5 つの星にカーソルを乗せてクリックすると、見ている本や画像に ★1〜5 を付けられます。同じ数をもう一度押すと外れます（Ctrl+1〜5、右クリック→「{ctx.rate}」でも同じ）\r\n"
+            L"  ・付けた物は、本棚の「★★★★★」〜「★」の棚に星の数ごとに並びます。書庫・PDF は書庫まるごとに付きます\r\n"
+            L"  ・設定の「{settings.display}」の「{settings.starrating}」で切れます。切っても、付けた星は残ります\r\n"
+            L"\r\n"
             L"■ ツリーを絞り込む\r\n"
             L"  ・見出しの行の入力欄に文字を打つと、名前にその文字を含むものだけが残ります\r\n"
             L"  ・通常モード: 開いているフォルダの中から探します（閉じているフォルダの中は探しません）\r\n"
@@ -576,6 +591,9 @@ static void LoadEn()
         {L"dlg.stardeletecat", L"Delete this category? (Its stars go back to Uncategorized)"},
         {L"status.starAdded",  L"Starred"},
         {L"status.starRemoved", L"Star removed"},
+        {L"ctx.rate", L"Rate"},
+        {L"ctx.rateclear", L"Clear Rating"},
+        {L"status.ratingRemoved", L"Rating cleared"},
         {L"stars.empty",       L"Nothing starred yet (use the star above the viewer)"},
         {L"history.empty",     L"No history yet"},
         {L"dlg.starsclear",    L"Remove all stars?"},
@@ -688,6 +706,11 @@ static void LoadEn()
         {L"ctx.searchhere",     L"Search in this folder…"},
         {L"kb.slideshow",     L"Auto page turn"},
         {L"kb.detach_viewer",  L"Detach / attach the viewer"},
+        {L"kb.rate_1", L"Rate 1 Star"},
+        {L"kb.rate_2", L"Rate 2 Stars"},
+        {L"kb.rate_3", L"Rate 3 Stars"},
+        {L"kb.rate_4", L"Rate 4 Stars"},
+        {L"kb.rate_5", L"Rate 5 Stars"},
         {L"kb.slideshow_shuffle",     L"Auto page turn shuffle"},
         {L"slideshow.shuffle",     L"Shuffle (random order)"},
         {L"slideshow.interval",     L"Auto page turn interval"},
@@ -814,6 +837,8 @@ static void LoadEn()
         {L"settings.simplehidesidenav", L"In simple mode, also hide the small button row when the sidebar is hidden"},
         {L"settings.simplehidesidenav.note", L"Move the cursor to the very top of the window to show the row over the image"},
         {L"settings.pagegauge",       L"Show a page gauge when the cursor is at the bottom of the viewer"},
+        {L"settings.starrating", L"Use star ratings (1–5)"},
+        {L"settings.starrating.note", L"When on, click the stars in the toolbar to rate books and images from 1 to 5. Rated items are grouped by stars in the bookshelf"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Key"},
         {L"settings.addkey",        L"Add Input..."},
@@ -970,6 +995,11 @@ static void LoadEn()
             L"  ・Right-click the list on the left to create categories. Drag a row to move it to a category\r\n"
             L"  ・Drag a category heading to change the order of the categories\r\n"
             L"\r\n"
+            L"■ Star ratings (1–5)\r\n"
+            L"  ・Point at the five stars on the viewer toolbar and click to rate the book or image you are viewing. Click the same number again to clear it (Ctrl+1 to 5 and right-click, “{ctx.rate}” do the same)\r\n"
+            L"  ・Rated items appear in the bookshelf on the shelves “★★★★★” to “★”. For an archive or PDF, the whole archive is rated\r\n"
+            L"  ・Turn it off with “{settings.starrating}” in the “{settings.display}” tab of the settings. Your ratings are kept\r\n"
+            L"\r\n"
             L"■ Filtering the Tree\r\n"
             L"  ・Type in the box in the header row to keep only items whose names contain the text\r\n"
             L"  ・Normal Mode: Searches inside open folders (not inside closed folders)\r\n"
@@ -1075,6 +1105,9 @@ static void LoadZhCN()
         {L"dlg.stardeletecat", L"删除此分类吗？（其中的星标将回到未分类）"},
         {L"status.starAdded",  L"已添加星标"},
         {L"status.starRemoved", L"已取消星标"},
+        {L"ctx.rate", L"评分"},
+        {L"ctx.rateclear", L"清除评分"},
+        {L"status.ratingRemoved", L"已清除评分"},
         {L"stars.empty",       L"还没有星标项目（可用查看器上方的★添加）"},
         {L"history.empty",     L"还没有历史记录"},
         {L"dlg.starsclear",    L"确定取消所有星标吗？"},
@@ -1187,6 +1220,11 @@ static void LoadZhCN()
         {L"ctx.searchhere",     L"在此文件夹中搜索…"},
         {L"kb.slideshow",     L"自动翻页"},
         {L"kb.detach_viewer",  L"分离/放回查看器"},
+        {L"kb.rate_1", L"评 1 星/取消"},
+        {L"kb.rate_2", L"评 2 星/取消"},
+        {L"kb.rate_3", L"评 3 星/取消"},
+        {L"kb.rate_4", L"评 4 星/取消"},
+        {L"kb.rate_5", L"评 5 星/取消"},
         {L"kb.slideshow_shuffle",     L"自动翻页随机播放"},
         {L"slideshow.shuffle",     L"随机播放"},
         {L"slideshow.interval",     L"自动翻页间隔"},
@@ -1313,6 +1351,8 @@ static void LoadZhCN()
         {L"settings.simplehidesidenav", L"简洁模式下隐藏侧边栏时，也隐藏上方的小按钮行"},
         {L"settings.simplehidesidenav.note", L"将光标移到窗口最上方时，在图像上显示该行"},
         {L"settings.pagegauge",       L"光标移到查看器底部时显示页面进度条"},
+        {L"settings.starrating", L"使用 5 级星级评分"},
+        {L"settings.starrating.note", L"开启后，点击工具栏上的星星即可为书籍和图像评 ★1〜5。已评分的项目会按星级排列在书架中"},
         {L"settings.action",        L"操作"},
         {L"settings.key",           L"按键"},
         {L"settings.addkey",        L"添加操作..."},
@@ -1469,6 +1509,11 @@ static void LoadZhCN()
             L"  ・右键单击左侧列表可创建分类。拖动行可将其移到分类中\r\n"
             L"  ・拖动分类标题可更改分类的顺序\r\n"
             L"\r\n"
+            L"■ 5 级星级评分\r\n"
+            L"  ・将光标移到查看器工具栏的五颗星上并点击，即可为正在查看的书籍或图像评 ★1〜5。再次点击相同的星数即可清除（Ctrl+1〜5、右键→「{ctx.rate}」也可以）\r\n"
+            L"  ・已评分的项目会按星级排列在书架的「★★★★★」〜「★」中。压缩包和 PDF 以整个压缩包为单位\r\n"
+            L"  ・可在设置的「{settings.display}」中通过「{settings.starrating}」关闭。关闭后评分仍会保留\r\n"
+            L"\r\n"
             L"■ 筛选树\r\n"
             L"  ・在标题行的输入框中输入文字，只保留名称中包含该文字的项目\r\n"
             L"  ・普通模式: 在已展开的文件夹中查找（不查找未展开的文件夹）\r\n"
@@ -1574,6 +1619,9 @@ static void LoadZhTW()
         {L"dlg.stardeletecat", L"刪除此分類嗎？（其中的星號將回到未分類）"},
         {L"status.starAdded",  L"已加上星號"},
         {L"status.starRemoved", L"已取消星號"},
+        {L"ctx.rate", L"評分"},
+        {L"ctx.rateclear", L"清除評分"},
+        {L"status.ratingRemoved", L"已清除評分"},
         {L"stars.empty",       L"還沒有星號項目（可用檢視器上方的★加上）"},
         {L"history.empty",     L"還沒有歷史記錄"},
         {L"dlg.starsclear",    L"確定取消所有星號嗎？"},
@@ -1686,6 +1734,11 @@ static void LoadZhTW()
         {L"ctx.searchhere",     L"在此資料夾中搜尋…"},
         {L"kb.slideshow",     L"自動翻頁"},
         {L"kb.detach_viewer",  L"分離/放回檢視器"},
+        {L"kb.rate_1", L"評 1 星/取消"},
+        {L"kb.rate_2", L"評 2 星/取消"},
+        {L"kb.rate_3", L"評 3 星/取消"},
+        {L"kb.rate_4", L"評 4 星/取消"},
+        {L"kb.rate_5", L"評 5 星/取消"},
         {L"kb.slideshow_shuffle",     L"自動翻頁隨機播放"},
         {L"slideshow.shuffle",     L"隨機播放"},
         {L"slideshow.interval",     L"自動翻頁間隔"},
@@ -1812,6 +1865,8 @@ static void LoadZhTW()
         {L"settings.simplehidesidenav", L"簡潔模式下隱藏側邊欄時，也隱藏上方的小按鈕列"},
         {L"settings.simplehidesidenav.note", L"將游標移到視窗最上方時，在圖片上顯示該列"},
         {L"settings.pagegauge",       L"游標移到檢視器底部時顯示頁面進度條"},
+        {L"settings.starrating", L"使用 5 級星級評分"},
+        {L"settings.starrating.note", L"開啟後，按一下工具列上的星星即可為書籍和圖片評 ★1〜5。已評分的項目會依星級排列在書架中"},
         {L"settings.action",        L"動作"},
         {L"settings.key",           L"按鍵"},
         {L"settings.addkey",        L"新增操作..."},
@@ -1968,6 +2023,11 @@ static void LoadZhTW()
             L"  ・在左側清單按右鍵可建立分類。拖曳列可將其移到分類中\r\n"
             L"  ・拖曳分類標題可變更分類的順序\r\n"
             L"\r\n"
+            L"■ 5 級星級評分\r\n"
+            L"  ・將游標移到檢視器工具列的五顆星上並按一下，即可為正在檢視的書籍或圖片評 ★1〜5。再按一次相同的星數即可清除（Ctrl+1〜5、右鍵→「{ctx.rate}」也可以）\r\n"
+            L"  ・已評分的項目會依星級排列在書架的「★★★★★」〜「★」中。壓縮檔和 PDF 以整個壓縮檔為單位\r\n"
+            L"  ・可在設定的「{settings.display}」中透過「{settings.starrating}」關閉。關閉後評分仍會保留\r\n"
+            L"\r\n"
             L"■ 篩選樹狀目錄\r\n"
             L"  ・在標題列的輸入框中輸入文字，只保留名稱中包含該文字的項目\r\n"
             L"  ・一般模式: 在已展開的資料夾中尋找（不尋找未展開的資料夾）\r\n"
@@ -2073,6 +2133,9 @@ static void LoadKo()
         {L"dlg.stardeletecat", L"이 카테고리를 삭제하시겠습니까? (안의 별표는 미분류로 돌아갑니다)"},
         {L"status.starAdded",  L"별표를 추가했습니다"},
         {L"status.starRemoved", L"별표를 해제했습니다"},
+        {L"ctx.rate", L"별점 매기기"},
+        {L"ctx.rateclear", L"별점 지우기"},
+        {L"status.ratingRemoved", L"별점을 지웠습니다"},
         {L"stars.empty",       L"아직 별표한 항목이 없습니다 (뷰어 위의 ★로 추가)"},
         {L"history.empty",     L"아직 기록이 없습니다"},
         {L"dlg.starsclear",    L"모든 별표를 해제하시겠습니까?"},
@@ -2185,6 +2248,11 @@ static void LoadKo()
         {L"ctx.searchhere",     L"이 폴더에서 검색…"},
         {L"kb.slideshow",     L"자동 페이지 넘기기"},
         {L"kb.detach_viewer",  L"뷰어 분리/되돌리기"},
+        {L"kb.rate_1", L"별점 1점 매기기/지우기"},
+        {L"kb.rate_2", L"별점 2점 매기기/지우기"},
+        {L"kb.rate_3", L"별점 3점 매기기/지우기"},
+        {L"kb.rate_4", L"별점 4점 매기기/지우기"},
+        {L"kb.rate_5", L"별점 5점 매기기/지우기"},
         {L"kb.slideshow_shuffle",     L"자동 페이지 넘기기 셔플"},
         {L"slideshow.shuffle",     L"셔플(무작위로 표시)"},
         {L"slideshow.interval",     L"자동 페이지 넘기기 간격"},
@@ -2311,6 +2379,8 @@ static void LoadKo()
         {L"settings.simplehidesidenav", L"심플 모드에서 사이드바를 숨기면 위쪽의 작은 버튼 줄도 숨기기"},
         {L"settings.simplehidesidenav.note", L"창 맨 위로 커서를 가져가면 이미지 위에 그 줄을 표시합니다"},
         {L"settings.pagegauge",       L"커서를 뷰어 아래쪽으로 가져가면 페이지 게이지 표시"},
+        {L"settings.starrating", L"5단계 별점 사용"},
+        {L"settings.starrating.note", L"켜면 도구 모음의 별을 클릭하여 책과 이미지에 ★1~5를 매길 수 있습니다. 별점을 매긴 항목은 서재에 별 개수별로 정리됩니다"},
         {L"settings.action",        L"동작"},
         {L"settings.key",           L"키"},
         {L"settings.addkey",        L"입력 추가..."},
@@ -2467,6 +2537,11 @@ static void LoadKo()
             L"  ・왼쪽 목록을 오른쪽 클릭하면 카테고리를 만들 수 있습니다. 행을 끌어 카테고리로 옮길 수 있습니다\r\n"
             L"  ・카테고리 제목을 끌면 카테고리의 순서를 바꿀 수 있습니다\r\n"
             L"\r\n"
+            L"■ 5단계 별점\r\n"
+            L"  ・뷰어 도구 모음의 별 5개에 커서를 올리고 클릭하면 보고 있는 책이나 이미지에 ★1~5를 매길 수 있습니다. 같은 개수를 다시 누르면 지워집니다 (Ctrl+1~5, 오른쪽 클릭 → 「{ctx.rate}」도 같습니다)\r\n"
+            L"  ・별점을 매긴 항목은 서재의 「★★★★★」~「★」에 별 개수별로 정리됩니다. 압축 파일과 PDF는 압축 파일 전체에 매겨집니다\r\n"
+            L"  ・설정의 「{settings.display}」에서 「{settings.starrating}」으로 끌 수 있습니다. 꺼도 별점은 남습니다\r\n"
+            L"\r\n"
             L"■ 트리 필터\r\n"
             L"  ・제목 줄의 입력란에 글자를 입력하면 이름에 그 글자가 들어간 항목만 남습니다\r\n"
             L"  ・일반 모드: 열려 있는 폴더 안에서 찾습니다 (닫힌 폴더 안은 찾지 않습니다)\r\n"
@@ -2572,6 +2647,9 @@ static void LoadEs()
         {L"dlg.stardeletecat", L"¿Eliminar esta categoría? (Sus destacados vuelven a Sin categoría)"},
         {L"status.starAdded",  L"Destacado"},
         {L"status.starRemoved", L"Destacado quitado"},
+        {L"ctx.rate", L"Puntuar"},
+        {L"ctx.rateclear", L"Quitar puntuación"},
+        {L"status.ratingRemoved", L"Puntuación quitada"},
         {L"stars.empty",       L"Aún no hay destacados (usa la estrella sobre el visor)"},
         {L"history.empty",     L"Aún no hay historial"},
         {L"dlg.starsclear",    L"¿Quitar todos los destacados?"},
@@ -2684,6 +2762,11 @@ static void LoadEs()
         {L"ctx.searchhere",     L"Buscar en esta carpeta…"},
         {L"kb.slideshow",     L"Pasar página automáticamente"},
         {L"kb.detach_viewer",  L"Separar / devolver el visor"},
+        {L"kb.rate_1", L"Puntuar con 1 estrella"},
+        {L"kb.rate_2", L"Puntuar con 2 estrellas"},
+        {L"kb.rate_3", L"Puntuar con 3 estrellas"},
+        {L"kb.rate_4", L"Puntuar con 4 estrellas"},
+        {L"kb.rate_5", L"Puntuar con 5 estrellas"},
         {L"kb.slideshow_shuffle",     L"Paso automático aleatorio"},
         {L"slideshow.shuffle",     L"Aleatorio"},
         {L"slideshow.interval",     L"Intervalo del paso automático"},
@@ -2810,6 +2893,8 @@ static void LoadEs()
         {L"settings.simplehidesidenav", L"En modo simple, ocultar también la fila de botones pequeños al ocultar la barra lateral"},
         {L"settings.simplehidesidenav.note", L"Lleva el cursor al borde superior de la ventana para mostrar la fila sobre la imagen"},
         {L"settings.pagegauge",       L"Mostrar una barra de páginas al llevar el cursor abajo del visor"},
+        {L"settings.starrating", L"Usar puntuación con estrellas (1–5)"},
+        {L"settings.starrating.note", L"Al activarlo, haz clic en las estrellas de la barra para puntuar libros e imágenes del 1 al 5. Lo puntuado se agrupa por estrellas en la estantería"},
         {L"settings.action",        L"Acción"},
         {L"settings.key",           L"Tecla"},
         {L"settings.addkey",        L"Añadir entrada..."},
@@ -2966,6 +3051,11 @@ static void LoadEs()
             L"  ・Haz clic derecho en la lista de la izquierda para crear categorías. Arrastra una fila para moverla a una categoría\r\n"
             L"  ・Arrastra el encabezado de una categoría para cambiar el orden de las categorías\r\n"
             L"\r\n"
+            L"■ Puntuación con estrellas (1–5)\r\n"
+            L"  ・Pasa el cursor por las cinco estrellas de la barra del visor y haz clic para puntuar el libro o la imagen que estás viendo. Haz clic en el mismo número para quitarla (también con Ctrl+1 a 5 o clic derecho, «{ctx.rate}»)\r\n"
+            L"  ・Lo puntuado aparece en la estantería, en los estantes «★★★★★» a «★». En un archivo comprimido o PDF se puntúa el archivo entero\r\n"
+            L"  ・Se desactiva con «{settings.starrating}» en la pestaña «{settings.display}» de la configuración. Las puntuaciones se conservan\r\n"
+            L"\r\n"
             L"■ Filtrar el árbol\r\n"
             L"  ・Escriba en el cuadro de la fila del encabezado para dejar solo los elementos cuyo nombre contiene el texto\r\n"
             L"  ・Modo normal: Busca dentro de las carpetas abiertas (no dentro de las cerradas)\r\n"
@@ -3071,6 +3161,9 @@ static void LoadPtBR()
         {L"dlg.stardeletecat", L"Excluir esta categoria? (As estrelas voltam para Sem categoria)"},
         {L"status.starAdded",  L"Estrela adicionada"},
         {L"status.starRemoved", L"Estrela removida"},
+        {L"ctx.rate", L"Avaliar"},
+        {L"ctx.rateclear", L"Remover avaliação"},
+        {L"status.ratingRemoved", L"Avaliação removida"},
         {L"stars.empty",       L"Nada marcado ainda (use a estrela acima do visualizador)"},
         {L"history.empty",     L"Ainda não há histórico"},
         {L"dlg.starsclear",    L"Remover todas as estrelas?"},
@@ -3183,6 +3276,11 @@ static void LoadPtBR()
         {L"ctx.searchhere",     L"Pesquisar nesta pasta…"},
         {L"kb.slideshow",     L"Virar página automaticamente"},
         {L"kb.detach_viewer",  L"Separar / devolver o visualizador"},
+        {L"kb.rate_1", L"Avaliar com 1 estrela"},
+        {L"kb.rate_2", L"Avaliar com 2 estrelas"},
+        {L"kb.rate_3", L"Avaliar com 3 estrelas"},
+        {L"kb.rate_4", L"Avaliar com 4 estrelas"},
+        {L"kb.rate_5", L"Avaliar com 5 estrelas"},
         {L"kb.slideshow_shuffle",     L"Virada automática aleatória"},
         {L"slideshow.shuffle",     L"Aleatório"},
         {L"slideshow.interval",     L"Intervalo da virada automática"},
@@ -3309,6 +3407,8 @@ static void LoadPtBR()
         {L"settings.simplehidesidenav", L"No modo simples, ocultar também a fileira de botões pequenos ao ocultar a barra lateral"},
         {L"settings.simplehidesidenav.note", L"Leve o cursor ao topo da janela para mostrar a fileira sobre a imagem"},
         {L"settings.pagegauge",       L"Mostrar uma barra de páginas ao levar o cursor à parte inferior do visualizador"},
+        {L"settings.starrating", L"Usar avaliação com estrelas (1–5)"},
+        {L"settings.starrating.note", L"Quando ativado, clique nas estrelas da barra para avaliar livros e imagens de 1 a 5. Os itens avaliados são agrupados por estrelas na estante"},
         {L"settings.action",        L"Ação"},
         {L"settings.key",           L"Tecla"},
         {L"settings.addkey",        L"Adicionar entrada..."},
@@ -3465,6 +3565,11 @@ static void LoadPtBR()
             L"  ・Clique com o botão direito na lista à esquerda para criar categorias. Arraste uma linha para movê-la para uma categoria\r\n"
             L"  ・Arraste o título de uma categoria para mudar a ordem das categorias\r\n"
             L"\r\n"
+            L"■ Avaliação com estrelas (1–5)\r\n"
+            L"  ・Passe o cursor sobre as cinco estrelas da barra do visualizador e clique para avaliar o livro ou a imagem que você está vendo. Clique no mesmo número para remover (também com Ctrl+1 a 5 ou clique direito, “{ctx.rate}”)\r\n"
+            L"  ・Os itens avaliados aparecem na estante, nas prateleiras “★★★★★” a “★”. Em um arquivo compactado ou PDF, o arquivo inteiro é avaliado\r\n"
+            L"  ・Desative em “{settings.starrating}” na aba “{settings.display}” das configurações. As avaliações são mantidas\r\n"
+            L"\r\n"
             L"■ Filtrar a árvore\r\n"
             L"  ・Digite na caixa da linha do cabeçalho para manter só os itens cujo nome contém o texto\r\n"
             L"  ・Modo normal: Procura dentro das pastas abertas (não dentro das fechadas)\r\n"
@@ -3570,6 +3675,9 @@ static void LoadFr()
         {L"dlg.stardeletecat", L"Supprimer cette catégorie ? (Ses étoiles reviennent dans Sans catégorie)"},
         {L"status.starAdded",  L"Étoile ajoutée"},
         {L"status.starRemoved", L"Étoile retirée"},
+        {L"ctx.rate", L"Noter"},
+        {L"ctx.rateclear", L"Effacer la note"},
+        {L"status.ratingRemoved", L"Note effacée"},
         {L"stars.empty",       L"Aucun élément étoilé (utilisez l'étoile au-dessus de la visionneuse)"},
         {L"history.empty",     L"Pas encore d’historique"},
         {L"dlg.starsclear",    L"Retirer toutes les étoiles ?"},
@@ -3682,6 +3790,11 @@ static void LoadFr()
         {L"ctx.searchhere",     L"Rechercher dans ce dossier…"},
         {L"kb.slideshow",     L"Tourner les pages automatiquement"},
         {L"kb.detach_viewer",  L"Détacher / rattacher la visionneuse"},
+        {L"kb.rate_1", L"Noter 1 étoile"},
+        {L"kb.rate_2", L"Noter 2 étoiles"},
+        {L"kb.rate_3", L"Noter 3 étoiles"},
+        {L"kb.rate_4", L"Noter 4 étoiles"},
+        {L"kb.rate_5", L"Noter 5 étoiles"},
         {L"kb.slideshow_shuffle",     L"Défilement automatique aléatoire"},
         {L"slideshow.shuffle",     L"Aléatoire"},
         {L"slideshow.interval",     L"Intervalle du défilement automatique"},
@@ -3808,6 +3921,8 @@ static void LoadFr()
         {L"settings.simplehidesidenav", L"En mode simple, masquer aussi la rangée de petits boutons quand la barre latérale est masquée"},
         {L"settings.simplehidesidenav.note", L"Amenez le curseur tout en haut de la fenêtre pour afficher la rangée sur l’image"},
         {L"settings.pagegauge",       L"Afficher une jauge de pages quand le curseur est en bas de la visionneuse"},
+        {L"settings.starrating", L"Utiliser les notes par étoiles (1 à 5)"},
+        {L"settings.starrating.note", L"Une fois activé, cliquez sur les étoiles de la barre d’outils pour noter livres et images de 1 à 5. Les éléments notés sont classés par étoiles dans la bibliothèque"},
         {L"settings.action",        L"Action"},
         {L"settings.key",           L"Touche"},
         {L"settings.addkey",        L"Ajouter une entrée..."},
@@ -3964,6 +4079,11 @@ static void LoadFr()
             L"  ・Faites un clic droit sur la liste de gauche pour créer des catégories. Faites glisser une ligne pour la déplacer\r\n"
             L"  ・Faites glisser le titre d’une catégorie pour changer l’ordre des catégories\r\n"
             L"\r\n"
+            L"■ Notes par étoiles (1 à 5)\r\n"
+            L"  ・Survolez les cinq étoiles de la barre du visualiseur et cliquez pour noter le livre ou l’image affichés. Cliquez de nouveau sur la même note pour l’effacer (aussi avec Ctrl+1 à 5 ou clic droit, « {ctx.rate} »)\r\n"
+            L"  ・Les éléments notés apparaissent dans la bibliothèque, sur les étagères « ★★★★★ » à « ★ ». Pour une archive ou un PDF, c’est toute l’archive qui est notée\r\n"
+            L"  ・Désactivez-les avec « {settings.starrating} » dans l’onglet « {settings.display} » des paramètres. Vos notes sont conservées\r\n"
+            L"\r\n"
             L"■ Filtrer l'arborescence\r\n"
             L"  ・Tapez dans la case de la ligne d'en-tête pour ne garder que les éléments dont le nom contient le texte\r\n"
             L"  ・Mode normal : Cherche dans les dossiers ouverts (pas dans les dossiers fermés)\r\n"
@@ -4069,6 +4189,9 @@ static void LoadDe()
         {L"dlg.stardeletecat", L"Diese Kategorie löschen? (Ihre Sterne kommen zurück nach „Ohne Kategorie“)"},
         {L"status.starAdded",  L"Stern gesetzt"},
         {L"status.starRemoved", L"Stern entfernt"},
+        {L"ctx.rate", L"Bewerten"},
+        {L"ctx.rateclear", L"Bewertung entfernen"},
+        {L"status.ratingRemoved", L"Bewertung entfernt"},
         {L"stars.empty",       L"Noch nichts markiert (Stern über dem Viewer verwenden)"},
         {L"history.empty",     L"Noch kein Verlauf"},
         {L"dlg.starsclear",    L"Alle Sterne entfernen?"},
@@ -4181,6 +4304,11 @@ static void LoadDe()
         {L"ctx.searchhere",     L"In diesem Ordner suchen…"},
         {L"kb.slideshow",     L"Automatisch blättern"},
         {L"kb.detach_viewer",  L"Betrachter lösen / zurückholen"},
+        {L"kb.rate_1", L"Mit 1 Stern bewerten"},
+        {L"kb.rate_2", L"Mit 2 Sternen bewerten"},
+        {L"kb.rate_3", L"Mit 3 Sternen bewerten"},
+        {L"kb.rate_4", L"Mit 4 Sternen bewerten"},
+        {L"kb.rate_5", L"Mit 5 Sternen bewerten"},
         {L"kb.slideshow_shuffle",     L"Zufälliges automatisches Umblättern"},
         {L"slideshow.shuffle",     L"Zufällig"},
         {L"slideshow.interval",     L"Intervall für automatisches Blättern"},
@@ -4307,6 +4435,8 @@ static void LoadDe()
         {L"settings.simplehidesidenav", L"Im einfachen Modus bei ausgeblendeter Seitenleiste auch die kleine Schaltflächenzeile ausblenden"},
         {L"settings.simplehidesidenav.note", L"Mit dem Mauszeiger an den oberen Fensterrand fahren, um die Zeile über dem Bild anzuzeigen"},
         {L"settings.pagegauge",       L"Seitenleiste anzeigen, wenn der Cursor unten im Betrachter ist"},
+        {L"settings.starrating", L"Sternebewertung (1–5) verwenden"},
+        {L"settings.starrating.note", L"Wenn aktiviert, bewerten Sie Bücher und Bilder per Klick auf die Sterne in der Leiste mit 1 bis 5. Bewertetes wird im Bücherregal nach Sternen sortiert"},
         {L"settings.action",        L"Aktion"},
         {L"settings.key",           L"Taste"},
         {L"settings.addkey",        L"Eingabe hinzufügen..."},
@@ -4463,6 +4593,11 @@ static void LoadDe()
             L"  ・Rechtsklick in die Liste links erstellt Kategorien. Zeilen per Ziehen in eine Kategorie verschieben\r\n"
             L"  ・Ziehen Sie die Überschrift einer Kategorie, um die Reihenfolge der Kategorien zu ändern\r\n"
             L"\r\n"
+            L"■ Sternebewertung (1–5)\r\n"
+            L"  ・Zeigen Sie auf die fünf Sterne der Viewer-Leiste und klicken Sie, um das angezeigte Buch oder Bild zu bewerten. Ein erneuter Klick auf dieselbe Zahl entfernt die Bewertung (auch mit Strg+1 bis 5 oder Rechtsklick, „{ctx.rate}“)\r\n"
+            L"  ・Bewertetes erscheint im Bücherregal in den Regalen „★★★★★“ bis „★“. Bei Archiven und PDFs gilt die Bewertung für das ganze Archiv\r\n"
+            L"  ・Ausschalten mit „{settings.starrating}“ im Reiter „{settings.display}“ der Einstellungen. Die Bewertungen bleiben erhalten\r\n"
+            L"\r\n"
             L"■ Baum filtern\r\n"
             L"  ・Geben Sie Text in das Feld in der Kopfzeile ein, um nur Einträge zu behalten, deren Name ihn enthält\r\n"
             L"  ・Normalmodus: Sucht in geöffneten Ordnern (nicht in geschlossenen)\r\n"
@@ -4568,6 +4703,9 @@ static void LoadRu()
         {L"dlg.stardeletecat", L"Удалить эту категорию? (Её звёзды вернутся в «Без категории»)"},
         {L"status.starAdded",  L"Звезда добавлена"},
         {L"status.starRemoved", L"Звезда снята"},
+        {L"ctx.rate", L"Оценить"},
+        {L"ctx.rateclear", L"Убрать оценку"},
+        {L"status.ratingRemoved", L"Оценка убрана"},
         {L"stars.empty",       L"Пока ничего не отмечено (звезда над просмотрщиком)"},
         {L"history.empty",     L"История пока пуста"},
         {L"dlg.starsclear",    L"Снять все звёзды?"},
@@ -4680,6 +4818,11 @@ static void LoadRu()
         {L"ctx.searchhere",     L"Искать в этой папке…"},
         {L"kb.slideshow",     L"Автолистание"},
         {L"kb.detach_viewer",  L"Открепить / вернуть просмотр"},
+        {L"kb.rate_1", L"Оценка: 1"},
+        {L"kb.rate_2", L"Оценка: 2"},
+        {L"kb.rate_3", L"Оценка: 3"},
+        {L"kb.rate_4", L"Оценка: 4"},
+        {L"kb.rate_5", L"Оценка: 5"},
         {L"kb.slideshow_shuffle",     L"Случайное автоперелистывание"},
         {L"slideshow.shuffle",     L"Случайный порядок"},
         {L"slideshow.interval",     L"Интервал автолистания"},
@@ -4806,6 +4949,8 @@ static void LoadRu()
         {L"settings.simplehidesidenav", L"В простом режиме при скрытой боковой панели скрывать и ряд маленьких кнопок"},
         {L"settings.simplehidesidenav.note", L"Наведите курсор на самый верх окна, чтобы показать ряд поверх изображения"},
         {L"settings.pagegauge",       L"Показывать шкалу страниц при наведении курсора на низ области просмотра"},
+        {L"settings.starrating", L"Использовать оценки звёздами (1–5)"},
+        {L"settings.starrating.note", L"Если включено, щёлкайте звёзды на панели, чтобы ставить книгам и изображениям оценки от 1 до 5. Оценённое группируется на книжной полке по числу звёзд"},
         {L"settings.action",        L"Действие"},
         {L"settings.key",           L"Клавиша"},
         {L"settings.addkey",        L"Добавить ввод..."},
@@ -4962,6 +5107,11 @@ static void LoadRu()
             L"  ・Щёлкните правой кнопкой по списку слева, чтобы создать категорию. Перетащите строку, чтобы переместить её\r\n"
             L"  ・Перетащите заголовок категории, чтобы изменить порядок категорий\r\n"
             L"\r\n"
+            L"■ Оценки звёздами (1–5)\r\n"
+            L"  ・Наведите курсор на пять звёзд на панели просмотра и щёлкните, чтобы оценить текущую книгу или изображение. Повторный щелчок по той же оценке убирает её (также Ctrl+1–5 или правый щелчок, «{ctx.rate}»)\r\n"
+            L"  ・Оценённое появляется на книжной полке в разделах от «★★★★★» до «★». Для архива или PDF оценка ставится всему архиву\r\n"
+            L"  ・Отключается параметром «{settings.starrating}» на вкладке «{settings.display}» в настройках. Оценки сохраняются\r\n"
+            L"\r\n"
             L"■ Фильтр дерева\r\n"
             L"  ・Введите текст в поле в строке заголовка — останутся только элементы, в имени которых он есть\r\n"
             L"  ・Обычный режим: Ищет в открытых папках (не в закрытых)\r\n"
@@ -5067,6 +5217,9 @@ static void LoadVi()
         {L"dlg.stardeletecat", L"Xóa danh mục này? (Các mục gắn sao sẽ về Chưa phân loại)"},
         {L"status.starAdded",  L"Đã gắn sao"},
         {L"status.starRemoved", L"Đã bỏ sao"},
+        {L"ctx.rate", L"Xếp hạng"},
+        {L"ctx.rateclear", L"Xóa xếp hạng"},
+        {L"status.ratingRemoved", L"Đã xóa xếp hạng"},
         {L"stars.empty",       L"Chưa có mục gắn sao (dùng ngôi sao phía trên trình xem)"},
         {L"history.empty",     L"Chưa có lịch sử"},
         {L"dlg.starsclear",    L"Bỏ tất cả sao?"},
@@ -5179,6 +5332,11 @@ static void LoadVi()
         {L"ctx.searchhere",     L"Tìm trong thư mục này…"},
         {L"kb.slideshow",     L"Tự lật trang"},
         {L"kb.detach_viewer",  L"Tách / gắn lại trình xem"},
+        {L"kb.rate_1", L"Xếp hạng 1 sao"},
+        {L"kb.rate_2", L"Xếp hạng 2 sao"},
+        {L"kb.rate_3", L"Xếp hạng 3 sao"},
+        {L"kb.rate_4", L"Xếp hạng 4 sao"},
+        {L"kb.rate_5", L"Xếp hạng 5 sao"},
         {L"kb.slideshow_shuffle",     L"Lật trang tự động ngẫu nhiên"},
         {L"slideshow.shuffle",     L"Ngẫu nhiên"},
         {L"slideshow.interval",     L"Khoảng thời gian tự lật trang"},
@@ -5305,6 +5463,8 @@ static void LoadVi()
         {L"settings.simplehidesidenav", L"Ở chế độ đơn giản, khi ẩn thanh bên thì ẩn luôn hàng nút nhỏ phía trên"},
         {L"settings.simplehidesidenav.note", L"Đưa con trỏ lên mép trên cùng của cửa sổ để hiện hàng nút trên ảnh"},
         {L"settings.pagegauge",       L"Hiện thanh trang khi đưa con trỏ xuống dưới trình xem"},
+        {L"settings.starrating", L"Dùng xếp hạng sao (1–5)"},
+        {L"settings.starrating.note", L"Khi bật, nhấp vào các ngôi sao trên thanh công cụ để xếp hạng sách và ảnh từ 1 đến 5. Các mục đã xếp hạng được nhóm theo số sao trong tủ sách"},
         {L"settings.action",        L"Hành động"},
         {L"settings.key",           L"Phím"},
         {L"settings.addkey",        L"Thêm phím/nút..."},
@@ -5461,6 +5621,11 @@ static void LoadVi()
             L"  ・Nhấp chuột phải vào danh sách bên trái để tạo danh mục. Kéo một dòng để chuyển sang danh mục\r\n"
             L"  ・Kéo tiêu đề danh mục để thay đổi thứ tự các danh mục\r\n"
             L"\r\n"
+            L"■ Xếp hạng sao (1–5)\r\n"
+            L"  ・Đưa con trỏ lên năm ngôi sao trên thanh công cụ trình xem rồi nhấp để xếp hạng sách hoặc ảnh đang xem. Nhấp lại cùng số sao để xóa (cũng có thể dùng Ctrl+1 đến 5 hoặc nhấp chuột phải, “{ctx.rate}”)\r\n"
+            L"  ・Các mục đã xếp hạng nằm trong tủ sách, ở các kệ “★★★★★” đến “★”. Với tệp nén hoặc PDF, cả tệp được xếp hạng\r\n"
+            L"  ・Tắt bằng “{settings.starrating}” trong thẻ “{settings.display}” của phần cài đặt. Các xếp hạng vẫn được giữ lại\r\n"
+            L"\r\n"
             L"■ Lọc cây thư mục\r\n"
             L"  ・Gõ vào ô ở hàng tiêu đề để chỉ giữ lại các mục có tên chứa chữ đó\r\n"
             L"  ・Chế độ bình thường: Tìm trong các thư mục đang mở (không tìm trong thư mục đã đóng)\r\n"
@@ -5566,6 +5731,9 @@ static void LoadTh()
         {L"dlg.stardeletecat", L"ลบหมวดหมู่นี้? (รายการที่ติดดาวจะกลับไปที่ไม่มีหมวดหมู่)"},
         {L"status.starAdded",  L"ติดดาวแล้ว"},
         {L"status.starRemoved", L"เอาดาวออกแล้ว"},
+        {L"ctx.rate", L"ให้คะแนน"},
+        {L"ctx.rateclear", L"ล้างคะแนน"},
+        {L"status.ratingRemoved", L"ล้างคะแนนแล้ว"},
         {L"stars.empty",       L"ยังไม่มีรายการที่ติดดาว (ใช้ดาวด้านบนตัวแสดงภาพ)"},
         {L"history.empty",     L"ยังไม่มีประวัติ"},
         {L"dlg.starsclear",    L"เอาดาวออกทั้งหมด?"},
@@ -5678,6 +5846,11 @@ static void LoadTh()
         {L"ctx.searchhere",     L"ค้นหาในโฟลเดอร์นี้…"},
         {L"kb.slideshow",     L"เปลี่ยนหน้าอัตโนมัติ"},
         {L"kb.detach_viewer",  L"แยก / นำกลับตัวแสดงภาพ"},
+        {L"kb.rate_1", L"ให้ 1 ดาว"},
+        {L"kb.rate_2", L"ให้ 2 ดาว"},
+        {L"kb.rate_3", L"ให้ 3 ดาว"},
+        {L"kb.rate_4", L"ให้ 4 ดาว"},
+        {L"kb.rate_5", L"ให้ 5 ดาว"},
         {L"kb.slideshow_shuffle",     L"สุ่มเปลี่ยนหน้าอัตโนมัติ"},
         {L"slideshow.shuffle",     L"สุ่ม"},
         {L"slideshow.interval",     L"ช่วงเวลาเปลี่ยนหน้าอัตโนมัติ"},
@@ -5804,6 +5977,8 @@ static void LoadTh()
         {L"settings.simplehidesidenav", L"ในโหมดเรียบง่าย เมื่อซ่อนแถบด้านข้าง ให้ซ่อนแถวปุ่มเล็กด้านบนด้วย"},
         {L"settings.simplehidesidenav.note", L"เลื่อนเคอร์เซอร์ไปที่ขอบบนสุดของหน้าต่างเพื่อแสดงแถวปุ่มบนภาพ"},
         {L"settings.pagegauge",       L"แสดงแถบหน้าเมื่อเลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพ"},
+        {L"settings.starrating", L"ใช้การให้คะแนนดาว (1–5)"},
+        {L"settings.starrating.note", L"เมื่อเปิด คลิกดาวบนแถบเครื่องมือเพื่อให้คะแนนหนังสือและภาพ 1 ถึง 5 ดาว รายการที่ให้คะแนนแล้วจะจัดกลุ่มตามจำนวนดาวในชั้นหนังสือ"},
         {L"settings.action",        L"การดำเนินการ"},
         {L"settings.key",           L"ปุ่ม"},
         {L"settings.addkey",        L"เพิ่มปุ่ม..."},
@@ -5959,6 +6134,11 @@ static void LoadTh()
             L"    คลิกเพื่อเปิดที่ตำแหน่งเดิม\r\n"
             L"  ・คลิกขวาที่รายการด้านซ้ายเพื่อสร้างหมวดหมู่ ลากแถวเพื่อย้ายไปยังหมวดหมู่\r\n"
             L"  ・ลากหัวข้อหมวดหมู่เพื่อเปลี่ยนลำดับของหมวดหมู่\r\n"
+            L"\r\n"
+            L"■ การให้คะแนนดาว (1–5)\r\n"
+            L"  ・ชี้ที่ดาวห้าดวงบนแถบเครื่องมือตัวแสดงแล้วคลิกเพื่อให้คะแนนหนังสือหรือภาพที่กำลังดู คลิกจำนวนเดิมอีกครั้งเพื่อล้าง (ใช้ Ctrl+1 ถึง 5 หรือคลิกขวา “{ctx.rate}” ได้เช่นกัน)\r\n"
+            L"  ・รายการที่ให้คะแนนแล้วจะอยู่ในชั้นหนังสือ ในชั้น “★★★★★” ถึง “★” สำหรับไฟล์บีบอัดหรือ PDF จะให้คะแนนทั้งไฟล์\r\n"
+            L"  ・ปิดได้ที่ “{settings.starrating}” ในแท็บ “{settings.display}” ของการตั้งค่า คะแนนที่ให้ไว้จะยังคงอยู่\r\n"
             L"\r\n"
             L"■ กรองแผนผังโฟลเดอร์\r\n"
             L"  ・พิมพ์ในช่องที่แถวหัวเรื่อง จะเหลือเฉพาะรายการที่ชื่อมีข้อความนั้น\r\n"

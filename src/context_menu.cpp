@@ -4,6 +4,7 @@
 #include "bookshelf.h"
 #include "favorites.h"
 #include "stars.h"
+#include "rating.h"
 #include "tree.h"
 #include "filelist.h"
 #include "archive.h"
@@ -424,6 +425,18 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
     }
 
+    // 5 段階の星
+    const int rating = BookshelfRatingOf(path);
+    if (!inner && GetCachedSettings().starRating)
+    {
+        HMENU hRate = CreatePopupMenu();
+        for (int r = kMaxRating; r >= 1; r--)
+            AppendMenuW(hRate, MF_STRING | (r == rating ? MF_CHECKED : 0u), CTX_RATE_BASE + r, RatingText(r).c_str());
+        AppendMenuW(hRate, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(hRate, MF_STRING | (rating ? 0u : MF_GRAYED), CTX_RATE_BASE, I18nGet(L"ctx.rateclear").c_str());
+        AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hRate, I18nGet(L"ctx.rate").c_str());
+    }
+
     // お気に入り
     if (inner) {}
     else if (FavoritesContains(path))
@@ -433,7 +446,9 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
 
     // 本棚に追加（サブメニュー）
     HMENU hShelfMenu = CreatePopupMenu();
-    const auto cats = BookshelfGetCategories(); // メニューを出している間に変わってもよいように写す
+    auto cats = BookshelfGetCategories(); // メニューを出している間に変わってもよいように写す
+    auto isRatingShelf = [](const std::wstring& id) { return RatingOfShelfId(id) > 0; }; // 星の棚は、上の星のメニューで
+    cats.erase(std::remove_if(cats.begin(), cats.end(), [&](const BookshelfCategory& c) { return isRatingShelf(c.id); }), cats.end());
     constexpr int kMaxShelves = CTX_SHELF_REMOVE_BASE - CTX_SHELF_BASE;
     for (int i = 0; i < (int)cats.size() && i < kMaxShelves; i++)
         AppendMenuW(hShelfMenu, MF_STRING, CTX_SHELF_BASE + i, EscapeMenuText(cats[i].name).c_str());
@@ -453,6 +468,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     // 本棚から解除（本棚に含まれている場合）
     // 本棚の中で押したときは、その棚だけ。ほかの場所では、入っている棚から選ぶ
     std::vector<std::wstring> inShelves = BookshelfFindShelves(path);
+    inShelves.erase(std::remove_if(inShelves.begin(), inShelves.end(), isRatingShelf), inShelves.end());
     if (!shelfId.empty() && std::find(inShelves.begin(), inShelves.end(), shelfId) != inShelves.end()) inShelves = { shelfId };
     if (inShelves.size() == 1)
         AppendMenuW(hMenu, MF_STRING, CTX_SHELF_REMOVE_BASE, I18nGet(L"ctx.removeshelf").c_str());
@@ -587,6 +603,11 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     else if (cmd == CTX_SEARCH_HERE && searchable) BeginDeepSearchAt(path);
     else if (cmd == CTX_COPY_PATH && !path.empty()) CopyToClipboard(hwnd, path);
     else if (cmd == CTX_REMOVE_HISTORY && !path.empty()) RemoveHistoryRow(path);
+    else if (cmd == CTX_RATE_BASE) RatePath(path, 0);
+    else if (cmd > CTX_RATE_BASE && cmd <= CTX_RATE_BASE + kMaxRating)
+    {
+        if ((int)(cmd - CTX_RATE_BASE) != rating) RatePath(path, cmd - CTX_RATE_BASE);
+    }
     else if (cmd == CTX_REMOVE_STAR && !path.empty()) { StarsRemove(path); OnStarsChanged(); }
     else if (cmd == CTX_REMOVE_MISSING_STARS) RemoveMissingStars(hwnd);
     else if (cmd >= CTX_STAR_CAT_BASE && cmd <= CTX_STAR_CAT_BASE + starCats.size())

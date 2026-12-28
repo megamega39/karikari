@@ -9,6 +9,7 @@
 #include "navbar.h"
 #include "settings.h"
 #include "stars.h"
+#include "rating.h"
 #include "shelfview.h"
 #include "slideshow.h"
 #include <algorithm>
@@ -137,6 +138,8 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
 // セパレータインデックス
 static int g_pageCounterSepIndex = -1;  // 左TB内
 static int g_zoomLabelSepIndex = -1;    // 右TB内
+static int g_ratingSepIndex = -1;       // 右TB内（5 段階の星）
+static HWND g_ratingBar = nullptr;
 
 struct VBtnDef { int type; UINT cmd; int imgIdx; int sepWidth; };
 
@@ -156,6 +159,7 @@ static HWND CreateToolbarBase(HWND parent, HINSTANCE hInst, UINT id, HIMAGELIST 
 
 // 区切りの番号。TB_HIDEBUTTON で組と一緒に隠せるように、左から順に kSepIdBase, +1, ... を付ける
 constexpr UINT kSepIdBase = 9000;
+constexpr UINT kRatingId = 9100; // 5 段階の星の場所
 
 static void AddToolbarButtons(HWND hwnd, const VBtnDef* btns, int count,
                                int* pLabelSepIdx1 = nullptr, int* pLabelSepIdx2 = nullptr)
@@ -166,7 +170,7 @@ static void AddToolbarButtons(HWND hwnd, const VBtnDef* btns, int count,
         TBBUTTON tb = {};
         if (btns[i].type == 1) { tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth; tb.idCommand = kSepIdBase + sepCount++; }
         else if (btns[i].type == 2) {
-            tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth;
+            tb.fsStyle = BTNS_SEP; tb.iBitmap = btns[i].sepWidth; tb.idCommand = btns[i].cmd;
             if (labelCount == 0 && pLabelSepIdx1) *pLabelSepIdx1 = i;
             else if (labelCount == 1 && pLabelSepIdx2) *pLabelSepIdx2 = i;
             labelCount++;
@@ -225,6 +229,8 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_SINGLE,     11, 0 },
         { 0, IDM_VIEW_SPREAD,     12, 0 },
         { 1, 0,                    0, 8 },
+        { 2, kRatingId,            0, kRatingBarWidth }, // 5 段階の星
+        { 1, 0,                    0, 8 },
         { 0, IDM_VIEW_ARCHIVE_LIST, 18, 0 },
         { 0, IDM_VIEW_CLICK_ZONES, 21, 0 },
         { 0, IDM_VIEW_SLIDESHOW,  22, 0 },
@@ -233,7 +239,8 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     };
     g_zoomLabelSepIndex = -1;
     HWND hRight = CreateToolbarBase(parent, hInst, IDC_VIEWER_TOOLBAR + 1, hil);
-    AddToolbarButtons(hRight, rightBtns, _countof(rightBtns), &g_zoomLabelSepIndex);
+    AddToolbarButtons(hRight, rightBtns, _countof(rightBtns), &g_zoomLabelSepIndex, &g_ratingSepIndex);
+    g_ratingBar = CreateRatingBar(hRight, hInst);
 
     g_app.wnd.hwndZoomLabel = CreateWindowExW(
         0, L"STATIC", L"100%",
@@ -283,6 +290,7 @@ void ApplyViewerToolbarTheme()
     if (old) ImageList_Destroy(old);
     ThemeApplyToolbar(left);
     ThemeApplyToolbar(right);
+    if (g_ratingBar) InvalidateRect(g_ratingBar, nullptr, FALSE);
 }
 
 void ApplyPageButtonOrder(bool reverse)
@@ -326,6 +334,11 @@ void FitViewerToolbar(int available)
 {
     HWND left = g_app.wnd.hwndViewerTbLeft, right = g_app.wnd.hwndViewerTbRight;
     if (!left || !right) return;
+    // 5 段階の星は、設定でオフなら右隣の区切り（9004）と一緒に隠す
+    const bool stars = GetCachedSettings().starRating;
+    if ((SendMessageW(right, TB_ISBUTTONHIDDEN, kRatingId, 0) != 0) == stars)
+        for (UINT id : { kRatingId, kSepIdBase + 4 }) SendMessageW(right, TB_HIDEBUTTON, id, MAKELONG(!stars, 0));
+    if (g_ratingBar) ShowWindow(g_ratingBar, stars ? SW_SHOWNA : SW_HIDE);
     // 全部出した時の右の組の幅 = 今の幅 + 今隠れている物の幅
     int rightFull = ToolbarMaxWidth(right);
     int groupW[kViewerHideGroups] = {};
@@ -364,6 +377,14 @@ void LayoutViewerToolbarLabels()
         SendMessageW(g_app.wnd.hwndViewerTbRight, TB_GETITEMRECT, g_zoomLabelSepIndex, (LPARAM)&rc);
         MoveWindow(g_app.wnd.hwndZoomLabel, rc.left, rc.top + 2,
                    rc.right - rc.left, rc.bottom - rc.top - 4, TRUE);
+    }
+
+    // 5 段階の星（右TB内）
+    if (g_ratingBar && g_app.wnd.hwndViewerTbRight && g_ratingSepIndex >= 0)
+    {
+        RECT rc;
+        SendMessageW(g_app.wnd.hwndViewerTbRight, TB_GETITEMRECT, g_ratingSepIndex, (LPARAM)&rc);
+        MoveWindow(g_ratingBar, rc.left, rc.top + 2, rc.right - rc.left, rc.bottom - rc.top - 4, TRUE);
     }
 }
 
@@ -455,4 +476,5 @@ void UpdateStarButton()
     tbi.iImage = StarsHas(target) ? 20 : 19;
     SendMessageW(tb, TB_SETBUTTONINFOW, IDM_VIEW_STAR, (LPARAM)&tbi);
     SendMessageW(tb, TB_ENABLEBUTTON, IDM_VIEW_STAR, MAKELONG(!target.empty(), 0));
+    UpdateRatingBar();
 }

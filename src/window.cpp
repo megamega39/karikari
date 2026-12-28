@@ -28,6 +28,7 @@
 #include "settings.h"
 #include "history.h"
 #include "stars.h"
+#include "rating_logic.h"
 #include "archive.h"
 #include "prefetch.h"
 #include "cache.h"
@@ -2151,6 +2152,12 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
             g_treeEditAllowed = false;
             auto pdi = (LPNMTVDISPINFOW)pnm;
             std::wstring tag = GetTreeItemPath(pdi->item.hItem);
+            // 星の棚の名前は変えない（数を付けて出しているため）
+            if (GetTreeMode() == 1 && tag.compare(0, 4, L"CAT:") == 0 && RatingOfShelfId(tag.substr(4)))
+            {
+                SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, TRUE);
+                return;
+            }
             // 本棚カテゴリ: 編集許可
             if (GetTreeMode() == 1 && tag.size() > 4 && tag.substr(0, 4) == L"CAT:")
             {

@@ -22,6 +22,8 @@ void BookshelfAddItems(const std::wstring& categoryId, const std::vector<Bookshe
 void BookshelfRemoveItem(const std::wstring& categoryId, const std::wstring& path);
 bool BookshelfRenamePath(const std::wstring& oldPath, const std::wstring& newPath); // 変わったら true
 std::vector<std::wstring> BookshelfFindShelves(const std::wstring& path); // 入っている棚の id
+void BookshelfSetRating(const std::wstring& path, int rating); // 5 段階の星（0 = 外す）。星の棚へ入れる
+int BookshelfRatingOf(const std::wstring& path); // 付いていなければ 0
 void BookshelfClear(); // 全本棚を削除
 const std::vector<BookshelfCategory>& BookshelfGetCategories();
 

@@ -327,6 +327,11 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"history",        L"履歴切替",          { K('H') });
     Add(L"stars",          L"★画面切替",        { K('F') }); // Favorite の F
     Add(L"star_toggle",    L"★を付ける・外す",  {});
+    Add(L"rate_1",         L"星1",               { K('1', true) });
+    Add(L"rate_2",         L"星2",               { K('2', true) });
+    Add(L"rate_3",         L"星3",               { K('3', true) });
+    Add(L"rate_4",         L"星4",               { K('4', true) });
+    Add(L"rate_5",         L"星5",               { K('5', true) });
     Add(L"keep_zoom",      L"拡大率を保つ",      {});
     Add(L"simple_viewer_toolbar", L"ビューアーのツールバーを表示（シンプルモード）", {});
     Add(L"list_view",      L"リスト表示",        {});

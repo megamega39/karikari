@@ -60,6 +60,7 @@ TreeSortItem MakeTreeSortItem(const std::wstring& name, const std::wstring& path
 bool TreeSortLess(const TreeSortItem& a, const TreeSortItem& b);      // フォルダの中身
 bool TreeShelfItemLess(const TreeSortItem& a, const TreeSortItem& b); // 棚の中の本
 void UpdateTreePathInfo(const std::vector<std::wstring>& paths);
+void ReloadBookshelfTreeKeepView(); // 同じく作り直すが、選んだ行・スクロールの位置と、右の表紙の並びはそのまま（星を付けた時）
 void ReloadBookshelfTree();
 std::wstring ShelfIdOfTreeItem(HTREEITEM hItem);
 void SelectBookshelfNode(const std::wstring& tag); // 本棚モードで "BOOKSHELF_ROOT" か "CAT:" + id の行を選ぶ（画面は切り替えない）
