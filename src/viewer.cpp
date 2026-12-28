@@ -2045,11 +2045,12 @@ struct AsyncComInitGuard {
     AsyncComInitGuard() { initialized = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)); }
     ~AsyncComInitGuard() { if (initialized) CoUninitialize(); }
 };
-static thread_local AsyncComInitGuard tl_asyncComInit;
-static thread_local ComPtr<IWICImagingFactory> tl_asyncWicFactory;
-
+// 変数は関数の中に置く（使った時に初めて作る）。外に置くと、karikari で作る全部のスレッド（Windows の部品が作る物も）を
+// 始まった時に MTA にしてしまい、STA が要る Windows の画面（パスワードなど）がスレッドを作り続けて固まる
 static IWICImagingFactory* GetAsyncWicFactory()
 {
+    static thread_local AsyncComInitGuard tl_asyncComInit;
+    static thread_local ComPtr<IWICImagingFactory> tl_asyncWicFactory;
     (void)tl_asyncComInit;
     if (!tl_asyncWicFactory)
     {

@@ -53,6 +53,7 @@ add_executable(karikari WIN32
     src/toolbar_custom.cpp
     src/slideshow.cpp
     src/deep_search.cpp
+    src/network.cpp
     src/edit_menu.cpp
     src/gesture_overlay.cpp
     src/karikari.manifest
@@ -157,6 +158,7 @@ if(BUILD_TESTS)
         tests/test_click_zones.cpp
         tests/test_slideshow_logic.cpp
         tests/test_search_logic.cpp
+        tests/test_network_path.cpp
         tests/test_shelf_sync.cpp
         tests/test_touch_math.cpp
         tests/test_apng.cpp

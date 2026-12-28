@@ -50,6 +50,7 @@ struct AppSettings {
     int theme = 0;                    // 0=ライト, 1=ダーク
     int fontSize = 9;                 // フォントサイズ
     int navBarScale = 100;            // 一番上の列（ナビバー）のボタンの大きさ（%、50〜100。100 が元の大きさ）
+    std::wstring networkServers; // ツリーの「ネットワーク」に人が足した NAS・パソコン（\\名前 を | でつなぐ）
     std::wstring navBarButtons, viewerToolbarButtons; // ツールバーのボタンの並びと隠すボタン（toolbar_layout.h。空 = 初期の並び）
     std::wstring treeSortMode = L"Name";  // ツリーソート: Name/Date/Size/Type
     bool treeSortDescending = false;      // ツリーソート降順

@@ -264,6 +264,7 @@ struct NavigateOptions {
     // 起動時の再開位置。画像パスを優先し、なければ番号を使う
     std::wstring resumePath;
     int resumeIndex = -1;
+    bool askPassword = true; // ネットワークで必要なら、Windows のパスワードの画面を出す（起動時の復元では出さない）
 };
 
 struct AppState {

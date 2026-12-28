@@ -27,12 +27,13 @@ inline const wchar_t* const kAudioExts[] = {
     L".mp3", L".wav", L".ogg", L".flac", L".m4a", L".aac", L".wma", L".opus"
 };
 
-// 親フォルダ（長さの制限なし）。ドライブ直下はそのまま返す
+// 親フォルダ（長さの制限なし）。ドライブ直下と \\名前（NAS・パソコン）はそのまま返す
 inline std::wstring ParentPath(const std::wstring& path)
 {
     const size_t pos = path.find_last_of(L'\\');
     if (pos == std::wstring::npos) return (path.size() >= 2 && path[1] == L':') ? path : std::wstring();
     if (pos == 2 && path[1] == L':') return path.substr(0, 3);
+    if (pos == 1 && path[0] == L'\\') return path;
     return path.substr(0, pos);
 }
 

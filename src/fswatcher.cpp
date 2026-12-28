@@ -1,11 +1,19 @@
 #include "fswatcher.h"
+#include <memory>
 #include <thread>
 
 static std::thread g_watchThread;
-static HANDLE g_watchStopEvent = nullptr; // 手動リセット。UI スレッドが作り、スレッド終了後に閉じる
-
-static void WatcherThread(std::wstring folderPath, HANDLE stopEvent)
+// 止める合図（手動リセット）。スレッドも持つので、待ち切れずに切り離しても、使い終わるまで閉じない
+struct StopEvent
 {
+    HANDLE h = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    ~StopEvent() { if (h) CloseHandle(h); }
+};
+static std::shared_ptr<StopEvent> g_watchStop;
+
+static void WatcherThread(std::wstring folderPath, std::shared_ptr<StopEvent> stop)
+{
+    const HANDLE stopEvent = stop->h;
     HANDLE hDir = CreateFileW(folderPath.c_str(),
         FILE_LIST_DIRECTORY,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -59,14 +67,21 @@ void FsWatcherStart(const std::wstring& folderPath)
     FsWatcherStop();
     if (folderPath.empty()) return;
 
-    g_watchStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!g_watchStopEvent) return;
-    g_watchThread = std::thread(WatcherThread, folderPath, g_watchStopEvent);
+    auto stop = std::make_shared<StopEvent>();
+    if (!stop->h) return;
+    g_watchStop = stop;
+    g_watchThread = std::thread(WatcherThread, folderPath, stop);
 }
 
 void FsWatcherStop()
 {
-    if (g_watchStopEvent) SetEvent(g_watchStopEvent);
-    if (g_watchThread.joinable()) g_watchThread.join();
-    if (g_watchStopEvent) { CloseHandle(g_watchStopEvent); g_watchStopEvent = nullptr; }
+    if (g_watchStop) SetEvent(g_watchStop->h);
+    if (g_watchThread.joinable())
+    {
+        // 切れた NAS では、開く・取り消す所で長く待たされる。画面を止めないよう、待ち切れなければ切り離す
+        // （スレッドは自分の物だけを使うので、後で勝手に終わる）
+        if (WaitForSingleObject(g_watchThread.native_handle(), 300) == WAIT_OBJECT_0) g_watchThread.join();
+        else g_watchThread.detach();
+    }
+    g_watchStop.reset();
 }

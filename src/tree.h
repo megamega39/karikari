@@ -8,6 +8,15 @@ constexpr UINT WM_TREE_LISTED = WM_APP + 69;
 void ExpandTreeNodeAsync(HTREEITEM hItem);
 void OnTreeListed(LPARAM lParam); // WM_TREE_LISTED を受けた時
 std::wstring GetTreeItemPath(HTREEITEM hItem);
+
+// ツリーの「ネットワーク」（ドライブの下）。開いた時に NAS・パソコンを裏で探す。
+// 見出し・知らせ・追加の行は、パスの代わりに NETWORK_ で始まる印を持つ
+inline bool IsNetworkTag(const std::wstring& tag) { return tag.compare(0, 8, L"NETWORK_") == 0; }
+void OnNetworkFound(WPARAM partial, LPARAM lParam);       // WM_NETWORK_FOUND を受けた時
+void ForgetNetwork();                     // 次に開いた時に探し直す（F5）
+bool NetworkAddRowUnderCursor();          // カーソルが「NAS・共有フォルダを追加…」の行にあるか
+void AddNetworkServer(HWND hwnd);         // 名前を聞いて足し、開く
+void ShowNetworkMenu(HWND hwnd, const std::wstring& path, POINT pt); // 見出し・NAS の右クリック
 void SelectTreePath(const std::wstring& path);
 void RefreshFavoritesInTree();
 void SaveTreeCaches(); // アプリ終了時にアイコン/サブフォルダキャッシュを保存

@@ -1,4 +1,5 @@
 #include "command.h"
+#include "network_path.h"
 #include "detach.h"
 #include "shell_open.h"
 #include "viewer.h"
@@ -195,8 +196,10 @@ void HandleCommand(HWND hwnd, UINT cmd)
         }
         else if (!g_app.nav.currentFolder.empty())
         {
-            ReloadFolder();
+            if (IsUncPath(g_app.nav.currentFolder)) ReloadFolderOnChange(); // NAS は裏で読み直す（切れていても止まらない）
+            else ReloadFolder();
         }
+        ForgetNetwork();    // NAS・パソコンも探し直す
         ForgetDriveNames(); // ドライブの名前を付け替えた時に、F5 で直るように
         RefreshTree();
         RevealCurrentPath();

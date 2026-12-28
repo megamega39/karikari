@@ -137,6 +137,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetInt(json, L"theme", s.theme);
     JsonGetString(json, L"treeSortMode", s.treeSortMode);
     JsonGetString(json, L"navBarButtons", s.navBarButtons);
+    JsonGetString(json, L"networkServers", s.networkServers);
     JsonGetString(json, L"viewerToolbarButtons", s.viewerToolbarButtons);
     JsonGetBool(json, L"treeSortDescending", s.treeSortDescending);
     JsonGetInt(json, L"viewMode", s.viewMode);
@@ -260,6 +261,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"theme\": " + std::to_wstring(s.theme) + L",\n";
     json += L"  \"treeSortMode\": \"" + EscapeJsonPath(s.treeSortMode) + L"\",\n";
     json += L"  \"navBarButtons\": \"" + EscapeJsonPath(s.navBarButtons) + L"\",\n";
+    json += L"  \"networkServers\": \"" + EscapeJsonPath(s.networkServers) + L"\",\n";
     json += L"  \"viewerToolbarButtons\": \"" + EscapeJsonPath(s.viewerToolbarButtons) + L"\",\n";
     json += L"  \"treeSortDescending\": " + std::wstring(s.treeSortDescending ? L"true" : L"false") + L",\n";
     json += L"  \"viewMode\": " + std::to_wstring(s.viewMode) + L",\n";

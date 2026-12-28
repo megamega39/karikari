@@ -5,6 +5,9 @@
 #include "nav.h"
 #include "archive_utils.h"
 #include "path_info.h"
+#include "network.h"
+#include "context_menu.h"
+#include "statusbar.h"
 #include "natural_sort.h"
 #include "icon_font.h"
 #include "archive.h"
@@ -95,6 +98,126 @@ static HTREEITEM InsertTreeItemWithIcon(HWND hwndTree, HTREEITEM hParent, const 
     tvis.item.iImage = icon;
     tvis.item.iSelectedImage = iconOpen;
     return (HTREEITEM)SendMessageW(hwndTree, TVM_INSERTITEMW, 0, (LPARAM)&tvis);
+}
+
+// アイコンのフォントの 1 文字を色付きで描いて、ツリーのアイコンに足す（文字ごとに 1 回だけ）
+static int GlyphIcon(wchar_t glyph, COLORREF color)
+{
+    static std::unordered_map<wchar_t, int> known;
+    if (auto it = known.find(glyph); it != known.end()) return it->second;
+    HIMAGELIST list = (HIMAGELIST)SendMessageW(g_app.wnd.hwndTree, TVM_GETIMAGELIST, TVSIL_NORMAL, 0);
+    if (!list) return -1;
+
+    HDC hdcScreen = GetDC(nullptr);
+    HDC hdcMem = CreateCompatibleDC(hdcScreen);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = 16;
+    bmi.bmiHeader.biHeight = -16;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* pBits = nullptr;
+    HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
+    HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
+    HFONT font = CreateFontW(14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+        ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
+    HFONT hOldFont = (HFONT)SelectObject(hdcMem, font);
+    memset(pBits, 0, 16 * 16 * 4);
+    SetBkMode(hdcMem, TRANSPARENT);
+    SetTextColor(hdcMem, RGB(255, 255, 255)); // 白い文字を黒地に描き、明るさを透け具合に使う
+    RECT rc = { 0, 0, 16, 16 };
+    DrawTextW(hdcMem, &glyph, 1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    GdiFlush();
+    BYTE* px = (BYTE*)pBits;
+    for (int i = 0; i < 16 * 16; i++, px += 4)
+    {
+        const BYTE a = (std::max)({ px[0], px[1], px[2] });
+        px[0] = (BYTE)(GetBValue(color) * a / 255);
+        px[1] = (BYTE)(GetGValue(color) * a / 255);
+        px[2] = (BYTE)(GetRValue(color) * a / 255);
+        px[3] = a;
+    }
+    SelectObject(hdcMem, hOldFont);
+    SelectObject(hdcMem, hOld);
+    DeleteObject(font);
+    // Windows と共用の一覧なので、絵のまま ImageList_Add で足すと、起動の後で足した分は透け具合が失われて黒くなった。
+    // アイコンにしてから足す
+    HBITMAP mask = CreateBitmap(16, 16, 1, 1, nullptr);
+    ICONINFO ii = { TRUE, 0, 0, mask, hbmp };
+    HICON icon = CreateIconIndirect(&ii);
+    const int index = icon ? ImageList_AddIcon(list, icon) : -1;
+    if (icon) DestroyIcon(icon);
+    DeleteObject(mask);
+    DeleteObject(hbmp);
+    DeleteDC(hdcMem);
+    ReleaseDC(nullptr, hdcScreen);
+    if (index >= 0) known[glyph] = index;
+    return index;
+}
+
+static int StockIcon(SHSTOCKICONID id)
+{
+    SHSTOCKICONINFO sii = { sizeof(sii) };
+    return SUCCEEDED(SHGetStockIconInfo(id, SHGSI_SYSICONINDEX | SHGSI_SMALLICON, &sii)) ? sii.iSysImageIndex : g_genericFolderIcon;
+}
+
+// フォルダの絵の右下に緑の＋を重ねる。ぼやけないよう、＋はドットの境目に合わせて塗る
+static int AddRowIcon()
+{
+    static int known = -1;
+    if (known >= 0) return known;
+    const int folder = StockIcon(SIID_FOLDER);
+    HIMAGELIST list = (HIMAGELIST)SendMessageW(g_app.wnd.hwndTree, TVM_GETIMAGELIST, TVSIL_NORMAL, 0);
+    HICON base = list ? ImageList_GetIcon(list, folder, ILD_TRANSPARENT) : nullptr;
+    if (!base) return folder;
+    ICONINFO ii = {};
+    const bool got = GetIconInfo(base, &ii) != FALSE;
+    DestroyIcon(base);
+    BITMAP bm = {};
+    if (got && ii.hbmColor && GetObjectW(ii.hbmColor, sizeof(bm), &bm) && bm.bmWidth >= 16 && bm.bmHeight >= 16)
+    {
+        const int w = bm.bmWidth, h = bm.bmHeight;
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = w;
+        bmi.bmiHeader.biHeight = -h;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        std::vector<DWORD> px((size_t)w * h);
+        HDC hdc = GetDC(nullptr);
+        if (GetDIBits(hdc, ii.hbmColor, 0, h, px.data(), &bmi, DIB_RGB_COLORS) == h)
+        {
+            const int u = w / 16;                       // 16 ドットの絵での 1 ドット
+            const int cx = w - 4 * u, cy = h - 4 * u;   // ＋の真ん中のドット
+            auto cross = [&](int arm, int half, DWORD color) {
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        const int dx = x >= cx ? (x - cx) / u : (cx - 1 - x) / u + 1;
+                        const int dy = y >= cy ? (y - cy) / u : (cy - 1 - y) / u + 1;
+                        if ((dx <= arm && dy <= half) || (dx <= half && dy <= arm)) px[(size_t)y * w + x] = color;
+                    }
+            };
+            cross(4, 2, 0xFFFFFFFF); // 白いふち
+            cross(3, 1, 0xFF16A34A);
+            SetDIBits(hdc, ii.hbmColor, 0, h, px.data(), &bmi, DIB_RGB_COLORS);
+            // 透け具合を使わない場所のために、白黒の型も全部「描く」にしておく（透け具合は色の絵の方が持つ）
+            HBITMAP mask = CreateBitmap(w, h, 1, 1, std::vector<BYTE>((size_t)((w + 15) / 16 * 2) * h).data());
+            ICONINFO out = { TRUE, 0, 0, mask, ii.hbmColor };
+            if (HICON icon = CreateIconIndirect(&out))
+            {
+                known = ImageList_AddIcon(list, icon);
+                DestroyIcon(icon);
+            }
+            DeleteObject(mask);
+        }
+        ReleaseDC(nullptr, hdc);
+    }
+    if (ii.hbmColor) DeleteObject(ii.hbmColor);
+    if (ii.hbmMask) DeleteObject(ii.hbmMask);
+    return known >= 0 ? known : folder;
 }
 
 static HTREEITEM InsertTreeItem(HWND hwndTree, HTREEITEM hParent, const std::wstring& text,
@@ -278,57 +401,7 @@ void InitFolderTree()
         static int s_favIcon = -1;
         int favIcon = s_favIcon;
 
-        if (favIcon < 0 && hSysImgList)
-        {
-            HDC hdcScreen = GetDC(nullptr);
-            HDC hdcMem = CreateCompatibleDC(hdcScreen);
-
-            BITMAPINFO bmi = {};
-            bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            bmi.bmiHeader.biWidth = 16;
-            bmi.bmiHeader.biHeight = -16;
-            bmi.bmiHeader.biPlanes = 1;
-            bmi.bmiHeader.biBitCount = 32;
-            bmi.bmiHeader.biCompression = BI_RGB;
-
-            void* pBits = nullptr;
-            HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
-            HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
-
-            // Segoe Fluent Icons のハートマーク（❤ U+2764 or U+E006 or U+EB52）
-            HFONT hHeartFont = CreateFontW(
-                14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
-
-            HFONT hOldFont = (HFONT)SelectObject(hdcMem, hHeartFont);
-            memset(pBits, 0, 16 * 16 * 4);
-            SetBkMode(hdcMem, TRANSPARENT);
-            SetTextColor(hdcMem, RGB(255, 255, 255)); // 白テキスト on 黒背景
-
-            RECT rcText = { 0, 0, 16, 16 };
-            DrawTextW(hdcMem, L"\uEB52", 1, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-
-            // 輝度→アルファ、赤色でプリマルチプライ
-            BYTE* pixels = (BYTE*)pBits;
-            for (int i = 0; i < 16 * 16; i++)
-            {
-                BYTE alpha = (std::max)({ pixels[i*4], pixels[i*4+1], pixels[i*4+2] });
-                pixels[i*4+0] = 0;                          // B
-                pixels[i*4+1] = (BYTE)(30 * alpha / 255);   // G
-                pixels[i*4+2] = (BYTE)(220 * alpha / 255);  // R (赤)
-                pixels[i*4+3] = alpha;
-            }
-
-            SelectObject(hdcMem, hOldFont);
-            SelectObject(hdcMem, hOld);
-            DeleteObject(hHeartFont);
-
-            favIcon = ImageList_Add(hSysImgList, hbmp, nullptr);
-            DeleteObject(hbmp);
-            DeleteDC(hdcMem);
-            ReleaseDC(nullptr, hdcScreen);
-        }
+        if (favIcon < 0 && hSysImgList) favIcon = GlyphIcon(L'\uEB52', RGB(220, 30, 0));
         if (favIcon < 0) favIcon = GetIconIndex(GetKnownFolderPath(FOLDERID_Favorites));
         s_favIcon = favIcon; // 2回目以降はスキップ
 
@@ -413,6 +486,9 @@ void InitFolderTree()
         InsertTreeItem(hwnd, TVI_ROOT, displayName, drive, true);
         p += wcslen(p) + 1;
     }
+
+    // --- ネットワーク（NAS・ほかのパソコン。開いた時に探す）---
+    InsertTreeItemWithIcon(hwnd, TVI_ROOT, I18nGet(L"tree.network"), L"NETWORK_ROOT", true, StockIcon(SIID_MYNETWORK));
 
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0); // 描画再開
     InvalidateRect(hwnd, nullptr, TRUE);
@@ -526,9 +602,21 @@ static std::unordered_map<std::wstring, std::vector<TreeSortItem>> g_filterListi
 
 static void ForgetFilterListing() { g_filterListing.clear(); }
 
+// NAS・パソコンの共有フォルダ（小文字の \\名前 → 中身）。一度読めたら、F5 まで覚える
+static std::unordered_map<std::wstring, std::vector<TreeSortItem>> g_shares;
+static void FillNetworkRoot();
+
 // ディスクからフォルダの中身（フォルダと書庫）を読む。グローバルに触らないので作業スレッドからも呼べる。読めなければ false
 static bool ListTreeChildren(const std::wstring& parentPath, std::vector<TreeSortItem>& out)
 {
+    if (IsServerPath(parentPath)) // \\名前: 共有フォルダを並べる
+    {
+        std::vector<std::wstring> names;
+        if (NetworkListShares(parentPath, names) != ERROR_SUCCESS) return false;
+        for (auto& name : names) out.push_back({ name, ServerOf(parentPath) + L"\\" + name, true, {}, 0 });
+        return true;
+    }
+
     std::wstring search = parentPath;
     if (!search.empty() && search.back() != L'\\') search += L'\\';
     search += L'*';
@@ -569,6 +657,7 @@ static bool ReadTreeChildren(const std::wstring& parentPath, std::vector<TreeSor
 {
     const bool remember = g_preFilterShapeValid;
     const std::wstring key = ToLowerW(parentPath);
+    if (auto it = g_shares.find(key); it != g_shares.end()) { out = it->second; return true; }
     if (remember)
     {
         auto it = g_filterListing.find(key);
@@ -600,6 +689,8 @@ void ExpandTreeNode(HTREEITEM hItem)
     // 本棚モードのノード: CAT:/BOOKSHELF_ROOTはスキップ、ITEM:は実パスに変換して展開
     std::wstring nodePath = GetTreeItemPath(hItem);
     if (nodePath.substr(0, 4) == L"CAT:" || nodePath == L"BOOKSHELF_ROOT") return;
+    if (nodePath == L"NETWORK_ROOT") FillNetworkRoot();
+    if (IsNetworkTag(nodePath)) return;
     if (nodePath.size() > 5 && nodePath.substr(0, 5) == L"ITEM:")
     {
         // ITEM:タグの実パスがフォルダなら、lParamを実パスに書き換えて通常展開
@@ -653,12 +744,27 @@ struct SyncTreeExpandScope {
 // 裏で読んでいるフォルダ（小文字のパス）。同じ所を重ねて読まない
 static std::unordered_set<std::wstring> g_treeListing;
 
-struct TreeListed { std::wstring path; bool ok = false; std::vector<TreeSortItem> items; };
+static HTREEITEM FindChildByPath(HWND hwnd, HTREEITEM hParent, const std::wstring& targetPath);
+
+struct TreeListed { std::wstring path; bool ok = false; std::vector<TreeSortItem> items; bool ask = false; DWORD netError = 0; };
+
+static void SetTreeItemText(HWND hwnd, HTREEITEM h, const std::wstring& text, int icon = I_IMAGENONE)
+{
+    TVITEMW tvi = {};
+    tvi.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
+    tvi.hItem = h;
+    tvi.pszText = (LPWSTR)text.c_str();
+    tvi.iImage = tvi.iSelectedImage = icon;
+    SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+}
 
 static HTREEITEM FirstTreeChild(HWND hwnd, HTREEITEM h)
 {
     return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)h);
 }
+
+// 人が ▶ を押したのではない（作り直した後に開き方を戻すなど）。パスワードを聞かない
+static int g_quietTreeExpand = 0;
 
 void ExpandTreeNodeAsync(HTREEITEM hItem)
 {
@@ -669,8 +775,11 @@ void ExpandTreeNodeAsync(HTREEITEM hItem)
     const bool isItemTag = nodePath.size() > 5 && nodePath.compare(0, 5, L"ITEM:") == 0;
     const std::wstring realPath = isItemTag ? nodePath.substr(5) : nodePath;
     // 本棚の棚・絞り込みの間・速いドライブは今まで通りその場で（絞り込みは覚えた中身を使う）
-    if (realPath.size() < 2 || nodePath.compare(0, 4, L"CAT:") == 0 || nodePath == L"BOOKSHELF_ROOT"
-        || g_preFilterShapeValid || g_syncTreeExpand > 0 || !IsSlowPath(realPath))
+    // NAS などは切れると長く待たされるので、絞り込みで作り直す時のほかは、いつも裏で読む
+    const bool unc = IsUncPath(realPath);
+    const bool here = g_preFilterShapeValid ? !unc || g_app.isRevealing : g_syncTreeExpand > 0 && !unc;
+    if (realPath.size() < 2 || nodePath.compare(0, 4, L"CAT:") == 0 || nodePath == L"BOOKSHELF_ROOT" || IsNetworkTag(nodePath)
+        || here || !IsSlowPath(realPath) || g_shares.count(ToLowerW(realPath)))
     {
         ExpandTreeNode(hItem);
         return;
@@ -707,13 +816,16 @@ void ExpandTreeNodeAsync(HTREEITEM hItem)
         tvis.item.iImage = tvis.item.iSelectedImage = I_IMAGENONE;
         SendMessageW(hwnd, TVM_INSERTITEMW, 0, (LPARAM)&tvis);
     }
+    else SetTreeItemText(hwnd, hChild, I18nGet(L"status.loading")); // 前に「つながりません」と出した行
 
     const std::wstring key = ToLowerW(realPath);
     if (!g_treeListing.insert(key).second) return; // 読んでいる途中
     auto* r = new TreeListed{ realPath };
+    r->ask = !g_app.isRevealing && g_quietTreeExpand == 0;
     const bool submitted = TaskSubmit([](void* ctx) {
         std::unique_ptr<TreeListed> r(static_cast<TreeListed*>(ctx));
-        r->ok = ListTreeChildren(r->path, r->items); // 止まった HDD はここで回り出すのを待つ
+        if (IsUncPath(r->path)) r->netError = NetworkReach(r->path, r->ask); // 要ればパスワードを聞く
+        r->ok = r->netError == ERROR_SUCCESS && ListTreeChildren(r->path, r->items); // 止まった HDD はここで回り出すのを待つ
         auto* raw = r.release();
         if (!PostMessageW(g_app.wnd.hwndMain, WM_TREE_LISTED, 0, (LPARAM)raw)) delete raw;
     }, r);
@@ -742,6 +854,19 @@ static void FindPendingTreeItems(HWND hwnd, HTREEITEM hParent, const std::wstrin
     }
 }
 
+static std::unordered_set<std::wstring> g_netReopen; // 作り直す前に開いてあった、ネットワークの中のフォルダ。読めた所から開き直す
+static std::wstring g_revealPath;                    // ツリーで選びに行く途中の、ネットワークの中の場所
+static void ContinueReveal();
+
+// 開き直す（開いたことがある印を消してから。印があると ▶ の知らせが来ず、中身を読みに行かない）
+static void OpenTreeItemQuiet(HWND hwnd, HTREEITEM h)
+{
+    ++g_quietTreeExpand;
+    ExpandTreeNodeAsync(h);
+    SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)h);
+    --g_quietTreeExpand;
+}
+
 void OnTreeListed(LPARAM lParam)
 {
     std::unique_ptr<TreeListed> r(reinterpret_cast<TreeListed*>(lParam));
@@ -749,6 +874,9 @@ void OnTreeListed(LPARAM lParam)
     g_treeListing.erase(ToLowerW(r->path));
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd) return;
+    const bool unc = IsUncPath(r->path);
+    if (r->ok && IsServerPath(r->path)) g_shares[ToLowerW(r->path)] = r->items;
+    if (unc && !r->ok) g_revealPath.clear();
     // 待つ間にツリーを作り直した・その場で読んだ時は、仮の子が無いので何もしない（消えた項目に触らない）
     std::vector<HTREEITEM> targets;
     FindPendingTreeItems(hwnd, TVI_ROOT, r->path, targets);
@@ -756,13 +884,247 @@ void OnTreeListed(LPARAM lParam)
     SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
     for (HTREEITEM h : targets)
     {
+        if (unc && !r->ok)
+        {
+            // 仮の子の行で知らせる。閉じて ▶ をもう一度押すと、またつなぎに行く
+            SetTreeItemText(hwnd, FirstTreeChild(hwnd, h), I18nGet(NetworkErrorKey(r->netError)), StockIcon(SIID_WARNING));
+            continue;
+        }
         SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)FirstTreeChild(hwnd, h)); // 仮の子
         if (!r->ok) continue; // 読めなかった（その場で読んだ時と同じく、子なし）
         std::vector<TreeSortItem> items = r->items;
         FillTreeChildren(hwnd, h, items);
+        if (!unc || g_netReopen.empty()) continue;
+        for (HTREEITEM c = FirstTreeChild(hwnd, h); c; c = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)c))
+            if (g_netReopen.erase(ToLowerW(GetTreeItemPath(c)))) OpenTreeItemQuiet(hwnd, c);
     }
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(hwnd, nullptr, TRUE);
+    if (unc) ContinueReveal();
+}
+
+// ===== ネットワーク =====
+static std::vector<std::wstring> g_netFound;   // 探して見つかった物
+static std::vector<std::wstring> g_netVisited; // 今回の起動で開いた物（アドレスバーから開いた NAS も並べる）
+static bool g_netSearched = false, g_netSearching = false;
+
+static HTREEITEM NetworkRoot(HWND hwnd)
+{
+    for (HTREEITEM h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0); h;
+         h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h))
+        if (GetTreeItemPath(h) == L"NETWORK_ROOT") return h;
+    return nullptr;
+}
+
+// 並べる物: 見つかった物・人が足した物・開いた物（名前順、重なりは 1 つ）
+static std::vector<std::wstring> NetworkServers()
+{
+    std::vector<std::wstring> all = NetworkSavedServers(); // 重なったら、人が入れた書き方を残す
+    all.insert(all.end(), g_netFound.begin(), g_netFound.end());
+    all.insert(all.end(), g_netVisited.begin(), g_netVisited.end());
+    std::stable_sort(all.begin(), all.end(), [](auto& a, auto& b) { return NaturalPathCompare(a, b) < 0; });
+    all.erase(std::unique(all.begin(), all.end(), [](auto& a, auto& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; }), all.end());
+    return all;
+}
+
+// 「ネットワーク」の下を今の一覧に合わせる。ある行は残す（開き方・選択を保つ）
+static void SyncNetworkRoot()
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    HTREEITEM root = hwnd && g_treeMode == 0 ? NetworkRoot(hwnd) : nullptr;
+    if (!root) return;
+    const bool wasRevealing = g_app.isRevealing;
+    g_app.isRevealing = true; // 選んだ行を消しても、別の場所を開かない
+    const std::vector<std::wstring> servers = NetworkServers();
+    bool hasAdd = false;
+    for (HTREEITEM h = FirstTreeChild(hwnd, root), next; h; h = next)
+    {
+        next = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h);
+        const std::wstring path = GetTreeItemPath(h);
+        if (path == L"NETWORK_ADD") { hasAdd = true; continue; }
+        if (std::none_of(servers.begin(), servers.end(), [&](auto& s) { return _wcsicmp(s.c_str(), path.c_str()) == 0; }))
+            SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)h); // 無くなった NAS と、知らせの行
+    }
+    HTREEITEM after = TVI_FIRST;
+    for (auto& s : servers)
+    {
+        HTREEITEM h = FirstTreeChild(hwnd, root);
+        while (h && _wcsicmp(GetTreeItemPath(h).c_str(), s.c_str()) != 0)
+            h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h);
+        after = h ? h : InsertTreeItemWithIcon(hwnd, root, s.substr(2), s, true, StockIcon(SIID_SERVER), -1, after);
+    }
+    if (g_netSearching || servers.empty())
+        InsertTreeItemWithIcon(hwnd, root, I18nGet(g_netSearching ? L"net.searching" : L"net.none"), L"NETWORK_NOTE", false,
+                               StockIcon(g_netSearching ? SIID_FIND : SIID_INFO), -1, after);
+    if (!hasAdd)
+        InsertTreeItemWithIcon(hwnd, root, I18nGet(L"net.add"), L"NETWORK_ADD", false, AddRowIcon());
+    g_app.isRevealing = wasRevealing;
+}
+
+static void FillNetworkRoot()
+{
+    if (!g_netSearched && !g_netSearching)
+    {
+        g_netSearching = true;
+        NetworkSearchStart();
+    }
+    SyncNetworkRoot();
+}
+
+// 開いてあれば、今の一覧に合わせる（閉じてあれば、次に開いた時に合う）
+static void UpdateNetworkRoot()
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    HTREEITEM root = hwnd ? NetworkRoot(hwnd) : nullptr;
+    if (root && FirstTreeChild(hwnd, root) && !g_preFilterShapeValid) SyncNetworkRoot(); // 絞り込みの間は、刈った形を崩さない
+}
+
+void OnNetworkFound(WPARAM partial, LPARAM lParam)
+{
+    std::unique_ptr<std::vector<std::wstring>> found(reinterpret_cast<std::vector<std::wstring>*>(lParam));
+    if (!found) return;
+    if (partial)
+        g_netFound.insert(g_netFound.end(), found->begin(), found->end()); // 重なりは並べる時に除く
+    else
+    {
+        g_netSearching = false;
+        g_netSearched = true;
+        g_netFound = std::move(*found); // 前に見つけて、今は無い物はここで消える
+    }
+    UpdateNetworkRoot();
+}
+
+void ForgetNetwork()
+{
+    g_netSearched = false;
+    g_shares.clear();
+}
+
+// ネットワークの中の場所をツリーで選ぶ。まだ読んでいない段は裏で読み、届いたら続きをする
+static void ContinueReveal()
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (g_revealPath.empty() || !hwnd) return;
+    HTREEITEM h = g_treeMode == 0 && !g_preFilterShapeValid ? NetworkRoot(hwnd) : nullptr;
+    if (!h) { g_revealPath.clear(); return; }
+    const bool wasRevealing = g_app.isRevealing;
+    g_app.isRevealing = true;
+    const HTREEITEM root = h;
+    bool waiting = false;
+    for (int depth = 0; depth < 50; depth++)
+    {
+        HTREEITEM child = FindChildByPath(hwnd, h, g_revealPath);
+        if (!child) break;
+        h = child;
+        const std::wstring path = GetTreeItemPath(h);
+        if (_wcsicmp(path.c_str(), g_revealPath.c_str()) == 0) break;
+        OpenTreeItemQuiet(hwnd, h);
+        HTREEITEM first = FirstTreeChild(hwnd, h);
+        if (first && TreeItemData(hwnd, first) == 0) { waiting = g_treeListing.count(ToLowerW(path)) != 0; break; }
+    }
+    if (!waiting)
+    {
+        g_revealPath.clear();
+        if (h != root)
+        {
+            SendMessageW(hwnd, TVM_SELECTITEM, TVGN_CARET, (LPARAM)h);
+            SendMessageW(hwnd, TVM_ENSUREVISIBLE, 0, (LPARAM)h);
+        }
+    }
+    g_app.isRevealing = wasRevealing;
+}
+
+static void RevealNetworkPath(const std::wstring& path)
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (g_preFilterShapeValid) return;
+    const std::wstring server = ServerOf(path);
+    const std::vector<std::wstring> known = NetworkServers();
+    if (std::none_of(known.begin(), known.end(), [&](auto& s) { return _wcsicmp(s.c_str(), server.c_str()) == 0; }))
+        g_netVisited.push_back(server);
+    HTREEITEM root = NetworkRoot(hwnd);
+    if (!root) return;
+    FillNetworkRoot();
+    SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)root);
+    g_revealPath = path;
+    while (g_revealPath.back() == L'\\') g_revealPath.pop_back();
+    ContinueReveal();
+}
+
+bool NetworkAddRowUnderCursor()
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    TVHITTESTINFO ht = {};
+    GetCursorPos(&ht.pt);
+    ScreenToClient(hwnd, &ht.pt);
+    HTREEITEM hit = (HTREEITEM)SendMessageW(hwnd, TVM_HITTEST, 0, (LPARAM)&ht);
+    return hit && (ht.flags & TVHT_ONITEM) && GetTreeItemPath(hit) == L"NETWORK_ADD";
+}
+
+void AddNetworkServer(HWND hwnd)
+{
+    wchar_t buf[256] = {};
+    if (!ShowInputDialog(hwnd, I18nGet(L"net.addtitle").c_str(), I18nGet(L"net.prompt").c_str(), buf, 256, L"") || !buf[0]) return;
+    const std::wstring path = ParseNetworkInput(buf);
+    if (path.empty())
+    {
+        MessageBoxW(hwnd, I18nGet(L"net.badname").c_str(), I18nGet(L"net.addtitle").c_str(), MB_OK | MB_ICONWARNING);
+        return;
+    }
+    NetworkSaveServer(ServerOf(path), true);
+    // つながらなくても、足した物が見えるように開いて出す
+    HWND tree = g_app.wnd.hwndTree;
+    if (HTREEITEM root = g_treeMode == 0 && !g_preFilterShapeValid ? NetworkRoot(tree) : nullptr)
+    {
+        FillNetworkRoot();
+        SendMessageW(tree, TVM_EXPAND, TVE_EXPAND, (LPARAM)root);
+        if (HTREEITEM h = FindChildByPath(tree, root, path)) SendMessageW(tree, TVM_ENSUREVISIBLE, 0, (LPARAM)h);
+    }
+    NavigateTo(path);
+}
+
+void ShowNetworkMenu(HWND hwnd, const std::wstring& path, POINT pt)
+{
+    enum { Add = 1, Rescan, Explorer, Copy, Remove };
+    HMENU menu = CreatePopupMenu();
+    auto item = [&](UINT id, const wchar_t* key) { AppendMenuW(menu, MF_STRING, id, I18nGet(key).c_str()); };
+    if (IsNetworkTag(path))
+    {
+        item(Add, L"net.add");
+        item(Rescan, L"net.rescan");
+    }
+    else
+    {
+        item(Explorer, L"ctx.explorer");
+        item(Copy, L"ctx.copypath");
+        const auto saved = NetworkSavedServers();
+        if (std::any_of(saved.begin(), saved.end(), [&](auto& s) { return _wcsicmp(s.c_str(), path.c_str()) == 0; }))
+        {
+            AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+            item(Remove, L"net.remove");
+        }
+    }
+    const UINT cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
+    DestroyMenu(menu);
+    switch (cmd)
+    {
+    case Add: AddNetworkServer(hwnd); break;
+    case Rescan:
+        ForgetNetwork();
+        FillNetworkRoot();
+        SendMessageW(g_app.wnd.hwndTree, TVM_EXPAND, TVE_EXPAND, (LPARAM)NetworkRoot(g_app.wnd.hwndTree));
+        break;
+    case Explorer: ShellExecuteW(hwnd, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL); break;
+    case Copy: CopyToClipboard(hwnd, path); break;
+    case Remove:
+    {
+        NetworkSaveServer(path, false);
+        auto same = [&](auto& s) { return _wcsicmp(s.c_str(), path.c_str()) == 0; };
+        g_netVisited.erase(std::remove_if(g_netVisited.begin(), g_netVisited.end(), same), g_netVisited.end());
+        UpdateNetworkRoot(); // 探して見つかる物なら残る
+        break;
+    }
+    }
 }
 
 void SaveTreeCaches()
@@ -807,6 +1169,7 @@ static LPARAM TreeItemData(HWND hwnd, HTREEITEM hItem)
 // 展開済みノードを再帰的に再ソート
 static void ResortNodeRecursive(HWND hwnd, HTREEITEM hParent)
 {
+    const bool fixedOrder = GetTreeItemPath(hParent) == L"NETWORK_ROOT"; // NAS はいつも名前順、追加の行は最後
     auto next = [hwnd](UINT what, HTREEITEM h) { return (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, what, (LPARAM)h); };
     std::vector<std::pair<TreeSortItem, LPARAM>> items;
     for (HTREEITEM h = next(TVGN_CHILD, hParent); h; h = next(TVGN_NEXT, h))
@@ -816,7 +1179,7 @@ static void ResortNodeRecursive(HWND hwnd, HTREEITEM hParent)
         const std::wstring path = (const wchar_t*)data;
         items.emplace_back(MakeSortItem(PathFindFileNameW(path.c_str()), path, true), data);
     }
-    if (items.size() >= 2)
+    if (items.size() >= 2 && !fixedOrder)
     {
         std::stable_sort(items.begin(), items.end(), [](auto& a, auto& b) { return CompareTreeItems(a.first, b.first) < 0; });
         SortRanks ranks;
@@ -1060,6 +1423,17 @@ static void RestoreExpandedPaths(HWND hwnd, HTREEITEM hItem, const std::unordere
         }
         else if (!path.empty() && paths.count(path))
         {
+            const std::wstring real = path.compare(0, 5, L"ITEM:") == 0 ? path.substr(5) : path;
+            if (IsUncPath(real) && !g_preFilterShapeValid)
+            {
+                // NAS などは裏で読み、届いた所から中を開き直す（OnTreeListed）
+                for (auto& one : paths) if (IsUncPath(one)) g_netReopen.insert(ToLowerW(one));
+                g_netReopen.erase(ToLowerW(real));
+                OpenTreeItemQuiet(hwnd, hItem);
+                if (HTREEITEM c = FirstTreeChild(hwnd, hItem); c && TreeItemData(hwnd, c) != 0) RestoreExpandedPaths(hwnd, c, paths, depth + 1);
+                hItem = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)hItem);
+                continue;
+            }
             // 子を見てさらに深く戻すので、その場で読む（裏に回すと、まだ子が無い）
             SyncTreeExpandScope sync;
             SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)hItem);
@@ -1497,7 +1871,7 @@ static std::wstring DeepScopeCandidate()
     HTREEITEM sel = hwnd ? (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0) : nullptr;
     const std::wstring p = sel ? GetTreeItemPath(sel) : std::wstring();
     const bool disk = p.size() >= 2 && (p[1] == L':' || (p[0] == L'\\' && p[1] == L'\\'));
-    if (disk && p.find(kArchiveSep) == std::wstring::npos && !IsArchiveFile(p)
+    if (disk && !IsServerPath(p) && p.find(kArchiveSep) == std::wstring::npos && !IsArchiveFile(p)
         && SearchKindOf(p.substr(p.find_last_of(L'\\') + 1), false) == SearchKind::None) return p; // 画像・動画の行は範囲にしない
     if (g_deepActive) return g_deepScope;
     if (g_app.nav.inArchiveMode && !g_app.nav.currentArchive.empty())
@@ -1748,6 +2122,7 @@ void RefreshTreeFilterCue()
 
 void OnTreeSelectionForDeep()
 {
+    if (!g_app.isRevealing) g_revealPath.clear(); // 人が別の行を選んだら、選びに行くのをやめる
     if (!g_deepOn) return;
     g_deepPendingScope.clear(); // 右クリックで決めた範囲より、後で選んだ行を優先する
     ApplyTreeFilterCue();
@@ -2029,6 +2404,7 @@ void SelectTreePath(const std::wstring& target)
     const std::wstring path = OuterArchivePath(target); // ツリーに書庫の中は出さないので、外の書庫を選ぶ
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd || path.empty()) return;
+    g_revealPath.clear();
 
     g_app.isRevealing = true;
 
@@ -2174,6 +2550,7 @@ bookshelf_found:
 
     if (!hBest)
     {
+        if (IsUncPath(path)) RevealNetworkPath(path);
         g_app.isRevealing = false;
         return;
     }

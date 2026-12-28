@@ -30,11 +30,12 @@ struct ComInitGuard {
 };
 
 // スレッドローカル WICFactory + COM初期化
-static thread_local ComInitGuard tl_comInit;
-static thread_local ComPtr<IWICImagingFactory> tl_wicFactory;
-
+// 変数は関数の中に置く（使った時に初めて作る）。外に置くと、karikari で作る全部のスレッド（Windows の部品が作る物も）を
+// 始まった時に MTA にしてしまい、STA が要る Windows の画面（パスワードなど）がスレッドを作り続けて固まる
 static IWICImagingFactory* GetThreadWicFactory()
 {
+    static thread_local ComInitGuard tl_comInit;
+    static thread_local ComPtr<IWICImagingFactory> tl_wicFactory;
     (void)tl_comInit; // COM 初期化を保証
     if (!tl_wicFactory)
     {

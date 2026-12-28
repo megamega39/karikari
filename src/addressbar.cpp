@@ -2,6 +2,7 @@
 #include "archive_utils.h"
 #include "theme.h"
 #include "file_utils.h"
+#include "network_path.h"
 #include "window.h"
 #include "nav.h"
 #include "i18n.h"
@@ -178,7 +179,8 @@ static LRESULT CALLBACK BreadcrumbSubProc(HWND hwnd, UINT msg, WPARAM wParam, LP
                 navPath += segs[i];
             }
             if (navPath.size() == 2 && navPath[1] == L':') navPath += L"\\";
-            if (g_currentAddrPath.find(kArchiveSep) != std::wstring::npos && seg < (int)ends.size())
+            const bool unc = IsUncPath(g_currentAddrPath); // 先頭の \\ を落とさない
+            if ((unc || g_currentAddrPath.find(kArchiveSep) != std::wstring::npos) && seg < (int)ends.size())
             {
                 // 書庫の中: 区切りの形を保つ。書庫でなければ中のフォルダ（末尾が \）
                 navPath = g_currentAddrPath.substr(0, ends[seg]);

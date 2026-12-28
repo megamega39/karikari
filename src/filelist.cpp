@@ -23,6 +23,7 @@
 #include <uxtheme.h>
 #include "theme.h"
 #include "path_info.h"
+#include "network.h"
 #include "thumb_cache.h"
 #include "thumb_disk.h"
 #include <unordered_map>
@@ -59,6 +60,22 @@ static bool IsSupportedFile(const std::wstring& name, bool isDir)
 // フォルダの中身を名前順で列挙する。戻り値はエラーコード（0 = 成功）
 static DWORD EnumFolder(const std::wstring& folderPath, std::vector<FileItem>& out)
 {
+    if (IsServerPath(folderPath)) // \\名前: 共有フォルダを並べる
+    {
+        std::vector<std::wstring> names;
+        const DWORD e = NetworkListShares(folderPath, names);
+        for (auto& name : names)
+        {
+            FileItem item;
+            item.name = name;
+            item.fullPath = EnsureTrailingSlash(folderPath) + name;
+            item.isDirectory = true;
+            out.push_back(std::move(item));
+        }
+        std::sort(out.begin(), out.end(), [](const FileItem& a, const FileItem& b) { return NaturalPathCompare(a.name, b.name) < 0; });
+        return e;
+    }
+
     std::wstring searchPath = EnsureTrailingSlash(folderPath) + L'*';
 
     WIN32_FIND_DATAW fd;
@@ -819,10 +836,11 @@ struct ThumbComGuard {
     ThumbComGuard() { initialized = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)); }
     ~ThumbComGuard() { if (initialized) CoUninitialize(); }
 };
-static thread_local ThumbComGuard tl_thumbCom;
-static thread_local ComPtr<IWICImagingFactory> tl_thumbWicFactory;
-
+// 変数は関数の中に置く（使った時に初めて作る）。外に置くと、karikari で作る全部のスレッド（Windows の部品が作る物も）を
+// 始まった時に MTA にしてしまい、STA が要る Windows の画面（パスワードなど）がスレッドを作り続けて固まる
 static IWICImagingFactory* GetThumbWicFactory() {
+    static thread_local ThumbComGuard tl_thumbCom;
+    static thread_local ComPtr<IWICImagingFactory> tl_thumbWicFactory;
     (void)tl_thumbCom;
     if (!tl_thumbWicFactory) {
         CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,

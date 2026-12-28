@@ -3,6 +3,7 @@
 #include "icon_font.h"
 #include "theme.h"
 #include "path_info.h"
+#include "network.h"
 #include "file_utils.h"
 #include "viewer.h"
 #include "viewer_toolbar.h"
@@ -1647,6 +1648,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                         NavigateTo(path);
                     }
                 }
+                else if (IsNetworkTag(path)) {} // 「ネットワーク」の見出しなど。開く場所ではない
                 // 通常モード: デバウンス
                 else if (!path.empty())
                 {
@@ -1662,6 +1664,11 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     }
                 }
             }
+        }
+        else if ((pnm->code == NM_CLICK && NetworkAddRowUnderCursor())
+                 || (pnm->code == NM_RETURN && GetTreeItemPath(TreeView_GetSelection(g_app.wnd.hwndTree)) == L"NETWORK_ADD"))
+        {
+            PostMessageW(hwnd, WM_NETWORK_ADD, 0, 0); // ツリーが押された処理を終えてから、入力の窓を出す
         }
         else if (pnm->code == NM_CLICK && GetTreeMode() == 0 && !ShelfViewIsOpen())
         {
@@ -1771,6 +1778,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 {
                     // ルートは何もしない
                 }
+                else if (IsNetworkTag(treePath) || IsServerPath(treePath))
+                    ShowNetworkMenu(hwnd, treePath, pt);
                 else if (!treePath.empty())
                 {
                     ShowFileContextMenu(hwnd, treePath, pt, ShelfIdOfTreeItem(hItem));
@@ -2997,6 +3006,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         OnTreeListed(lParam);
         return 0;
 
+    case WM_NETWORK_FOUND: // NAS・パソコンが見つかった・探し終えた
+        OnNetworkFound(wParam, lParam);
+        return 0;
+
+    case WM_NETWORK_ADD:
+        AddNetworkServer(hwnd);
+        return 0;
+
     case WM_SHELF_SYNCED: // 元のフォルダのある棚を読み終えた。変わっていれば描き直す
         if (BookshelfSyncApply(lParam))
         {
@@ -3331,6 +3348,7 @@ HWND CreateMainWindow(HINSTANCE hInst, int nCmdShow)
         NavigateOptions opts;
         opts.resumePath = UpgradeArchivePath(settings.lastImagePath); // 以前の形（!）も読む
         opts.resumeIndex = settings.lastFileIndex;
+        opts.askPassword = false; // 起動しただけでパスワードを聞かない
         // 再開位置への移動は、書庫・フォルダとも読み終わった時に NavigateTo の側で行う
         NavigateTo(settings.lastPath, opts);
 

@@ -58,9 +58,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     // Per-Monitor DPI Awareness v2（Windows 10 1703+）
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
-    // COM 初期化（リンクDLLが MTA 初期化済みの場合は RPC_E_CHANGED_MODE になるが
-    // ファイルダイアログは専用 STA スレッドで表示するため主スレッドは MTA でも OK）
-    HRESULT hrCom = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    // COM 初期化。主スレッドは MTA（ファイルダイアログなど STA が要る物は専用のスレッドで出す）。
+    // 主スレッドが MTA でいる間は、自分で初期化しない裏のスレッドも MTA として COM を使える
+    HRESULT hrCom = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(hrCom) && hrCom != RPC_E_CHANGED_MODE && hrCom != S_FALSE)
     {
         MessageBoxW(nullptr, L"COM の初期化に失敗しました", L"エラー", MB_OK);

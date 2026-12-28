@@ -31,6 +31,7 @@
 #include "shelfview.h"
 #include "rating.h"
 #include "path_info.h"
+#include "network.h"
 #include "slideshow.h"
 #include <shlwapi.h>
 #include <memory>
@@ -435,6 +436,7 @@ struct NavProbeResult {
     NavigateOptions opts;
     std::wstring from;
     DWORD attr = INVALID_FILE_ATTRIBUTES;
+    DWORD netError = 0;             // NAS などに届かなかった・入れなかった理由
     bool listed = false;            // items を読んだか（フォルダならその中身、画像・動画なら親フォルダの中身）
     std::vector<FileItem> items;
 };
@@ -510,7 +512,21 @@ static void StartNavProbe(int gen, const std::wstring& path, const NavigateOptio
     const bool submitted = TaskSubmit([](void* ctx) {
         std::unique_ptr<NavProbeResult> r(static_cast<NavProbeResult*>(ctx));
         if (r->generation != g_navGeneration.load()) return;
-        r->attr = GetFileAttributesW(r->path.c_str()); // 止まった HDD はここで回り出すのを待つ
+        if (IsServerPath(r->path))
+        {
+            // \\名前 は、共有フォルダの一覧をフォルダの中身として見せる
+            r->netError = NetworkReach(r->path, r->opts.askPassword);
+            if (r->netError == ERROR_SUCCESS) r->attr = FILE_ATTRIBUTE_DIRECTORY;
+        }
+        else
+        {
+            r->attr = GetFileAttributesW(r->path.c_str()); // 止まった HDD はここで回り出すのを待つ
+            if (r->attr == INVALID_FILE_ATTRIBUTES && IsUncPath(r->path))
+            {
+                r->netError = NetworkReach(r->path, r->opts.askPassword); // 要ればパスワードを聞く
+                if (r->netError == ERROR_SUCCESS) r->attr = GetFileAttributesW(r->path.c_str());
+            }
+        }
         if (r->attr != INVALID_FILE_ATTRIBUTES)
         {
             // 読めなくても空の一覧として使う（LoadFolder と同じ扱い）
@@ -542,7 +558,14 @@ void OnNavProbed(LPARAM lParam)
     if (!r || r->generation != g_navGeneration.load()) return; // 待つ間に別の場所へ行った
     if (r->attr == INVALID_FILE_ATTRIBUTES)
     {
-        if (!ShowMissingFile(r->path, r->opts, r->from))
+        const bool missing = ShowMissingFile(r->path, r->opts, r->from);
+        // フォルダの並びを見ていたなら出し直す（移る前に閉じたので、そのままだと右が真っ黒で残る）
+        if (!missing && r->netError != ERROR_SUCCESS && GetTreeMode() == 0 && !ShelfViewIsOpen() && !g_app.nav.inArchiveMode
+            && g_app.nav.listIsFolder && !g_app.nav.currentFolder.empty() && g_app.nav.shownFile.empty())
+            ShelfViewOpenFolder(g_app.wnd.hwndMain, g_app.nav.currentFolder);
+        if (r->netError != ERROR_SUCCESS)
+            UpdateStatusBar(r->path, 0, 0, I18nGet(NetworkErrorKey(r->netError)).c_str());
+        else if (!missing)
             UpdateStatusBar(r->path, 0, 0, I18nGet(L"status.notfound").c_str());
         return;
     }
@@ -579,6 +602,7 @@ void NavigateTo(std::wstring path, NavigateOptions opts)
     }
     ShelfViewClose(); // 本棚画面から本を開く時など。ビューアーに戻す
     path = UpgradeArchivePath(path); // 以前の形（!）の保存データやアドレスバーの入力
+    if (IsServerPath(path)) path = ServerOf(path); // 末尾の \ を外す
 
     // 書庫内パス判定（| を含む）
     std::wstring arcPath, entryPath;
@@ -715,7 +739,8 @@ static void NavigateResolved(const std::wstring& path, const NavigateOptions& op
         else LoadFolder(path);
         PopulateListView();
         UpdateAddressBar(path);
-        FsWatcherStart(path); // フォルダ変更監視開始
+        if (IsServerPath(path)) FsWatcherStop(); // 共有フォルダの一覧は監視できない
+        else FsWatcherStart(path); // フォルダ変更監視開始
         if ((GetTreeMode() == 0 || GetTreeMode() == 1) && opts.syncTreeSelection)
             SelectTreePath(path);
 
