@@ -47,6 +47,8 @@
 #include <uxtheme.h>
 #include "stream_cache.h"
 #include "slideshow.h"
+#include "correction_view.h"
+#include "correction_dialog.h"
 #include "deep_search.h"
 #include <atomic>
 #include <tuple>
@@ -190,6 +192,7 @@ static void FitHistoryColumns(HWND hList)
 
 void ApplyFontSize(int fontSize)
 {
+    CorrectionDialogRebuild();
     int size = -(fontSize + 3); // fontSize=9 → -12
     if (g_uiFont) DeleteObject(g_uiFont);
     if (g_uiFontBold) DeleteObject(g_uiFontBold);
@@ -391,6 +394,7 @@ void ApplyThemeToMainWindow()
     if (!hwnd) return;
     ThemeApplyTitleBar(hwnd);
     ViewerDetachApplyTheme();
+    CorrectionDialogRebuild();
     ApplyThemeToChildren();
     RebuildGridForTheme(); // サムネイルの余白の色を作り直す
     RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
@@ -415,6 +419,7 @@ void UpdateSortButtonLabels()
 
 void RebuildUI()
 {
+    CorrectionDialogRebuild();
     // ナビバーツールチップを更新
     UpdateNavbarTooltips();
 
@@ -3247,6 +3252,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
         g_app.viewer.bitmap.Reset();
         g_app.viewer.bitmap2.Reset();
+        CorrectionDeviceLost(); // GPU の資源を先に放す
         if (g_app.viewer.deviceContext) g_app.viewer.deviceContext->SetTarget(nullptr);
         g_app.viewer.backBuffer.Reset();
         g_app.viewer.swapChain.Reset();

@@ -3,6 +3,7 @@
 #include "bookshelf.h"
 #include "favorites.h"
 #include "stars.h"
+#include "correction_view.h"
 #include "file_utils.h"
 #include "filelist.h"
 #include "media.h"
@@ -181,6 +182,7 @@ void OnPathRenamed(const std::wstring& oldPath, const std::wstring& newPath)
     const bool fav = FavoritesRename(oldPath, newPath);
     const bool shelf = BookshelfRenamePath(oldPath, newPath);
     const bool star = StarsRenamePath(oldPath, newPath);
+    CorrectionRenamePath(oldPath, newPath);
     // 名前の編集の処理中にツリーを作り直すと、編集中の項目が消えてしまうので後で行う
     if (fav || shelf || star) PostMessageW(g_app.wnd.hwndMain, WM_LIBRARY_CHANGED, 0, 0);
 }

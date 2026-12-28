@@ -49,3 +49,14 @@ TEST(ToolbarLayout, Separators)
     EXPECT_EQ(resolve(L"a|B|c"), L"B");
     EXPECT_EQ(resolve(L"a|b"), L"");
 }
+
+// 初めは隠しておくボタン: 前の版の並びに足す時も隠れ、出したことは残る
+TEST(ToolbarLayout, HiddenAtFirst)
+{
+    const std::vector<std::wstring> hide = { L"c" };
+    const auto v = ParseToolbarLayout(L"", kDef, hide);
+    EXPECT_EQ(Names(v), L"a b |0 -c |1 d ");
+    EXPECT_EQ(SerializeToolbarLayout(v, kDef, hide), L"");
+    EXPECT_EQ(Names(ParseToolbarLayout(L"b,a,|,|,d", kDef, hide)), L"b a |0 -c |1 d ");
+    EXPECT_EQ(SerializeToolbarLayout(ParseToolbarLayout(L"a,b,|,c,|,d", kDef, hide), kDef, hide), L"a,b,|,c,|,d");
+}

@@ -297,6 +297,8 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"toggle_click_zones", L"端のクリックでページを送る", {});
     Add(L"slideshow",      L"自動ページ送り",    { K('A') });
     Add(L"slideshow_shuffle", L"自動ページ送りのシャッフル", {});
+    Add(L"correction",     L"画像の補正の窓",    { K('E') });
+    Add(L"correction_toggle", L"画像の補正のオン・オフ", { K('E', false, true) });
     Add(L"search",         L"深い絞り込み",      { K('F', true, true) });
     Add(L"view_single",    L"単ページ表示",      { K('1') });
     Add(L"view_spread",    L"見開き表示",        { K('2') });

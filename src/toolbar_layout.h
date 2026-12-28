@@ -14,8 +14,15 @@ struct ToolbarSlot {
     bool operator==(const ToolbarSlot& o) const { return name == o.name && hidden == o.hidden; }
 };
 
+// 初めは隠しておくボタンか
+inline bool IsHiddenAtFirst(const std::wstring& name, const std::vector<std::wstring>& hiddenAtFirst)
+{
+    return std::find(hiddenAtFirst.begin(), hiddenAtFirst.end(), name) != hiddenAtFirst.end();
+}
+
 // 保存した並びを読む。知らない名前と重なりは捨て、足りない物（新しい版で増えたボタンなど）は、初期の並びで前にある物の次に入れる
-inline std::vector<ToolbarSlot> ParseToolbarLayout(const std::wstring& text, const std::vector<std::wstring>& defaults)
+inline std::vector<ToolbarSlot> ParseToolbarLayout(const std::wstring& text, const std::vector<std::wstring>& defaults,
+                                                  const std::vector<std::wstring>& hiddenAtFirst = {})
 {
     std::vector<ToolbarSlot> out;
     auto find = [&out](const std::wstring& name) {
@@ -35,19 +42,20 @@ inline std::vector<ToolbarSlot> ParseToolbarLayout(const std::wstring& text, con
     }
     for (size_t i = 0; i < defaults.size(); i++)
         if (find(defaults[i]) == out.end())
-            out.insert(i == 0 ? out.begin() : find(defaults[i - 1]) + 1, { defaults[i] });
+            out.insert(i == 0 ? out.begin() : find(defaults[i - 1]) + 1, { defaults[i], IsHiddenAtFirst(defaults[i], hiddenAtFirst) });
     return out;
 }
 
 // 初期の並びと同じなら空（後の版で初期の並びが変わった時に、それに合わせるため）
-inline std::wstring SerializeToolbarLayout(const std::vector<ToolbarSlot>& slots, const std::vector<std::wstring>& defaults)
+inline std::wstring SerializeToolbarLayout(const std::vector<ToolbarSlot>& slots, const std::vector<std::wstring>& defaults,
+                                          const std::vector<std::wstring>& hiddenAtFirst = {})
 {
     std::wstring text;
     bool same = slots.size() == defaults.size();
     for (size_t i = 0; i < slots.size(); i++)
     {
         const bool sep = slots[i].name[0] == L'|';
-        if (same && (slots[i].hidden || (sep ? defaults[i][0] != L'|' : slots[i].name != defaults[i]))) same = false;
+        if (same && (slots[i].hidden != IsHiddenAtFirst(slots[i].name, hiddenAtFirst) || (sep ? defaults[i][0] != L'|' : slots[i].name != defaults[i]))) same = false;
         if (i) text += L',';
         text += sep ? L"|" : (slots[i].hidden ? L"-" : L"") + slots[i].name;
     }

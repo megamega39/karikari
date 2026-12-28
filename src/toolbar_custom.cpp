@@ -47,6 +47,7 @@ static const ItemName kItems[] = {
     { IDM_VIEW_ARCHIVE_LIST, L"toggle_archive_list", L"settings.archivelist" },
     { IDM_VIEW_CLICK_ZONES, L"toggle_click_zones", L"settings.clickzones" },
     { IDM_VIEW_SLIDESHOW, L"slideshow", L"kb.slideshow" },
+    { IDM_VIEW_CORRECTION, L"correction", L"corr.title" },
     { IDM_VIEW_DETACH, L"detach_viewer", L"viewer.detach" },
     { kToolbarPageId, L"page_number", L"toolbar.pagenumber" },
     { kToolbarZoomId, L"zoom_reset", L"toolbar.zoomnumber" }, // 押すと 100% に戻る数字
@@ -74,6 +75,7 @@ UINT ToolbarCommand(UINT id)
 }
 
 static const wchar_t kSplit[] = L">"; // 並びの中で、ここから後ろが右の窓
+static const std::vector<std::wstring> kHiddenAtFirst = { L"correction" }; // 使いたい人だけが編集で出すボタン
 
 struct Group {
     HWND tb[2] = {}; // 左・右
@@ -260,7 +262,7 @@ static void SaveSlots(const Group& g)
 {
     AppSettings s;
     LoadSettings(s);
-    s.*g.setting = SerializeToolbarLayout(g.slots, g.defaults);
+    s.*g.setting = SerializeToolbarLayout(g.slots, g.defaults, kHiddenAtFirst);
     SaveSettings(s);
     InvalidateSettingsCache();
 }
@@ -270,7 +272,7 @@ void ToolbarCustomReload()
     for (Group& g : g_groups)
     {
         if (!g.setting) continue;
-        g.slots = ParseToolbarLayout(GetCachedSettings().*g.setting, g.defaults);
+        g.slots = ParseToolbarLayout(GetCachedSettings().*g.setting, g.defaults, kHiddenAtFirst);
         ApplySlots(g);
     }
 }
@@ -593,7 +595,7 @@ void ToolbarCustomAttach(ToolbarSet set, HWND left, HWND right)
     AppendNames(left, g.defaults);
     g.defaults.push_back(kSplit);
     AppendNames(right, g.defaults);
-    g.slots = ParseToolbarLayout(L"", g.defaults);
+    g.slots = ParseToolbarLayout(L"", g.defaults, kHiddenAtFirst);
     for (HWND tb : g.tb) SetWindowSubclass(tb, ArrangeProc, 0x7463, 0);
 }
 
@@ -624,7 +626,7 @@ void ToolbarCustomMenu(POINT pt, ToolbarSet set)
 
         if (cmd == kDone) ToolbarArrangeEnd();
         if (cmd != kReset && (cmd < kFirst || cmd >= kFirst + items.size())) return;
-        if (cmd == kReset) g.slots = ParseToolbarLayout(L"", g.defaults);
+        if (cmd == kReset) g.slots = ParseToolbarLayout(L"", g.defaults, kHiddenAtFirst);
         else items[cmd - kFirst]->hidden = !items[cmd - kFirst]->hidden;
         ApplySlots(g);
         SaveSlots(g);

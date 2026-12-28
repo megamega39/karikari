@@ -7,6 +7,8 @@
 #include "pdf.h"
 #include "history.h"
 #include "stars.h"
+#include "correction_view.h"
+#include "correction_dialog.h"
 #include "nav.h"
 #include "cache.h"
 #include "stream_cache.h"
@@ -106,6 +108,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     const StartupNotice notice = CheckStartupFiles(InitArchive());
     HistoryLoad();
     StarsLoad();
+    CorrectionLoad();
     NavHistoryLoad();
     FavoritesLoad();
     BookshelfLoad();
@@ -130,6 +133,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     while (GetMessageW(&msg, nullptr, 0, 0))
     {
         if (PreDispatchInput(msg)) continue; // 割り当て済みのキー・マウス
+        if (CorrectionDialogInput(msg)) continue;
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
@@ -138,6 +142,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
     FavoritesSave();
     BookshelfSave();
     HistorySave();
+    CorrectionFlush();
     NavHistorySave();
 
     // 2. 新しい処理を止める

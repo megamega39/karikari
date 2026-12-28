@@ -1,3 +1,4 @@
+#include "correction_dialog.h"
 #include "settings.h"
 #include "rating.h"
 #include "initial_language.h"
@@ -438,6 +439,7 @@ enum {
     IDC_SIMPLE_HIDE_SIDENAV = 284, // シンプルモードで上の小さなボタンの列も隠す
     IDC_STAR_RATING = 285, // 5 段階の星を使う
     IDC_EDIT_TOOLBARS = 286, // ツールバーのボタンの編集を始める
+    IDC_CORRECTION = 287,    // 画像の補正の窓を開く
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -1460,6 +1462,7 @@ static void CloseSettingsDialog(HWND hDlg)
 }
 
 static bool g_editToolbars = false; // 閉じた後、ツールバーの編集を始める
+static bool g_openCorrection = false; // 閉じた後に画像の補正の窓を開く
 static int g_themeOnOpen = ThemeLight; // キャンセルで戻す先
 static bool g_addressOnOpen = true;    // キャンセルで戻す先（アドレスバーの表示）
 static bool g_statusOnOpen = true;     // キャンセルで戻す先（ステータスバーの表示）
@@ -1678,6 +1681,8 @@ static void UpdateSettingsTexts(HWND hDlg)
         MapWindowPoints(nullptr, hDlg, (LPPOINT)&btn, 2);
         const int ew = SettingsButtonWidth(hDlg, L"toolbar.edit", 90);
         resize(IDC_EDIT_TOOLBARS, btn.right - ew, ew);
+        const int cw = SettingsButtonWidth(hDlg, L"settings.correction.open", 90);
+        resize(IDC_CORRECTION, btn.right - cw, cw);
     }
     RedrawWindow(hDlg, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
@@ -1875,6 +1880,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
         {
             // この画面を開いたままだと後ろのツールバーに触れないので、保存して閉じてから始める
             g_editToolbars = true;
+            SendMessageW(hDlg, WM_COMMAND, IDOK, 0);
+            return TRUE;
+        }
+        else if (LOWORD(wParam) == IDC_CORRECTION)
+        {
+            g_openCorrection = true; // 同じ理由で、保存して閉じてから開く
             SendMessageW(hDlg, WM_COMMAND, IDOK, 0);
             return TRUE;
         }
@@ -2207,6 +2218,10 @@ void ShowSettingsDialog(HWND hwndParent)
         EnableWindow(edit, AnyToolbarInUse()); // どちらも隠している時は、編集する物が見えない
         ty += S(32);
         Note(L"settings.toolbarbuttons.note", false);
+        const int cw = SettingsButtonWidth(hDlg, L"settings.correction.open", 90);
+        Label(L"corr.title", right - cw - itemX - S(12));
+        GL(TX(MkButton(hDlg, right - cw, ty, cw, S(26), IDC_CORRECTION, I18nGet(L"settings.correction.open").c_str()), L"settings.correction.open"));
+        ty += S(32);
     }
     Section(L"settings.uisection"); // バーなどを出すかどうか
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
@@ -2360,12 +2375,13 @@ void ShowSettingsDialog(HWND hwndParent)
     ShowWindow(hDlg, SW_SHOW);
     EnableWindow(hwndParent, FALSE);
 
-    g_editToolbars = false;
+    g_editToolbars = g_openCorrection = false;
     RunModalLoop(hDlg, true);
 
     EnableWindow(hwndParent, TRUE);
     SetForegroundWindow(hwndParent);
     if (g_editToolbars && !IsWindow(hDlg)) ToolbarArrangeBegin();
+    if (g_openCorrection && !IsWindow(hDlg)) ShowCorrectionDialog();
 
     // フォント解放。アプリの終了で抜けた時は画面が残っていて、まだ使っている
     if (!IsWindow(hDlg))

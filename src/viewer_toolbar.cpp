@@ -13,6 +13,7 @@
 #include "rating.h"
 #include "shelfview.h"
 #include "slideshow.h"
+#include "correction_view.h"
 #include <algorithm>
 
 // navbar.cpp のキャッシュ関数を再利用
@@ -51,6 +52,7 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uE768", true  },  // 22: Slideshow (Play)
     { L"\uE8A7", true  },  // 23: Detach (OpenInNewWindow, 切り離していない)
     { L"\uE73F", true  },  // 24: Attach (BackToWindow, 切り離している)
+    { L"\uE9E9", true  },  // 25: Correction (Equalizer)
 };
 
 // 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
@@ -222,6 +224,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
         { 0, IDM_VIEW_ARCHIVE_LIST, 18, 0 },
         { 0, IDM_VIEW_CLICK_ZONES, 21, 0 },
         { 0, IDM_VIEW_SLIDESHOW,  22, 0 },
+        { 0, IDM_VIEW_CORRECTION, 25, 0 },
         { 0, IDM_VIEW_DETACH,     23, 0 },
     };
     HWND hRight = CreateToolbarBase(parent, hInst, IDC_VIEWER_TOOLBAR + 1, hil);
@@ -251,7 +254,7 @@ void CreateViewerToolbars(HWND parent, HINSTANCE hInst)
     UINT checkCmds[] = {
         IDM_VIEW_FIT_WINDOW, IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL,
         IDM_VIEW_AUTO, IDM_VIEW_SINGLE, IDM_VIEW_SPREAD, IDM_VIEW_KEEP_ZOOM, IDM_VIEW_ENLARGE,
-        IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES, IDM_VIEW_SLIDESHOW
+        IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES, IDM_VIEW_SLIDESHOW, IDM_VIEW_CORRECTION
     };
     for (UINT cmd : checkCmds)
     {
@@ -285,7 +288,7 @@ void ApplyViewerToolbarTheme()
 // 窓が狭い時は、ボタンを使う回数が少ない組から隠す（順は viewer_toolbar_fit.h）。
 // 区切りは、隣り合うボタンが無くなれば一緒に消える（toolbar_layout.h）
 static const std::vector<UINT> kHideGroups[kViewerHideGroups] = {
-    { IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES, IDM_VIEW_SLIDESHOW },                            // ①
+    { IDM_VIEW_ARCHIVE_LIST, IDM_VIEW_CLICK_ZONES, IDM_VIEW_SLIDESHOW, IDM_VIEW_CORRECTION },                            // ①
     { IDM_VIEW_BINDING, IDM_VIEW_ROTATE_CW },                   // ②
     { IDM_VIEW_FIT_WIDTH, IDM_VIEW_FIT_HEIGHT, IDM_VIEW_ORIGINAL, IDM_VIEW_ENLARGE }, // ③ ウィンドウに合わせるは残す
     { IDM_VIEW_KEEP_ZOOM },                                                     // ④
@@ -387,6 +390,9 @@ void UpdateViewerToolbarState()
 
     // 自動ページ送り
     SetChecked(IDM_VIEW_SLIDESHOW, SlideshowIsRunning());
+
+    // 画像の補正（窓を開いているかではなく、今の本で補正が効いているか）
+    SetChecked(IDM_VIEW_CORRECTION, CorrectionCurrent().enabled && !IsNeutralCorrection(CorrectionCurrent().params));
 
     // 綴じ方向: アイコンを切り替え（→=LTR, ←=RTL）
     TBBUTTONINFOW tbi = {};

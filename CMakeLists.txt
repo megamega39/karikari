@@ -51,6 +51,8 @@ add_executable(karikari WIN32
     src/context_menu.cpp
     src/viewer_toolbar.cpp
     src/toolbar_custom.cpp
+    src/correction_view.cpp
+    src/correction_dialog.cpp
     src/slideshow.cpp
     src/deep_search.cpp
     src/network.cpp
@@ -79,6 +81,7 @@ target_link_libraries(karikari PRIVATE
     ${WEBP_DIR}/lib/libwebpdemux.lib
     ${WEBP_DIR}/lib/libwebp.lib
     d2d1
+    dxguid
     d3d11
     dxgi
     dwrite
@@ -168,6 +171,7 @@ if(BUILD_TESTS)
         tests/test_page_gauge.cpp
         tests/test_epub.cpp
         tests/test_rating.cpp
+        tests/test_correction.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )

@@ -6,6 +6,7 @@ void HandleKeyDown(HWND hwnd, WPARAM wParam);
 
 // メインループで TranslateMessage の前に呼ぶ。割り当てを実行したら true（配送不要）
 bool PreDispatchInput(const MSG& msg);
+bool RunBoundKey(UINT vk); // そのキーに割り当てた操作を行う。無ければ false
 // WM_APPCOMMAND しか送らない機器向け。実行したら true
 bool HandleAppCommand(HWND hwnd, LPARAM lParam);
 // ダブルクリックの割り当て（ウィンドウプロシージャを抜けてから実行するため Post する）

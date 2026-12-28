@@ -26,6 +26,8 @@
 #include "file_utils.h"
 #include "gesture_overlay.h"
 #include "slideshow.h"
+#include "correction_view.h"
+#include "correction_dialog.h"
 #include <shellapi.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
@@ -332,6 +334,10 @@ void HandleCommand(HWND hwnd, UINT cmd)
     }
     case IDM_VIEW_SLIDESHOW:
         SlideshowToggle();
+        break;
+
+    case IDM_VIEW_CORRECTION:
+        ToggleCorrectionDialog();
         break;
 
     case IDM_VIEW_DETACH:
@@ -692,6 +698,8 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     }
     else if (action == L"toggle_click_zones") HandleCommand(hwnd, IDM_VIEW_CLICK_ZONES);
     else if (action == L"slideshow")      SlideshowToggle();
+    else if (action == L"correction")     HandleCommand(hwnd, IDM_VIEW_CORRECTION);
+    else if (action == L"correction_toggle") CorrectionToggle();
     else if (action == L"slideshow_shuffle") SlideshowToggleShuffle();
     else if (action == L"search")         HandleCommand(hwnd, IDM_NAV_SEARCH);
     else if (action == L"view_single")    ViewerSetViewMode(1);
@@ -842,6 +850,8 @@ static bool HandleBoundKey(UINT vk)
     if ((vk == VK_UP || vk == VK_DOWN) && !kc.ctrl && !kc.shift && !kc.alt) return false;
     return RunCombo(kc);
 }
+
+bool RunBoundKey(UINT vk) { return HandleBoundKey(vk); }
 
 // --- マウスボタン長押しの連続実行 ---
 // キーは OS が WM_KEYDOWN を繰り返すが、マウスの DOWN は1回なのでタイマーで補う。

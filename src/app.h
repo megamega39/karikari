@@ -98,6 +98,7 @@ enum ViewerCommand : UINT {
     IDM_VIEW_CLICK_ZONES,  // 画像の端のクリックでページを送る（切り替え）
     IDM_VIEW_SLIDESHOW,    // 自動ページ送り（切り替え。右クリックで間隔）
     IDM_VIEW_DETACH,       // ビューアーを別の窓に切り離す・戻す（detach.cpp）
+    IDM_VIEW_CORRECTION,   // 画像の補正の窓を開く・閉じる（correction_dialog.cpp）
 };
 
 // 履歴ドロップダウンメニューID

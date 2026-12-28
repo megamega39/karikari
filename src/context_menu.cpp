@@ -23,6 +23,7 @@
 #include "settings.h"
 #include "text_format.h"
 #include "modal_loop.h"
+#include "correction_dialog.h"
 #include "command.h"
 #include <algorithm>
 #include <wincodec.h>
@@ -635,6 +636,7 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
     if (isViewer)
     {
         AppendMenuW(hMenu, MF_STRING, CTX_FULLSCREEN, LabelWithKey(I18nGet(L"ctx.fullscreen"), L"fullscreen").c_str());
+        AppendMenuW(hMenu, MF_STRING, CTX_CORRECTION, LabelWithKey(I18nGet(L"corr.title"), L"correction").c_str());
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(hMenu, MF_STRING, CTX_COPY_IMAGE, LabelWithKey(I18nGet(L"ctx.copyimage"), L"copy_image").c_str());
         AppendMenuW(hMenu, MF_STRING, CTX_COPY_PATH, I18nGet(L"ctx.copypath").c_str());
@@ -654,6 +656,7 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
     switch (cmd)
     {
     case CTX_FULLSCREEN: ToggleFullscreen(hwnd); break;
+    case CTX_CORRECTION: ToggleCorrectionDialog(); break;
     case CTX_COPY_IMAGE: CopyImageToClipboard(hwnd); break;
     case CTX_COPY_PATH:  CopyToClipboard(hwnd, g_app.nav.currentPath); break;
     case CTX_COPY_PARENT_PATH:

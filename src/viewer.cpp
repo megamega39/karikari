@@ -26,6 +26,8 @@
 #include "touch_math.h"
 #include "apng.h"
 #include "image_extra.h"
+#include "correction_view.h"
+#include "correction_dialog.h"
 #include <unordered_set>
 #include <list>
 #include <mutex>
@@ -932,9 +934,11 @@ static void OnViewerPaint(HWND hwnd)
 {
     if (!g_app.viewer.deviceContext || !g_app.viewer.swapChain) return;
 
+    const bool wantCorrection = CorrectionPrepare(g_app.viewer.deviceContext.Get());
     g_app.viewer.deviceContext->BeginDraw();
     g_app.viewer.deviceContext->Clear(D2D1::ColorF(D2D1::ColorF::Black));
     g_sharpLayoutCount = 0;
+    const bool corrected = wantCorrection && CorrectionBegin(g_app.viewer.deviceContext.Get()); // ページだけ別の面へ
 
     if (g_app.viewer.isSpreadActive && g_app.viewer.bitmap2)
         PaintSpread(g_app.viewer.deviceContext.Get());
@@ -942,6 +946,21 @@ static void OnViewerPaint(HWND hwnd)
         PaintMissing(g_app.viewer.deviceContext.Get(), hwnd);
     else
         PaintSingle(g_app.viewer.deviceContext.Get());
+    if (corrected)
+    {
+        CorrectionPage pages[2] = {};
+        for (int i = 0; i < g_sharpLayoutCount; i++)
+        {
+            const SharpLayout& l = g_sharpLayout[i];
+            pages[i] = { l.base, l.dest };
+            if (l.rotation == 90 || l.rotation == 270) // 描いた時の回転に合わせ、中心のまわりで縦横を入れ替える
+            {
+                const float hw = (l.dest.right - l.dest.left) / 2, hh = (l.dest.bottom - l.dest.top) / 2;
+                pages[i].rect = D2D1::RectF(l.center.x - hh, l.center.y - hw, l.center.x + hh, l.center.y + hw);
+            }
+        }
+        CorrectionEnd(g_app.viewer.deviceContext.Get(), pages, g_sharpLayoutCount);
+    }
     PaintClickZone(g_app.viewer.deviceContext.Get(), hwnd);
     PaintPageGauge(g_app.viewer.deviceContext.Get(), hwnd);
 
@@ -957,6 +976,7 @@ static void OnViewerPaint(HWND hwnd)
         g_app.viewer.bitmap2.Reset();
         SharpReset();
         GaugePreviewReset();
+        CorrectionDeviceLost();
         CacheClear(); // キャッシュ内の無効ビットマップを全削除
         if (SUCCEEDED(InitD2D()))
             CreateViewerRenderTarget(hwnd);
@@ -973,6 +993,7 @@ static void OnViewerPaint(HWND hwnd)
             g_app.viewer.swapChain->Present(0, 0);
         SharpAfterPaint(hwnd);
     }
+    else if (corrected) CorrectionDrawFailed(); // 黒いままにせず、補正なしで描き直す
 }
 
 static bool IsImageOverflowing()
@@ -1122,6 +1143,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 g_app.viewer.bitmap.Reset();
                 g_app.viewer.bitmap2.Reset();
                 GaugePreviewReset();
+                CorrectionDeviceLost();
                 CacheClear();
                 if (SUCCEEDED(InitD2D()))
                     CreateViewerRenderTarget(hwnd);
@@ -1446,6 +1468,11 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         PostMessageW(g_app.wnd.hwndMain, WM_SHOW_CONTEXT_MENU, 1, MAKELPARAM(pt.x, pt.y));
         return 0;
     }
+
+    case WM_CORRECTION_SCOPE:
+        UpdateViewerToolbarState();
+        CorrectionDialogSync();
+        return 0;
 
     case WM_DROPFILES:
     {

@@ -39,6 +39,7 @@ karikari は、Windows 向けの画像・動画・音声ビューアです。左
 - ビューアーを別のウィンドウに切り離して、2 画面で使える
 - ツールバーのボタンを選ぶ・並べ替える
 - 自動ページ送り（間隔 1〜60 秒、シャッフルも）
+- 画像の補正: 薄い線・黄ばんだ紙・暗いスキャンを見やすくする。明るさ・トーンカーブ・シャープなどの細かい調整と、本ごとの設定も
 - 深い絞り込み: ツリーで選んだフォルダから下を全部探し、名前が一致したフォルダ・書庫・画像・動画だけを表示
 - ビューアーの下にカーソルを寄せるとページゲージ（ページの小さな絵付き）。タッチ操作にも対応
 - JPEG、PNG（動く APNG も）、WebP、AVIF、GIF アニメ、TIFF、SVG、PSD、JPEG XL、HEIC などに対応
@@ -72,6 +73,7 @@ karikari is an image, video, and audio viewer for Windows. Browse folders and ar
 - Detach the viewer into its own window for use with two monitors
 - Choose and rearrange the toolbar buttons
 - Auto page turn (every 1–60 seconds, with Shuffle)
+- Image correction: improve faint lines, yellowed paper and dark scans, with detailed controls such as tone curves and sharpening, and separate settings per book
 - Deep filter: search every folder below the one selected in the tree and show only the matching folders, archives, images and videos
 - Move the cursor to the bottom of the viewer for a page gauge with page previews. Touch is supported too
 - JPEG, PNG (including animated APNG), WebP, AVIF, animated GIF, TIFF, SVG, PSD, JPEG XL, HEIC and more
