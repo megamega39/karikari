@@ -1080,11 +1080,14 @@ static void SyncListViewAndStatus(int index, const std::wstring& path, bool sele
             lvIndex = fit->second;
             fileSize = g_app.nav.fileItems[fit->second].fileSize;
         }
-        // 見開き時のみ2アイテム選択（書庫モードで画像表示中のみ）
-        int selectCount = 1;
-        if (g_app.viewer.pagesInView == 2 && g_app.nav.inArchiveMode)
-            selectCount = 2;
-        if (select) ListViewSelectItem(lvIndex, selectCount);
+        // 2枚表示の時は、2枚目の行も選ぶ。並べ替えで間に書庫などが挟まるので、すぐ下の行とは限らない
+        int second = -1;
+        if (g_app.viewer.pagesInView == 2 && index + 1 < total)
+        {
+            auto it = g_app.nav.fileItemIndex.find(ToLowerW(g_app.nav.viewableFiles[index + 1]));
+            if (it != g_app.nav.fileItemIndex.end()) second = it->second;
+        }
+        if (select) ListViewSelectItem(lvIndex, second);
     }
 
     // ステータスバー更新

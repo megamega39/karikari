@@ -2047,6 +2047,23 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 }
             }
         }
+        else if (pnm->code == NM_CLICK && !g_app.nav.inArchiveMode && g_app.viewer.pagesInView == 2)
+        {
+            // 2枚表示で、もう選んである行を押した。選択の変化が来ないうえ、一覧はその1行だけを選んだ状態にする。
+            // 2枚目ならそのページへ移り、1枚目なら2行の選択に戻す（どちらも GoToFile が選び直す）
+            auto* click = (LPNMITEMACTIVATE)pnm;
+            const int row = click->iItem;
+            if (row >= 0 && row < (int)g_app.nav.fileItems.size() && !(click->uKeyFlags & (LVKF_CONTROL | LVKF_SHIFT)))
+            {
+                const std::wstring path = g_app.nav.fileItems[row].fullPath;
+                const int rows = (int)SendMessageW(g_app.wnd.hwndList, LVM_GETSELECTEDCOUNT, 0, 0);
+                if (rows < 2 && (path == g_app.nav.shownFile || path == g_app.nav.shownFile2))
+                {
+                    const auto it = g_app.nav.viewableFileIndex.find(ToLowerW(path));
+                    if (it != g_app.nav.viewableFileIndex.end()) GoToFile(it->second);
+                }
+            }
+        }
         else if (pnm->code == NM_DBLCLK)
         {
             // ダブルクリック: フォルダ/書庫ならナビゲート
@@ -2069,8 +2086,8 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         // LVN_ENDLABELEDITW は LVS_OWNERDATA では不要（F2でダイアログ名前変更）
         else if (pnm->code == NM_RCLICK)
         {
-            // ファイルリスト右クリック
-            int sel = (int)SendMessageW(g_app.wnd.hwndList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
+            // ファイルリスト右クリック。2枚表示では2行選んでいるので、選択ではなく押した行を対象にする
+            const int sel = ((LPNMITEMACTIVATE)pnm)->iItem;
             if (sel >= 0 && sel < (int)g_app.nav.fileItems.size())
             {
                 POINT pt; GetCursorPos(&pt);

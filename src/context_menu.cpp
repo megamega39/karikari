@@ -599,9 +599,11 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
     else if (cmd == CTX_RENAME)
     {
         // どこから呼ばれたか判定: ファイルリスト or ツリービュー
-        int sel = (int)SendMessageW(g_app.wnd.hwndList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
-        bool fromList = (sel >= 0 && sel < (int)g_app.nav.fileItems.size()
-            && _wcsicmp(g_app.nav.fileItems[sel].fullPath.c_str(), path.c_str()) == 0);
+        // （2枚表示では2行選んでいるので、最初の行ではなく、選んだ行の中からパスで探す）
+        const auto row = g_app.nav.fileItemIndex.find(ToLowerW(path));
+        const int sel = row != g_app.nav.fileItemIndex.end() ? row->second : -1;
+        const bool fromList = sel >= 0
+            && (SendMessageW(g_app.wnd.hwndList, LVM_GETITEMSTATE, sel, LVIS_SELECTED) & LVIS_SELECTED);
 
         if (fromList && !g_app.nav.inArchiveMode)
         {

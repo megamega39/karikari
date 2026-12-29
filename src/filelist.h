@@ -24,7 +24,7 @@ void ReloadFolder(const std::wstring& renamedFrom = L"", const std::wstring& ren
 constexpr UINT WM_FOLDER_LISTED = WM_APP + 67;
 void ReloadFolderOnChange();
 void OnFolderListed(LPARAM lParam); // WM_FOLDER_LISTED を受けた時
-void ListViewSelectItem(int index, int count = 1, bool ensureVisible = true); // count=2で見開き時2アイテム選択
+void ListViewSelectItem(int index, int second = -1, bool ensureVisible = true); // second: 2枚表示の時の、2枚目の行（無ければ -1）
 void SetFileListFilter(const std::wstring& filter);
 void RemoveFileItemByPath(const std::wstring& path);
 void StartInlineRename(int index); // ファイルリストのインラインリネーム開始

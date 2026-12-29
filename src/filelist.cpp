@@ -230,7 +230,7 @@ void UpdateList(const std::function<void()>& change, bool keepScroll, bool redis
     g_app.suppressListScroll = !ensure;
     ResyncCurrentFile(g_allFileItems, prevIndex, keepRow < 0, redisplay);
     g_app.suppressListScroll = false;
-    if (keepRow >= 0) ListViewSelectItem(keepRow, 1, ensure);
+    if (keepRow >= 0) ListViewSelectItem(keepRow, -1, ensure);
 
     g_app.suppressListNotify = oldSuppress;
 }
@@ -571,7 +571,7 @@ void RebuildViewableFiles()
     }
 }
 
-void ListViewSelectItem(int index, int selectCount, bool ensureVisible)
+void ListViewSelectItem(int index, int second, bool ensureVisible)
 {
     HWND hwnd = g_app.wnd.hwndList;
     if (!hwnd) return;
@@ -591,9 +591,10 @@ void ListViewSelectItem(int index, int selectCount, bool ensureVisible)
     }
 
     int total = (int)SendMessageW(hwnd, LVM_GETITEMCOUNT, 0, 0);
-    for (int i = 0; i < selectCount; i++)
+    const int rows[] = { index, second };
+    for (int i = 0; i < 2; i++)
     {
-        int sel = index + i;
+        const int sel = rows[i];
         if (sel >= 0 && sel < total)
         {
             LVITEMW lvi = {};
@@ -606,9 +607,9 @@ void ListViewSelectItem(int index, int selectCount, bool ensureVisible)
 
     // 選択した行をすべて見せる。後ろの行から行うのは、全部は入らないときに先頭の行を優先するため
     if (g_app.suppressListScroll) ensureVisible = false;
-    for (int i = selectCount - 1; ensureVisible && i >= 0; i--)
+    for (int i = 1; ensureVisible && i >= 0; i--)
     {
-        const int sel = index + i;
+        const int sel = rows[i];
         if (sel >= 0 && sel < total)
             SendMessageW(hwnd, LVM_ENSUREVISIBLE, sel, FALSE);
     }
