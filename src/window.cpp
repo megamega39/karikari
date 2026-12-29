@@ -722,7 +722,16 @@ void LayoutChildren(HWND hwndParent)
     GetClientRect(hwndParent, &rc);
     int clientW = rc.right;
     int clientH = rc.bottom;
+    static int s_lastW = 0, s_lastH = 0;
+    if (IsIconic(hwndParent) && IsViewerDetached())
+    {
+        // メインだけ最小化していても、切り離したビューアーは使っている。メインの中は最後の大きさのまま並べる
+        clientW = s_lastW > 0 ? s_lastW : 1000;
+        clientH = s_lastH > 0 ? s_lastH : 700;
+    }
     if (clientW <= 0 || clientH <= 0) return; // 最小化時はスキップ
+    s_lastW = clientW;
+    s_lastH = clientH;
 
     // DPI スケール値をキャッシュ（DPI変更時のみ再計算）
     static UINT cachedDpi = 0;

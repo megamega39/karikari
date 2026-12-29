@@ -10,6 +10,7 @@
 #include "prefetch.h"
 #include "nav.h"
 #include "window.h"
+#include "detach.h"
 #include "filelist.h"
 #include "hover_preview.h"
 #include "theme.h"
@@ -2044,6 +2045,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
 
 void ShowSettingsDialog(HWND hwndParent)
 {
+    hwndParent = PopupOwner(hwndParent);
     // ピクセル指定でウィンドウ直接作成（DLGTEMPLATEのDLU変換問題を回避）
     // DPI対応
     int dpi = 96;

@@ -446,7 +446,11 @@ static void SetArranging(bool on)
 }
 
 bool ToolbarArranging() { return g_arranging; }
-void ToolbarArrangeBegin() { SetArranging(true); }
+void ToolbarArrangeBegin()
+{
+    if (IsIconic(g_app.wnd.hwndMain)) ShowWindow(g_app.wnd.hwndMain, SW_RESTORE); // 切り離した窓から始めた時。案内はメインに出す
+    SetArranging(true);
+}
 void ToolbarArrangeEnd() { SetArranging(false); }
 
 bool ToolbarArrangeInput(const MSG& msg)

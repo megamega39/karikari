@@ -4,6 +4,7 @@
 #include "update_check.h"
 #include "utils.h"
 #include "app.h"
+#include "detach.h"
 #include "i18n.h"
 #include "text_format.h"
 #include "modal_loop.h"
@@ -250,6 +251,7 @@ static INT_PTR CALLBACK HelpDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
 
 void ShowHelpDialog(HWND hwndParent, int initialTab)
 {
+    hwndParent = PopupOwner(hwndParent);
     // DPI
     int dpi = 96;
     HMODULE hUser32 = GetModuleHandleW(L"user32.dll");

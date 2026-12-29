@@ -5,6 +5,7 @@
 #include "theme.h"
 #include "window_place.h"
 #include "viewer_toolbar.h"
+#include "correction_dialog.h"
 
 void MoveRightPaneTo(HWND parent); // window.cpp: 右側の部品の親を替える
 
@@ -19,13 +20,21 @@ HWND RightPaneParent() { return g_float ? g_float : g_app.wnd.hwndMain; }
 bool IsViewerDetached() { return g_float != nullptr; }
 bool IsAppRootWindow(HWND root) { return root && (root == g_app.wnd.hwndMain || (g_float && root == g_float)); }
 
+HWND PopupOwner(HWND hwnd)
+{
+    if (!g_float || hwnd != g_app.wnd.hwndMain) return hwnd;
+    const HWND front = GetForegroundWindow();
+    return IsIconic(hwnd) || (front && GetAncestor(front, GA_ROOTOWNER) == g_float) ? g_float : hwnd;
+}
+
 static void RememberPlace()
 {
     if (!g_float || g_app.isFullscreen) return; // 全画面の大きさは覚えない（先に全画面を解いてから呼ぶ）
     WINDOWPLACEMENT wp = { sizeof(wp) };
     if (!GetWindowPlacement(g_float, &wp)) return;
     g_floatRect = wp.rcNormalPosition;
-    g_floatMax = wp.showCmd == SW_SHOWMAXIMIZED;
+    g_floatMax = wp.showCmd == SW_SHOWMAXIMIZED
+        || (wp.showCmd == SW_SHOWMINIMIZED && (wp.flags & WPF_RESTORETOMAXIMIZED)); // 最大化から最小化している
 }
 
 static LRESULT CALLBACK FloatProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -67,6 +76,10 @@ static LRESULT CALLBACK FloatProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         mm->ptMinTrackSize.y = MulDiv(240, (int)dpi, 96);
         return 0;
     }
+
+    case WM_ENABLE: // この窓から開いた小窓の間は、メインも押せなくする（逆はメインの WM_ENABLE）
+        if (main && hwnd == g_float) EnableWindow(main, wParam != 0);
+        return 0;
 
     case WM_CLOSE: // 閉じると、ビューアーはメインの窓に戻る（アプリは終わらない）
         ToggleViewerDetach();
@@ -119,12 +132,14 @@ static void Detach(bool useSaved)
 
     RECT r = (useSaved && !IsRectEmpty(&g_floatRect)) ? g_floatRect : FirstPlace();
     r = FitWindowToScreens(r, GetWorkAreas()); // 外したモニターの位置なら、見える所へ
+    // 持ち主は付けない。付けると、メインを最小化した時に Windows が一緒に隠す
     HWND f = CreateWindowExW(0, kFloatClass, L"karikari", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-        r.left, r.top, r.right - r.left, r.bottom - r.top, main, nullptr, g_app.hInstance, nullptr);
+        r.left, r.top, r.right - r.left, r.bottom - r.top, nullptr, nullptr, g_app.hInstance, nullptr);
     if (!f) return;
     g_float = f;
     if (ThemeIsDark()) ThemeApplyTitleBar(f);
     MoveRightPaneTo(f);
+    CorrectionDialogFollowViewer();
     ViewerDetachSyncTitle();
     ShowWindow(f, (useSaved && g_floatMax) ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
     LayoutChildren(main);
@@ -132,7 +147,7 @@ static void Detach(bool useSaved)
     UpdateViewerToolbarState(); // 切り離す・戻すのボタンの絵
 }
 
-static void Attach()
+static void Attach(bool closing)
 {
     HWND main = g_app.wnd.hwndMain;
     if (!g_float || !main) return;
@@ -140,7 +155,13 @@ static void Attach()
     RememberPlace();
     HWND f = g_float;
     MoveRightPaneTo(main); // 窓を壊す前に部品を戻す（一緒に壊れないように）
+    CorrectionDialogFollowViewer();
     g_float = nullptr;
+    if (!closing)
+    {
+        if (IsIconic(main)) ShowWindow(main, SW_RESTORE); // ビューアーが見えなくならないように
+        if (GetForegroundWindow() == f) SetForegroundWindow(main); // 壊した後、ほかのアプリが前に出ないように
+    }
     LayoutChildren(main);
     RedrawWindow(main, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
     DestroyWindow(f);
@@ -149,7 +170,7 @@ static void Attach()
 
 void ToggleViewerDetach()
 {
-    if (g_float) Attach();
+    if (g_float) Attach(false);
     else Detach(true);
 }
 
@@ -163,7 +184,7 @@ void ViewerDetachRestore(const AppSettings& s)
 void ViewerDetachOnAppClose()
 {
     g_detachedAtClose = g_float != nullptr;
-    if (g_float) Attach();
+    if (g_float) Attach(true);
 }
 
 void ViewerDetachFillSettings(AppSettings& s)

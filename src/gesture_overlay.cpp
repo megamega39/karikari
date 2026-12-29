@@ -189,6 +189,8 @@ static LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 void GestureOverlayShow(HWND owner, const std::vector<POINT>& trail, POINT cursor, const std::wstring& label)
 {
     if (!owner) return;
+    if (g_wnd && !IsWindow(g_wnd)) g_wnd = nullptr; // 持ち主だった切り離した窓と一緒に壊れた
+    if (g_wnd && GetWindow(g_wnd, GW_OWNER) != owner) SetWindowLongPtrW(g_wnd, GWLP_HWNDPARENT, (LONG_PTR)owner); // いつも始めた窓の手前に
     if (!g_wnd)
     {
         WNDCLASSEXW wc = { sizeof(wc) };

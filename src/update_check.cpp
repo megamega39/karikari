@@ -1,5 +1,6 @@
 #include "update_check.h"
 #include "app.h"
+#include "detach.h"
 #include "settings.h"
 #include "i18n.h"
 #include "shell_open.h"
@@ -139,7 +140,7 @@ void OnStartupUpdateChecked(HWND hwnd)
     {
         wchar_t text[512];
         swprintf_s(text, I18nGet(L"update.popup").c_str(), StripVersionPrefix(r.version).c_str());
-        if (MessageBoxW(hwnd, text, L"karikari", MB_YESNO | MB_ICONINFORMATION) == IDYES)
+        if (MessageBoxW(PopupOwner(hwnd), text, L"karikari", MB_YESNO | MB_ICONINFORMATION) == IDYES)
             OpenReleasePage(r.url);
     }
 }

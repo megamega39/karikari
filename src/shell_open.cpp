@@ -1,5 +1,6 @@
 #include "shell_open.h"
 #include "app.h"
+#include "detach.h"
 #include "i18n.h"
 #include "task_pool.h"
 #include <commctrl.h>
@@ -157,7 +158,7 @@ void OnOpenPageFailed(HWND hwnd)
     const std::wstring text = I18nGet(L"notice.openfail") + L"\n\n" + g_openUrl;
 
     TASKDIALOGCONFIG cfg = { sizeof(cfg) };
-    cfg.hwndParent = GetLastActivePopup(hwnd); // ヘルプを開いていれば、その前に出す
+    cfg.hwndParent = GetLastActivePopup(PopupOwner(hwnd)); // ヘルプを開いていれば、その前に出す
     cfg.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
     cfg.pszWindowTitle = L"karikari";
     cfg.pszMainIcon = TD_INFORMATION_ICON;

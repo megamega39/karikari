@@ -15,6 +15,7 @@
 #include "media.h"
 #include "viewer.h"
 #include "window.h"
+#include "detach.h"
 #include "utils.h"
 #include "orientation.h"
 #include "image_extra.h"
@@ -66,6 +67,7 @@ static INT_PTR CALLBACK InputDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM)
 bool ShowInputDialog(HWND hwndParent, const wchar_t* title, const wchar_t* prompt,
                      wchar_t* buf, int bufSize, const wchar_t* defaultText)
 {
+    hwndParent = PopupOwner(hwndParent);
     wcscpy_s(buf, bufSize, defaultText);
 
     struct { DLGTEMPLATE dt; WORD menu, cls, title; wchar_t titleText[64]; } tmpl = {};
@@ -155,6 +157,7 @@ void ShowInExplorer(const std::wstring& path)
 
 void DeleteFileWithUI(HWND hwnd, const std::wstring& target)
 {
+    hwnd = PopupOwner(hwnd);
     const std::wstring path = target; // 削除中に一覧が作り直されても使えるように控える
     const std::wstring msg = InsertName(I18nGet(L"dlg.delete"), PathFindFileNameW(path.c_str()));
     if (MessageBoxW(hwnd, msg.c_str(), I18nGet(L"dlg.confirm").c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES) return;
@@ -304,7 +307,7 @@ void ShowStarsMenu(HWND hwnd, POINT pt)
     HMENU hMenu = CreatePopupMenu();
     AppendRemoveMissingStars(hMenu);
     if (GetMenuItemCount(hMenu) > 0
-        && TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr) == CTX_REMOVE_MISSING_STARS)
+        && TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, PopupOwner(hwnd), nullptr) == CTX_REMOVE_MISSING_STARS)
         RemoveMissingStars(hwnd);
     DestroyMenu(hMenu);
 }
@@ -457,7 +460,7 @@ void ShowFileContextMenu(HWND hwnd, const std::wstring& path, POINT pt, const st
         }
     }
 
-    UINT cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
+    UINT cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, PopupOwner(hwnd), nullptr);
     DestroyMenu(hMenu);
 
     std::wstring fileName = path;
@@ -653,7 +656,7 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
     }
 
     ViewerShowCursor();
-    UINT cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, hwnd, nullptr);
+    UINT cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, PopupOwner(hwnd), nullptr);
     DestroyMenu(hMenu);
 
     switch (cmd)

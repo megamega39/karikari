@@ -660,6 +660,11 @@ static INT_PTR CALLBACK DlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lPara
 
 bool IsCorrectionDialogOpen() { return g_dlg != nullptr; }
 
+void CorrectionDialogFollowViewer()
+{
+    if (g_dlg) SetWindowLongPtrW(g_dlg, GWLP_HWNDPARENT, (LONG_PTR)GetAncestor(g_app.wnd.hwndViewer, GA_ROOT));
+}
+
 void ShowCorrectionDialog()
 {
     if (g_dlg) { SetForegroundWindow(g_dlg); return; }

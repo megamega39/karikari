@@ -6,6 +6,7 @@
 #include "slideshow.h"
 #include "slideshow_logic.h"
 #include "app.h"
+#include "detach.h"
 #include "settings.h"
 #include "nav.h"
 #include "i18n.h"
@@ -86,7 +87,7 @@ void SlideshowShowIntervalMenu(POINT pt)
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (GetCachedSettings().slideshowShuffle ? MF_CHECKED : 0), kShuffleCmd,
         I18nGet(L"slideshow.shuffle").c_str());
-    const int cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, g_app.wnd.hwndMain, nullptr);
+    const int cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, PopupOwner(g_app.wnd.hwndMain), nullptr);
     DestroyMenu(menu);
     if (cmd == kShuffleCmd) { SlideshowToggleShuffle(); return; }
     if (cmd < 100 || cmd >= 100 + (int)_countof(kSeconds)) return;

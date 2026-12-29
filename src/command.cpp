@@ -45,6 +45,7 @@ extern void ToggleFullscreen(HWND hwnd);
 // （メインスレッドが MTA の場合に IFileOpenDialog を直接呼ぶとデッドロックするため）
 static std::wstring ShowFileDialogOnSTA(HWND owner, bool folderMode)
 {
+    owner = PopupOwner(owner);
     struct ThreadData {
         HWND owner;
         bool folderMode;
