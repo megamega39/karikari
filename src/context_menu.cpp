@@ -650,6 +650,7 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
         AppendMenuW(hMenu, MF_STRING, CTX_COPY_PATH, I18nGet(L"ctx.copypath").c_str());
     }
 
+    ViewerShowCursor();
     UINT cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, hwnd, nullptr);
     DestroyMenu(hMenu);
 

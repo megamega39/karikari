@@ -1113,6 +1113,69 @@ static bool HandleTouchGesture(HWND hwnd, LPARAM lParam)
     return false;
 }
 
+// === カーソルを隠す（設定 hideCursor） ===
+// 画像の上でしばらく動かさないでいると、カーソルと、乗っている端の案内を消す。動かすと戻る
+static constexpr UINT_PTR kCursorTimerId = 44;
+static constexpr UINT kCursorIdleMs = 3000; // 動画の全画面と同じ
+static bool g_cursorHidden = false;
+static bool g_cursorTimer = false;
+static POINT g_cursorPos = { LONG_MIN, LONG_MIN }; // 最後に動いた所（画面の座標）
+
+static bool CursorMoved()
+{
+    POINT pt;
+    return GetCursorPos(&pt) && (pt.x != g_cursorPos.x || pt.y != g_cursorPos.y);
+}
+
+void ViewerShowCursor()
+{
+    if (!g_cursorHidden) return;
+    g_cursorHidden = false;
+    SetCursor(LoadCursorW(nullptr, IDC_ARROW)); // 捕捉中とメニューでは WM_SETCURSOR が来ない
+}
+
+// WM_MOUSEMOVE の初めに。窓の出し入れでも同じ場所のまま届くので、本当に動いたかを見る。
+// 戻り値 true = 隠したままにする（案内も出さない）
+static bool OnCursorMove(HWND hwnd)
+{
+    const bool moved = CursorMoved();
+    if (g_cursorHidden && !moved) return true;
+    ViewerShowCursor();
+    if (moved || !g_cursorTimer)
+    {
+        GetCursorPos(&g_cursorPos);
+        g_cursorTimer = GetCachedSettings().hideCursor && SetTimer(hwnd, kCursorTimerId, kCursorIdleMs, nullptr);
+    }
+    return false;
+}
+
+static void OnCursorTimer(HWND hwnd)
+{
+    POINT pt;
+    if (!GetCachedSettings().hideCursor || !GetCursorPos(&pt) || WindowFromPoint(pt) != hwnd)
+    {
+        KillTimer(hwnd, kCursorTimerId); // 戻ってきたら WM_MOUSEMOVE で数え直す
+        g_cursorTimer = false;
+        return;
+    }
+    // 今は隠せない時（ドラッグ・メニュー・ページゲージ・ほかのアプリを使っている）は、次の回にまた見る
+    POINT client = pt;
+    ScreenToClient(hwnd, &client);
+    GUITHREADINFO gi = { sizeof(gi) };
+    DWORD pid = 0;
+    GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+    if (GetCapture() || InPageGauge(hwnd, client.y) || !g_app.viewer.bitmap || pid != GetCurrentProcessId()
+        || !IsWindowEnabled(GetAncestor(hwnd, GA_ROOT))
+        || (GetGUIThreadInfo(GetCurrentThreadId(), &gi) && (gi.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE))))
+        return;
+    KillTimer(hwnd, kCursorTimerId);
+    g_cursorTimer = false;
+    g_cursorPos = pt;
+    g_cursorHidden = true;
+    SetCursor(nullptr);
+    SetHoverZone(hwnd, ClickZone::None);
+}
+
 static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg)
@@ -1204,6 +1267,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
     case WM_TIMER:
     {
         if (wParam == kSharpTimerId) { KillTimer(hwnd, kSharpTimerId); SharpRequest(hwnd); return 0; }
+        if (wParam == kCursorTimerId) { OnCursorTimer(hwnd); return 0; }
         if (wParam != kAnimTimerId || !g_app.viewer.isAnimating) return 0;
 
         // 最小化時はアニメーション更新を停止（CPU/メモリ節約）
@@ -1326,6 +1390,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
     case WM_MOUSEMOVE:
     {
+        if (OnCursorMove(hwnd)) return 0;
         if (g_gaugeDragging)
         {
             const int i = GaugeIndexAt(hwnd, (short)LOWORD(lParam));
@@ -1397,6 +1462,11 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         break;
 
     case WM_SETCURSOR:
+        if (g_cursorHidden && LOWORD(lParam) == HTCLIENT)
+        {
+            if (!CursorMoved()) { SetCursor(nullptr); return TRUE; }
+            g_cursorHidden = false; // 動いた。この後の普段の処理で形を決める
+        }
         if (LOWORD(lParam) == HTCLIENT && GetCapture() != hwnd)
         {
             POINT pt;
@@ -1430,7 +1500,7 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
             const bool panned = g_app.viewer.isPanning;
             g_app.viewer.isPanning = false;
             ReleaseCapture();
-            SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+            if (!g_cursorHidden) SetCursor(LoadCursorW(nullptr, IDC_ARROW)); // 隠したまま押した時は隠したまま
             // 端で押して、動かさずに同じ端で離したら、その操作
             const ClickZone down = g_downZone;
             g_downZone = ClickZone::None;

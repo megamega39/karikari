@@ -164,6 +164,7 @@ bool LoadSettings(AppSettings& s)
             s.detachedRect = { dx, dy, dx + dw, dy + dh };
     }
     JsonGetBool(json, L"pageGauge", s.pageGauge);
+    JsonGetBool(json, L"hideCursor", s.hideCursor);
     JsonGetBool(json, L"starRating", s.starRating);
     JsonGetInt(json, L"starFolded", s.starFolded);
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
@@ -306,6 +307,7 @@ bool SaveSettings(const AppSettings& s)
         json += L"  \"detachedH\": " + std::to_wstring(s.detachedRect.bottom - s.detachedRect.top) + L",\n";
     }
     json += L"  \"pageGauge\": " + std::wstring(s.pageGauge ? L"true" : L"false") + L",\n";
+    json += L"  \"hideCursor\": " + std::wstring(s.hideCursor ? L"true" : L"false") + L",\n";
     json += L"  \"starRating\": " + std::wstring(s.starRating ? L"true" : L"false") + L",\n";
     json += L"  \"starFolded\": " + std::to_wstring(s.starFolded) + L",\n";
     json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
@@ -440,6 +442,7 @@ enum {
     IDC_STAR_RATING = 285, // 5 段階の星を使う
     IDC_EDIT_TOOLBARS = 286, // ツールバーのボタンの編集を始める
     IDC_CORRECTION = 287,    // 画像の補正の窓を開く
+    IDC_HIDE_CURSOR = 288,   // 動かさないでいるとカーソルを隠す
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -1709,6 +1712,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
     { IDC_SIMPLE_HIDE_SIDENAV, &AppSettings::simpleHideSideNav },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
+    { IDC_HIDE_CURSOR,   &AppSettings::hideCursor },
     { IDC_STAR_RATING,   &AppSettings::starRating },
     { IDC_CLICK_ZONES,   &AppSettings::clickZones },
     { IDC_ZONE_MORE,     &AppSettings::clickZonesMore },
@@ -2231,6 +2235,7 @@ void ShowSettingsDialog(HWND hwndParent)
     Check(IDC_SIMPLE_HIDE_SIDENAV, L"settings.simplehidesidenav");
     Note(L"settings.simplehidesidenav.note", true);
     Check(IDC_PAGE_GAUGE, L"settings.pagegauge");
+    Check(IDC_HIDE_CURSOR, L"settings.hidecursor");
     Check(IDC_STAR_RATING, L"settings.starrating");
     Note(L"settings.starrating.note", true);
 

@@ -1200,6 +1200,7 @@ static bool HandleGestureInput(const MSG& msg)
             const bool added = g_gesture.tracker.Feed(msg.pt, GestureThreshold());
             const bool trail = GetCachedSettings().gestureTrail;
             if (trail) g_gesture.trail.push_back(msg.pt);
+            if (g_gesture.tracker.HasStroke()) ViewerShowCursor(); // 捕捉中はビューアーに動きが届かない
             if (g_gesture.tracker.HasStroke() && (added || trail || g_gesture.tracker.tooLong))
                 ShowGestureOverlay(msg.pt);
         }

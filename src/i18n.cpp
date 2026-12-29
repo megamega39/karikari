@@ -384,6 +384,7 @@ static void LoadJa()
         {L"settings.simplehidesidenav", L"シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す"},
         {L"settings.simplehidesidenav.note", L"窓の一番上にカーソルを寄せると、列を画像の上に出します"},
         {L"settings.pagegauge",       L"ビューアーの下にカーソルを寄せるとページゲージを出す"},
+        {L"settings.hidecursor",      L"画像の上でマウスを動かさないでいると、カーソルを隠す"},
         {L"settings.starrating", L"5 段階の星評価を使う"},
         {L"settings.starrating.note", L"オンにすると、ツールバーの星をクリックして本や画像に ★1〜5 を付けられます。付けた物は、★画面に星の数ごとに並びます"},
         {L"settings.action",        L"アクション"},
@@ -501,6 +502,10 @@ static void LoadJa()
             L"■ ページゲージ\r\n"
             L"  ・ビューアーの下にカーソルを寄せると帯が出ます。押すかドラッグでそのページへ飛べ、ページの小さな絵と番号が出ます\r\n"
             L"  ・設定の「{settings.display}」の「{settings.pagegauge}」で切れます\r\n"
+            L"\r\n"
+            L"■ カーソルを隠す\r\n"
+            L"  ・画像の上でマウスを 3 秒動かさないでいると、カーソルと、カーソルの場所に出る操作の印が消えます。動かすと戻ります。消えている間も、クリックやホイールはそのまま使えます\r\n"
+            L"  ・設定の「{settings.display}」の「{settings.hidecursor}」で切れます\r\n"
             L"\r\n"
             L"■ タッチ操作\r\n"
             L"  ・ピンチで拡大・縮小、横に払って前後のページへ、拡大中はドラッグで画像を動かせます\r\n"
@@ -970,6 +975,7 @@ static void LoadEn()
         {L"settings.simplehidesidenav", L"In simple mode, also hide the small button row when the sidebar is hidden"},
         {L"settings.simplehidesidenav.note", L"Move the cursor to the very top of the window to show the row over the image"},
         {L"settings.pagegauge",       L"Show a page gauge when the cursor is at the bottom of the viewer"},
+        {L"settings.hidecursor",      L"Hide the cursor when the mouse is not moved over the image"},
         {L"settings.starrating", L"Use star ratings (1–5)"},
         {L"settings.starrating.note", L"When on, click the stars in the toolbar to rate books and images from 1 to 5. Rated items are grouped by stars on the star screen"},
         {L"settings.action",        L"Action"},
@@ -1087,6 +1093,10 @@ static void LoadEn()
             L"■ Page gauge\r\n"
             L"  ・Move the cursor to the bottom of the viewer to show a gauge. Click or drag to jump to a page; a small preview and the page number appear\r\n"
             L"  ・Turn it off with “{settings.pagegauge}” in the “{settings.display}” tab of the settings\r\n"
+            L"\r\n"
+            L"■ Hiding the cursor\r\n"
+            L"  ・If you do not move the mouse over the image for 3 seconds, the cursor and the click-area sign under it disappear. They come back when you move it. Clicks and the wheel still work while it is hidden\r\n"
+            L"  ・Turn it off with “{settings.hidecursor}” in the “{settings.display}” tab of the settings\r\n"
             L"\r\n"
             L"■ Touch\r\n"
             L"  ・Pinch to zoom, swipe sideways for the previous/next page, and drag to move a zoomed image\r\n"
@@ -1556,6 +1566,7 @@ static void LoadZhCN()
         {L"settings.simplehidesidenav", L"简洁模式下隐藏侧边栏时，也隐藏上方的小按钮行"},
         {L"settings.simplehidesidenav.note", L"将光标移到窗口最上方时，在图像上显示该行"},
         {L"settings.pagegauge",       L"光标移到查看器底部时显示页面进度条"},
+        {L"settings.hidecursor",      L"鼠标在图像上不动时隐藏光标"},
         {L"settings.starrating", L"使用 5 级星级评分"},
         {L"settings.starrating.note", L"开启后，点击工具栏上的星星即可为书籍和图像评 ★1〜5。已评分的项目会按星级排列在★画面中"},
         {L"settings.action",        L"操作"},
@@ -1673,6 +1684,10 @@ static void LoadZhCN()
             L"■ 页面进度条\r\n"
             L"  ・光标移到查看器底部时显示进度条。点击或拖动可跳到该页，并显示该页的小图和页码\r\n"
             L"  ・可在设置的「{settings.display}」中通过「{settings.pagegauge}」关闭\r\n"
+            L"\r\n"
+            L"■ 隐藏光标\r\n"
+            L"  ・鼠标在图像上 3 秒不动时，光标和光标处的操作提示会消失。移动鼠标即可恢复。隐藏期间仍可点击和使用滚轮\r\n"
+            L"  ・可在设置的「{settings.display}」中通过「{settings.hidecursor}」关闭\r\n"
             L"\r\n"
             L"■ 触摸操作\r\n"
             L"  ・双指捏合缩放，横向滑动切换上一页/下一页，放大时拖动可移动图片\r\n"
@@ -2140,6 +2155,7 @@ static void LoadZhTW()
         {L"settings.simplehidesidenav", L"簡潔模式下隱藏側邊欄時，也隱藏上方的小按鈕列"},
         {L"settings.simplehidesidenav.note", L"將游標移到視窗最上方時，在圖片上顯示該列"},
         {L"settings.pagegauge",       L"游標移到檢視器底部時顯示頁面進度條"},
+        {L"settings.hidecursor",      L"滑鼠在影像上不動時隱藏游標"},
         {L"settings.starrating", L"使用 5 級星級評分"},
         {L"settings.starrating.note", L"開啟後，按一下工具列上的星星即可為書籍和圖片評 ★1〜5。已評分的項目會依星級排列在★畫面中"},
         {L"settings.action",        L"動作"},
@@ -2257,6 +2273,10 @@ static void LoadZhTW()
             L"■ 頁面進度條\r\n"
             L"  ・游標移到檢視器底部時顯示進度條。點擊或拖曳可跳到該頁，並顯示該頁的小圖和頁碼\r\n"
             L"  ・可在設定的「{settings.display}」中透過「{settings.pagegauge}」關閉\r\n"
+            L"\r\n"
+            L"■ 隱藏游標\r\n"
+            L"  ・滑鼠在影像上 3 秒不動時，游標和游標處的操作提示會消失。移動滑鼠即可恢復。隱藏期間仍可點擊和使用滾輪\r\n"
+            L"  ・可在設定的「{settings.display}」中透過「{settings.hidecursor}」關閉\r\n"
             L"\r\n"
             L"■ 觸控操作\r\n"
             L"  ・雙指捏合縮放，橫向滑動切換上一頁/下一頁，放大時拖曳可移動圖片\r\n"
@@ -2724,6 +2744,7 @@ static void LoadKo()
         {L"settings.simplehidesidenav", L"심플 모드에서 사이드바를 숨기면 위쪽의 작은 버튼 줄도 숨기기"},
         {L"settings.simplehidesidenav.note", L"창 맨 위로 커서를 가져가면 이미지 위에 그 줄을 표시합니다"},
         {L"settings.pagegauge",       L"커서를 뷰어 아래쪽으로 가져가면 페이지 게이지 표시"},
+        {L"settings.hidecursor",      L"이미지 위에서 마우스를 움직이지 않으면 커서 숨기기"},
         {L"settings.starrating", L"5단계 별점 사용"},
         {L"settings.starrating.note", L"켜면 도구 모음의 별을 클릭하여 책과 이미지에 ★1~5를 매길 수 있습니다. 별점을 매긴 항목은 ★ 화면에 별 개수별로 정리됩니다"},
         {L"settings.action",        L"동작"},
@@ -2841,6 +2862,10 @@ static void LoadKo()
             L"■ 페이지 게이지\r\n"
             L"  ・커서를 뷰어 아래쪽으로 가져가면 게이지가 나타납니다. 클릭하거나 드래그하면 그 페이지로 이동하며, 페이지의 작은 그림과 번호가 표시됩니다\r\n"
             L"  ・설정의 「{settings.display}」에서 「{settings.pagegauge}」로 끌 수 있습니다\r\n"
+            L"\r\n"
+            L"■ 커서 숨기기\r\n"
+            L"  ・이미지 위에서 마우스를 3초 동안 움직이지 않으면 커서와 그 자리의 조작 표시가 사라집니다. 움직이면 다시 나타납니다. 숨겨진 동안에도 클릭과 휠은 그대로 쓸 수 있습니다\r\n"
+            L"  ・설정의 「{settings.display}」에서 「{settings.hidecursor}」로 끌 수 있습니다\r\n"
             L"\r\n"
             L"■ 터치 조작\r\n"
             L"  ・핀치로 확대·축소, 옆으로 밀어 이전/다음 페이지, 확대 중에는 드래그로 이미지를 이동합니다\r\n"
@@ -3308,6 +3333,7 @@ static void LoadEs()
         {L"settings.simplehidesidenav", L"En modo simple, ocultar también la fila de botones pequeños al ocultar la barra lateral"},
         {L"settings.simplehidesidenav.note", L"Lleva el cursor al borde superior de la ventana para mostrar la fila sobre la imagen"},
         {L"settings.pagegauge",       L"Mostrar una barra de páginas al llevar el cursor abajo del visor"},
+        {L"settings.hidecursor",      L"Ocultar el cursor si el ratón no se mueve sobre la imagen"},
         {L"settings.starrating", L"Usar puntuación con estrellas (1–5)"},
         {L"settings.starrating.note", L"Al activarlo, haz clic en las estrellas de la barra para puntuar libros e imágenes del 1 al 5. Lo puntuado se agrupa por estrellas en la pantalla ★"},
         {L"settings.action",        L"Acción"},
@@ -3425,6 +3451,10 @@ static void LoadEs()
             L"■ Indicador de páginas\r\n"
             L"  ・Lleve el cursor a la parte inferior del visor para mostrar el indicador. Haga clic o arrastre para ir a una página; aparecen una miniatura y el número de página\r\n"
             L"  ・Se desactiva con «{settings.pagegauge}» en la pestaña «{settings.display}» de la configuración\r\n"
+            L"\r\n"
+            L"■ Ocultar el cursor\r\n"
+            L"  ・Si no mueve el ratón sobre la imagen durante 3 segundos, desaparecen el cursor y la indicación de la zona de clic. Vuelven al moverlo. Los clics y la rueda siguen funcionando mientras está oculto\r\n"
+            L"  ・Se desactiva con «{settings.hidecursor}» en la pestaña «{settings.display}» de la configuración\r\n"
             L"\r\n"
             L"■ Táctil\r\n"
             L"  ・Pellizque para hacer zoom, deslice de lado para la página anterior/siguiente y arrastre para mover una imagen ampliada\r\n"
@@ -3892,6 +3922,7 @@ static void LoadPtBR()
         {L"settings.simplehidesidenav", L"No modo simples, ocultar também a fileira de botões pequenos ao ocultar a barra lateral"},
         {L"settings.simplehidesidenav.note", L"Leve o cursor ao topo da janela para mostrar a fileira sobre a imagem"},
         {L"settings.pagegauge",       L"Mostrar uma barra de páginas ao levar o cursor à parte inferior do visualizador"},
+        {L"settings.hidecursor",      L"Ocultar o cursor quando o mouse não se move sobre a imagem"},
         {L"settings.starrating", L"Usar avaliação com estrelas (1–5)"},
         {L"settings.starrating.note", L"Quando ativado, clique nas estrelas da barra para avaliar livros e imagens de 1 a 5. Os itens avaliados são agrupados por estrelas na tela ★"},
         {L"settings.action",        L"Ação"},
@@ -4009,6 +4040,10 @@ static void LoadPtBR()
             L"■ Indicador de páginas\r\n"
             L"  ・Leve o cursor à parte de baixo do visualizador para mostrar o indicador. Clique ou arraste para ir a uma página; aparecem uma miniatura e o número da página\r\n"
             L"  ・Desative em “{settings.pagegauge}” na aba “{settings.display}” das configurações\r\n"
+            L"\r\n"
+            L"■ Ocultar o cursor\r\n"
+            L"  ・Se o mouse ficar 3 segundos parado sobre a imagem, o cursor e a indicação da área de clique desaparecem. Voltam ao movê-lo. Os cliques e a roda continuam funcionando enquanto ele está oculto\r\n"
+            L"  ・Desative em “{settings.hidecursor}” na aba “{settings.display}” das configurações\r\n"
             L"\r\n"
             L"■ Toque\r\n"
             L"  ・Faça pinça para dar zoom, deslize para o lado para a página anterior/próxima e arraste para mover uma imagem ampliada\r\n"
@@ -4476,6 +4511,7 @@ static void LoadFr()
         {L"settings.simplehidesidenav", L"En mode simple, masquer aussi la rangée de petits boutons quand la barre latérale est masquée"},
         {L"settings.simplehidesidenav.note", L"Amenez le curseur tout en haut de la fenêtre pour afficher la rangée sur l’image"},
         {L"settings.pagegauge",       L"Afficher une jauge de pages quand le curseur est en bas de la visionneuse"},
+        {L"settings.hidecursor",      L"Masquer le curseur quand la souris ne bouge pas sur l'image"},
         {L"settings.starrating", L"Utiliser les notes par étoiles (1 à 5)"},
         {L"settings.starrating.note", L"Une fois activé, cliquez sur les étoiles de la barre d’outils pour noter livres et images de 1 à 5. Les éléments notés sont classés par étoiles dans l’écran ★"},
         {L"settings.action",        L"Action"},
@@ -4593,6 +4629,10 @@ static void LoadFr()
             L"■ Jauge de pages\r\n"
             L"  ・Approchez le curseur du bas de la visionneuse pour afficher une jauge. Cliquez ou faites glisser pour aller à une page ; une miniature et le numéro de page s'affichent\r\n"
             L"  ・Désactivez-la avec « {settings.pagegauge} » dans l'onglet « {settings.display} » des paramètres\r\n"
+            L"\r\n"
+            L"■ Masquer le curseur\r\n"
+            L"  ・Si la souris reste immobile 3 secondes sur l'image, le curseur et l'indication de la zone de clic disparaissent. Ils reviennent dès que vous la bougez. Les clics et la molette fonctionnent toujours pendant ce temps\r\n"
+            L"  ・Désactivez-la avec « {settings.hidecursor} » dans l'onglet « {settings.display} » des paramètres\r\n"
             L"\r\n"
             L"■ Tactile\r\n"
             L"  ・Pincez pour zoomer, balayez latéralement pour la page précédente/suivante et faites glisser pour déplacer une image agrandie\r\n"
@@ -5060,6 +5100,7 @@ static void LoadDe()
         {L"settings.simplehidesidenav", L"Im einfachen Modus bei ausgeblendeter Seitenleiste auch die kleine Schaltflächenzeile ausblenden"},
         {L"settings.simplehidesidenav.note", L"Mit dem Mauszeiger an den oberen Fensterrand fahren, um die Zeile über dem Bild anzuzeigen"},
         {L"settings.pagegauge",       L"Seitenleiste anzeigen, wenn der Cursor unten im Betrachter ist"},
+        {L"settings.hidecursor",      L"Cursor ausblenden, wenn die Maus über dem Bild nicht bewegt wird"},
         {L"settings.starrating", L"Sternebewertung (1–5) verwenden"},
         {L"settings.starrating.note", L"Wenn aktiviert, bewerten Sie Bücher und Bilder per Klick auf die Sterne in der Leiste mit 1 bis 5. Bewertetes wird in der ★-Ansicht nach Sternen sortiert"},
         {L"settings.action",        L"Aktion"},
@@ -5177,6 +5218,10 @@ static void LoadDe()
             L"■ Seitenanzeige\r\n"
             L"  ・Bewegen Sie den Cursor an den unteren Rand des Betrachters, um eine Seitenanzeige einzublenden. Klicken oder ziehen Sie, um zu einer Seite zu springen; ein kleines Vorschaubild und die Seitenzahl erscheinen\r\n"
             L"  ・Ausschalten mit „{settings.pagegauge}“ im Reiter „{settings.display}“ der Einstellungen\r\n"
+            L"\r\n"
+            L"■ Cursor ausblenden\r\n"
+            L"  ・Wird die Maus 3 Sekunden lang nicht über dem Bild bewegt, verschwinden der Cursor und der Hinweis auf den Klickbereich. Beim Bewegen erscheinen sie wieder. Klicks und Mausrad funktionieren auch bei ausgeblendetem Cursor\r\n"
+            L"  ・Ausschalten mit „{settings.hidecursor}“ im Reiter „{settings.display}“ der Einstellungen\r\n"
             L"\r\n"
             L"■ Touch\r\n"
             L"  ・Mit zwei Fingern zoomen, seitlich wischen für die vorherige/nächste Seite, im vergrößerten Bild ziehen zum Verschieben\r\n"
@@ -5644,6 +5689,7 @@ static void LoadRu()
         {L"settings.simplehidesidenav", L"В простом режиме при скрытой боковой панели скрывать и ряд маленьких кнопок"},
         {L"settings.simplehidesidenav.note", L"Наведите курсор на самый верх окна, чтобы показать ряд поверх изображения"},
         {L"settings.pagegauge",       L"Показывать шкалу страниц при наведении курсора на низ области просмотра"},
+        {L"settings.hidecursor",      L"Скрывать курсор, если мышь не двигается над изображением"},
         {L"settings.starrating", L"Использовать оценки звёздами (1–5)"},
         {L"settings.starrating.note", L"Если включено, щёлкайте звёзды на панели, чтобы ставить книгам и изображениям оценки от 1 до 5. Оценённое группируется на экране ★ по числу звёзд"},
         {L"settings.action",        L"Действие"},
@@ -5761,6 +5807,10 @@ static void LoadRu()
             L"■ Шкала страниц\r\n"
             L"  ・Подведите курсор к нижней части области просмотра, чтобы показать шкалу. Щёлкните или перетащите, чтобы перейти к странице; появятся миниатюра и номер страницы\r\n"
             L"  ・Отключается параметром «{settings.pagegauge}» на вкладке «{settings.display}» в настройках\r\n"
+            L"\r\n"
+            L"■ Скрытие курсора\r\n"
+            L"  ・Если не двигать мышь над изображением 3 секунды, курсор и подсказка области щелчка исчезают. При движении они появляются снова. Щелчки и колесо работают и при скрытом курсоре\r\n"
+            L"  ・Отключается параметром «{settings.hidecursor}» на вкладке «{settings.display}» в настройках\r\n"
             L"\r\n"
             L"■ Сенсорное управление\r\n"
             L"  ・Сведение пальцев — масштаб, свайп вбок — предыдущая/следующая страница, при увеличении перетаскивание сдвигает изображение\r\n"
@@ -6228,6 +6278,7 @@ static void LoadVi()
         {L"settings.simplehidesidenav", L"Ở chế độ đơn giản, khi ẩn thanh bên thì ẩn luôn hàng nút nhỏ phía trên"},
         {L"settings.simplehidesidenav.note", L"Đưa con trỏ lên mép trên cùng của cửa sổ để hiện hàng nút trên ảnh"},
         {L"settings.pagegauge",       L"Hiện thanh trang khi đưa con trỏ xuống dưới trình xem"},
+        {L"settings.hidecursor",      L"Ẩn con trỏ khi không di chuyển chuột trên ảnh"},
         {L"settings.starrating", L"Dùng xếp hạng sao (1–5)"},
         {L"settings.starrating.note", L"Khi bật, nhấp vào các ngôi sao trên thanh công cụ để xếp hạng sách và ảnh từ 1 đến 5. Các mục đã xếp hạng được nhóm theo số sao trong màn hình ★"},
         {L"settings.action",        L"Hành động"},
@@ -6345,6 +6396,10 @@ static void LoadVi()
             L"■ Thanh trang\r\n"
             L"  ・Đưa con trỏ xuống dưới cùng trình xem để hiện thanh trang. Nhấp hoặc kéo để đến trang đó; ảnh nhỏ và số trang sẽ hiện ra\r\n"
             L"  ・Tắt bằng “{settings.pagegauge}” ở thẻ “{settings.display}” của cài đặt\r\n"
+            L"\r\n"
+            L"■ Ẩn con trỏ\r\n"
+            L"  ・Nếu không di chuyển chuột trên ảnh trong 3 giây, con trỏ và chỉ dẫn vùng nhấp sẽ biến mất. Di chuyển chuột để hiện lại. Vẫn có thể nhấp và dùng con lăn khi con trỏ đang ẩn\r\n"
+            L"  ・Tắt bằng “{settings.hidecursor}” ở thẻ “{settings.display}” của cài đặt\r\n"
             L"\r\n"
             L"■ Cảm ứng\r\n"
             L"  ・Chụm hai ngón để thu phóng, vuốt ngang để sang trang trước/sau, kéo để di chuyển ảnh khi phóng to\r\n"
@@ -6812,6 +6867,7 @@ static void LoadTh()
         {L"settings.simplehidesidenav", L"ในโหมดเรียบง่าย เมื่อซ่อนแถบด้านข้าง ให้ซ่อนแถวปุ่มเล็กด้านบนด้วย"},
         {L"settings.simplehidesidenav.note", L"เลื่อนเคอร์เซอร์ไปที่ขอบบนสุดของหน้าต่างเพื่อแสดงแถวปุ่มบนภาพ"},
         {L"settings.pagegauge",       L"แสดงแถบหน้าเมื่อเลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพ"},
+        {L"settings.hidecursor",      L"ซ่อนเคอร์เซอร์เมื่อไม่ขยับเมาส์บนภาพ"},
         {L"settings.starrating", L"ใช้การให้คะแนนดาว (1–5)"},
         {L"settings.starrating.note", L"เมื่อเปิด คลิกดาวบนแถบเครื่องมือเพื่อให้คะแนนหนังสือและภาพ 1 ถึง 5 ดาว รายการที่ให้คะแนนแล้วจะจัดกลุ่มตามจำนวนดาวในหน้าจอ ★"},
         {L"settings.action",        L"การดำเนินการ"},
@@ -6929,6 +6985,10 @@ static void LoadTh()
             L"■ แถบหน้า\r\n"
             L"  ・เลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพเพื่อแสดงแถบหน้า คลิกหรือลากเพื่อไปยังหน้านั้น พร้อมภาพย่อและหมายเลขหน้า\r\n"
             L"  ・ปิดได้ด้วย “{settings.pagegauge}” ในแท็บ “{settings.display}” ของการตั้งค่า\r\n"
+            L"\r\n"
+            L"■ การซ่อนเคอร์เซอร์\r\n"
+            L"  ・หากไม่ขยับเมาส์บนภาพ 3 วินาที เคอร์เซอร์และป้ายบอกพื้นที่คลิกจะหายไป และจะกลับมาเมื่อขยับเมาส์ ระหว่างที่ซ่อนอยู่ยังคลิกและใช้ล้อเมาส์ได้ตามปกติ\r\n"
+            L"  ・ปิดได้ด้วย “{settings.hidecursor}” ในแท็บ “{settings.display}” ของการตั้งค่า\r\n"
             L"\r\n"
             L"■ การสัมผัส\r\n"
             L"  ・จีบนิ้วเพื่อซูม ปัดไปด้านข้างเพื่อไปหน้าก่อน/ถัดไป และลากเพื่อเลื่อนภาพที่ขยายอยู่\r\n"
