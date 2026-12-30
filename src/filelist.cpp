@@ -1125,8 +1125,7 @@ void OnThumbnailDone(WPARAM wParam, LPARAM lParam)
 
 void ApplyFileListTheme()
 {
-    // グリッド表示のライトは標準の背景色
-    ThemeApplyList(g_app.wnd.hwndList, L"Explorer", g_isGridMode ? GetSysColor(COLOR_WINDOW) : RGB(235, 244, 255));
+    ThemeApplyList(g_app.wnd.hwndList, L"Explorer", ThemeListBackground());
 }
 
 // ListView を新しいスタイルで再作成するヘルパー
@@ -1208,8 +1207,8 @@ void SwitchToGridView()
     auto run = std::make_shared<ThumbRun>();
     run->gen = ++g_thumbGen;
     run->size = g_thumbSize;
-    // 余白の色（CreateThumbnailBitmap が地の色で塗る。白は 0xFF 埋めと同じ）。覚える時の鍵にも使う
-    run->bk = ThemeIsDark() ? ThemeColor(ThemeRole::Panel) : RGB(255, 255, 255);
+    // 余白の色（一覧の地の色にそろえる）。覚える時の鍵にも使う
+    run->bk = ThemeListBackground();
     g_thumbRun = run;
 
     g_isGridMode = true;
@@ -1217,6 +1216,8 @@ void SwitchToGridView()
     // ListView を LVS_ICON モードで再作成（LVS_OWNERDATA の内部状態問題を回避）
     HWND hwnd = RecreateListView(g_app.wnd.hwndMain, LVS_ICON);
     SendMessageW(hwnd, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, LVS_EX_DOUBLEBUFFER);
+    SendMessageW(hwnd, LVM_SETBKCOLOR, 0, (LPARAM)ThemeListBackground()); // リスト表示と同じ地の色
+    SendMessageW(hwnd, LVM_SETTEXTBKCOLOR, 0, (LPARAM)ThemeListBackground());
 
     // サムネイルImageList作成
     if (g_thumbImageList) { ImageList_Destroy(g_thumbImageList); g_thumbImageList = nullptr; }
