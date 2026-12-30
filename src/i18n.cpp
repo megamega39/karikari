@@ -385,6 +385,10 @@ static void LoadJa()
         {L"settings.simplehidesidenav.note", L"窓の一番上にカーソルを寄せると、列を画像の上に出します"},
         {L"settings.pagegauge",       L"ビューアーの下にカーソルを寄せるとページゲージを出す"},
         {L"settings.hidecursor",      L"画像の上でマウスを動かさないでいると、カーソルを隠す"},
+        {L"settings.aisection", L"AI"},
+        {L"settings.aiupscale", L"拡大表示される画像を AI で高画質にする"},
+        {L"settings.aiupscale.note", L"漫画やイラスト向けの画像拡大 AI「waifu2x」が、縦横 2 倍に描き直して線や文字をくっきりさせ、JPEG のざらつきを取ります。この PC の GPU で処理し、画像を外へ送りません。元のファイルは変わりません。効くのは、元の大きさより大きく表示している画像だけです"},
+        {L"status.ainotavailable", L"AI の高画質は、この PC では使えません"},
         {L"settings.starrating", L"5 段階の星評価を使う"},
         {L"settings.starrating.note", L"オンにすると、ツールバーの星をクリックして本や画像に ★1〜5 を付けられます。付けた物は、★画面に星の数ごとに並びます"},
         {L"settings.action",        L"アクション"},
@@ -521,6 +525,12 @@ static void LoadJa()
             L"  ・「{corr.preset}」で近い物を選び、つまみで合わせます。つまみの右クリックで、その項目だけ初めの値に戻ります。「{corr.save}」で自分の設定を残せます\r\n"
             L"  ・Shift+E でオン・オフできます。「{corr.own}」を付けると、その本の値だけ別に覚えます\r\n"
             L"  ・ツールバーのボタンは初めは隠れています（ツールバーの編集で出せます）。動画とサムネイルには効きません\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・使っている AI は「waifu2x」です。たくさんのイラストを学習した AI で、画像を縦横 2 倍に描き直し、ぼやけた線や文字をくっきりさせ、JPEG のざらつきを取ります。漫画やイラスト向けで、写真では細かい質感が消えることがあります\r\n"
+            L"  ・効くのは、元の大きさより大きく表示している画像だけです。小さい画像は「{settings.enlarge}」をオンにするか、ズームで拡大してください。画面より大きい画像は縮めて表示しているので、変わりません\r\n"
+            L"  ・まず普段の絵を出し、できたら差し替えます。この PC の GPU で処理するので、インターネットには送りません。Vulkan に対応した GPU が必要です。元のファイルは変わりません\r\n"
+            L"  ・PDF、動画、動く画像、透明な所のある画像、約 420 万画素を超える画像には効きません。設定の「{settings.tab.shortcuts}」でキーを割り当てると、オンとオフを見比べられます\r\n"
             L"\r\n"
             L"■ ビューアーを切り離す・戻す\r\n"
             L"  ・ビューアーツールバーの右端のボタンで、ビューアーを別のウィンドウに切り離せます。切り離したウィンドウを閉じると元に戻ります。切り離したウィンドウでは、ツールバーは一番上にカーソルを寄せた時だけ出ます\r\n"},
@@ -976,6 +986,10 @@ static void LoadEn()
         {L"settings.simplehidesidenav.note", L"Move the cursor to the very top of the window to show the row over the image"},
         {L"settings.pagegauge",       L"Show a page gauge when the cursor is at the bottom of the viewer"},
         {L"settings.hidecursor",      L"Hide the cursor when the mouse is not moved over the image"},
+        {L"settings.aisection", L"AI"},
+        {L"settings.aiupscale", L"Enhance enlarged images with AI"},
+        {L"settings.aiupscale.note", L"“waifu2x”, an upscaling AI made for manga and illustrations, redraws the image at twice the size with crisp lines and text and removes JPEG noise. It runs on this PC's GPU and never sends images anywhere. The original files are not changed. Only images shown larger than their original size are affected"},
+        {L"status.ainotavailable", L"AI enhancement is not available on this PC"},
         {L"settings.starrating", L"Use star ratings (1–5)"},
         {L"settings.starrating.note", L"When on, click the stars in the toolbar to rate books and images from 1 to 5. Rated items are grouped by stars on the star screen"},
         {L"settings.action",        L"Action"},
@@ -1112,6 +1126,12 @@ static void LoadEn()
             L"  ・Choose the closest “{corr.preset}” and adjust it with the sliders. Right-click a slider to return it to its initial value. “{corr.save}” keeps your own settings\r\n"
             L"  ・Shift+E turns correction on and off. With “{corr.own}”, the values for that book are remembered separately\r\n"
             L"  ・The toolbar button is hidden at first (show it by editing the toolbar). Videos and thumbnails are not affected\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・The AI is “waifu2x”. Trained on many illustrations, it redraws an image at twice the width and height, sharpens blurry lines and text, and removes JPEG noise. It is made for manga and illustrations; photos may lose fine texture\r\n"
+            L"  ・Only images shown larger than their original size are affected. For small images, turn on “{settings.enlarge}” or zoom in. Images larger than the screen are shown reduced, so they do not change\r\n"
+            L"  ・The normal image appears first and is replaced when the result is ready. It runs on this PC's GPU, and nothing is sent over the internet. A GPU that supports Vulkan is required. The original files are not changed\r\n"
+            L"  ・It does not affect PDFs, videos, animated images, images with transparency, or images over about 4.2 megapixels. Assign a key in “{settings.tab.shortcuts}” in the settings to compare on and off\r\n"
             L"\r\n"
             L"■ Detach / attach the viewer\r\n"
             L"  ・The button at the right end of the viewer toolbar detaches the viewer into its own window. Close that window to put it back. In that window, the toolbar appears only when you move the cursor to the top\r\n"},
@@ -1567,6 +1587,10 @@ static void LoadZhCN()
         {L"settings.simplehidesidenav.note", L"将光标移到窗口最上方时，在图像上显示该行"},
         {L"settings.pagegauge",       L"光标移到查看器底部时显示页面进度条"},
         {L"settings.hidecursor",      L"鼠标在图像上不动时隐藏光标"},
+        {L"settings.aisection", L"AI"},
+        {L"settings.aiupscale", L"用 AI 提高放大显示图片的画质"},
+        {L"settings.aiupscale.note", L"由面向漫画和插画的放大 AI“waifu2x”将图片重绘为长宽各 2 倍，使线条和文字更清晰，并去除 JPEG 噪点。在本机 GPU 上处理，不会向外发送图片。不会改动原文件。仅对以大于原始尺寸显示的图片有效"},
+        {L"status.ainotavailable", L"此电脑无法使用 AI 画质增强"},
         {L"settings.starrating", L"使用 5 级星级评分"},
         {L"settings.starrating.note", L"开启后，点击工具栏上的星星即可为书籍和图像评 ★1〜5。已评分的项目会按星级排列在★画面中"},
         {L"settings.action",        L"操作"},
@@ -1703,6 +1727,12 @@ static void LoadZhCN()
             L"  ・在「{corr.preset}」中选择接近的一项，再用滑块调整。右键点击滑块可将该项恢复为初始值。用「{corr.save}」可保留自己的设置\r\n"
             L"  ・按 Shift+E 开启或关闭。勾选「{corr.own}」后，该书的数值会单独保存\r\n"
             L"  ・工具栏按钮起初是隐藏的（可通过编辑工具栏显示）。对视频和缩略图无效\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・使用的 AI 是“waifu2x”。它学习了大量插画，会把图片重绘为长宽各 2 倍，让模糊的线条和文字变清晰，并去除 JPEG 噪点。适合漫画和插画，照片的细微质感可能会消失\r\n"
+            L"  ・仅对以大于原始尺寸显示的图片有效。小图片请开启“{settings.enlarge}”或放大显示。比屏幕大的图片是缩小显示的，因此不会变化\r\n"
+            L"  ・先显示普通图片，处理完成后再替换。在本机 GPU 上处理，不会发送到互联网。需要支持 Vulkan 的 GPU。不会改动原文件\r\n"
+            L"  ・对 PDF、视频、动态图片、含透明部分的图片以及超过约 420 万像素的图片无效。在设置的「{settings.tab.shortcuts}」中分配按键，即可对比开和关的效果\r\n"
             L"\r\n"
             L"■ 分离/放回查看器\r\n"
             L"  ・用查看器工具栏最右侧的按钮，可将查看器分离到单独的窗口。关闭该窗口即可放回。在分离的窗口中，只有将光标移到最上方时才显示工具栏\r\n"},
@@ -2156,6 +2186,10 @@ static void LoadZhTW()
         {L"settings.simplehidesidenav.note", L"將游標移到視窗最上方時，在圖片上顯示該列"},
         {L"settings.pagegauge",       L"游標移到檢視器底部時顯示頁面進度條"},
         {L"settings.hidecursor",      L"滑鼠在影像上不動時隱藏游標"},
+        {L"settings.aisection", L"AI"},
+        {L"settings.aiupscale", L"用 AI 提升放大顯示圖片的畫質"},
+        {L"settings.aiupscale.note", L"由適合漫畫與插畫的放大 AI「waifu2x」將圖片重繪為長寬各 2 倍，讓線條與文字更清晰，並去除 JPEG 雜訊。在本機 GPU 上處理，不會向外傳送圖片。不會更動原檔案。僅對以大於原始尺寸顯示的圖片有效"},
+        {L"status.ainotavailable", L"此電腦無法使用 AI 畫質增強"},
         {L"settings.starrating", L"使用 5 級星級評分"},
         {L"settings.starrating.note", L"開啟後，按一下工具列上的星星即可為書籍和圖片評 ★1〜5。已評分的項目會依星級排列在★畫面中"},
         {L"settings.action",        L"動作"},
@@ -2292,6 +2326,12 @@ static void LoadZhTW()
             L"  ・在「{corr.preset}」中選擇接近的一項，再用滑桿調整。在滑桿上按右鍵可將該項恢復為初始值。用「{corr.save}」可保留自己的設定\r\n"
             L"  ・按 Shift+E 開啟或關閉。勾選「{corr.own}」後，該書的數值會另外儲存\r\n"
             L"  ・工具列按鈕起初是隱藏的（可透過編輯工具列顯示）。對影片和縮圖無效\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・使用的 AI 是「waifu2x」。它學習了大量插畫，會把圖片重繪為長寬各 2 倍，讓模糊的線條與文字變清晰，並去除 JPEG 雜訊。適合漫畫與插畫，照片的細微質感可能會消失\r\n"
+            L"  ・僅對以大於原始尺寸顯示的圖片有效。小圖片請開啟「{settings.enlarge}」或放大顯示。比螢幕大的圖片是縮小顯示的，因此不會變化\r\n"
+            L"  ・先顯示一般圖片，處理完成後再替換。在本機 GPU 上處理，不會傳送到網際網路。需要支援 Vulkan 的 GPU。不會更動原檔案\r\n"
+            L"  ・對 PDF、影片、動態圖片、含透明部分的圖片以及超過約 420 萬像素的圖片無效。在設定的「{settings.tab.shortcuts}」中指定按鍵，即可比較開與關的效果\r\n"
             L"\r\n"
             L"■ 分離/放回檢視器\r\n"
             L"  ・用檢視器工具列最右側的按鈕，可將檢視器分離到獨立的視窗。關閉該視窗即可放回。在分離的視窗中，只有將游標移到最上方時才顯示工具列\r\n"},
@@ -2745,6 +2785,10 @@ static void LoadKo()
         {L"settings.simplehidesidenav.note", L"창 맨 위로 커서를 가져가면 이미지 위에 그 줄을 표시합니다"},
         {L"settings.pagegauge",       L"커서를 뷰어 아래쪽으로 가져가면 페이지 게이지 표시"},
         {L"settings.hidecursor",      L"이미지 위에서 마우스를 움직이지 않으면 커서 숨기기"},
+        {L"settings.aisection", L"AI"},
+        {L"settings.aiupscale", L"확대 표시되는 이미지를 AI로 고화질화"},
+        {L"settings.aiupscale.note", L"만화와 일러스트용 이미지 확대 AI 'waifu2x'가 가로세로 2배로 다시 그려 선과 글자를 또렷하게 하고 JPEG 노이즈를 없앱니다. 이 PC의 GPU로 처리하며 이미지를 외부로 보내지 않습니다. 원본 파일은 바뀌지 않습니다. 원래 크기보다 크게 표시한 이미지에만 적용됩니다"},
+        {L"status.ainotavailable", L"이 PC에서는 AI 고화질화를 사용할 수 없습니다"},
         {L"settings.starrating", L"5단계 별점 사용"},
         {L"settings.starrating.note", L"켜면 도구 모음의 별을 클릭하여 책과 이미지에 ★1~5를 매길 수 있습니다. 별점을 매긴 항목은 ★ 화면에 별 개수별로 정리됩니다"},
         {L"settings.action",        L"동작"},
@@ -2881,6 +2925,12 @@ static void LoadKo()
             L"  ・「{corr.preset}」에서 가까운 것을 고르고 슬라이더로 맞춥니다. 슬라이더를 오른쪽 클릭하면 그 항목만 처음 값으로 돌아갑니다. 「{corr.save}」로 내 설정을 남길 수 있습니다\r\n"
             L"  ・Shift+E로 켜고 끕니다. 「{corr.own}」를 선택하면 그 책의 값만 따로 기억합니다\r\n"
             L"  ・도구 모음 버튼은 처음에는 숨겨져 있습니다(도구 모음 편집에서 표시). 동영상과 섬네일에는 적용되지 않습니다\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・사용하는 AI는 'waifu2x'입니다. 많은 일러스트를 학습한 AI로, 이미지를 가로세로 2배로 다시 그려 흐린 선과 글자를 또렷하게 하고 JPEG 노이즈를 없앱니다. 만화와 일러스트용이며, 사진에서는 세밀한 질감이 사라질 수 있습니다\r\n"
+            L"  ・원래 크기보다 크게 표시한 이미지에만 적용됩니다. 작은 이미지는 「{settings.enlarge}」를 켜거나 확대하세요. 화면보다 큰 이미지는 줄여서 표시하므로 바뀌지 않습니다\r\n"
+            L"  ・먼저 평소 이미지를 표시하고, 완성되면 바꿉니다. 이 PC의 GPU로 처리하며 인터넷으로 보내지 않습니다. Vulkan을 지원하는 GPU가 필요합니다. 원본 파일은 바뀌지 않습니다\r\n"
+            L"  ・PDF, 동영상, 움직이는 이미지, 투명한 부분이 있는 이미지, 약 420만 화소를 넘는 이미지에는 적용되지 않습니다. 설정의 「{settings.tab.shortcuts}」에서 키를 지정하면 켜고 끈 모습을 비교할 수 있습니다\r\n"
             L"\r\n"
             L"■ 뷰어 분리/되돌리기\r\n"
             L"  ・뷰어 도구 모음 오른쪽 끝의 버튼으로 뷰어를 별도 창으로 분리할 수 있습니다. 그 창을 닫으면 원래대로 돌아갑니다. 분리한 창에서는 커서를 맨 위로 가져갈 때만 도구 모음이 나타납니다\r\n"},
@@ -3334,6 +3384,10 @@ static void LoadEs()
         {L"settings.simplehidesidenav.note", L"Lleva el cursor al borde superior de la ventana para mostrar la fila sobre la imagen"},
         {L"settings.pagegauge",       L"Mostrar una barra de páginas al llevar el cursor abajo del visor"},
         {L"settings.hidecursor",      L"Ocultar el cursor si el ratón no se mueve sobre la imagen"},
+        {L"settings.aisection", L"IA"},
+        {L"settings.aiupscale", L"Mejorar con IA las imágenes ampliadas"},
+        {L"settings.aiupscale.note", L"«waifu2x», una IA de ampliación para manga e ilustraciones, redibuja la imagen al doble de tamaño con líneas y texto nítidos y elimina el ruido JPEG. Se ejecuta en la GPU de este PC y no envía imágenes a ningún sitio. Los archivos originales no cambian. Solo afecta a las imágenes mostradas a mayor tamaño que el original"},
+        {L"status.ainotavailable", L"La mejora con IA no está disponible en este PC"},
         {L"settings.starrating", L"Usar puntuación con estrellas (1–5)"},
         {L"settings.starrating.note", L"Al activarlo, haz clic en las estrellas de la barra para puntuar libros e imágenes del 1 al 5. Lo puntuado se agrupa por estrellas en la pantalla ★"},
         {L"settings.action",        L"Acción"},
@@ -3470,6 +3524,12 @@ static void LoadEs()
             L"  ・Elija el «{corr.preset}» más parecido y ajústelo con los controles. Con clic derecho en un control vuelve a su valor inicial. «{corr.save}» guarda sus propios ajustes\r\n"
             L"  ・Mayús+E activa y desactiva la corrección. Con «{corr.own}», los valores de ese libro se recuerdan aparte\r\n"
             L"  ・El botón de la barra está oculto al principio (muéstrelo editando la barra). No afecta a los vídeos ni a las miniaturas\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・La IA es «waifu2x». Entrenada con muchas ilustraciones, redibuja la imagen al doble de ancho y alto, aclara líneas y texto borrosos y elimina el ruido JPEG. Está pensada para manga e ilustraciones; las fotos pueden perder textura fina\r\n"
+            L"  ・Solo afecta a las imágenes mostradas a mayor tamaño que el original. Para imágenes pequeñas, active «{settings.enlarge}» o amplíe con el zoom. Las imágenes mayores que la pantalla se muestran reducidas, así que no cambian\r\n"
+            L"  ・Primero aparece la imagen normal y se sustituye cuando el resultado está listo. Se ejecuta en la GPU de este PC y no se envía nada por internet. Se necesita una GPU compatible con Vulkan. Los archivos originales no cambian\r\n"
+            L"  ・No afecta a PDF, vídeos, imágenes animadas, imágenes con transparencia ni imágenes de más de unos 4,2 megapíxeles. Asigne una tecla en «{settings.tab.shortcuts}», en la configuración, para comparar\r\n"
             L"\r\n"
             L"■ Separar / devolver el visor\r\n"
             L"  ・El botón del extremo derecho de la barra del visor separa el visor en su propia ventana. Al cerrar esa ventana vuelve a su sitio. En esa ventana, la barra aparece solo al llevar el cursor arriba\r\n"},
@@ -3923,6 +3983,10 @@ static void LoadPtBR()
         {L"settings.simplehidesidenav.note", L"Leve o cursor ao topo da janela para mostrar a fileira sobre a imagem"},
         {L"settings.pagegauge",       L"Mostrar uma barra de páginas ao levar o cursor à parte inferior do visualizador"},
         {L"settings.hidecursor",      L"Ocultar o cursor quando o mouse não se move sobre a imagem"},
+        {L"settings.aisection", L"IA"},
+        {L"settings.aiupscale", L"Melhorar com IA as imagens ampliadas"},
+        {L"settings.aiupscale.note", L"“waifu2x”, uma IA de ampliação para mangá e ilustrações, redesenha a imagem com o dobro do tamanho, com linhas e texto nítidos, e remove o ruído JPEG. Roda na GPU deste PC e não envia imagens para lugar nenhum. Os arquivos originais não são alterados. Só afeta imagens exibidas maiores que o original"},
+        {L"status.ainotavailable", L"A melhoria com IA não está disponível neste PC"},
         {L"settings.starrating", L"Usar avaliação com estrelas (1–5)"},
         {L"settings.starrating.note", L"Quando ativado, clique nas estrelas da barra para avaliar livros e imagens de 1 a 5. Os itens avaliados são agrupados por estrelas na tela ★"},
         {L"settings.action",        L"Ação"},
@@ -4059,6 +4123,12 @@ static void LoadPtBR()
             L"  ・Escolha a “{corr.preset}” mais próxima e ajuste com os controles. Clique com o botão direito em um controle para voltar ao valor inicial. “{corr.save}” guarda seus próprios ajustes\r\n"
             L"  ・Shift+E liga e desliga a correção. Com “{corr.own}”, os valores desse livro são lembrados à parte\r\n"
             L"  ・O botão da barra fica oculto no início (mostre-o editando a barra). Vídeos e miniaturas não são afetados\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・A IA é a “waifu2x”. Treinada com muitas ilustrações, ela redesenha a imagem com o dobro da largura e da altura, deixa nítidos linhas e textos borrados e remove o ruído JPEG. É feita para mangá e ilustrações; fotos podem perder textura fina\r\n"
+            L"  ・Só afeta imagens exibidas maiores que o original. Para imagens pequenas, ative “{settings.enlarge}” ou amplie com o zoom. Imagens maiores que a tela são exibidas reduzidas, por isso não mudam\r\n"
+            L"  ・A imagem normal aparece primeiro e é trocada quando o resultado fica pronto. Roda na GPU deste PC, e nada é enviado pela internet. É necessária uma GPU compatível com Vulkan. Os arquivos originais não são alterados\r\n"
+            L"  ・Não afeta PDFs, vídeos, imagens animadas, imagens com transparência nem imagens com mais de cerca de 4,2 megapixels. Atribua uma tecla em “{settings.tab.shortcuts}”, nas configurações, para comparar\r\n"
             L"\r\n"
             L"■ Separar / devolver o visualizador\r\n"
             L"  ・O botão na ponta direita da barra do visualizador separa o visualizador em uma janela própria. Ao fechar essa janela, ele volta. Nessa janela, a barra só aparece ao levar o cursor ao topo\r\n"},
@@ -4512,6 +4582,10 @@ static void LoadFr()
         {L"settings.simplehidesidenav.note", L"Amenez le curseur tout en haut de la fenêtre pour afficher la rangée sur l’image"},
         {L"settings.pagegauge",       L"Afficher une jauge de pages quand le curseur est en bas de la visionneuse"},
         {L"settings.hidecursor",      L"Masquer le curseur quand la souris ne bouge pas sur l'image"},
+        {L"settings.aisection", L"IA"},
+        {L"settings.aiupscale", L"Améliorer par IA les images agrandies"},
+        {L"settings.aiupscale.note", L"« waifu2x », une IA d'agrandissement pour mangas et illustrations, redessine l'image en taille double avec des traits et du texte nets et supprime le bruit JPEG. Elle s'exécute sur le GPU de ce PC et n'envoie aucune image. Les fichiers d'origine ne changent pas. Seules les images affichées plus grandes que l'original sont concernées"},
+        {L"status.ainotavailable", L"L'amélioration par IA n'est pas disponible sur ce PC"},
         {L"settings.starrating", L"Utiliser les notes par étoiles (1 à 5)"},
         {L"settings.starrating.note", L"Une fois activé, cliquez sur les étoiles de la barre d’outils pour noter livres et images de 1 à 5. Les éléments notés sont classés par étoiles dans l’écran ★"},
         {L"settings.action",        L"Action"},
@@ -4648,6 +4722,12 @@ static void LoadFr()
             L"  ・Choisissez le « {corr.preset} » le plus proche, puis ajustez avec les curseurs. Un clic droit sur un curseur lui rend sa valeur initiale. « {corr.save} » conserve vos propres réglages\r\n"
             L"  ・Maj+E active ou désactive la correction. Avec « {corr.own} », les valeurs de ce livre sont retenues à part\r\n"
             L"  ・Le bouton de la barre est masqué au départ (affichez-le en modifiant la barre). Les vidéos et les miniatures ne sont pas concernées\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・L'IA est « waifu2x ». Entraînée sur de nombreuses illustrations, elle redessine l'image en doublant largeur et hauteur, rend nets les traits et textes flous et supprime le bruit JPEG. Elle est conçue pour les mangas et illustrations ; les photos peuvent perdre leur texture fine\r\n"
+            L"  ・Seules les images affichées plus grandes que l'original sont concernées. Pour les petites images, activez « {settings.enlarge} » ou zoomez. Les images plus grandes que l'écran sont affichées réduites et ne changent donc pas\r\n"
+            L"  ・L'image normale s'affiche d'abord, puis est remplacée quand le résultat est prêt. Le calcul se fait sur le GPU de ce PC, rien n'est envoyé sur Internet. Un GPU compatible Vulkan est nécessaire. Les fichiers d'origine ne changent pas\r\n"
+            L"  ・Sans effet sur les PDF, les vidéos, les images animées, les images avec transparence et celles de plus d'environ 4,2 mégapixels. Attribuez une touche dans « {settings.tab.shortcuts} » des paramètres pour comparer\r\n"
             L"\r\n"
             L"■ Détacher / rattacher la visionneuse\r\n"
             L"  ・Le bouton à droite de la barre de la visionneuse la détache dans sa propre fenêtre. Fermez cette fenêtre pour la remettre en place. Dans cette fenêtre, la barre n’apparaît qu’en amenant le curseur en haut\r\n"},
@@ -5101,6 +5181,10 @@ static void LoadDe()
         {L"settings.simplehidesidenav.note", L"Mit dem Mauszeiger an den oberen Fensterrand fahren, um die Zeile über dem Bild anzuzeigen"},
         {L"settings.pagegauge",       L"Seitenleiste anzeigen, wenn der Cursor unten im Betrachter ist"},
         {L"settings.hidecursor",      L"Cursor ausblenden, wenn die Maus über dem Bild nicht bewegt wird"},
+        {L"settings.aisection", L"KI"},
+        {L"settings.aiupscale", L"Vergrößerte Bilder mit KI verbessern"},
+        {L"settings.aiupscale.note", L"„waifu2x“, eine Vergrößerungs-KI für Manga und Illustrationen, zeichnet das Bild in doppelter Größe mit klaren Linien und Texten neu und entfernt JPEG-Rauschen. Sie läuft auf der GPU dieses PCs und sendet keine Bilder nach außen. Die Originaldateien bleiben unverändert. Wirkt nur bei Bildern, die größer als im Original angezeigt werden"},
+        {L"status.ainotavailable", L"KI-Verbesserung ist auf diesem PC nicht verfügbar"},
         {L"settings.starrating", L"Sternebewertung (1–5) verwenden"},
         {L"settings.starrating.note", L"Wenn aktiviert, bewerten Sie Bücher und Bilder per Klick auf die Sterne in der Leiste mit 1 bis 5. Bewertetes wird in der ★-Ansicht nach Sternen sortiert"},
         {L"settings.action",        L"Aktion"},
@@ -5237,6 +5321,12 @@ static void LoadDe()
             L"  ・Wählen Sie die passendste „{corr.preset}“ und passen Sie sie mit den Reglern an. Ein Rechtsklick auf einen Regler stellt den Anfangswert wieder her. Mit „{corr.save}“ behalten Sie eigene Einstellungen\r\n"
             L"  ・Umschalt+E schaltet die Korrektur ein und aus. Mit „{corr.own}“ werden die Werte dieses Buchs getrennt gemerkt\r\n"
             L"  ・Die Schaltfläche in der Leiste ist anfangs ausgeblendet (beim Bearbeiten der Leiste einblendbar). Videos und Miniaturansichten sind nicht betroffen\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・Die KI heißt „waifu2x“. Sie wurde mit vielen Illustrationen trainiert, zeichnet das Bild in doppelter Breite und Höhe neu, schärft verschwommene Linien und Texte und entfernt JPEG-Rauschen. Sie ist für Manga und Illustrationen gedacht; bei Fotos können feine Strukturen verloren gehen\r\n"
+            L"  ・Wirkt nur bei Bildern, die größer als im Original angezeigt werden. Für kleine Bilder schalten Sie „{settings.enlarge}“ ein oder zoomen Sie hinein. Bilder, die größer als der Bildschirm sind, werden verkleinert angezeigt und ändern sich nicht\r\n"
+            L"  ・Zuerst erscheint das normale Bild und wird ersetzt, sobald das Ergebnis fertig ist. Die Berechnung läuft auf der GPU dieses PCs, nichts wird ins Internet gesendet. Eine Vulkan-fähige GPU ist nötig. Die Originaldateien bleiben unverändert\r\n"
+            L"  ・Wirkt nicht bei PDFs, Videos, animierten Bildern, Bildern mit Transparenz und Bildern über etwa 4,2 Megapixel. Weisen Sie in den Einstellungen unter „{settings.tab.shortcuts}“ eine Taste zu, um zu vergleichen\r\n"
             L"\r\n"
             L"■ Betrachter lösen / zurückholen\r\n"
             L"  ・Mit der Schaltfläche ganz rechts in der Betrachter-Leiste lässt sich der Betrachter in ein eigenes Fenster lösen. Schließen Sie das Fenster, um ihn zurückzuholen. In diesem Fenster erscheint die Leiste nur, wenn der Mauszeiger oben ist\r\n"},
@@ -5690,6 +5780,10 @@ static void LoadRu()
         {L"settings.simplehidesidenav.note", L"Наведите курсор на самый верх окна, чтобы показать ряд поверх изображения"},
         {L"settings.pagegauge",       L"Показывать шкалу страниц при наведении курсора на низ области просмотра"},
         {L"settings.hidecursor",      L"Скрывать курсор, если мышь не двигается над изображением"},
+        {L"settings.aisection", L"ИИ"},
+        {L"settings.aiupscale", L"Улучшать увеличенные изображения с помощью ИИ"},
+        {L"settings.aiupscale.note", L"«waifu2x», ИИ для увеличения манги и иллюстраций, перерисовывает изображение в двойном размере с чёткими линиями и текстом и убирает шум JPEG. Работает на GPU этого ПК и никуда не отправляет изображения. Исходные файлы не меняются. Действует только на изображения, показанные крупнее оригинала"},
+        {L"status.ainotavailable", L"Улучшение с помощью ИИ недоступно на этом ПК"},
         {L"settings.starrating", L"Использовать оценки звёздами (1–5)"},
         {L"settings.starrating.note", L"Если включено, щёлкайте звёзды на панели, чтобы ставить книгам и изображениям оценки от 1 до 5. Оценённое группируется на экране ★ по числу звёзд"},
         {L"settings.action",        L"Действие"},
@@ -5826,6 +5920,12 @@ static void LoadRu()
             L"  ・Выберите ближайший «{corr.preset}» и подстройте ползунками. Правый щелчок по ползунку возвращает его начальное значение. «{corr.save}» сохраняет ваши настройки\r\n"
             L"  ・Shift+E включает и выключает коррекцию. С «{corr.own}» значения для этой книги запоминаются отдельно\r\n"
             L"  ・Кнопка на панели сначала скрыта (её можно показать при правке панели). На видео и миниатюры коррекция не действует\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・Используется ИИ «waifu2x». Он обучен на множестве иллюстраций: перерисовывает изображение с удвоением ширины и высоты, делает размытые линии и текст чёткими и убирает шум JPEG. Предназначен для манги и иллюстраций; на фотографиях может пропасть мелкая фактура\r\n"
+            L"  ・Действует только на изображения, показанные крупнее оригинала. Для маленьких изображений включите «{settings.enlarge}» или увеличьте масштаб. Изображения больше экрана показываются уменьшенными, поэтому не меняются\r\n"
+            L"  ・Сначала появляется обычное изображение, затем оно заменяется готовым. Обработка идёт на GPU этого ПК, в интернет ничего не отправляется. Нужен GPU с поддержкой Vulkan. Исходные файлы не меняются\r\n"
+            L"  ・Не действует на PDF, видео, анимированные изображения, изображения с прозрачностью и изображения больше примерно 4,2 мегапикселя. Назначьте клавишу на вкладке «{settings.tab.shortcuts}» в настройках, чтобы сравнивать\r\n"
             L"\r\n"
             L"■ Открепить / вернуть просмотр\r\n"
             L"  ・Кнопка справа на панели просмотра открепляет просмотр в отдельное окно. Закройте это окно, чтобы вернуть его. В этом окне панель появляется, только если навести курсор на верх\r\n"},
@@ -6279,6 +6379,10 @@ static void LoadVi()
         {L"settings.simplehidesidenav.note", L"Đưa con trỏ lên mép trên cùng của cửa sổ để hiện hàng nút trên ảnh"},
         {L"settings.pagegauge",       L"Hiện thanh trang khi đưa con trỏ xuống dưới trình xem"},
         {L"settings.hidecursor",      L"Ẩn con trỏ khi không di chuyển chuột trên ảnh"},
+        {L"settings.aisection", L"AI"},
+        {L"settings.aiupscale", L"Nâng chất lượng ảnh phóng to bằng AI"},
+        {L"settings.aiupscale.note", L"“waifu2x”, AI phóng to ảnh dành cho manga và tranh minh họa, vẽ lại ảnh lớn gấp đôi với nét và chữ rõ ràng, đồng thời khử nhiễu JPEG. AI chạy trên GPU của PC này và không gửi ảnh ra ngoài. Tệp gốc không thay đổi. Chỉ có tác dụng với ảnh hiển thị lớn hơn kích thước gốc"},
+        {L"status.ainotavailable", L"Không thể dùng nâng cao bằng AI trên PC này"},
         {L"settings.starrating", L"Dùng xếp hạng sao (1–5)"},
         {L"settings.starrating.note", L"Khi bật, nhấp vào các ngôi sao trên thanh công cụ để xếp hạng sách và ảnh từ 1 đến 5. Các mục đã xếp hạng được nhóm theo số sao trong màn hình ★"},
         {L"settings.action",        L"Hành động"},
@@ -6415,6 +6519,12 @@ static void LoadVi()
             L"  ・Chọn “{corr.preset}” gần nhất rồi chỉnh bằng thanh trượt. Nhấp chuột phải vào thanh trượt để trả mục đó về giá trị ban đầu. “{corr.save}” giữ lại thiết lập của bạn\r\n"
             L"  ・Shift+E để bật hoặc tắt. Khi chọn “{corr.own}”, giá trị của sách đó được nhớ riêng\r\n"
             L"  ・Nút trên thanh công cụ ban đầu bị ẩn (có thể hiện khi chỉnh sửa thanh công cụ). Không áp dụng cho video và ảnh thu nhỏ\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・AI được dùng là “waifu2x”. Được huấn luyện bằng nhiều tranh minh họa, AI vẽ lại ảnh với chiều rộng và chiều cao gấp đôi, làm rõ nét và chữ bị mờ, và khử nhiễu JPEG. AI này dành cho manga và tranh minh họa; ảnh chụp có thể mất chi tiết bề mặt\r\n"
+            L"  ・Chỉ có tác dụng với ảnh hiển thị lớn hơn kích thước gốc. Với ảnh nhỏ, hãy bật “{settings.enlarge}” hoặc phóng to. Ảnh lớn hơn màn hình được hiển thị thu nhỏ nên không thay đổi\r\n"
+            L"  ・Ảnh thường hiện trước và được thay khi có kết quả. AI chạy trên GPU của PC này, không gửi gì qua internet. Cần GPU hỗ trợ Vulkan. Tệp gốc không thay đổi\r\n"
+            L"  ・Không có tác dụng với PDF, video, ảnh động, ảnh có phần trong suốt và ảnh trên khoảng 4,2 megapixel. Gán phím ở thẻ “{settings.tab.shortcuts}” của cài đặt để so sánh khi bật và tắt\r\n"
             L"\r\n"
             L"■ Tách / gắn lại trình xem\r\n"
             L"  ・Nút ở đầu phải thanh công cụ trình xem tách trình xem ra cửa sổ riêng. Đóng cửa sổ đó để gắn lại. Trong cửa sổ đó, thanh công cụ chỉ hiện khi đưa con trỏ lên trên cùng\r\n"},
@@ -6868,6 +6978,10 @@ static void LoadTh()
         {L"settings.simplehidesidenav.note", L"เลื่อนเคอร์เซอร์ไปที่ขอบบนสุดของหน้าต่างเพื่อแสดงแถวปุ่มบนภาพ"},
         {L"settings.pagegauge",       L"แสดงแถบหน้าเมื่อเลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพ"},
         {L"settings.hidecursor",      L"ซ่อนเคอร์เซอร์เมื่อไม่ขยับเมาส์บนภาพ"},
+        {L"settings.aisection", L"AI"},
+        {L"settings.aiupscale", L"ปรับภาพที่ขยายให้คมชัดด้วย AI"},
+        {L"settings.aiupscale.note", L"“waifu2x” ซึ่งเป็น AI ขยายภาพสำหรับมังงะและภาพวาด จะวาดภาพใหม่ให้ใหญ่ขึ้น 2 เท่า ทำให้เส้นและตัวอักษรคมชัด และลบสัญญาณรบกวนของ JPEG ทำงานบน GPU ของพีซีเครื่องนี้และไม่ส่งภาพออกไปภายนอก ไฟล์ต้นฉบับไม่เปลี่ยนแปลง มีผลเฉพาะภาพที่แสดงใหญ่กว่าขนาดจริง"},
+        {L"status.ainotavailable", L"พีซีเครื่องนี้ใช้การปรับภาพด้วย AI ไม่ได้"},
         {L"settings.starrating", L"ใช้การให้คะแนนดาว (1–5)"},
         {L"settings.starrating.note", L"เมื่อเปิด คลิกดาวบนแถบเครื่องมือเพื่อให้คะแนนหนังสือและภาพ 1 ถึง 5 ดาว รายการที่ให้คะแนนแล้วจะจัดกลุ่มตามจำนวนดาวในหน้าจอ ★"},
         {L"settings.action",        L"การดำเนินการ"},
@@ -7004,6 +7118,12 @@ static void LoadTh()
             L"  ・เลือก “{corr.preset}” ที่ใกล้เคียง แล้วปรับด้วยแถบเลื่อน คลิกขวาที่แถบเลื่อนเพื่อคืนค่าเริ่มต้นของรายการนั้น “{corr.save}” ใช้เก็บค่าของคุณเอง\r\n"
             L"  ・กด Shift+E เพื่อเปิดหรือปิด เมื่อเลือก “{corr.own}” ค่าของหนังสือเล่มนั้นจะถูกจำแยกไว้\r\n"
             L"  ・ปุ่มบนแถบเครื่องมือจะซ่อนไว้ในตอนแรก (แสดงได้โดยแก้ไขแถบเครื่องมือ) ไม่มีผลกับวิดีโอและภาพขนาดย่อ\r\n"
+            L"\r\n"
+            L"■ {settings.aiupscale}\r\n"
+            L"  ・AI ที่ใช้คือ “waifu2x” ซึ่งเรียนรู้จากภาพวาดจำนวนมาก จะวาดภาพใหม่ให้กว้างและสูงขึ้น 2 เท่า ทำให้เส้นและตัวอักษรที่เบลอคมชัด และลบสัญญาณรบกวนของ JPEG เหมาะสำหรับมังงะและภาพวาด ส่วนภาพถ่ายอาจสูญเสียพื้นผิวละเอียด\r\n"
+            L"  ・มีผลเฉพาะภาพที่แสดงใหญ่กว่าขนาดจริง สำหรับภาพเล็ก ให้เปิด “{settings.enlarge}” หรือซูมเข้า ภาพที่ใหญ่กว่าหน้าจอจะแสดงแบบย่อ จึงไม่เปลี่ยนแปลง\r\n"
+            L"  ・ภาพปกติจะแสดงก่อน แล้วเปลี่ยนเป็นภาพใหม่เมื่อเสร็จ ทำงานบน GPU ของพีซีเครื่องนี้ ไม่ส่งข้อมูลผ่านอินเทอร์เน็ต ต้องใช้ GPU ที่รองรับ Vulkan ไฟล์ต้นฉบับไม่เปลี่ยนแปลง\r\n"
+            L"  ・ไม่มีผลกับ PDF วิดีโอ ภาพเคลื่อนไหว ภาพที่มีส่วนโปร่งใส และภาพที่เกินประมาณ 4.2 ล้านพิกเซล กำหนดปุ่มในแท็บ “{settings.tab.shortcuts}” ของการตั้งค่าเพื่อเปรียบเทียบตอนเปิดและปิด\r\n"
             L"\r\n"
             L"■ แยก / นำกลับตัวแสดงภาพ\r\n"
             L"  ・ปุ่มด้านขวาสุดของแถบเครื่องมือตัวแสดงภาพจะแยกตัวแสดงภาพออกเป็นหน้าต่างของตัวเอง ปิดหน้าต่างนั้นเพื่อนำกลับ ในหน้าต่างนั้น แถบเครื่องมือจะแสดงเมื่อเลื่อนเคอร์เซอร์ไปด้านบนสุดเท่านั้น\r\n"},

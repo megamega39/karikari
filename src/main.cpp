@@ -8,6 +8,7 @@
 #include "history.h"
 #include "stars.h"
 #include "correction_view.h"
+#include "upscale.h"
 #include "correction_dialog.h"
 #include "nav.h"
 #include "cache.h"
@@ -163,6 +164,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow)
         TerminateProcess(GetCurrentProcess(), 0);
 
     // 4. 資源の解放
+    UpscaleShutdown();
     CacheClear();
     StreamCacheClear();
     CloseArchive();

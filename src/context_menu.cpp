@@ -1,4 +1,5 @@
 #include "context_menu.h"
+#include "upscale.h"
 #include "archive_utils.h"
 #include "nav.h"
 #include "bookshelf.h"
@@ -642,6 +643,8 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
     {
         AppendMenuW(hMenu, MF_STRING, CTX_FULLSCREEN, LabelWithKey(I18nGet(L"ctx.fullscreen"), L"fullscreen").c_str());
         AppendMenuW(hMenu, MF_STRING, CTX_CORRECTION, LabelWithKey(I18nGet(L"corr.title"), L"correction").c_str());
+        AppendMenuW(hMenu, MF_STRING | (GetCachedSettings().aiUpscale ? MF_CHECKED : 0), CTX_AI_UPSCALE,
+                    LabelWithKey(I18nGet(L"settings.aiupscale"), L"ai_upscale").c_str());
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(hMenu, MF_STRING, CTX_COPY_IMAGE, LabelWithKey(I18nGet(L"ctx.copyimage"), L"copy_image").c_str());
         AppendMenuW(hMenu, MF_STRING, CTX_COPY_PATH, I18nGet(L"ctx.copypath").c_str());
@@ -663,6 +666,7 @@ void ShowContextMenu(HWND hwnd, int x, int y, bool isViewer)
     {
     case CTX_FULLSCREEN: ToggleFullscreen(hwnd); break;
     case CTX_CORRECTION: ToggleCorrectionDialog(); break;
+    case CTX_AI_UPSCALE: UpscaleToggle(); break;
     case CTX_COPY_IMAGE: CopyImageToClipboard(hwnd); break;
     case CTX_COPY_PATH:  CopyToClipboard(hwnd, g_app.nav.currentPath); break;
     case CTX_COPY_PARENT_PATH:

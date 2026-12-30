@@ -41,6 +41,8 @@ dist/
 
 # サードパーティDLL（リポジトリ外で管理）
 third_party/libmpv-2.dll
+third_party/karikari_ai.dll
+build-ai/
 
 # 作業用画像
 icon_cropped.png

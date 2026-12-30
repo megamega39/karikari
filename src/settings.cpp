@@ -1,5 +1,6 @@
 #include "correction_dialog.h"
 #include "settings.h"
+#include "upscale.h"
 #include "rating.h"
 #include "initial_language.h"
 #include "window_place.h"
@@ -166,6 +167,7 @@ bool LoadSettings(AppSettings& s)
     }
     JsonGetBool(json, L"pageGauge", s.pageGauge);
     JsonGetBool(json, L"hideCursor", s.hideCursor);
+    JsonGetBool(json, L"aiUpscale", s.aiUpscale);
     JsonGetBool(json, L"starRating", s.starRating);
     JsonGetInt(json, L"starFolded", s.starFolded);
     JsonGetBool(json, L"mouseGesture", s.mouseGesture);
@@ -309,6 +311,7 @@ bool SaveSettings(const AppSettings& s)
     }
     json += L"  \"pageGauge\": " + std::wstring(s.pageGauge ? L"true" : L"false") + L",\n";
     json += L"  \"hideCursor\": " + std::wstring(s.hideCursor ? L"true" : L"false") + L",\n";
+    json += L"  \"aiUpscale\": " + std::wstring(s.aiUpscale ? L"true" : L"false") + L",\n";
     json += L"  \"starRating\": " + std::wstring(s.starRating ? L"true" : L"false") + L",\n";
     json += L"  \"starFolded\": " + std::to_wstring(s.starFolded) + L",\n";
     json += L"  \"mouseGesture\": " + std::wstring(s.mouseGesture ? L"true" : L"false") + L",\n";
@@ -444,6 +447,7 @@ enum {
     IDC_EDIT_TOOLBARS = 286, // ツールバーのボタンの編集を始める
     IDC_CORRECTION = 287,    // 画像の補正の窓を開く
     IDC_HIDE_CURSOR = 288,   // 動かさないでいるとカーソルを隠す
+    IDC_AI_UPSCALE = 289,    // AI で高画質にする
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -747,6 +751,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"toggle_enlarge")  return L"settings.enlarge";
     if (action == L"toggle_archive_list") return L"settings.archivelist";
     if (action == L"toggle_click_zones") return L"settings.clickzones";
+    if (action == L"ai_upscale")      return L"settings.aiupscale";
     if (action == L"toggle_binding")  return L"kb.binding";
     if (action == L"rotate_cw")       return L"kb.rotate";
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
@@ -1714,6 +1719,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_SIMPLE_HIDE_SIDENAV, &AppSettings::simpleHideSideNav },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
     { IDC_HIDE_CURSOR,   &AppSettings::hideCursor },
+    { IDC_AI_UPSCALE,    &AppSettings::aiUpscale },
     { IDC_STAR_RATING,   &AppSettings::starRating },
     { IDC_CLICK_ZONES,   &AppSettings::clickZones },
     { IDC_ZONE_MORE,     &AppSettings::clickZonesMore },
@@ -2017,6 +2023,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
             else
                 InvalidateRect(g_app.wnd.hwndMain, nullptr, TRUE); // 再描画のみ
             InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE); // 拡大設定の反映（親の再描画には含まれない）
+            UpscaleSettingChanged();
             ViewerClickZonesChanged(); // クリックの割り当て・オフにした時に案内を出し直す
             UpdateViewerToolbarState(); // 「画像のクリックで操作する」のボタンの押し込み
 
@@ -2265,6 +2272,9 @@ void ShowSettingsDialog(HWND hwndParent)
         GL(TX(MkLabel(hDlg, itemX, ty, right - itemX, lh, I18nGet(L"settings.thumbdisknote").c_str()), L"settings.thumbdisknote"));
         ty += S(24);
     }
+    Section(L"settings.aisection"); // 説明が長いので、背の高い「表示」ではなくここに置く（窓を伸ばさない）
+    Check(IDC_AI_UPSCALE, L"settings.aiupscale");
+    Note(L"settings.aiupscale.note", true);
     ty = std::max(ty, generalBottom); // 窓の高さは、一般・表示・パフォーマンスの一番高いものに合わせる
 
     // 高さを中身に合わせる（下に大きな空きを残さない）

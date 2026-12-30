@@ -28,6 +28,7 @@
 #include "image_extra.h"
 #include "correction_view.h"
 #include "correction_dialog.h"
+#include "upscale.h"
 #include <unordered_set>
 #include <list>
 #include <mutex>
@@ -114,11 +115,22 @@ static void SharpReset()
     g_sharpLayoutCount = 0;
 }
 
+// 元の 1 画素が、画面の何画素になっているか
+static float PagePixelScale(ID2D1DeviceContext* rt, ID2D1Bitmap* base, const D2D1_RECT_F& dest)
+{
+    float dpiX = 96, dpiY = 96;
+    rt->GetDpi(&dpiX, &dpiY);
+    const float w = base->GetSize().width;
+    return w > 0 ? (dest.right - dest.left) * dpiX / 96.0f / w : 0;
+}
+
 // ページの絵を描いた直後に呼ぶ（回転の変換はかかったまま）。位置を覚え、描き直した絵があれば重ねる
 static void SharpDrawOver(ID2D1DeviceContext* rt, ID2D1Bitmap* base, const D2D1_RECT_F& dest, int rotation, D2D1_POINT_2F center)
 {
     if (!base || g_sharpLayoutCount >= 2) return;
     g_sharpLayout[g_sharpLayoutCount++] = { base, dest, rotation, center };
+    if (ID2D1Bitmap* fine = UpscaleFind(base, PagePixelScale(rt, base, dest))) // AI で高画質にした絵
+        rt->DrawBitmap(fine, &dest, 1.0f, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC, nullptr);
     for (auto& o : g_sharp)
     {
         if (o.base.Get() != base || !o.bmp) continue;
@@ -977,6 +989,7 @@ static void OnViewerPaint(HWND hwnd)
         SharpReset();
         GaugePreviewReset();
         CorrectionDeviceLost();
+        UpscaleDeviceLost();
         CacheClear(); // キャッシュ内の無効ビットマップを全削除
         if (SUCCEEDED(InitD2D()))
             CreateViewerRenderTarget(hwnd);
@@ -992,6 +1005,10 @@ static void OnViewerPaint(HWND hwnd)
         else
             g_app.viewer.swapChain->Present(0, 0);
         SharpAfterPaint(hwnd);
+        UpscalePage pages[2] = {};
+        for (int i = 0; i < g_sharpLayoutCount; i++)
+            pages[i] = { g_sharpLayout[i].base, PagePixelScale(g_app.viewer.deviceContext.Get(), g_sharpLayout[i].base, g_sharpLayout[i].dest) };
+        UpscaleAfterPaint(hwnd, pages, g_sharpLayoutCount);
     }
     else if (corrected) CorrectionDrawFailed(); // 黒いままにせず、補正なしで描き直す
 }
@@ -1264,8 +1281,13 @@ static LRESULT CALLBACK ViewerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         return 0;
     }
 
+    case WM_UPSCALE_DONE:
+        UpscaleOnDone(hwnd, lParam);
+        return 0;
+
     case WM_TIMER:
     {
+        if (UpscaleOnTimer(hwnd, wParam)) return 0;
         if (wParam == kSharpTimerId) { KillTimer(hwnd, kSharpTimerId); SharpRequest(hwnd); return 0; }
         if (wParam == kCursorTimerId) { OnCursorTimer(hwnd); return 0; }
         if (wParam != kAnimTimerId || !g_app.viewer.isAnimating) return 0;

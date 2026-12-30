@@ -53,6 +53,7 @@ add_executable(karikari WIN32
     src/toolbar_custom.cpp
     src/correction_view.cpp
     src/correction_dialog.cpp
+    src/upscale.cpp
     src/slideshow.cpp
     src/deep_search.cpp
     src/network.cpp
@@ -120,6 +121,14 @@ add_custom_command(TARGET karikari POST_BUILD
         "${CMAKE_SOURCE_DIR}/third_party/libmpv-2.dll"
         "$<TARGET_FILE_DIR:karikari>/libmpv-2.dll"
 )
+# AI で高画質にする部品（作り方は ai/CMakeLists.txt）。無くても動く（その機能だけ使えない）
+if(EXISTS "${CMAKE_SOURCE_DIR}/third_party/karikari_ai.dll")
+    add_custom_command(TARGET karikari POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/third_party/karikari_ai.dll"
+            "$<TARGET_FILE_DIR:karikari>/karikari_ai.dll"
+    )
+endif()
 
 # === テスト ===
 option(BUILD_TESTS "Build unit tests" OFF)
@@ -172,6 +181,7 @@ if(BUILD_TESTS)
         tests/test_epub.cpp
         tests/test_rating.cpp
         tests/test_correction.cpp
+        tests/test_upscale.cpp
         src/fswatcher.cpp
         src/task_pool.cpp
     )
