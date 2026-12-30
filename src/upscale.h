@@ -17,5 +17,6 @@ bool UpscaleOnTimer(HWND viewer, WPARAM id);
 void UpscaleOnDone(HWND viewer, LPARAM lParam);
 void UpscaleSettingChanged();
 void UpscaleToggle();                 // 設定を切り替えて保存する
+void UpscaleMediaOpened();            // 動画・音声を開いた時（isMediaMode を立てた後）。途中の処理をやめ、しばらくしたらメモリを返す
 void UpscaleDeviceLost();             // 作った絵を捨てる
 void UpscaleShutdown();               // 実行中の処理が終わった後に呼ぶ

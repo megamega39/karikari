@@ -14,6 +14,7 @@
 #include <atomic>
 #include <sstream>
 #include "viewer.h"
+#include "upscale.h"
 #include "addressbar.h"
 #include "statusbar.h"
 #include "archive.h"
@@ -912,6 +913,7 @@ static void PlayMediaFile(int index, const std::wstring& path)
     InvalidateAsyncDecode(); // 前の画像の遅れた結果や失敗表示が混ざらないように
     MediaStop();
     g_app.nav.isMediaMode = true;
+    UpscaleMediaOpened();
     g_app.viewer.isSpreadActive = false;
     g_app.viewer.pagesInView = 1;
     LayoutChildren(g_app.wnd.hwndMain);

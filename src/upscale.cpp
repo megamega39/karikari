@@ -191,7 +191,8 @@ static std::shared_ptr<std::atomic<bool>> g_cancel;
 static int g_lastIndex = -1, g_direction = 1;
 static struct { int mode = -1; UINT w = 0, h = 0; bool spread = false, enlarge = false; } g_aheadView;
 
-static bool Enabled() { return GetCachedSettings().aiUpscale && !g_noEngine; }
+// 動画・音声を出している間は何もしない（GPU を動画と取り合わない）
+static bool Enabled() { return GetCachedSettings().aiUpscale && !g_noEngine && !g_app.nav.isMediaMode; }
 
 static UpResult* FindResult(const std::wstring& key)
 {
@@ -399,8 +400,16 @@ void UpscaleSettingChanged()
         // すぐ戻して見比べられるように、少しの間は取っておく
         if (g_engineUsed) SetTimer(viewer, kUpscaleIdleTimerId, kIdleMs, nullptr);
     }
-    else KillTimer(viewer, kUpscaleIdleTimerId);
+    else if (Enabled()) KillTimer(viewer, kUpscaleIdleTimerId);
     InvalidateRect(viewer, nullptr, FALSE);
+}
+
+void UpscaleMediaOpened()
+{
+    HWND viewer = g_app.wnd.hwndViewer;
+    KillTimer(viewer, kUpscaleTimerId);
+    if (g_busy && g_cancel) *g_cancel = true;
+    if (g_engineUsed) SetTimer(viewer, kUpscaleIdleTimerId, kIdleMs, nullptr); // すぐ画像に戻れば、そのまま使う
 }
 
 void UpscaleToggle()
