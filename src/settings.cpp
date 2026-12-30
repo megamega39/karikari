@@ -159,6 +159,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"simpleHideSideNav", s.simpleHideSideNav);
     JsonGetBool(json, L"detachedViewer", s.detachedViewer);
     JsonGetBool(json, L"detachedMaximized", s.detachedMaximized);
+    JsonGetBool(json, L"keepRotation", s.keepRotation);
     JsonGetBool(json, L"detachedToolbarAlways", s.detachedToolbarAlways);
     {
         int dx, dy, dw, dh;
@@ -304,6 +305,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"simpleHideSideNav\": " + std::wstring(s.simpleHideSideNav ? L"true" : L"false") + L",\n";
     json += L"  \"detachedViewer\": " + std::wstring(s.detachedViewer ? L"true" : L"false") + L",\n";
     json += L"  \"detachedMaximized\": " + std::wstring(s.detachedMaximized ? L"true" : L"false") + L",\n";
+    json += L"  \"keepRotation\": " + std::wstring(s.keepRotation ? L"true" : L"false") + L",\n";
     json += L"  \"detachedToolbarAlways\": " + std::wstring(s.detachedToolbarAlways ? L"true" : L"false") + L",\n";
     if (!IsRectEmpty(&s.detachedRect))
     {
@@ -453,6 +455,7 @@ enum {
     IDC_HIDE_CURSOR = 288,   // 動かさないでいるとカーソルを隠す
     IDC_AI_UPSCALE = 289,    // AI で高画質にする
     IDC_PAGE_GAUGE_ALWAYS = 290, // ページゲージを常に表示する
+    IDC_KEEP_ROTATION = 292,     // 同じ本の中では回転を保つ
     IDC_DETACHED_TOOLBAR = 291,  // 切り離した窓でもツールバーを常に表示する
 };
 
@@ -1724,6 +1727,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_SHOW_ADDRESS,  &AppSettings::showAddressBar },
     { IDC_SHOW_STATUS,   &AppSettings::showStatusBar },
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
+    { IDC_KEEP_ROTATION, &AppSettings::keepRotation },
     { IDC_DETACHED_TOOLBAR, &AppSettings::detachedToolbarAlways },
     { IDC_SIMPLE_HIDE_SIDENAV, &AppSettings::simpleHideSideNav },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
@@ -2204,6 +2208,7 @@ void ShowSettingsDialog(HWND hwndParent)
     Check(IDC_SPREAD_FIRST, L"settings.spreadfirst");
     Note(L"settings.spreadfirst.note", true);
     Check(IDC_REVERSE_PAGE, L"settings.reversepage");
+    Check(IDC_KEEP_ROTATION, L"settings.keeprotation");
 
     Section(L"settings.fileload");
     Check(IDC_RECURSIVE, L"settings.recursive");

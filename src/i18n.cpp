@@ -360,6 +360,7 @@ static void LoadJa()
         {L"settings.enlarge",       L"「ウィンドウに合わせる」で小さい画像も拡大する"},
         {L"settings.archivelist",   L"書庫を開いたらサムネイル一覧を表示"},
         {L"settings.keepzoom",      L"ページを替えても拡大率を保つ（次のページは読み始めの端から表示）"},
+        {L"settings.keeprotation",  L"同じ本・フォルダの中では、画像の回転を保つ"},
         {L"settings.theme", L"テーマ"},
         {L"settings.theme.light", L"ライト"},
         {L"settings.theme.dark", L"ダーク"},
@@ -493,6 +494,7 @@ static void LoadJa()
             L"\r\n"
             L"■ 回転\r\n"
             L"  ・ツールバーの回転ボタン、または Ctrl+R で画像を回転できます\r\n"
+            L"  ・回転は、同じ本・フォルダの中ではページを替えても保たれます（設定の「{settings.keeprotation}」でオフにできます）。2ページ表示の間は回転できません\r\n"
             L"\r\n"
             L"■ 全画面表示\r\n"
             L"  ・F11 キーで全画面に切り替えられます\r\n"
@@ -965,6 +967,7 @@ static void LoadEn()
         {L"settings.enlarge",       L"Enlarge small images in Fit Window mode"},
         {L"settings.archivelist",   L"Show thumbnails when opening an archive"},
         {L"settings.keepzoom",      L"Keep zoom when changing pages (show the next page from where reading starts)"},
+        {L"settings.keeprotation",  L"Keep image rotation within the same book or folder"},
         {L"settings.theme", L"Theme"},
         {L"settings.theme.light", L"Light"},
         {L"settings.theme.dark", L"Dark"},
@@ -1098,6 +1101,7 @@ static void LoadEn()
             L"\r\n"
             L"■ Rotation\r\n"
             L"  ・Rotate images using the toolbar button or Ctrl+R\r\n"
+            L"  ・Rotation stays when you change pages within the same book or folder (turn it off with “{settings.keeprotation}” in Settings). Images cannot be rotated while two pages are shown\r\n"
             L"\r\n"
             L"■ Fullscreen\r\n"
             L"  ・Press F11 to toggle fullscreen\r\n"
@@ -1570,6 +1574,7 @@ static void LoadZhCN()
         {L"settings.enlarge",       L"“适应窗口”时也放大小图片"},
         {L"settings.archivelist",   L"打开压缩包时显示缩略图列表"},
         {L"settings.keepzoom",      L"翻页时保持缩放（下一页从阅读起点显示）"},
+        {L"settings.keeprotation",  L"在同一本书或文件夹内保持图片旋转"},
         {L"settings.theme", L"主题"},
         {L"settings.theme.light", L"浅色"},
         {L"settings.theme.dark", L"深色"},
@@ -1703,6 +1708,7 @@ static void LoadZhCN()
             L"\r\n"
             L"■ 旋转\r\n"
             L"  ・使用工具栏的旋转按钮或 Ctrl+R 旋转图片\r\n"
+            L"  ・在同一本书或文件夹内翻页时会保持旋转（可在设置的「{settings.keeprotation}」中关闭）。双页显示时无法旋转\r\n"
             L"\r\n"
             L"■ 全屏显示\r\n"
             L"  ・按 F11 切换全屏\r\n"
@@ -2173,6 +2179,7 @@ static void LoadZhTW()
         {L"settings.enlarge",       L"「符合視窗」時也放大小圖片"},
         {L"settings.archivelist",   L"開啟壓縮檔時顯示縮圖清單"},
         {L"settings.keepzoom",      L"翻頁時保持縮放（下一頁從閱讀起點顯示）"},
+        {L"settings.keeprotation",  L"在同一本書或資料夾內保持圖片旋轉"},
         {L"settings.theme", L"佈景主題"},
         {L"settings.theme.light", L"淺色"},
         {L"settings.theme.dark", L"深色"},
@@ -2306,6 +2313,7 @@ static void LoadZhTW()
             L"\r\n"
             L"■ 旋轉\r\n"
             L"  ・使用工具列的旋轉按鈕或 Ctrl+R 旋轉圖片\r\n"
+            L"  ・在同一本書或資料夾內翻頁時會保持旋轉（可在設定的「{settings.keeprotation}」中關閉）。雙頁顯示時無法旋轉\r\n"
             L"\r\n"
             L"■ 全螢幕顯示\r\n"
             L"  ・按 F11 切換全螢幕\r\n"
@@ -2776,6 +2784,7 @@ static void LoadKo()
         {L"settings.enlarge",       L"창에 맞춤 모드에서 작은 이미지도 확대"},
         {L"settings.archivelist",   L"압축 파일을 열면 썸네일 목록 표시"},
         {L"settings.keepzoom",      L"페이지를 넘겨도 배율 유지 (다음 페이지는 읽기 시작 위치부터 표시)"},
+        {L"settings.keeprotation",  L"같은 책이나 폴더 안에서는 이미지 회전 유지"},
         {L"settings.theme", L"테마"},
         {L"settings.theme.light", L"라이트"},
         {L"settings.theme.dark", L"다크"},
@@ -2909,6 +2918,7 @@ static void LoadKo()
             L"\r\n"
             L"■ 회전\r\n"
             L"  ・툴바의 회전 버튼 또는 Ctrl+R로 이미지를 회전합니다\r\n"
+            L"  ・같은 책이나 폴더 안에서는 페이지를 넘겨도 회전이 유지됩니다 (설정의 「{settings.keeprotation}」에서 끌 수 있음). 두 페이지 표시 중에는 회전할 수 없습니다\r\n"
             L"\r\n"
             L"■ 전체 화면\r\n"
             L"  ・F11 키로 전체 화면을 전환합니다\r\n"
@@ -3379,6 +3389,7 @@ static void LoadEs()
         {L"settings.enlarge",       L"Ampliar imágenes pequeñas al ajustar a la ventana"},
         {L"settings.archivelist",   L"Mostrar miniaturas al abrir un archivo comprimido"},
         {L"settings.keepzoom",      L"Mantener el zoom al cambiar de página (la siguiente se muestra desde el inicio de lectura)"},
+        {L"settings.keeprotation",  L"Mantener la rotación dentro del mismo libro o carpeta"},
         {L"settings.theme", L"Tema"},
         {L"settings.theme.light", L"Claro"},
         {L"settings.theme.dark", L"Oscuro"},
@@ -3512,6 +3523,7 @@ static void LoadEs()
             L"\r\n"
             L"■ Rotación\r\n"
             L"  ・Rote imágenes con el botón de la barra de herramientas o Ctrl+R\r\n"
+            L"  ・La rotación se mantiene al cambiar de página dentro del mismo libro o carpeta (se desactiva con «{settings.keeprotation}» en la configuración). No se puede rotar mientras se muestran dos páginas\r\n"
             L"\r\n"
             L"■ Pantalla completa\r\n"
             L"  ・Presione F11 para alternar pantalla completa\r\n"
@@ -3982,6 +3994,7 @@ static void LoadPtBR()
         {L"settings.enlarge",       L"Ampliar imagens pequenas ao ajustar à janela"},
         {L"settings.archivelist",   L"Mostrar miniaturas ao abrir um arquivo compactado"},
         {L"settings.keepzoom",      L"Manter o zoom ao mudar de página (a próxima é exibida a partir do início da leitura)"},
+        {L"settings.keeprotation",  L"Manter a rotação dentro do mesmo livro ou pasta"},
         {L"settings.theme", L"Tema"},
         {L"settings.theme.light", L"Claro"},
         {L"settings.theme.dark", L"Escuro"},
@@ -4115,6 +4128,7 @@ static void LoadPtBR()
             L"\r\n"
             L"■ Rotação\r\n"
             L"  ・Gire imagens com o botão da barra de ferramentas ou Ctrl+R\r\n"
+            L"  ・A rotação é mantida ao mudar de página dentro do mesmo livro ou pasta (desative em “{settings.keeprotation}” nas configurações). Não é possível girar enquanto duas páginas são exibidas\r\n"
             L"\r\n"
             L"■ Tela cheia\r\n"
             L"  ・Pressione F11 para alternar tela cheia\r\n"
@@ -4585,6 +4599,7 @@ static void LoadFr()
         {L"settings.enlarge",       L"Agrandir les petites images en mode Ajuster à la fenêtre"},
         {L"settings.archivelist",   L"Afficher les miniatures à l’ouverture d’une archive"},
         {L"settings.keepzoom",      L"Conserver le zoom en changeant de page (la suivante s’affiche depuis le début de lecture)"},
+        {L"settings.keeprotation",  L"Conserver la rotation dans le même livre ou dossier"},
         {L"settings.theme", L"Thème"},
         {L"settings.theme.light", L"Clair"},
         {L"settings.theme.dark", L"Sombre"},
@@ -4718,6 +4733,7 @@ static void LoadFr()
             L"\r\n"
             L"■ Rotation\r\n"
             L"  ・Faites pivoter les images avec le bouton de la barre d'outils ou Ctrl+R\r\n"
+            L"  ・La rotation est conservée d’une page à l’autre dans le même livre ou dossier (désactivable avec « {settings.keeprotation} » dans les paramètres). Rotation impossible en affichage double page\r\n"
             L"\r\n"
             L"■ Plein écran\r\n"
             L"  ・Appuyez sur F11 pour basculer en plein écran\r\n"
@@ -5188,6 +5204,7 @@ static void LoadDe()
         {L"settings.enlarge",       L"Kleine Bilder bei „An Fenster anpassen“ vergrößern"},
         {L"settings.archivelist",   L"Beim Öffnen eines Archivs Miniaturansichten zeigen"},
         {L"settings.keepzoom",      L"Zoom beim Seitenwechsel beibehalten (nächste Seite ab Leseanfang zeigen)"},
+        {L"settings.keeprotation",  L"Bilddrehung im selben Buch oder Ordner beibehalten"},
         {L"settings.theme", L"Design"},
         {L"settings.theme.light", L"Hell"},
         {L"settings.theme.dark", L"Dunkel"},
@@ -5321,6 +5338,7 @@ static void LoadDe()
             L"\r\n"
             L"■ Drehung\r\n"
             L"  ・Drehen Sie Bilder mit der Symbolleisten-Schaltfläche oder Strg+R\r\n"
+            L"  ・Die Drehung bleibt beim Seitenwechsel im selben Buch oder Ordner erhalten (abschaltbar mit „{settings.keeprotation}“ in den Einstellungen). Bei zwei angezeigten Seiten ist Drehen nicht möglich\r\n"
             L"\r\n"
             L"■ Vollbild\r\n"
             L"  ・Drücken Sie F11, um den Vollbildmodus umzuschalten\r\n"
@@ -5791,6 +5809,7 @@ static void LoadRu()
         {L"settings.enlarge",       L"Увеличивать маленькие изображения в режиме «По размеру окна»"},
         {L"settings.archivelist",   L"Показывать миниатюры при открытии архива"},
         {L"settings.keepzoom",      L"Сохранять масштаб при смене страницы (следующая — с начала чтения)"},
+        {L"settings.keeprotation",  L"Сохранять поворот в пределах одной книги или папки"},
         {L"settings.theme", L"Тема"},
         {L"settings.theme.light", L"Светлая"},
         {L"settings.theme.dark", L"Тёмная"},
@@ -5924,6 +5943,7 @@ static void LoadRu()
             L"\r\n"
             L"■ Поворот\r\n"
             L"  ・Поворачивайте изображения кнопкой панели инструментов или Ctrl+R\r\n"
+            L"  ・Поворот сохраняется при смене страниц в пределах одной книги или папки (отключается параметром «{settings.keeprotation}» в настройках). При показе двух страниц поворот недоступен\r\n"
             L"\r\n"
             L"■ Полноэкранный режим\r\n"
             L"  ・Нажмите F11 для переключения полноэкранного режима\r\n"
@@ -6394,6 +6414,7 @@ static void LoadVi()
         {L"settings.enlarge",       L"Phóng to ảnh nhỏ khi vừa cửa sổ"},
         {L"settings.archivelist",   L"Hiện ảnh thu nhỏ khi mở tệp nén"},
         {L"settings.keepzoom",      L"Giữ mức thu phóng khi chuyển trang (trang sau hiện từ chỗ bắt đầu đọc)"},
+        {L"settings.keeprotation",  L"Giữ góc xoay ảnh trong cùng một sách hoặc thư mục"},
         {L"settings.theme", L"Giao diện"},
         {L"settings.theme.light", L"Sáng"},
         {L"settings.theme.dark", L"Tối"},
@@ -6527,6 +6548,7 @@ static void LoadVi()
             L"\r\n"
             L"■ Xoay\r\n"
             L"  ・Xoay ảnh bằng nút thanh công cụ hoặc Ctrl+R\r\n"
+            L"  ・Góc xoay được giữ khi chuyển trang trong cùng một sách hoặc thư mục (tắt bằng “{settings.keeprotation}” trong phần cài đặt). Không thể xoay khi đang hiện hai trang\r\n"
             L"\r\n"
             L"■ Toàn màn hình\r\n"
             L"  ・Nhấn F11 để chuyển đổi toàn màn hình\r\n"
@@ -6997,6 +7019,7 @@ static void LoadTh()
         {L"settings.enlarge",       L"ขยายภาพเล็กเมื่อปรับให้พอดีหน้าต่าง"},
         {L"settings.archivelist",   L"แสดงภาพย่อเมื่อเปิดไฟล์บีบอัด"},
         {L"settings.keepzoom",      L"คงการซูมเมื่อเปลี่ยนหน้า (หน้าถัดไปแสดงจากจุดเริ่มอ่าน)"},
+        {L"settings.keeprotation",  L"คงการหมุนภาพภายในหนังสือหรือโฟลเดอร์เดียวกัน"},
         {L"settings.theme", L"ธีม"},
         {L"settings.theme.light", L"สว่าง"},
         {L"settings.theme.dark", L"มืด"},
@@ -7130,6 +7153,7 @@ static void LoadTh()
             L"\r\n"
             L"■ หมุน\r\n"
             L"  ・หมุนภาพด้วยปุ่มแถบเครื่องมือหรือ Ctrl+R\r\n"
+            L"  ・การหมุนจะคงอยู่เมื่อเปลี่ยนหน้าภายในหนังสือหรือโฟลเดอร์เดียวกัน (ปิดได้ที่ “{settings.keeprotation}” ในการตั้งค่า) ขณะแสดงสองหน้าจะหมุนไม่ได้\r\n"
             L"\r\n"
             L"■ เต็มจอ\r\n"
             L"  ・กด F11 เพื่อสลับเต็มจอ\r\n"

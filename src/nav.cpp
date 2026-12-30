@@ -1053,7 +1053,6 @@ static void DisplayImageFile(int index, const std::wstring& path)
                     g_app.viewer.bitmap = cached1;
                     g_app.viewer.bitmap2 = cached2;
                     g_app.viewer.isSpreadActive = true;
-                    g_app.viewer.rotation = 0;
                     g_app.nav.currentPath = path;
                     ViewerResetView();
                     InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);

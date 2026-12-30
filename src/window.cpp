@@ -2978,7 +2978,6 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 g_app.viewer.bitmap = bmp1;
                 g_app.viewer.bitmap2 = bmp2;
                 g_app.viewer.isSpreadActive = true;
-                g_app.viewer.rotation = 0;
                 g_app.nav.currentPath = msg->path1;
                 ViewerResetView();
                 InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);

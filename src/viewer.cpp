@@ -2210,7 +2210,6 @@ void ViewerLoadImage(const std::wstring& path)
     g_app.viewer.bitmap.Reset();
     g_app.viewer.bitmap2.Reset();
     g_app.viewer.isSpreadActive = false;
-    g_app.viewer.rotation = 0;
 
     // アニメーション試行
     if (TryLoadAnimation(path, g_app.viewer.anim1, g_app.viewer.bitmap))
@@ -2359,7 +2358,6 @@ void ViewerLoadImageAsync(const std::wstring& path)
                     g_app.viewer.isSpreadActive = false;
                     g_app.viewer.isAnimating = true;
                     g_app.viewer.lastAnimTick = GetTickCount64();
-                    g_app.viewer.rotation = 0;
                     g_app.nav.currentPath = path;
                     ViewerResetView();
                     g_app.viewer.animTimer = SetTimer(g_app.wnd.hwndViewer, kAnimTimerId, 16, nullptr);
@@ -2381,7 +2379,6 @@ void ViewerLoadImageAsync(const std::wstring& path)
         g_app.viewer.bitmap = cached;
         g_app.viewer.bitmap2.Reset();
         g_app.viewer.isSpreadActive = false;
-        g_app.viewer.rotation = 0;
         g_app.nav.currentPath = path;
         ViewerResetView();
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
@@ -2557,7 +2554,6 @@ void ViewerLoadSpreadAsync(const std::wstring& path1, const std::wstring& path2)
         g_app.viewer.bitmap = cached1;
         g_app.viewer.bitmap2 = cached2;
         g_app.viewer.isSpreadActive = true;
-        g_app.viewer.rotation = 0;
         g_app.nav.currentPath = path1;
         ViewerResetView();
         InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
@@ -3010,12 +3006,14 @@ void ViewerZoomSmooth(bool zoomIn)
 
 void ViewerRotateCW()
 {
+    if (g_app.viewer.isSpreadActive) return; // 2枚表示は回せない。見えない所で回って、次の1枚が急に横を向かないように
     g_app.viewer.rotation = (g_app.viewer.rotation + 90) % 360;
     InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
 }
 
 void ViewerRotateCCW()
 {
+    if (g_app.viewer.isSpreadActive) return;
     g_app.viewer.rotation = (g_app.viewer.rotation + 270) % 360;
     InvalidateRect(g_app.wnd.hwndViewer, nullptr, FALSE);
 }
@@ -3049,6 +3047,8 @@ void ViewerResetView()
     const std::wstring book = BookOf(g_app.nav.currentPath);
     const bool sameBook = !g_viewBook.empty() && _wcsicmp(book.c_str(), g_viewBook.c_str()) == 0;
     g_viewBook = book;
+    // 回した向きは、同じ本の中では保つ（全部のページが横向きの本を続けて読めるように）。別の本では戻す
+    if (!sameBook || !GetCachedSettings().keepRotation) g_app.viewer.rotation = 0;
     const bool keep = GetCachedSettings().keepZoom;
     g_alignToStart = keep;
     if (keep && sameBook) return; // 倍率と表示方法はそのまま
