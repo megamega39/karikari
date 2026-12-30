@@ -338,6 +338,7 @@ void LayoutViewerToolbarLabels()
 
 void UpdatePageCounter(int current, int total)
 {
+    ViewerPageGaugeRefresh();
     if (!g_app.wnd.hwndPageCounter) return;
     wchar_t buf[64];
     swprintf_s(buf, _countof(buf), L"%d / %d", current, total);

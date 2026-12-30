@@ -166,6 +166,7 @@ bool LoadSettings(AppSettings& s)
             s.detachedRect = { dx, dy, dx + dw, dy + dh };
     }
     JsonGetBool(json, L"pageGauge", s.pageGauge);
+    JsonGetBool(json, L"pageGaugeAlways", s.pageGaugeAlways);
     JsonGetBool(json, L"hideCursor", s.hideCursor);
     JsonGetBool(json, L"aiUpscale", s.aiUpscale);
     JsonGetBool(json, L"starRating", s.starRating);
@@ -310,6 +311,7 @@ bool SaveSettings(const AppSettings& s)
         json += L"  \"detachedH\": " + std::to_wstring(s.detachedRect.bottom - s.detachedRect.top) + L",\n";
     }
     json += L"  \"pageGauge\": " + std::wstring(s.pageGauge ? L"true" : L"false") + L",\n";
+    json += L"  \"pageGaugeAlways\": " + std::wstring(s.pageGaugeAlways ? L"true" : L"false") + L",\n";
     json += L"  \"hideCursor\": " + std::wstring(s.hideCursor ? L"true" : L"false") + L",\n";
     json += L"  \"aiUpscale\": " + std::wstring(s.aiUpscale ? L"true" : L"false") + L",\n";
     json += L"  \"starRating\": " + std::wstring(s.starRating ? L"true" : L"false") + L",\n";
@@ -448,6 +450,7 @@ enum {
     IDC_CORRECTION = 287,    // 画像の補正の窓を開く
     IDC_HIDE_CURSOR = 288,   // 動かさないでいるとカーソルを隠す
     IDC_AI_UPSCALE = 289,    // AI で高画質にする
+    IDC_PAGE_GAUGE_ALWAYS = 290, // ページゲージを常に表示する
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -752,6 +755,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"toggle_archive_list") return L"settings.archivelist";
     if (action == L"toggle_click_zones") return L"settings.clickzones";
     if (action == L"ai_upscale")      return L"settings.aiupscale";
+    if (action == L"page_gauge_always") return L"settings.pagegaugealways";
     if (action == L"toggle_binding")  return L"kb.binding";
     if (action == L"rotate_cw")       return L"kb.rotate";
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
@@ -1718,6 +1722,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
     { IDC_SIMPLE_HIDE_SIDENAV, &AppSettings::simpleHideSideNav },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
+    { IDC_PAGE_GAUGE_ALWAYS, &AppSettings::pageGaugeAlways },
     { IDC_HIDE_CURSOR,   &AppSettings::hideCursor },
     { IDC_AI_UPSCALE,    &AppSettings::aiUpscale },
     { IDC_STAR_RATING,   &AppSettings::starRating },
@@ -2244,6 +2249,7 @@ void ShowSettingsDialog(HWND hwndParent)
     Check(IDC_SIMPLE_HIDE_SIDENAV, L"settings.simplehidesidenav");
     Note(L"settings.simplehidesidenav.note", true);
     Check(IDC_PAGE_GAUGE, L"settings.pagegauge");
+    Check(IDC_PAGE_GAUGE_ALWAYS, L"settings.pagegaugealways");
     Check(IDC_HIDE_CURSOR, L"settings.hidecursor");
     Check(IDC_STAR_RATING, L"settings.starrating");
     Note(L"settings.starrating.note", true);
@@ -2285,6 +2291,13 @@ void ShowSettingsDialog(HWND hwndParent)
         py = parentRc.top + (parentRc.bottom - parentRc.top - DH) / 2;
         RECT rc = { 0, 0, DW, DH };
         AdjustWindowRectEx(&rc, GetWindowLong(hDlg, GWL_STYLE), FALSE, GetWindowLong(hDlg, GWL_EXSTYLE));
+        // 下の OK がタスクバーや画面の外に隠れないよう、画面の中に収める（入りきらない時は上をそろえる）
+        MONITORINFO mi = { sizeof(mi) };
+        if (GetMonitorInfoW(MonitorFromWindow(hwndParent, MONITOR_DEFAULTTONEAREST), &mi))
+        {
+            px = std::max((int)mi.rcWork.left, std::min(px, (int)(mi.rcWork.right - (rc.right - rc.left))));
+            py = std::max((int)mi.rcWork.top, std::min(py, (int)(mi.rcWork.bottom - (rc.bottom - rc.top))));
+        }
         SetWindowPos(hDlg, nullptr, px, py, rc.right - rc.left, rc.bottom - rc.top, SWP_NOZORDER);
     }
     tx = S(14);

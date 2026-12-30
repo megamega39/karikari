@@ -703,6 +703,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"correction")     HandleCommand(hwnd, IDM_VIEW_CORRECTION);
     else if (action == L"correction_toggle") CorrectionToggle();
     else if (action == L"ai_upscale")     UpscaleToggle();
+    else if (action == L"page_gauge_always") ViewerPageGaugeToggleAlways();
     else if (action == L"slideshow_shuffle") SlideshowToggleShuffle();
     else if (action == L"search")         HandleCommand(hwnd, IDM_NAV_SEARCH);
     else if (action == L"view_single")    ViewerSetViewMode(1);

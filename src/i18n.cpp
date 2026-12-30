@@ -384,6 +384,7 @@ static void LoadJa()
         {L"settings.simplehidesidenav", L"シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す"},
         {L"settings.simplehidesidenav.note", L"窓の一番上にカーソルを寄せると、列を画像の上に出します"},
         {L"settings.pagegauge",       L"ビューアーの下にカーソルを寄せるとページゲージを出す"},
+        {L"settings.pagegaugealways", L"ページゲージを常に表示する（画像と重ねない）"},
         {L"settings.hidecursor",      L"画像の上でマウスを動かさないでいると、カーソルを隠す"},
         {L"settings.aisection", L"AI"},
         {L"settings.aiupscale", L"拡大表示される画像を AI で高画質にする"},
@@ -506,6 +507,7 @@ static void LoadJa()
             L"■ ページゲージ\r\n"
             L"  ・ビューアーの下にカーソルを寄せると帯が出ます。押すかドラッグでそのページへ飛べ、ページの小さな絵と番号が出ます\r\n"
             L"  ・設定の「{settings.display}」の「{settings.pagegauge}」で切れます\r\n"
+            L"  ・「{settings.pagegaugealways}」をオンにすると、ビューアーの下に細い帯がいつも出て、ページ番号も見えます。画像は帯の上の範囲に収まり、重なりません。動画と、画像が 1 枚だけの時は出ません\r\n"
             L"\r\n"
             L"■ カーソルを隠す\r\n"
             L"  ・画像の上でマウスを 3 秒動かさないでいると、カーソルと、カーソルの場所に出る操作の印が消えます。動かすと戻ります。消えている間も、クリックやホイールはそのまま使えます\r\n"
@@ -985,6 +987,7 @@ static void LoadEn()
         {L"settings.simplehidesidenav", L"In simple mode, also hide the small button row when the sidebar is hidden"},
         {L"settings.simplehidesidenav.note", L"Move the cursor to the very top of the window to show the row over the image"},
         {L"settings.pagegauge",       L"Show a page gauge when the cursor is at the bottom of the viewer"},
+        {L"settings.pagegaugealways", L"Always show the page gauge (without covering the image)"},
         {L"settings.hidecursor",      L"Hide the cursor when the mouse is not moved over the image"},
         {L"settings.aisection", L"AI"},
         {L"settings.aiupscale", L"Enhance enlarged images with AI"},
@@ -1107,6 +1110,7 @@ static void LoadEn()
             L"■ Page gauge\r\n"
             L"  ・Move the cursor to the bottom of the viewer to show a gauge. Click or drag to jump to a page; a small preview and the page number appear\r\n"
             L"  ・Turn it off with “{settings.pagegauge}” in the “{settings.display}” tab of the settings\r\n"
+            L"  ・Turn on “{settings.pagegaugealways}” to keep a thin gauge with the page number below the image. The image is fitted above it, so they never overlap. It is not shown for videos or when there is only one image\r\n"
             L"\r\n"
             L"■ Hiding the cursor\r\n"
             L"  ・If you do not move the mouse over the image for 3 seconds, the cursor and the click-area sign under it disappear. They come back when you move it. Clicks and the wheel still work while it is hidden\r\n"
@@ -1586,6 +1590,7 @@ static void LoadZhCN()
         {L"settings.simplehidesidenav", L"简洁模式下隐藏侧边栏时，也隐藏上方的小按钮行"},
         {L"settings.simplehidesidenav.note", L"将光标移到窗口最上方时，在图像上显示该行"},
         {L"settings.pagegauge",       L"光标移到查看器底部时显示页面进度条"},
+        {L"settings.pagegaugealways", L"始终显示页面进度条（不遮挡图像）"},
         {L"settings.hidecursor",      L"鼠标在图像上不动时隐藏光标"},
         {L"settings.aisection", L"AI"},
         {L"settings.aiupscale", L"用 AI 提高放大显示图片的画质"},
@@ -1708,6 +1713,7 @@ static void LoadZhCN()
             L"■ 页面进度条\r\n"
             L"  ・光标移到查看器底部时显示进度条。点击或拖动可跳到该页，并显示该页的小图和页码\r\n"
             L"  ・可在设置的「{settings.display}」中通过「{settings.pagegauge}」关闭\r\n"
+            L"  ・开启「{settings.pagegaugealways}」后，查看器底部会始终显示一条细进度条和页码。图像会显示在其上方，不会重叠。播放视频或只有一张图像时不显示\r\n"
             L"\r\n"
             L"■ 隐藏光标\r\n"
             L"  ・鼠标在图像上 3 秒不动时，光标和光标处的操作提示会消失。移动鼠标即可恢复。隐藏期间仍可点击和使用滚轮\r\n"
@@ -2185,6 +2191,7 @@ static void LoadZhTW()
         {L"settings.simplehidesidenav", L"簡潔模式下隱藏側邊欄時，也隱藏上方的小按鈕列"},
         {L"settings.simplehidesidenav.note", L"將游標移到視窗最上方時，在圖片上顯示該列"},
         {L"settings.pagegauge",       L"游標移到檢視器底部時顯示頁面進度條"},
+        {L"settings.pagegaugealways", L"一律顯示頁面進度條（不遮住圖片）"},
         {L"settings.hidecursor",      L"滑鼠在影像上不動時隱藏游標"},
         {L"settings.aisection", L"AI"},
         {L"settings.aiupscale", L"用 AI 提升放大顯示圖片的畫質"},
@@ -2307,6 +2314,7 @@ static void LoadZhTW()
             L"■ 頁面進度條\r\n"
             L"  ・游標移到檢視器底部時顯示進度條。點擊或拖曳可跳到該頁，並顯示該頁的小圖和頁碼\r\n"
             L"  ・可在設定的「{settings.display}」中透過「{settings.pagegauge}」關閉\r\n"
+            L"  ・開啟「{settings.pagegaugealways}」後，檢視器底部會一直顯示細長的進度條和頁碼。圖片會顯示在其上方，不會重疊。播放影片或只有一張圖片時不顯示\r\n"
             L"\r\n"
             L"■ 隱藏游標\r\n"
             L"  ・滑鼠在影像上 3 秒不動時，游標和游標處的操作提示會消失。移動滑鼠即可恢復。隱藏期間仍可點擊和使用滾輪\r\n"
@@ -2784,6 +2792,7 @@ static void LoadKo()
         {L"settings.simplehidesidenav", L"심플 모드에서 사이드바를 숨기면 위쪽의 작은 버튼 줄도 숨기기"},
         {L"settings.simplehidesidenav.note", L"창 맨 위로 커서를 가져가면 이미지 위에 그 줄을 표시합니다"},
         {L"settings.pagegauge",       L"커서를 뷰어 아래쪽으로 가져가면 페이지 게이지 표시"},
+        {L"settings.pagegaugealways", L"페이지 게이지를 항상 표시(이미지와 겹치지 않음)"},
         {L"settings.hidecursor",      L"이미지 위에서 마우스를 움직이지 않으면 커서 숨기기"},
         {L"settings.aisection", L"AI"},
         {L"settings.aiupscale", L"확대 표시되는 이미지를 AI로 고화질화"},
@@ -2906,6 +2915,7 @@ static void LoadKo()
             L"■ 페이지 게이지\r\n"
             L"  ・커서를 뷰어 아래쪽으로 가져가면 게이지가 나타납니다. 클릭하거나 드래그하면 그 페이지로 이동하며, 페이지의 작은 그림과 번호가 표시됩니다\r\n"
             L"  ・설정의 「{settings.display}」에서 「{settings.pagegauge}」로 끌 수 있습니다\r\n"
+            L"  ・「{settings.pagegaugealways}」를 켜면 뷰어 아래에 가는 게이지와 페이지 번호가 항상 표시됩니다. 이미지는 그 위쪽에 맞춰져 겹치지 않습니다. 동영상이거나 이미지가 한 장뿐일 때는 표시되지 않습니다\r\n"
             L"\r\n"
             L"■ 커서 숨기기\r\n"
             L"  ・이미지 위에서 마우스를 3초 동안 움직이지 않으면 커서와 그 자리의 조작 표시가 사라집니다. 움직이면 다시 나타납니다. 숨겨진 동안에도 클릭과 휠은 그대로 쓸 수 있습니다\r\n"
@@ -3383,6 +3393,7 @@ static void LoadEs()
         {L"settings.simplehidesidenav", L"En modo simple, ocultar también la fila de botones pequeños al ocultar la barra lateral"},
         {L"settings.simplehidesidenav.note", L"Lleva el cursor al borde superior de la ventana para mostrar la fila sobre la imagen"},
         {L"settings.pagegauge",       L"Mostrar una barra de páginas al llevar el cursor abajo del visor"},
+        {L"settings.pagegaugealways", L"Mostrar siempre la barra de páginas (sin tapar la imagen)"},
         {L"settings.hidecursor",      L"Ocultar el cursor si el ratón no se mueve sobre la imagen"},
         {L"settings.aisection", L"IA"},
         {L"settings.aiupscale", L"Mejorar con IA las imágenes ampliadas"},
@@ -3505,6 +3516,7 @@ static void LoadEs()
             L"■ Indicador de páginas\r\n"
             L"  ・Lleve el cursor a la parte inferior del visor para mostrar el indicador. Haga clic o arrastre para ir a una página; aparecen una miniatura y el número de página\r\n"
             L"  ・Se desactiva con «{settings.pagegauge}» en la pestaña «{settings.display}» de la configuración\r\n"
+            L"  ・Active «{settings.pagegaugealways}» para mantener debajo de la imagen una barra fina con el número de página. La imagen se ajusta por encima, sin solaparse. No aparece con vídeos ni cuando solo hay una imagen\r\n"
             L"\r\n"
             L"■ Ocultar el cursor\r\n"
             L"  ・Si no mueve el ratón sobre la imagen durante 3 segundos, desaparecen el cursor y la indicación de la zona de clic. Vuelven al moverlo. Los clics y la rueda siguen funcionando mientras está oculto\r\n"
@@ -3982,6 +3994,7 @@ static void LoadPtBR()
         {L"settings.simplehidesidenav", L"No modo simples, ocultar também a fileira de botões pequenos ao ocultar a barra lateral"},
         {L"settings.simplehidesidenav.note", L"Leve o cursor ao topo da janela para mostrar a fileira sobre a imagem"},
         {L"settings.pagegauge",       L"Mostrar uma barra de páginas ao levar o cursor à parte inferior do visualizador"},
+        {L"settings.pagegaugealways", L"Mostrar sempre a barra de páginas (sem cobrir a imagem)"},
         {L"settings.hidecursor",      L"Ocultar o cursor quando o mouse não se move sobre a imagem"},
         {L"settings.aisection", L"IA"},
         {L"settings.aiupscale", L"Melhorar com IA as imagens ampliadas"},
@@ -4104,6 +4117,7 @@ static void LoadPtBR()
             L"■ Indicador de páginas\r\n"
             L"  ・Leve o cursor à parte de baixo do visualizador para mostrar o indicador. Clique ou arraste para ir a uma página; aparecem uma miniatura e o número da página\r\n"
             L"  ・Desative em “{settings.pagegauge}” na aba “{settings.display}” das configurações\r\n"
+            L"  ・Ative “{settings.pagegaugealways}” para manter abaixo da imagem uma barra fina com o número da página. A imagem é ajustada acima dela, sem sobreposição. Não aparece com vídeos nem quando há só uma imagem\r\n"
             L"\r\n"
             L"■ Ocultar o cursor\r\n"
             L"  ・Se o mouse ficar 3 segundos parado sobre a imagem, o cursor e a indicação da área de clique desaparecem. Voltam ao movê-lo. Os cliques e a roda continuam funcionando enquanto ele está oculto\r\n"
@@ -4581,6 +4595,7 @@ static void LoadFr()
         {L"settings.simplehidesidenav", L"En mode simple, masquer aussi la rangée de petits boutons quand la barre latérale est masquée"},
         {L"settings.simplehidesidenav.note", L"Amenez le curseur tout en haut de la fenêtre pour afficher la rangée sur l’image"},
         {L"settings.pagegauge",       L"Afficher une jauge de pages quand le curseur est en bas de la visionneuse"},
+        {L"settings.pagegaugealways", L"Toujours afficher la jauge de pages (sans couvrir l'image)"},
         {L"settings.hidecursor",      L"Masquer le curseur quand la souris ne bouge pas sur l'image"},
         {L"settings.aisection", L"IA"},
         {L"settings.aiupscale", L"Améliorer par IA les images agrandies"},
@@ -4703,6 +4718,7 @@ static void LoadFr()
             L"■ Jauge de pages\r\n"
             L"  ・Approchez le curseur du bas de la visionneuse pour afficher une jauge. Cliquez ou faites glisser pour aller à une page ; une miniature et le numéro de page s'affichent\r\n"
             L"  ・Désactivez-la avec « {settings.pagegauge} » dans l'onglet « {settings.display} » des paramètres\r\n"
+            L"  ・Activez « {settings.pagegaugealways} » pour garder sous l'image une fine jauge avec le numéro de page. L'image est ajustée au-dessus, sans chevauchement. Elle n'apparaît pas pour les vidéos ni quand il n'y a qu'une image\r\n"
             L"\r\n"
             L"■ Masquer le curseur\r\n"
             L"  ・Si la souris reste immobile 3 secondes sur l'image, le curseur et l'indication de la zone de clic disparaissent. Ils reviennent dès que vous la bougez. Les clics et la molette fonctionnent toujours pendant ce temps\r\n"
@@ -5180,6 +5196,7 @@ static void LoadDe()
         {L"settings.simplehidesidenav", L"Im einfachen Modus bei ausgeblendeter Seitenleiste auch die kleine Schaltflächenzeile ausblenden"},
         {L"settings.simplehidesidenav.note", L"Mit dem Mauszeiger an den oberen Fensterrand fahren, um die Zeile über dem Bild anzuzeigen"},
         {L"settings.pagegauge",       L"Seitenleiste anzeigen, wenn der Cursor unten im Betrachter ist"},
+        {L"settings.pagegaugealways", L"Seitenanzeige immer einblenden (ohne das Bild zu verdecken)"},
         {L"settings.hidecursor",      L"Cursor ausblenden, wenn die Maus über dem Bild nicht bewegt wird"},
         {L"settings.aisection", L"KI"},
         {L"settings.aiupscale", L"Vergrößerte Bilder mit KI verbessern"},
@@ -5302,6 +5319,7 @@ static void LoadDe()
             L"■ Seitenanzeige\r\n"
             L"  ・Bewegen Sie den Cursor an den unteren Rand des Betrachters, um eine Seitenanzeige einzublenden. Klicken oder ziehen Sie, um zu einer Seite zu springen; ein kleines Vorschaubild und die Seitenzahl erscheinen\r\n"
             L"  ・Ausschalten mit „{settings.pagegauge}“ im Reiter „{settings.display}“ der Einstellungen\r\n"
+            L"  ・Mit „{settings.pagegaugealways}“ bleibt unter dem Bild immer eine schmale Leiste mit der Seitenzahl sichtbar. Das Bild wird darüber eingepasst und nicht verdeckt. Bei Videos und bei nur einem Bild erscheint sie nicht\r\n"
             L"\r\n"
             L"■ Cursor ausblenden\r\n"
             L"  ・Wird die Maus 3 Sekunden lang nicht über dem Bild bewegt, verschwinden der Cursor und der Hinweis auf den Klickbereich. Beim Bewegen erscheinen sie wieder. Klicks und Mausrad funktionieren auch bei ausgeblendetem Cursor\r\n"
@@ -5779,6 +5797,7 @@ static void LoadRu()
         {L"settings.simplehidesidenav", L"В простом режиме при скрытой боковой панели скрывать и ряд маленьких кнопок"},
         {L"settings.simplehidesidenav.note", L"Наведите курсор на самый верх окна, чтобы показать ряд поверх изображения"},
         {L"settings.pagegauge",       L"Показывать шкалу страниц при наведении курсора на низ области просмотра"},
+        {L"settings.pagegaugealways", L"Всегда показывать шкалу страниц (не закрывая изображение)"},
         {L"settings.hidecursor",      L"Скрывать курсор, если мышь не двигается над изображением"},
         {L"settings.aisection", L"ИИ"},
         {L"settings.aiupscale", L"Улучшать увеличенные изображения с помощью ИИ"},
@@ -5901,6 +5920,7 @@ static void LoadRu()
             L"■ Шкала страниц\r\n"
             L"  ・Подведите курсор к нижней части области просмотра, чтобы показать шкалу. Щёлкните или перетащите, чтобы перейти к странице; появятся миниатюра и номер страницы\r\n"
             L"  ・Отключается параметром «{settings.pagegauge}» на вкладке «{settings.display}» в настройках\r\n"
+            L"  ・Включите «{settings.pagegaugealways}», чтобы под изображением всегда была узкая шкала с номером страницы. Изображение размещается над ней и не перекрывается. Для видео и при единственном изображении шкала не показывается\r\n"
             L"\r\n"
             L"■ Скрытие курсора\r\n"
             L"  ・Если не двигать мышь над изображением 3 секунды, курсор и подсказка области щелчка исчезают. При движении они появляются снова. Щелчки и колесо работают и при скрытом курсоре\r\n"
@@ -6378,6 +6398,7 @@ static void LoadVi()
         {L"settings.simplehidesidenav", L"Ở chế độ đơn giản, khi ẩn thanh bên thì ẩn luôn hàng nút nhỏ phía trên"},
         {L"settings.simplehidesidenav.note", L"Đưa con trỏ lên mép trên cùng của cửa sổ để hiện hàng nút trên ảnh"},
         {L"settings.pagegauge",       L"Hiện thanh trang khi đưa con trỏ xuống dưới trình xem"},
+        {L"settings.pagegaugealways", L"Luôn hiện thanh trang (không che ảnh)"},
         {L"settings.hidecursor",      L"Ẩn con trỏ khi không di chuyển chuột trên ảnh"},
         {L"settings.aisection", L"AI"},
         {L"settings.aiupscale", L"Nâng chất lượng ảnh phóng to bằng AI"},
@@ -6500,6 +6521,7 @@ static void LoadVi()
             L"■ Thanh trang\r\n"
             L"  ・Đưa con trỏ xuống dưới cùng trình xem để hiện thanh trang. Nhấp hoặc kéo để đến trang đó; ảnh nhỏ và số trang sẽ hiện ra\r\n"
             L"  ・Tắt bằng “{settings.pagegauge}” ở thẻ “{settings.display}” của cài đặt\r\n"
+            L"  ・Bật “{settings.pagegaugealways}” để luôn có một thanh mỏng kèm số trang bên dưới ảnh. Ảnh được đặt vừa phía trên nên không bị che. Thanh không hiện khi xem video hoặc khi chỉ có một ảnh\r\n"
             L"\r\n"
             L"■ Ẩn con trỏ\r\n"
             L"  ・Nếu không di chuyển chuột trên ảnh trong 3 giây, con trỏ và chỉ dẫn vùng nhấp sẽ biến mất. Di chuyển chuột để hiện lại. Vẫn có thể nhấp và dùng con lăn khi con trỏ đang ẩn\r\n"
@@ -6977,6 +6999,7 @@ static void LoadTh()
         {L"settings.simplehidesidenav", L"ในโหมดเรียบง่าย เมื่อซ่อนแถบด้านข้าง ให้ซ่อนแถวปุ่มเล็กด้านบนด้วย"},
         {L"settings.simplehidesidenav.note", L"เลื่อนเคอร์เซอร์ไปที่ขอบบนสุดของหน้าต่างเพื่อแสดงแถวปุ่มบนภาพ"},
         {L"settings.pagegauge",       L"แสดงแถบหน้าเมื่อเลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพ"},
+        {L"settings.pagegaugealways", L"แสดงแถบหน้าตลอดเวลา (ไม่บังภาพ)"},
         {L"settings.hidecursor",      L"ซ่อนเคอร์เซอร์เมื่อไม่ขยับเมาส์บนภาพ"},
         {L"settings.aisection", L"AI"},
         {L"settings.aiupscale", L"ปรับภาพที่ขยายให้คมชัดด้วย AI"},
@@ -7099,6 +7122,7 @@ static void LoadTh()
             L"■ แถบหน้า\r\n"
             L"  ・เลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพเพื่อแสดงแถบหน้า คลิกหรือลากเพื่อไปยังหน้านั้น พร้อมภาพย่อและหมายเลขหน้า\r\n"
             L"  ・ปิดได้ด้วย “{settings.pagegauge}” ในแท็บ “{settings.display}” ของการตั้งค่า\r\n"
+            L"  ・เปิด “{settings.pagegaugealways}” เพื่อให้มีแถบบาง ๆ พร้อมหมายเลขหน้าอยู่ใต้ภาพตลอดเวลา ภาพจะแสดงพอดีเหนือแถบจึงไม่ทับกัน แถบจะไม่แสดงเมื่อเล่นวิดีโอหรือมีภาพเพียงภาพเดียว\r\n"
             L"\r\n"
             L"■ การซ่อนเคอร์เซอร์\r\n"
             L"  ・หากไม่ขยับเมาส์บนภาพ 3 วินาที เคอร์เซอร์และป้ายบอกพื้นที่คลิกจะหายไป และจะกลับมาเมื่อขยับเมาส์ ระหว่างที่ซ่อนอยู่ยังคลิกและใช้ล้อเมาส์ได้ตามปกติ\r\n"

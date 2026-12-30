@@ -40,3 +40,21 @@ TEST(PageGauge, KnobRoundTrip)
         for (int i = 0; i < 200; i++)
             EXPECT_EQ(PageGaugeIndexAt(PageGaugeKnobX(i, 1000, 24, 200, rtl != 0), 1000, 24, 200, rtl != 0), i);
 }
+
+TEST(PageGauge, AlwaysShownArea)
+{
+    EXPECT_EQ(PageGaugeAreaH(1000, 28), 972);
+    EXPECT_EQ(PageGaugeAreaH(1000, 0), 1000);
+    EXPECT_EQ(PageGaugeAreaH(20, 28), 1);
+    // 画像の範囲のすぐ下から帯が始まる（すき間も重なりも無い）
+    EXPECT_FALSE(PageGaugeInStrip(971, 1000, 28));
+    EXPECT_TRUE(PageGaugeInStrip(972, 1000, 28));
+}
+
+TEST(PageGauge, LabelWidth)
+{
+    EXPECT_FLOAT_EQ(PageGaugeLabelW(1000, 9, 1), 36.0f);
+    EXPECT_FLOAT_EQ(PageGaugeLabelW(1000, 200, 1), 68.0f);
+    EXPECT_FLOAT_EQ(PageGaugeLabelW(1000, 200, 2), 136.0f);
+    EXPECT_FLOAT_EQ(PageGaugeLabelW(150, 200, 1), 0.0f); // 狭い窓
+}

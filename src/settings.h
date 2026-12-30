@@ -69,6 +69,7 @@ struct AppSettings {
     bool autoHideViewerToolbar = false;   // ビューアーのツールバーは、カーソルが帯に入った時だけ画像の上に出す
     bool pageGauge = true;                // 画像だけを表示している時、下にカーソルを寄せるとページゲージを出す
     bool hideCursor = true;               // 画像の上でマウスを動かさないでいると、カーソルを隠す（動かすと戻る）
+    bool pageGaugeAlways = false;         // ページゲージを、画像と重ならない専用の帯に常に出す
     bool aiUpscale = false;               // 画面で拡大される画像を、AI で高画質にする（upscale.cpp）
     bool mouseGesture = true;             // 右ボタンを押したまま動かすマウスジェスチャー（ビューアーと右の一覧）
     bool gestureTrail = true;             // ジェスチャーの軌跡を描く
