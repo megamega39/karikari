@@ -580,6 +580,7 @@ static void LoadJa()
         {L"help.text.file",
             L"■ ファイル一覧の表示方法\r\n"
             L"  ・上部のボタンでリスト表示とグリッド（サムネイル）表示を切り替えられます\r\n"
+            L"  ・グリッド表示の上で Ctrl+ホイール、またはホイールを押し込みながら上下で、サムネイルの大きさを変えられます\r\n"
             L"  ・{nav.hover}（P）: 画像や書庫にマウスを乗せると、プレビューを表示します\r\n"
             L"\r\n"
             L"■ 名前を変更する\r\n"
@@ -1184,6 +1185,7 @@ static void LoadEn()
         {L"help.text.file",
             L"■ File List Display\r\n"
             L"  ・Use the buttons at the top to switch between List view and Grid (thumbnail) view\r\n"
+            L"  ・In Grid view, use Ctrl+wheel, or turn the wheel while pressing it, to change the thumbnail size\r\n"
             L"  ・{nav.hover} (P): shows a preview when you point at an image or archive\r\n"
             L"\r\n"
             L"■ Renaming\r\n"
@@ -1786,6 +1788,7 @@ static void LoadZhCN()
         {L"help.text.file",
             L"■ 文件列表显示\r\n"
             L"  ・使用顶部按钮在列表视图和网格（缩略图）视图之间切换\r\n"
+            L"  ・在网格视图上按 Ctrl+滚轮，或按住滚轮并滚动，可更改缩略图大小\r\n"
             L"  ・{nav.hover}（P）：鼠标停在图片或压缩包上时显示预览\r\n"
             L"\r\n"
             L"■ 重命名\r\n"
@@ -2388,6 +2391,7 @@ static void LoadZhTW()
         {L"help.text.file",
             L"■ 檔案清單顯示\r\n"
             L"  ・使用頂部按鈕在清單檢視和格狀（縮圖）檢視之間切換\r\n"
+            L"  ・在格狀檢視上按 Ctrl+滾輪，或按住滾輪並捲動，可變更縮圖大小\r\n"
             L"  ・{nav.hover}（P）：滑鼠停在圖片或壓縮檔上時顯示預覽\r\n"
             L"\r\n"
             L"■ 重新命名\r\n"
@@ -2990,6 +2994,7 @@ static void LoadKo()
         {L"help.text.file",
             L"■ 파일 목록 표시\r\n"
             L"  ・상단의 버튼으로 목록 보기와 그리드(썸네일) 보기를 전환합니다\r\n"
+            L"  ・그리드 보기 위에서 Ctrl+휠, 또는 휠을 누른 채 돌리면 썸네일 크기를 바꿀 수 있습니다\r\n"
             L"  ・{nav.hover} (P): 이미지나 압축 파일에 마우스를 올리면 미리보기를 표시합니다\r\n"
             L"\r\n"
             L"■ 이름 바꾸기\r\n"
@@ -3592,6 +3597,7 @@ static void LoadEs()
         {L"help.text.file",
             L"■ Lista de archivos\r\n"
             L"  ・Use los botones superiores para cambiar entre vista de lista y cuadrícula (miniaturas)\r\n"
+            L"  ・En la cuadrícula, use Ctrl+rueda, o gire la rueda mientras la pulsa, para cambiar el tamaño de las miniaturas\r\n"
             L"  ・{nav.hover} (P): aparece al pasar el ratón sobre una imagen o un comprimido\r\n"
             L"\r\n"
             L"■ Cambiar nombre\r\n"
@@ -4194,6 +4200,7 @@ static void LoadPtBR()
         {L"help.text.file",
             L"■ Lista de arquivos\r\n"
             L"  ・Use os botões superiores para alternar entre lista e grade (miniaturas)\r\n"
+            L"  ・Na grade, use Ctrl+roda, ou gire a roda enquanto a pressiona, para mudar o tamanho das miniaturas\r\n"
             L"  ・{nav.hover} (P): aparece ao passar o mouse sobre uma imagem ou um compactado\r\n"
             L"\r\n"
             L"■ Renomear\r\n"
@@ -4796,6 +4803,7 @@ static void LoadFr()
         {L"help.text.file",
             L"■ Liste de fichiers\r\n"
             L"  ・Utilisez les boutons en haut pour basculer entre vue liste et grille (miniatures)\r\n"
+            L"  ・Dans la grille, utilisez Ctrl+molette, ou tournez la molette en la maintenant enfoncée, pour changer la taille des miniatures\r\n"
             L"  ・{nav.hover} (P) : s'affiche au survol d'une image ou d'une archive\r\n"
             L"\r\n"
             L"■ Renommer\r\n"
@@ -5398,6 +5406,7 @@ static void LoadDe()
         {L"help.text.file",
             L"■ Dateiliste\r\n"
             L"  ・Verwenden Sie die oberen Schaltflächen, um zwischen Listen- und Rasteransicht (Miniaturbilder) zu wechseln\r\n"
+            L"  ・In der Rasteransicht ändern Sie mit Strg+Mausrad oder durch Drehen des gedrückten Mausrads die Größe der Miniaturbilder\r\n"
             L"  ・{nav.hover} (P): erscheint, wenn der Mauszeiger auf einem Bild oder Archiv ruht\r\n"
             L"\r\n"
             L"■ Umbenennen\r\n"
@@ -6000,6 +6009,7 @@ static void LoadRu()
         {L"help.text.file",
             L"■ Список файлов\r\n"
             L"  ・Используйте верхние кнопки для переключения между списком и сеткой (миниатюры)\r\n"
+            L"  ・В режиме сетки размер миниатюр меняется с помощью Ctrl+колесо или вращением нажатого колеса\r\n"
             L"  ・{nav.hover} (P): появляется при наведении на изображение или архив\r\n"
             L"\r\n"
             L"■ Переименование\r\n"
@@ -6602,6 +6612,7 @@ static void LoadVi()
         {L"help.text.file",
             L"■ Danh sách tệp\r\n"
             L"  ・Sử dụng nút phía trên để chuyển giữa dạng danh sách và lưới (hình thu nhỏ)\r\n"
+            L"  ・Ở dạng lưới, dùng Ctrl+con lăn, hoặc vừa nhấn vừa xoay con lăn, để đổi kích thước hình thu nhỏ\r\n"
             L"  ・{nav.hover} (P): hiện khi trỏ chuột vào ảnh hoặc tệp nén\r\n"
             L"\r\n"
             L"■ Đổi tên\r\n"
@@ -7204,6 +7215,7 @@ static void LoadTh()
         {L"help.text.file",
             L"■ รายการไฟล์\r\n"
             L"  ・ใช้ปุ่มด้านบนเพื่อสลับระหว่างมุมมองรายการและตาราง (ภาพย่อ)\r\n"
+            L"  ・ในมุมมองตาราง ใช้ Ctrl+ลูกล้อ หรือกดลูกล้อค้างไว้แล้วหมุน เพื่อเปลี่ยนขนาดภาพย่อ\r\n"
             L"  ・{nav.hover} (P): แสดงเมื่อชี้เมาส์ที่ภาพหรือไฟล์บีบอัด\r\n"
             L"\r\n"
             L"■ เปลี่ยนชื่อ\r\n"

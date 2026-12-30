@@ -3262,6 +3262,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         settings.maximized = (wp.showCmd == SW_SHOWMAXIMIZED);
         settings.mainSplitPos = g_app.mainSplitPos;
         settings.sidebarSplitPos = g_app.sidebarSplitPos;
+        settings.thumbnailSize = FileListThumbSize();
         if (const int w = ShelfViewCoverWidth(); w > 0) settings.shelfCoverWidth = w; // 書き込み待ちの間に閉じた時も残す
         {
             const std::wstring path = g_app.nav.inArchiveMode ? g_app.nav.currentArchive : g_app.nav.currentFolder;

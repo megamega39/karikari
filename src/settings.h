@@ -4,6 +4,7 @@
 
 constexpr int kDefaultCacheMB = 1024;
 constexpr int kCacheDefaultVersion = 1; // 既定値を変えた回数
+constexpr int kThumbSizeMin = 64, kThumbSizeMax = 384; // 左の一覧のグリッドの絵の大きさの範囲
 constexpr int kShelfCoverMin = 120, kShelfCoverMax = 520; // 右の一覧のサムネイルの幅の範囲（96 DPI で）
 constexpr int kNavBarScaleMin = 50, kNavBarScaleMax = 100; // 一番上の列のボタンの大きさの範囲（%）
 
@@ -42,7 +43,7 @@ struct AppSettings {
     bool autoPlayMedia = true;        // 動画自動再生
     bool loopMedia = false;            // 動画ループ再生
     float spreadThreshold = 1.0f;     // 見開き判定閾値
-    int thumbnailSize = 192;          // サムネイルサイズ
+    int thumbnailSize = 111;          // 左の一覧のグリッドの絵の大きさ（初期値はユーザーが選んだ大きさ）
     int shelfCoverWidth = 260;        // 右の一覧（書庫・フォルダ・本棚）のサムネイルの幅（96 DPI で。高さは ×1.4）
     int previewSize = 320;            // プレビューサイズ
     bool thumbDiskCache = true;       // 書庫とフォルダの表紙のサムネイルをディスクに残す

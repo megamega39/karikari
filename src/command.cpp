@@ -979,7 +979,8 @@ static bool HandleWheel(const MSG& msg)
     HWND target = WindowFromPoint(pt);
     HWND shelf = ShelfViewWindow();
     const bool onShelf = shelf && IsWindowVisible(shelf) && (target == shelf || IsChild(shelf, target));
-    if (!onShelf && !IsViewerSurface(target)) { accum = 0; return false; }
+    const bool onGrid = target && target == g_app.wnd.hwndList && FileListIsGrid();
+    if (!onShelf && !onGrid && !IsViewerSurface(target)) { accum = 0; return false; }
 
     int delta = GET_WHEEL_DELTA_WPARAM(msg.wParam);
     bool tilt = (msg.message == WM_MOUSEHWHEEL);
@@ -993,14 +994,14 @@ static bool HandleWheel(const MSG& msg)
     lastTarget = target;
 
     const std::wstring action = FindAction(kc);
-    if (onShelf)
+    if (onShelf || onGrid)
     {
-        // 右の一覧の上: 拡大・縮小の操作でサムネイルの大きさを変える。ほかは一覧のスクロールなどに任せる
+        // 右の一覧と、左の一覧のグリッドの上: 拡大・縮小の操作でサムネイルの大きさを変える。ほかは一覧のスクロールなどに任せる
         const int dir = (action == L"zoom_in_smooth" || action == L"zoom_in") ? 1
                       : (action == L"zoom_out_smooth" || action == L"zoom_out") ? -1 : 0;
         if (dir == 0) { accum = 0; return false; }
         const int steps = TakeWheelSteps(accum, delta);
-        if (steps != 0) ShelfViewZoom(dir * (steps < 0 ? -steps : steps), pt);
+        if (steps != 0) (onGrid ? GridViewZoom : ShelfViewZoom)(dir * (steps < 0 ? -steps : steps), pt);
         return true;
     }
     if (action.empty()) return false;

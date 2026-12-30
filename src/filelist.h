@@ -40,6 +40,9 @@ int GetFileIconIndex(const std::wstring& path, bool isDir);
 void SwitchToGridView();
 void SwitchToListView();
 void ApplyThumbnailSize(int size);
+bool FileListIsGrid();                         // ファイル一覧をグリッドで出しているか
+int FileListThumbSize();                       // 今のグリッドの絵の大きさ
+void GridViewZoom(int steps, POINT screenPt);  // グリッドの絵の大きさを steps 段（正で大きく）変える。screenPt の下の絵は同じ高さに残る
 int GetThumbnailIndex(int fileItemIndex);  // グリッド用サムネイルインデックス
 void OnThumbnailDone(WPARAM wParam, LPARAM lParam); // WM_THUMB_DONE ハンドラ
 bool ThumbShutdown(DWORD timeoutMs); // 終了時: サムネイル生成の完了を待つ

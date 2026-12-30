@@ -211,7 +211,7 @@ bool LoadSettings(AppSettings& s)
 
     // 設定値の範囲クランプ
     s.prefetchCount = std::max(1, std::min(s.prefetchCount, 50));
-    s.thumbnailSize = std::max(64, std::min(s.thumbnailSize, 384));
+    s.thumbnailSize = std::max(kThumbSizeMin, std::min(s.thumbnailSize, kThumbSizeMax));
     s.shelfCoverWidth = std::max(kShelfCoverMin, std::min(s.shelfCoverWidth, kShelfCoverMax));
     s.previewSize = std::max(100, std::min(s.previewSize, 1024));
     s.thumbDiskCacheMB = std::max(50, std::min(s.thumbDiskCacheMB, 10000));
@@ -1741,7 +1741,7 @@ static const CheckSetting kCheckSettings[] = {
 struct NumberSetting { int id; int AppSettings::* member; int lo, hi; };
 static const NumberSetting kNumberSettings[] = {
     { IDC_CACHE_EDIT,   &AppSettings::cacheSizeMB,   50, 2000 },
-    { IDC_THUMB_EDIT,   &AppSettings::thumbnailSize, 64, 384 },
+    { IDC_THUMB_EDIT,   &AppSettings::thumbnailSize, kThumbSizeMin, kThumbSizeMax },
     { IDC_PREVIEW_EDIT, &AppSettings::previewSize,   64, 1024 },
     { IDC_FONT_EDIT,    &AppSettings::fontSize,      6, 24 },
     { IDC_NAVBAR_SCALE, &AppSettings::navBarScale,   kNavBarScaleMin, kNavBarScaleMax },

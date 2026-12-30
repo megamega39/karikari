@@ -625,7 +625,7 @@ void SetFileListFilter(const std::wstring& filter)
 }
 
 // === サムネイルグリッド表示 ===
-static int g_thumbSize = 192;
+static int g_thumbSize = AppSettings{}.thumbnailSize; // 起動時に設定の値になる
 static HIMAGELIST g_thumbImageList = nullptr;
 static std::unordered_map<int, int> g_thumbIndexMap;
 // g_isGridMode は210行で定義済み
@@ -809,6 +809,7 @@ static UINT g_thumbGen = 0;
 static std::thread g_thumbThread;
 static std::vector<std::thread> g_retiredThumbThreads;
 static std::vector<std::wstring> g_thumbRowKeys; // 今の回の行 → 覚える時の鍵
+static std::vector<std::wstring> g_thumbShownKeys; // 行 → 最後に出した絵の鍵（大きさを変えた時、作り直すまで伸び縮みさせて出す）
 
 // 作ったサムネイルを覚えておく（同じフォルダに戻った時・一覧の作り直しで作り直さない）
 static LruByteCache<HBITMAP> g_thumbCache(128ull * 1024 * 1024, [](HBITMAP& b) { if (b) DeleteObject(b); });
@@ -1106,6 +1107,8 @@ void OnThumbnailDone(WPARAM wParam, LPARAM lParam)
     if (!hwnd) { DeleteObject(hbmp); return; }
 
     int imgIdx = ImageList_Add(g_thumbImageList, hbmp, nullptr); // 写しを取る。元の絵は覚えておく
+    if (itemIndex >= 0 && itemIndex < (int)g_thumbShownKeys.size() && itemIndex < (int)g_thumbRowKeys.size())
+        g_thumbShownKeys[itemIndex] = g_thumbRowKeys[itemIndex];
     if (itemIndex >= 0 && itemIndex < (int)g_thumbRowKeys.size())
         g_thumbCache.Put(g_thumbRowKeys[itemIndex], hbmp, (size_t)g_thumbRun->size * g_thumbRun->size * 4);
     else
@@ -1198,11 +1201,9 @@ static LRESULT CALLBACK GridSpacingProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
     return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
-void SwitchToGridView()
+// 前回のサムネイル作りをやめ（終わるのを待たない）、今の大きさで新しい回を始める
+static std::shared_ptr<ThumbRun> BeginThumbRun()
 {
-    if (!g_app.wnd.hwndList) return;
-
-    // 前回のサムネイル作りをやめる（終わるのを待たない）。新しい回を始める
     StopThumbRun();
     auto run = std::make_shared<ThumbRun>();
     run->gen = ++g_thumbGen;
@@ -1210,7 +1211,44 @@ void SwitchToGridView()
     // 余白の色（一覧の地の色にそろえる）。覚える時の鍵にも使う
     run->bk = ThemeListBackground();
     g_thumbRun = run;
+    return run;
+}
 
+// 今の大きさの ImageList（0 番は灰色の仮の絵）
+static HIMAGELIST CreateThumbImageList()
+{
+    HIMAGELIST list = ImageList_Create(g_thumbSize, g_thumbSize, ILC_COLOR32, 64, 32);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = g_thumbSize; bmi.bmiHeader.biHeight = -g_thumbSize;
+    bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
+    void* pBits = nullptr;
+    HBITMAP hbmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
+    if (hbmp) { memset(pBits, ThemeIsDark() ? 0x38 : 0xE0, g_thumbSize * g_thumbSize * 4); ImageList_Add(list, hbmp, nullptr); DeleteObject(hbmp); }
+    return list;
+}
+
+// アイコン間隔を設定（サムネイルサイズ + テキスト余白）。横は後で FitGridSpacing が広げる
+static void ResetGridSpacing(HWND hwnd)
+{
+    const int spacing = g_thumbSize + 20;
+    g_gridMinSpacingX = spacing;
+    g_gridSpacingY = spacing + 24;
+    g_gridSpacingX = 0;
+    SendMessageW(hwnd, LVM_SETICONSPACING, 0, MAKELPARAM(spacing, spacing + 24));
+}
+
+static std::wstring ThumbKeyOf(const FileItem& item, const ThumbRun& run)
+{
+    const ULONGLONG mtime = ((ULONGLONG)item.lastWriteTime.dwHighDateTime << 32) | item.lastWriteTime.dwLowDateTime;
+    return ThumbCacheKey(item.fullPath, item.fileSize, mtime, run.size, run.bk);
+}
+
+void SwitchToGridView()
+{
+    if (!g_app.wnd.hwndList) return;
+
+    auto run = BeginThumbRun();
     g_isGridMode = true;
 
     // ListView を LVS_ICON モードで再作成（LVS_OWNERDATA の内部状態問題を回避）
@@ -1222,27 +1260,10 @@ void SwitchToGridView()
     // サムネイルImageList作成
     if (g_thumbImageList) { ImageList_Destroy(g_thumbImageList); g_thumbImageList = nullptr; }
     g_thumbIndexMap.clear();
-    g_thumbImageList = ImageList_Create(g_thumbSize, g_thumbSize, ILC_COLOR32, 64, 32);
-
-    // デフォルトアイコン (index 0: 灰色プレースホルダー)
-    {
-        BITMAPINFO bmi = {};
-        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = g_thumbSize; bmi.bmiHeader.biHeight = -g_thumbSize;
-        bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
-        void* pBits = nullptr;
-        HBITMAP hbmp = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
-        if (hbmp) { memset(pBits, ThemeIsDark() ? 0x38 : 0xE0, g_thumbSize * g_thumbSize * 4); ImageList_Add(g_thumbImageList, hbmp, nullptr); DeleteObject(hbmp); }
-    }
-
+    g_thumbImageList = CreateThumbImageList();
     SendMessageW(hwnd, LVM_SETIMAGELIST, LVSIL_NORMAL, (LPARAM)g_thumbImageList);
 
-    // アイコン間隔を設定（サムネイルサイズ + テキスト余白）
-    int spacing = g_thumbSize + 20;
-    g_gridMinSpacingX = spacing;
-    g_gridSpacingY = spacing + 24;
-    g_gridSpacingX = 0;
-    SendMessageW(hwnd, LVM_SETICONSPACING, 0, MAKELPARAM(spacing, spacing + 24));
+    ResetGridSpacing(hwnd);
     SetWindowSubclass(hwnd, GridSpacingProc, 0x4753, 0);
 
     // 全アイテムを即座に挿入。覚えているサムネイルはその場で入れ、無い物だけ裏で作る
@@ -1250,11 +1271,11 @@ void SwitchToGridView()
     int count = (int)g_app.nav.fileItems.size();
     std::vector<std::pair<int, std::wstring>> thumbItems;
     g_thumbRowKeys.assign(count, std::wstring());
+    g_thumbShownKeys.assign(count, std::wstring());
     for (int i = 0; i < count; i++)
     {
         auto& item = g_app.nav.fileItems[i];
-        const ULONGLONG mtime = ((ULONGLONG)item.lastWriteTime.dwHighDateTime << 32) | item.lastWriteTime.dwLowDateTime;
-        std::wstring key = ThumbCacheKey(item.fullPath, item.fileSize, mtime, run->size, run->bk);
+        const std::wstring key = ThumbKeyOf(item, *run);
 
         int image = 0;
         if (const HBITMAP* cached = g_thumbCache.Get(key))
@@ -1270,7 +1291,11 @@ void SwitchToGridView()
         lvi.pszText = (LPWSTR)item.name.c_str();
         lvi.iImage = image;
         int actualIdx = (int)SendMessageW(hwnd, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
-        if (actualIdx >= 0 && actualIdx < count) g_thumbRowKeys[actualIdx] = key;
+        if (actualIdx >= 0 && actualIdx < count)
+        {
+            g_thumbRowKeys[actualIdx] = key;
+            if (image > 0) g_thumbShownKeys[actualIdx] = key;
+        }
 
         // 全ファイル種別でサムネイル生成を試行（覚えていない物だけ）
         if (image == 0) thumbItems.push_back({ actualIdx, item.fullPath });
@@ -1282,6 +1307,191 @@ void SwitchToGridView()
     // バックグラウンドでサムネイル生成開始
     if (!thumbItems.empty())
         g_thumbThread = std::thread(ThumbGeneratorThread, std::move(thumbItems), g_app.wnd.hwndMain, run);
+}
+
+// --- グリッドの大きさをホイールで変える ---
+// 一覧の窓は作り直さない（選択・フォーカス・スクロールを保ち、ちらつかせない）。
+// 回している間は今ある絵を伸び縮みさせて出し、止まってから、その大きさの絵を裏で作る
+static UINT_PTR g_gridZoomTimer = 0;
+static constexpr UINT kGridZoomSettleMs = 250;
+
+static int GridZoomSize(int size, int steps)
+{
+    double w = size;
+    for (int i = 0; i < std::abs(steps); i++) w = steps > 0 ? w * 1.1 : w / 1.1;
+    return std::clamp((int)(w + 0.5), kThumbSizeMin, kThumbSizeMax);
+}
+
+// 前の ImageList の絵を、今の大きさに伸び縮みさせる（覚えてある絵は上限で捨てられていることがあるので、出ている絵から作る）
+static HBITMAP StretchThumb(HIMAGELIST from, int index, int size, COLORREF back)
+{
+    int w = 0, h = 0;
+    if (!from || !ImageList_GetIconSize(from, &w, &h) || w <= 0 || h <= 0) return nullptr;
+    HDC screen = GetDC(nullptr);
+    HBITMAP tmp = CreateCompatibleBitmap(screen, w, h);
+    ReleaseDC(nullptr, screen);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = size; bmi.bmiHeader.biHeight = -size;
+    bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
+    void* bits = nullptr;
+    HBITMAP out = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!tmp || !out) { if (tmp) DeleteObject(tmp); if (out) DeleteObject(out); return nullptr; }
+    HDC src = CreateCompatibleDC(nullptr), to = CreateCompatibleDC(nullptr);
+    HGDIOBJ oldSrc = SelectObject(src, tmp), oldTo = SelectObject(to, out);
+    const RECT rc = { 0, 0, w, h };
+    HBRUSH br = CreateSolidBrush(back);
+    FillRect(src, &rc, br);
+    DeleteObject(br);
+    ImageList_Draw(from, index, src, 0, 0, ILD_NORMAL);
+    SetStretchBltMode(to, HALFTONE);
+    SetBrushOrgEx(to, 0, 0, nullptr);
+    StretchBlt(to, 0, 0, size, size, src, 0, 0, w, h, SRCCOPY);
+    SelectObject(src, oldSrc);
+    SelectObject(to, oldTo);
+    DeleteDC(src);
+    DeleteDC(to);
+    DeleteObject(tmp);
+    GdiFlush();
+    for (int i = 0; i < size * size; i++) ((DWORD*)bits)[i] |= 0xFF000000u; // GDI は透明度を 0 にする
+    return out;
+}
+
+// 見えている行か（少し外も含める）
+static bool GridRowVisible(HWND hwnd, int row, const RECT& client)
+{
+    RECT r = { LVIR_ICON };
+    return SendMessageW(hwnd, LVM_GETITEMRECT, row, (LPARAM)&r) && r.bottom > client.top - g_thumbSize && r.top < client.bottom + g_thumbSize;
+}
+
+// ホイールが止まった: 無い絵を裏で作る（見えている行から）。大きさを設定に残す
+static void CALLBACK OnGridZoomSettled(HWND, UINT, UINT_PTR id, DWORD)
+{
+    KillTimer(nullptr, id);
+    if (id == g_gridZoomTimer) g_gridZoomTimer = 0;
+    AppSettings s;
+    LoadSettings(s);
+    if (s.thumbnailSize != g_thumbSize)
+    {
+        s.thumbnailSize = g_thumbSize;
+        SaveSettings(s);
+        InvalidateSettingsCache();
+    }
+    HWND hwnd = g_app.wnd.hwndList;
+    const auto run = g_thumbRun;
+    const auto& items = g_app.nav.fileItems;
+    if (!hwnd || !g_isGridMode || !run || g_thumbThread.joinable() || g_thumbRowKeys.size() != items.size()) return;
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    std::vector<std::pair<int, std::wstring>> first, rest;
+    for (int i = 0; i < (int)items.size(); i++)
+        if (g_thumbShownKeys[i] != g_thumbRowKeys[i])
+            (GridRowVisible(hwnd, i, rc) ? first : rest).push_back({ i, items[i].fullPath });
+    first.insert(first.end(), std::make_move_iterator(rest.begin()), std::make_move_iterator(rest.end()));
+    if (!first.empty())
+        g_thumbThread = std::thread(ThumbGeneratorThread, std::move(first), g_app.wnd.hwndMain, run);
+}
+
+bool FileListIsGrid() { return g_isGridMode; }
+int FileListThumbSize() { return g_thumbSize; }
+
+static void ApplyGridZoom(int steps, POINT screenPt)
+{
+    HWND hwnd = g_app.wnd.hwndList;
+    if (!hwnd || !g_isGridMode || steps == 0) return;
+    const int next = GridZoomSize(g_thumbSize, steps);
+    if (next == g_thumbSize) return;
+    const auto& items = g_app.nav.fileItems;
+    const int count = (int)items.size();
+    if ((int)SendMessageW(hwnd, LVM_GETITEMCOUNT, 0, 0) != count || (int)g_thumbRowKeys.size() != count)
+        return; // 一覧を作り直している途中
+
+    // マウスの下の絵（なければ選んでいる物、それも見えなければ一番上に見えている物）を、変えた後も同じ高さに置く
+    RECT client;
+    GetClientRect(hwnd, &client);
+    LVHITTESTINFO ht = {};
+    ht.pt = screenPt;
+    ScreenToClient(hwnd, &ht.pt);
+    int keep = (int)SendMessageW(hwnd, LVM_HITTEST, 0, (LPARAM)&ht);
+    auto topOf = [hwnd](int row) { RECT r = { LVIR_ICON }; SendMessageW(hwnd, LVM_GETITEMRECT, row, (LPARAM)&r); return (int)r.top; };
+    if (keep < 0)
+    {
+        keep = (int)SendMessageW(hwnd, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_FOCUSED);
+        if (keep >= 0 && (topOf(keep) < client.top || topOf(keep) >= client.bottom)) keep = -1;
+    }
+    for (int i = 0; keep < 0 && i < count; i++) if (topOf(i) >= client.top) keep = i;
+    const int keepY = keep >= 0 ? topOf(keep) : 0;
+
+    g_thumbSize = next;
+    auto run = BeginThumbRun();
+    SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+    HIMAGELIST old = g_thumbImageList;
+    g_thumbImageList = CreateThumbImageList();
+    SendMessageW(hwnd, LVM_SETIMAGELIST, LVSIL_NORMAL, (LPARAM)g_thumbImageList);
+    g_gridMinSpacingX = next + 20; // ResetGridSpacing と同じ。並べ直しは件数が多いと重いので、間隔は 1 回だけ送る
+    g_gridSpacingY = next + 44;
+    g_gridSpacingX = 0;
+    FitGridSpacing(hwnd);
+    if (keep >= 0)
+    {
+        // 描画を止めている間はスクロールの範囲が前の大きさのままで、そこで頭打ちになる。一度戻して範囲を合わせる
+        SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
+        SendMessageW(hwnd, WM_SETREDRAW, FALSE, 0);
+        SendMessageW(hwnd, LVM_SCROLL, 0, topOf(keep) - keepY);
+    }
+
+    for (int i = 0; i < count; i++)
+    {
+        g_thumbRowKeys[i] = ThumbKeyOf(items[i], *run);
+        int image = 0;
+        if (const HBITMAP* cached = g_thumbCache.Get(g_thumbRowKeys[i]))
+        {
+            image = ImageList_Add(g_thumbImageList, *cached, nullptr);
+            if (image > 0) g_thumbShownKeys[i] = g_thumbRowKeys[i];
+        }
+        else if (GridRowVisible(hwnd, i, client))
+        {
+            LVITEMW was = {};
+            was.mask = LVIF_IMAGE;
+            was.iItem = i;
+            SendMessageW(hwnd, LVM_GETITEMW, 0, (LPARAM)&was);
+            if (HBITMAP tmp = was.iImage > 0 ? StretchThumb(old, was.iImage, next, run->bk) : nullptr)
+            {
+                image = ImageList_Add(g_thumbImageList, tmp, nullptr);
+                DeleteObject(tmp);
+            }
+        }
+        LVITEMW lvi = {};
+        lvi.mask = LVIF_IMAGE;
+        lvi.iItem = i;
+        lvi.iImage = std::max(0, image);
+        SendMessageW(hwnd, LVM_SETITEMW, 0, (LPARAM)&lvi);
+    }
+    if (old) ImageList_Destroy(old);
+    SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
+    RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME);
+
+    if (g_gridZoomTimer) KillTimer(nullptr, g_gridZoomTimer);
+    g_gridZoomTimer = SetTimer(nullptr, 0, kGridZoomSettleMs, OnGridZoomSettled);
+}
+
+// 速く回した分は 1 回にまとめる（WM_TIMER は、溜まっているホイールの後に届く）
+static int g_gridZoomSteps = 0;
+static POINT g_gridZoomPt = {};
+static UINT_PTR g_gridZoomApplyTimer = 0;
+
+void GridViewZoom(int steps, POINT screenPt)
+{
+    g_gridZoomSteps += steps;
+    g_gridZoomPt = screenPt;
+    if (g_gridZoomApplyTimer) return;
+    g_gridZoomApplyTimer = SetTimer(nullptr, 0, USER_TIMER_MINIMUM, [](HWND, UINT, UINT_PTR id, DWORD) {
+        KillTimer(nullptr, id);
+        g_gridZoomApplyTimer = 0;
+        const int n = g_gridZoomSteps;
+        g_gridZoomSteps = 0;
+        ApplyGridZoom(n, g_gridZoomPt);
+    });
 }
 
 void RebuildGridForTheme()
@@ -1296,6 +1506,7 @@ void SwitchToListView()
     // サムネイル作りをやめる（終わるのを待たない）
     StopThumbRun();
     g_thumbRowKeys.clear();
+    g_thumbShownKeys.clear();
 
     g_isGridMode = false;
 
