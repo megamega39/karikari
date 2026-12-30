@@ -267,11 +267,36 @@ static void SetTreeItemMissing(HWND hwnd, HTREEITEM hItem, bool missing)
     SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
 }
 
+// 書庫の中の行（小文字の場所 → 直下のフォルダと書庫）。開いたことのある書庫の分だけを、終わるまで覚える
+static std::unordered_map<std::wstring, std::vector<TreeSortItem>> g_archiveRows;
+
+static const std::vector<TreeSortItem>* ArchiveRowsOf(const std::wstring& path)
+{
+    const auto it = g_archiveRows.find(ToLowerW(path));
+    return it == g_archiveRows.end() ? nullptr : &it->second;
+}
+
+// ツリーの行のパス（本棚の印を外した物）
+static std::wstring RealTreePath(HTREEITEM h)
+{
+    std::wstring p = GetTreeItemPath(h);
+    return p.compare(0, 5, L"ITEM:") == 0 ? p.substr(5) : p;
+}
+
+// 書庫か、書庫の中のフォルダの行。▶ は中身を知っている時だけ
+static HTREEITEM InsertArchiveRow(HWND hwnd, HTREEITEM hParent, const std::wstring& name, const std::wstring& path, bool isDir)
+{
+    const int icon = isDir && g_genericFolderIcon >= 0 ? g_genericFolderIcon : GetIconIndex(path, false, true);
+    const int iconOpen = isDir && g_genericFolderIconOpen >= 0 ? g_genericFolderIconOpen : icon;
+    return InsertTreeItemWithIcon(hwnd, hParent, name, path, ArchiveRowsOf(path) != nullptr, icon, iconOpen);
+}
+
 static void InsertFavorite(HWND hwnd, const std::wstring& fav)
 {
     const PathInfo info = GetPathInfo(fav);
     const std::wstring name = fav.substr(fav.find_last_of(L'\\') + 1);
-    HTREEITEM h = InsertTreeItem(hwnd, g_hFavoritesRoot, name, fav, info.isDir, true);
+    HTREEITEM h = !info.isDir && ArchiveRowsOf(fav) ? InsertArchiveRow(hwnd, g_hFavoritesRoot, name, fav, false)
+        : InsertTreeItem(hwnd, g_hFavoritesRoot, name, fav, info.isDir, true);
     if (!info.exists) SetTreeItemMissing(hwnd, h, true);
 }
 
@@ -664,6 +689,7 @@ static bool ListTreeChildren(const std::wstring& parentPath, std::vector<TreeSor
 static bool ReadTreeChildren(const std::wstring& parentPath, std::vector<TreeSortItem>& out)
 {
     const bool remember = g_preFilterShapeValid;
+    if (const auto* rows = ArchiveRowsOf(parentPath)) { out = *rows; return true; } // 書庫の中
     const std::wstring key = ToLowerW(parentPath);
     if (auto it = g_shares.find(key); it != g_shares.end()) { out = it->second; return true; }
     if (remember)
@@ -683,7 +709,8 @@ static void FillTreeChildren(HWND hwnd, HTREEITEM hItem, std::vector<TreeSortIte
         return CompareTreeItems(a, b) < 0;
     });
     for (auto& si : sortItems)
-        InsertTreeItem(hwnd, hItem, si.name, si.path, si.isDir, true);
+        if (!si.isDir || si.path.find(kArchiveSep) != std::wstring::npos) InsertArchiveRow(hwnd, hItem, si.name, si.path, si.isDir);
+        else InsertTreeItem(hwnd, hItem, si.name, si.path, true, true);
 }
 
 void ExpandTreeNode(HTREEITEM hItem)
@@ -699,7 +726,8 @@ void ExpandTreeNode(HTREEITEM hItem)
     if (nodePath.substr(0, 4) == L"CAT:" || nodePath == L"BOOKSHELF_ROOT") return;
     if (nodePath == L"NETWORK_ROOT") FillNetworkRoot();
     if (IsNetworkTag(nodePath)) return;
-    if (nodePath.size() > 5 && nodePath.substr(0, 5) == L"ITEM:")
+    const bool archiveRow = ArchiveRowsOf(RealTreePath(hItem)) != nullptr; // 本棚の書庫は印（ITEM:）を残す（右クリックなどが見る）
+    if (!archiveRow && nodePath.size() > 5 && nodePath.substr(0, 5) == L"ITEM:")
     {
         // ITEM:タグの実パスがフォルダなら、lParamを実パスに書き換えて通常展開
         std::wstring realPath = nodePath.substr(5);
@@ -731,7 +759,7 @@ void ExpandTreeNode(HTREEITEM hItem)
         SendMessageW(hwnd, TVM_DELETEITEM, 0, (LPARAM)hChild);
     }
 
-    std::wstring parentPath = GetTreeItemPath(hItem);
+    std::wstring parentPath = RealTreePath(hItem);
     if (parentPath.empty()) return;
 
     // 列挙結果を一旦収集してからソート
@@ -787,7 +815,7 @@ void ExpandTreeNodeAsync(HTREEITEM hItem)
     const bool unc = IsUncPath(realPath);
     const bool here = g_preFilterShapeValid ? !unc || g_app.isRevealing : g_syncTreeExpand > 0 && !unc;
     if (realPath.size() < 2 || nodePath.compare(0, 4, L"CAT:") == 0 || nodePath == L"BOOKSHELF_ROOT" || IsNetworkTag(nodePath)
-        || here || !IsSlowPath(realPath) || g_shares.count(ToLowerW(realPath)))
+        || here || ArchiveRowsOf(realPath) || !IsSlowPath(realPath) || g_shares.count(ToLowerW(realPath)))
     {
         ExpandTreeNode(hItem);
         return;
@@ -1185,7 +1213,10 @@ static void ResortNodeRecursive(HWND hwnd, HTREEITEM hParent)
         const LPARAM data = TreeItemData(hwnd, h);
         if (!data) continue; // ダミーノード
         const std::wstring path = (const wchar_t*)data;
-        items.emplace_back(MakeSortItem(PathFindFileNameW(path.c_str()), path, true), data);
+        if (path.find(kArchiveSep) != std::wstring::npos) // 書庫の中の物はディスクで調べられない。名前順にする
+            items.emplace_back(TreeSortItem{ ArchivePlaceName(path), path, path.back() == L'\\', {}, 0 }, data);
+        else
+            items.emplace_back(MakeSortItem(PathFindFileNameW(path.c_str()), path, true), data);
     }
     if (items.size() >= 2 && !fixedOrder)
     {
@@ -1554,7 +1585,7 @@ static void ShowShelfTree(int mode)
             const bool isDir = infos[ii].isDir;
             int itemIcon = isDir ? folderIcon : GetIconIndex(item.path, false, true);
             int itemIconOpen = isDir ? folderIconOpen : itemIcon;
-            HTREEITEM hItem = InsertTreeItemWithIcon(hwnd, hCat, item.name, itemTag, isDir, itemIcon, itemIconOpen);
+            HTREEITEM hItem = InsertTreeItemWithIcon(hwnd, hCat, item.name, itemTag, isDir || ArchiveRowsOf(item.path), itemIcon, itemIconOpen);
             if (!infos[ii].exists) SetTreeItemMissing(hwnd, hItem, true);
             if (filtering && TreeFilterMatches(item.name)) SetTreeItemBold(hwnd, hItem);
         }
@@ -1646,7 +1677,7 @@ void UpdateTreePathInfo(const std::vector<std::wstring>& paths)
         TVITEMW tvi = {};
         tvi.mask = TVIF_CHILDREN | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
         tvi.hItem = h;
-        tvi.cChildren = info.isDir ? 1 : 0;
+        tvi.cChildren = info.isDir || ArchiveRowsOf(RealTreePath(h)) ? 1 : 0;
         tvi.iImage = info.isDir && g_genericFolderIcon >= 0 ? g_genericFolderIcon : GetIconIndex(path, false, true);
         tvi.iSelectedImage = info.isDir && g_genericFolderIconOpen >= 0 ? g_genericFolderIconOpen : tvi.iImage;
         SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
@@ -2407,11 +2438,109 @@ void RemoveTreeItemByPath(const std::wstring& path)
     }
 }
 
+// 行を開いて子を出す（▶ の知らせは、一度開いた行では来ないので、先に子を入れる）
+static void OpenRowHere(HWND hwnd, HTREEITEM h)
+{
+    ExpandTreeNode(h);
+    SendMessageW(hwnd, TVM_EXPAND, TVE_EXPAND, (LPARAM)h);
+}
+
+// 外の書庫の行から、書庫の中の場所 target の行まで開いてたどる。行の無い所（飛ばしたフォルダなど）なら、その手前まで
+static HTREEITEM DescendArchiveRows(HWND hwnd, HTREEITEM h, const std::wstring& target)
+{
+    for (int depth = 0; depth < 50 && IsInsideArchiveRow(target, RealTreePath(h)) && ArchiveRowsOf(RealTreePath(h)); depth++)
+    {
+        OpenRowHere(hwnd, h);
+        HTREEITEM c = FirstTreeChild(hwnd, h);
+        for (; c; c = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)c))
+        {
+            const std::wstring p = RealTreePath(c);
+            if (_wcsicmp(p.c_str(), target.c_str()) == 0) return c;
+            if (IsInsideArchiveRow(target, p)) break;
+        }
+        if (!c) break;
+        h = c;
+    }
+    return h;
+}
+
+void TreeSetArchiveRows(const std::wstring& archivePath, const ArchiveTreeRows& rows)
+{
+    const std::wstring arc = ToLowerW(archivePath);
+    std::unordered_map<std::wstring, std::vector<TreeSortItem>> now;
+    for (auto& [dir, children] : rows)
+    {
+        auto& list = now[dir.empty() ? arc : arc + kArchiveSep + dir];
+        for (auto& c : children) list.push_back({ c.name, archivePath + kArchiveSep + c.path, c.isDir, {}, 0 });
+    }
+
+    // 前に覚えた、この書庫の行（中の書庫の分は、その書庫を開いた時の物なので触らない）
+    std::unordered_map<std::wstring, std::vector<TreeSortItem>> old;
+    for (auto it = g_archiveRows.begin(); it != g_archiveRows.end();)
+    {
+        const bool mine = it->first == arc || (it->first.back() == L'\\' && ArchiveOfPlace(it->first) == arc);
+        if (mine) { old.insert(*it); it = g_archiveRows.erase(it); }
+        else ++it;
+    }
+    const bool same = old.size() == now.size() && std::all_of(now.begin(), now.end(), [&](auto& n) {
+        const auto o = old.find(n.first);
+        return o != old.end() && std::equal(n.second.begin(), n.second.end(), o->second.begin(), o->second.end(),
+            [](const TreeSortItem& a, const TreeSortItem& b) { return a.path == b.path; });
+    });
+    for (auto& n : now) g_archiveRows.insert(std::move(n));
+
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (!hwnd || same) return; // 出ている行は、入れた時に ▶ が付いている
+
+    // 出ている行（お気に入り・ドライブの下・棚など、同じ書庫が何か所かにあることがある）
+    std::vector<HTREEITEM> found, stack = { (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_ROOT, 0) };
+    while (!stack.empty())
+    {
+        HTREEITEM h = stack.back();
+        stack.pop_back();
+        for (; h; h = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_NEXT, (LPARAM)h))
+        {
+            if (ToLowerW(RealTreePath(h)) == arc) found.push_back(h);
+            else if (HTREEITEM c = FirstTreeChild(hwnd, h)) stack.push_back(c);
+        }
+    }
+    const bool wasRevealing = g_app.isRevealing;
+    g_app.isRevealing = true; // 中の行を消して選択が動いても、開き直さない
+    for (HTREEITEM h : found)
+    {
+        if (FirstTreeChild(hwnd, h)) SendMessageW(hwnd, TVM_EXPAND, TVE_COLLAPSE | TVE_COLLAPSERESET, (LPARAM)h);
+        TVITEMW tvi = {};
+        tvi.mask = TVIF_CHILDREN;
+        tvi.hItem = h;
+        tvi.cChildren = ArchiveRowsOf(archivePath) ? 1 : 0;
+        SendMessageW(hwnd, TVM_SETITEMW, 0, (LPARAM)&tvi);
+    }
+    g_app.isRevealing = wasRevealing;
+}
+
+void TreeOpenArchiveRow(const std::wstring& place)
+{
+    HWND hwnd = g_app.wnd.hwndTree;
+    if (!hwnd || IsListTreeMode(g_treeMode) || !ArchiveRowsOf(place)) return;
+    HTREEITEM sel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
+    if (sel && _wcsicmp(RealTreePath(sel).c_str(), place.c_str()) == 0) OpenRowHere(hwnd, sel);
+}
+
+std::wstring TreeOuterOfOpenPlace(HTREEITEM hItem)
+{
+    const std::wstring path = RealTreePath(hItem);
+    return g_app.nav.inArchiveMode && ArchiveRowsOf(path) && IsInsideArchiveRow(g_app.nav.currentArchive, path) ? path : std::wstring();
+}
+
 void SelectTreePath(const std::wstring& target)
 {
-    const std::wstring path = OuterArchivePath(target); // ツリーに書庫の中は出さないので、外の書庫を選ぶ
+    const std::wstring path = OuterArchivePath(target); // まず外の書庫の行を探し、その下は DescendArchiveRows でたどる
     HWND hwnd = g_app.wnd.hwndTree;
     if (!hwnd || path.empty()) return;
+    // 書庫の中の行を押して開いた時。同じ書庫が別の棚やお気に入りにもあると、そちらへ選択が移ってしまうので、そのままにする
+    if (path.size() != target.size())
+        if (HTREEITEM sel = (HTREEITEM)SendMessageW(hwnd, TVM_GETNEXTITEM, TVGN_CARET, 0);
+            sel && _wcsicmp(RealTreePath(sel).c_str(), target.c_str()) == 0) return;
     g_revealPath.clear();
 
     g_app.isRevealing = true;
@@ -2496,6 +2625,7 @@ bookshelf_found:
                 if (!hChild) break;
                 hBestMatch = hChild;
             }
+            hBestMatch = DescendArchiveRows(hwnd, hBestMatch, target);
             SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);
 
             SendMessageW(hwnd, TVM_SELECTITEM, TVGN_CARET, (LPARAM)hBestMatch);
@@ -2585,6 +2715,7 @@ bookshelf_found:
 
         hBest = hChild;
     }
+    hBest = DescendArchiveRows(hwnd, hBest, target);
 
     // 描画再開してから選択（選択状態を正しく描画するため）
     SendMessageW(hwnd, WM_SETREDRAW, TRUE, 0);

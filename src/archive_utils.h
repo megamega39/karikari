@@ -2,6 +2,7 @@
 #include <string>
 #include <cwctype>
 #include <vector>
+#include <unordered_map>
 #include <unordered_set>
 #include "file_utils.h"
 
@@ -179,6 +180,53 @@ inline std::vector<ArchiveChild> ListArchiveFolder(const std::vector<std::wstrin
         out.push_back(std::move(child));
     }
     return out;
+}
+
+// ツリーで書庫の下に出す行（中のフォルダと書庫だけ）。鍵は NormalizeArchivePath したフォルダ（空は一番上）。
+// 選ぶ物が無い所は入れない: 画像だけの書庫や、フォルダ1つに画像を包んだだけの書庫は空になる。
+// 書庫が無くてフォルダが1つだけの段は飛ばし、その中身を直接出す
+using ArchiveTreeRows = std::unordered_map<std::wstring, std::vector<ArchiveChild>>;
+template <class Show>
+inline ArchiveTreeRows BuildArchiveTreeRows(const std::vector<std::wstring>& entries, Show show)
+{
+    ArchiveTreeRows all; // フォルダ → 直下のフォルダと書庫（飛ばす前）。項目を1回たどるだけで作る
+    std::unordered_set<std::wstring> seen;
+    for (size_t i = 0; i < entries.size(); i++)
+    {
+        if (IsMacResourceEntry(entries[i]) || !show(entries[i])) continue;
+        std::wstring path = entries[i];
+        for (auto& c : path) if (c == L'/') c = L'\\';
+        const std::wstring key = NormalizeArchivePath(path);
+        size_t start = 0;
+        for (size_t pos = path.find(L'\\'); pos != std::wstring::npos; start = pos + 1, pos = path.find(L'\\', start))
+            if (pos > start && seen.insert(key.substr(0, pos + 1)).second)
+                all[key.substr(0, start)].push_back({ path.substr(start, pos - start), path.substr(0, pos + 1), true, i });
+        if (start < path.size() && IsArchiveFileCheck(path) && seen.insert(key).second)
+            all[key.substr(0, start)].push_back({ path.substr(start), path, false, i });
+    }
+
+    ArchiveTreeRows out;
+    std::vector<std::wstring> todo = { L"" };
+    while (!todo.empty())
+    {
+        const std::wstring dir = todo.back();
+        todo.pop_back();
+        auto it = all.find(dir);
+        while (it != all.end() && it->second.size() == 1 && it->second[0].isDir)
+            it = all.find(NormalizeArchivePath(it->second[0].path));
+        if (it == all.end()) continue;
+        out[dir] = it->second;
+        for (auto& c : it->second)
+            if (c.isDir) todo.push_back(NormalizeArchivePath(c.path));
+    }
+    return out;
+}
+
+// 場所 target が、ツリーの行 row（書庫か中のフォルダ）の中にあるか（row そのものは含めない）
+inline bool IsInsideArchiveRow(const std::wstring& target, const std::wstring& row)
+{
+    if (row.empty() || target.size() <= row.size() || _wcsnicmp(target.c_str(), row.c_str(), row.size()) != 0) return false;
+    return target[row.size()] == kArchiveSep || (row.back() == L'\\' && row.find(kArchiveSep) != std::wstring::npos);
 }
 
 // 旧版の書庫一覧キャッシュのファイル名（arc_cache_<16進数>.dat）か

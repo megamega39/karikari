@@ -61,6 +61,16 @@ static bool HasInnerArchive(const std::vector<ArchiveEntryRef>& entries)
         return IsArchiveFile(e.path) && !IsMacResourceEntry(e.path); });
 }
 
+// ツリーで書庫の下に出す行。EPUB の中は本の部品なので出さない
+static ArchiveTreeRows TreeRowsOf(const std::wstring& archivePath, const std::vector<ArchiveEntryRef>& entries)
+{
+    if (IsEpubFileCheck(archivePath)) return {};
+    std::vector<std::wstring> paths;
+    paths.reserve(entries.size());
+    for (auto& e : entries) paths.push_back(e.path);
+    return BuildArchiveTreeRows(paths, IsViewableFile);
+}
+
 // 書庫の中のパスを一覧の形にする。画像と動画だけの書庫は、全ページをつなげて並べる。
 // 中に書庫がある書庫は、place（書庫か、中のフォルダ）の直下のフォルダ・書庫・画像・動画を並べる。
 // resumePath がこの書庫のページなら、そのページのあるフォルダを見せる
@@ -139,6 +149,7 @@ static bool LoadArchiveToList(const std::wstring& archivePath)
         PopulateListView();
         return true;
     }
+    TreeSetArchiveRows(archivePath, TreeRowsOf(archivePath, entryRefs));
     ArchiveListing listing = ListArchivePlace(archivePath, entryRefs, L"");
     UpdateList([&] { SetListItems(std::move(listing.items), newPlace); });
     return true;
@@ -373,6 +384,7 @@ static void SubmitArchiveLoad(ArchiveLoadResult* resultPtr)
         result->place = listing.place;
         result->folders = listing.folders;
         result->fileItems = std::move(listing.items);
+        result->treeRows = TreeRowsOf(ArchiveOfPlace(place), entryRefs);
 
         // 中の書庫なら、↑↓で移る先（同じフォルダにある中の書庫）も調べておく
         if (IsInnerArchivePlace(place) && ArchiveOfPlace(place) == place)
@@ -1446,6 +1458,8 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
     if (_wcsicmp(g_app.nav.currentArchive.c_str(), result->archivePath.c_str()) != 0)
         return;
 
+    if (result->opened) TreeSetArchiveRows(ArchiveOfPlace(result->archivePath), result->treeRows);
+
     if (result->reload)
     {
         // F5: その場で開き直していた時（LoadArchiveToList）と同じく、一覧だけ差し替える。表示中のページは保つ
@@ -1528,7 +1542,8 @@ void ApplyArchiveLoadResult(ArchiveLoadResult* result)
 
     if (GetTreeMode() != 2 && ArchiveOfPlace(result->archivePath) == result->archivePath) HistoryAdd(result->archivePath); // 中のフォルダは残さない
     if ((GetTreeMode() == 0 || GetTreeMode() == 1) && result->opts.syncTreeSelection)
-        SelectTreePath(result->archivePath);
+        SelectTreePath(result->place); // 中のフォルダ・書庫なら、その行
+    TreeOpenArchiveRow(result->place); // 開いた書庫の下に、中のフォルダと書庫を出す
 }
 
 // === 戻る/進む履歴の永続化 ===

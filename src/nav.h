@@ -1,5 +1,6 @@
 #pragma once
 #include "app.h"
+#include "archive_utils.h"
 #include "archive.h"
 
 // path は値で受け取る。一覧や履歴の要素を渡されても、処理中にそれらを作り直すため（参照だと解放済みになる）
@@ -47,6 +48,7 @@ struct ArchiveLoadResult {
     bool opened = false;  // 書庫は開けたか（開けたのに一覧が空なら、見られる物が無い）
     ArchiveOpenError error = ArchiveOpenError::None;
     int navGeneration = 0; // 頼んだ時の移動の番号（中の書庫の取り出しを、ほかの場所へ移ったらやめるため）
+    ArchiveTreeRows treeRows;       // ツリーで書庫の下に出すフォルダと書庫
     std::vector<FileItem> siblings; // 中の書庫なら、同じフォルダにある中の書庫（↑↓で移る先）
 };
 

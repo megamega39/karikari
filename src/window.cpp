@@ -152,6 +152,17 @@ static void ShowOverlayToolbar(bool show)
     }
 }
 static std::wstring g_pendingTreePath;
+// 選んである行を押した時、それが今見ている場所を中に持つ書庫ならその場所。違えば空
+static std::wstring TreeClickedOuterPlace()
+{
+    POINT pt; GetCursorPos(&pt);
+    ScreenToClient(g_app.wnd.hwndTree, &pt);
+    TVHITTESTINFO ht = {}; ht.pt = pt;
+    HTREEITEM hit = (HTREEITEM)SendMessageW(g_app.wnd.hwndTree, TVM_HITTEST, 0, (LPARAM)&ht);
+    if (!hit || !(ht.flags & TVHT_ONITEM) || hit != TreeView_GetSelection(g_app.wnd.hwndTree)) return L"";
+    return TreeOuterOfOpenPlace(hit);
+}
+
 HTREEITEM g_treeRClickItem = nullptr; // 右クリックしたツリーアイテム
 bool g_treeEditAllowed = false; // プログラムからのラベル編集のみ許可
 
@@ -1634,6 +1645,15 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
         }
         else if (pnm->code == TVN_SELCHANGEDW)
         {
+            // 書庫の行を閉じると、中で選んでいた行から書庫の行へ選択が移る。人が書庫を選んだのではないので、見ている物はそのまま
+            // （開き直すと、閉じた行もまた開いてしまう）
+            {
+                auto pnmtv = (LPNMTREEVIEWW)pnm;
+                const auto* was = (const wchar_t*)pnmtv->itemOld.lParam;
+                std::wstring now = GetTreeItemPath(pnmtv->itemNew.hItem);
+                if (now.compare(0, 5, L"ITEM:") == 0) now = now.substr(5);
+                if (pnmtv->action != TVC_BYMOUSE && pnmtv->action != TVC_BYKEYBOARD && was && IsInsideArchiveRow(was, now)) return;
+            }
             if (GetTreeMode() == 0) OnTreeSelectionForDeep(); // 深い絞り込みの案内（探す範囲）を選んだ行に合わせる
             if (!g_app.isRevealing)
             {
@@ -1679,6 +1699,10 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                 }
             }
         }
+        else if (pnm->code == NM_CLICK && !TreeClickedOuterPlace().empty())
+        {
+            NavigateTo(TreeClickedOuterPlace()); // 中を見ている書庫の行（選択はもうある）を押した時: その書庫へ戻る
+        }
         else if ((pnm->code == NM_CLICK && NetworkAddRowUnderCursor())
                  || (pnm->code == NM_RETURN && GetTreeItemPath(TreeView_GetSelection(g_app.wnd.hwndTree)) == L"NETWORK_ADD"))
         {
@@ -1715,7 +1739,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
                     // 書庫: 開いていない（「見つかりません」の後など）なら開く。無ければ NavigateTo が知らせる。
                     // 開いている書庫は、消えた・動いた時だけ知らせる（有れば開き直さない。HDD・ネットワーク上は止まらないよう見ない）
                     const bool isOpen = g_app.nav.inArchiveMode && _wcsicmp(tag.c_str(), g_app.nav.currentArchive.c_str()) == 0;
-                    if (!isOpen || (!IsSlowPath(tag) && GetFileAttributesW(tag.c_str()) == INVALID_FILE_ATTRIBUTES))
+                    if (!isOpen || (!IsSlowPath(tag) && GetFileAttributesW(OuterArchivePath(tag).c_str()) == INVALID_FILE_ATTRIBUTES))
                         NavigateTo(tag);
                 }
             }
@@ -1839,6 +1863,7 @@ static void HandleNotify(HWND hwnd, LPNMHDR pnm)
             }
             // 通常ファイル/フォルダ: 特殊フォルダ・ドライブ以外は編集許可
             else if (!tag.empty() && !PathIsRootW(tag.c_str()) && tag != L"BOOKSHELF_ROOT"
+                && tag.find(kArchiveSep) == std::wstring::npos // 書庫の中の物の名前は変えられない
                 && !(tag.size() > 4 && tag.substr(0, 4) == L"CAT:"))
             {
                 // 特殊フォルダチェック

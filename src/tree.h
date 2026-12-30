@@ -1,5 +1,6 @@
 #pragma once
 #include "app.h"
+#include "archive_utils.h"
 
 void InitFolderTree();
 void ExpandTreeNode(HTREEITEM hItem);
@@ -18,6 +19,11 @@ bool NetworkAddRowUnderCursor();          // カーソルが「NAS・共有フ�
 void AddNetworkServer(HWND hwnd);         // 名前を聞いて足し、開く
 void ShowNetworkMenu(HWND hwnd, const std::wstring& path, POINT pt); // 見出し・NAS の右クリック
 void SelectTreePath(const std::wstring& path);
+// 書庫の中のフォルダと書庫を、その書庫の行の下に出す（書庫を開いた時に読んだ中身から。ツリーのために書庫は開かない）
+void TreeSetArchiveRows(const std::wstring& archivePath, const ArchiveTreeRows& rows); // 覚えて、出ている行の ▶ を合わせる
+void TreeOpenArchiveRow(const std::wstring& place); // 選んでいる行がその場所なら、下を開いて見せる
+// 選んである行 hItem が、今見ている場所を中に持つ書庫・フォルダなら、その場所（閉じて選択が上に移った後の、押し直し用）
+std::wstring TreeOuterOfOpenPlace(HTREEITEM hItem);
 void RefreshFavoritesInTree();
 void SaveTreeCaches(); // アプリ終了時にアイコン/サブフォルダキャッシュを保存
 void ShowBookshelfTree();  // 本棚（お気に入り）のみ表示

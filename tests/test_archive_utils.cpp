@@ -222,6 +222,43 @@ TEST(NestedArchiveList, ListsOneLevelOnly) {
     EXPECT_TRUE(ListArchiveFolder(e, L"none\\", show).empty());
 }
 
+// === ツリーで書庫の下に出す行 ===
+
+static bool ShowAll(const std::wstring&) { return true; }
+
+TEST(ArchiveTreeRows, NothingToChoose) {
+    EXPECT_TRUE(BuildArchiveTreeRows({ L"1.jpg", L"2.jpg" }, ShowAll).empty());
+    EXPECT_TRUE(BuildArchiveTreeRows({ L"本/1.jpg", L"本/2.jpg" }, ShowAll).empty());       // フォルダ1つに包んだだけ
+    EXPECT_TRUE(BuildArchiveTreeRows({ L"a/b/1.jpg", L"cover.jpg" }, ShowAll).empty());
+    EXPECT_TRUE(BuildArchiveTreeRows({ L"1.jpg", L"__MACOSX/a/._x.zip" }, ShowAll).empty());
+}
+
+TEST(ArchiveTreeRows, FoldersAndArchives) {
+    const auto rows = BuildArchiveTreeRows({ L"A/1.jpg", L"a/2.jpg", L"b/x.zip", L"b/1.jpg", L"c.rar", L"b/d/1.jpg" }, ShowAll);
+    ASSERT_EQ(rows.count(L""), 1u);
+    const auto& top = rows.at(L"");
+    ASSERT_EQ(top.size(), 3u); // A（大文字小文字だけの違いは同じ物）・b・c.rar
+    EXPECT_EQ(top[0].path, L"A\\"); EXPECT_TRUE(top[0].isDir);
+    EXPECT_EQ(top[2].path, L"c.rar"); EXPECT_FALSE(top[2].isDir);
+    EXPECT_EQ(rows.count(L"a\\"), 0u); // 画像だけのフォルダに ▶ は付けない
+    ASSERT_EQ(rows.at(L"b\\").size(), 2u);
+}
+
+TEST(ArchiveTreeRows, SkipsSingleWrapper) {
+    const auto rows = BuildArchiveTreeRows({ L"本/1章/1.jpg", L"本/2章/1.jpg" }, ShowAll);
+    ASSERT_EQ(rows.at(L"").size(), 2u);
+    EXPECT_EQ(rows.at(L"")[0].path, L"本\\1章\\");
+    EXPECT_EQ(BuildArchiveTreeRows({ L"本/x.zip" }, ShowAll).at(L"")[0].path, L"本\\x.zip");
+}
+
+TEST(ArchiveTreeRows, InsideRow) {
+    EXPECT_TRUE(IsInsideArchiveRow(L"C:\\a.zip|d\\", L"C:\\A.zip"));
+    EXPECT_TRUE(IsInsideArchiveRow(L"C:\\a.zip|d\\b.rar", L"C:\\a.zip|d\\"));
+    EXPECT_FALSE(IsInsideArchiveRow(L"C:\\a.zip", L"C:\\a.zip"));
+    EXPECT_FALSE(IsInsideArchiveRow(L"C:\\x\\a.zip", L"C:\\x\\")); // ディスクのフォルダは別の処理
+    EXPECT_FALSE(IsInsideArchiveRow(L"C:\\a.zip|b.rar2", L"C:\\a.zip|b.rar"));
+}
+
 // === StreamEntryName: 圧縮しただけの入れ物の中身の名前 ===
 TEST(StreamEntryName, CompressedTar) {
     EXPECT_EQ(StreamEntryName(L"book.tar.gz"), L"book.tar");
