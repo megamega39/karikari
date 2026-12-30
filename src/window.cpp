@@ -779,8 +779,9 @@ void LayoutChildren(HWND hwndParent)
         g_treeFilterW = std::max(0, right - g_treeFilterX);
     }
     // ツールバーを画像に重ねるか（動画は帯を取る。mpv の窓の上には重ねない）
-    // 切り離した窓では、設定に関係なく重ねる（画像を窓いっぱいに出し、窓の一番上に寄せた時だけツールバーを出す）
-    g_tbOverlay = CurrentUiVisibility().viewerToolbar && (GetCachedSettings().autoHideViewerToolbar || IsViewerDetached())
+    // 切り離した窓では、専用の設定 detachedToolbarAlways で決める（オフなら画像を窓いっぱいに出し、窓の一番上に寄せた時だけ出す）
+    g_tbOverlay = CurrentUiVisibility().viewerToolbar
+                  && (IsViewerDetached() ? !GetCachedSettings().detachedToolbarAlways : GetCachedSettings().autoHideViewerToolbar)
                   && !g_app.nav.isMediaMode;
     g_navOverlay = CurrentUiVisibility().sideNavOverlay;
     if (!g_tbOverlay) g_tbPeek = false;

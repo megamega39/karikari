@@ -308,6 +308,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"toggle_binding", L"綴じ方向切替",      { K('B') });
     Add(L"fullscreen",     L"全画面切替",        { K(VK_F11), M(MouseCode::DoubleClick) });
     Add(L"detach_viewer",  L"ビューアーを切り離す・戻す", {});
+    Add(L"detached_toolbar", L"切り離した窓のツールバーを常に表示", {});
     // ズーム
     Add(L"zoom_in",        L"拡大",              { K(VK_OEM_PLUS, true), K(VK_ADD, true) });
     Add(L"zoom_out",       L"縮小",              { K(VK_OEM_MINUS, true), K(VK_SUBTRACT, true) });

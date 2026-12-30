@@ -381,6 +381,7 @@ static void LoadJa()
         {L"settings.showaddress",   L"アドレスバーを表示"},
         {L"settings.showstatus",    L"ステータスバーを表示"},
         {L"settings.autohidetoolbar", L"ビューアーのツールバーは、カーソルを合わせた時だけ出す"},
+        {L"settings.detachedtoolbar", L"切り離した窓でもツールバーを常に表示する"},
         {L"settings.simplehidesidenav", L"シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す"},
         {L"settings.simplehidesidenav.note", L"窓の一番上にカーソルを寄せると、列を画像の上に出します"},
         {L"settings.pagegauge",       L"ビューアーの下にカーソルを寄せるとページゲージを出す"},
@@ -535,7 +536,7 @@ static void LoadJa()
             L"  ・PDF、動画、動く画像、透明な所のある画像、約 420 万画素を超える画像には効きません。設定の「{settings.tab.shortcuts}」でキーを割り当てると、オンとオフを見比べられます\r\n"
             L"\r\n"
             L"■ ビューアーを切り離す・戻す\r\n"
-            L"  ・ビューアーツールバーの右端のボタンで、ビューアーを別のウィンドウに切り離せます。切り離したウィンドウを閉じると元に戻ります。切り離したウィンドウでは、ツールバーは一番上にカーソルを寄せた時だけ出ます\r\n"},
+            L"  ・ビューアーツールバーの右端のボタンで、ビューアーを別のウィンドウに切り離せます。切り離したウィンドウを閉じると元に戻ります。切り離したウィンドウでは、ツールバーは一番上にカーソルを寄せた時だけ出ます。設定の「{settings.display}」の「{settings.detachedtoolbar}」をオンにすると、常に出ます（動画と全画面の時を除く）\r\n"},
         {L"help.text.tree",
             L"■ 4つのモード\r\n"
             L"  ・通常モード: お気に入り、よく使うフォルダ、ドライブが表示されます\r\n"
@@ -984,6 +985,7 @@ static void LoadEn()
         {L"settings.showaddress",   L"Show address bar"},
         {L"settings.showstatus",    L"Show status bar"},
         {L"settings.autohidetoolbar", L"Show the viewer toolbar only when the cursor is over it"},
+        {L"settings.detachedtoolbar", L"Always show the toolbar in the detached viewer window"},
         {L"settings.simplehidesidenav", L"In simple mode, also hide the small button row when the sidebar is hidden"},
         {L"settings.simplehidesidenav.note", L"Move the cursor to the very top of the window to show the row over the image"},
         {L"settings.pagegauge",       L"Show a page gauge when the cursor is at the bottom of the viewer"},
@@ -1138,7 +1140,7 @@ static void LoadEn()
             L"  ・It does not affect PDFs, videos, animated images, images with transparency, or images over about 4.2 megapixels. Assign a key in “{settings.tab.shortcuts}” in the settings to compare on and off\r\n"
             L"\r\n"
             L"■ Detach / attach the viewer\r\n"
-            L"  ・The button at the right end of the viewer toolbar detaches the viewer into its own window. Close that window to put it back. In that window, the toolbar appears only when you move the cursor to the top\r\n"},
+            L"  ・The button at the right end of the viewer toolbar detaches the viewer into its own window. Close that window to put it back. In that window, the toolbar appears only when you move the cursor to the top. Turn on “{settings.detachedtoolbar}” in the “{settings.display}” tab of the settings to keep it visible (except for videos and in full screen)\r\n"},
         {L"help.text.tree",
             L"■ Four Modes\r\n"
             L"  ・Normal Mode: Shows favorites, frequently used folders, and drives\r\n"
@@ -1587,6 +1589,7 @@ static void LoadZhCN()
         {L"settings.showaddress",   L"显示地址栏"},
         {L"settings.showstatus",    L"显示状态栏"},
         {L"settings.autohidetoolbar", L"仅在光标移到查看器工具栏上时显示"},
+        {L"settings.detachedtoolbar", L"在分离的窗口中也始终显示工具栏"},
         {L"settings.simplehidesidenav", L"简洁模式下隐藏侧边栏时，也隐藏上方的小按钮行"},
         {L"settings.simplehidesidenav.note", L"将光标移到窗口最上方时，在图像上显示该行"},
         {L"settings.pagegauge",       L"光标移到查看器底部时显示页面进度条"},
@@ -1741,7 +1744,7 @@ static void LoadZhCN()
             L"  ・对 PDF、视频、动态图片、含透明部分的图片以及超过约 420 万像素的图片无效。在设置的「{settings.tab.shortcuts}」中分配按键，即可对比开和关的效果\r\n"
             L"\r\n"
             L"■ 分离/放回查看器\r\n"
-            L"  ・用查看器工具栏最右侧的按钮，可将查看器分离到单独的窗口。关闭该窗口即可放回。在分离的窗口中，只有将光标移到最上方时才显示工具栏\r\n"},
+            L"  ・用查看器工具栏最右侧的按钮，可将查看器分离到单独的窗口。关闭该窗口即可放回。在分离的窗口中，只有将光标移到最上方时才显示工具栏。在设置的「{settings.display}」中开启「{settings.detachedtoolbar}」后会始终显示（视频和全屏时除外）\r\n"},
         {L"help.text.tree",
             L"■ 四种模式\r\n"
             L"  ・普通模式: 显示收藏夹、常用文件夹和驱动器\r\n"
@@ -2188,6 +2191,7 @@ static void LoadZhTW()
         {L"settings.showaddress",   L"顯示網址列"},
         {L"settings.showstatus",    L"顯示狀態列"},
         {L"settings.autohidetoolbar", L"僅在游標移到檢視器工具列上時顯示"},
+        {L"settings.detachedtoolbar", L"在分離的視窗中也一律顯示工具列"},
         {L"settings.simplehidesidenav", L"簡潔模式下隱藏側邊欄時，也隱藏上方的小按鈕列"},
         {L"settings.simplehidesidenav.note", L"將游標移到視窗最上方時，在圖片上顯示該列"},
         {L"settings.pagegauge",       L"游標移到檢視器底部時顯示頁面進度條"},
@@ -2342,7 +2346,7 @@ static void LoadZhTW()
             L"  ・對 PDF、影片、動態圖片、含透明部分的圖片以及超過約 420 萬像素的圖片無效。在設定的「{settings.tab.shortcuts}」中指定按鍵，即可比較開與關的效果\r\n"
             L"\r\n"
             L"■ 分離/放回檢視器\r\n"
-            L"  ・用檢視器工具列最右側的按鈕，可將檢視器分離到獨立的視窗。關閉該視窗即可放回。在分離的視窗中，只有將游標移到最上方時才顯示工具列\r\n"},
+            L"  ・用檢視器工具列最右側的按鈕，可將檢視器分離到獨立的視窗。關閉該視窗即可放回。在分離的視窗中，只有將游標移到最上方時才顯示工具列。在設定的「{settings.display}」中開啟「{settings.detachedtoolbar}」後會一直顯示（影片和全螢幕時除外）\r\n"},
         {L"help.text.tree",
             L"■ 四種模式\r\n"
             L"  ・一般模式: 顯示我的最愛、常用資料夾和磁碟機\r\n"
@@ -2789,6 +2793,7 @@ static void LoadKo()
         {L"settings.showaddress",   L"주소 표시줄 표시"},
         {L"settings.showstatus",    L"상태 표시줄 표시"},
         {L"settings.autohidetoolbar", L"커서를 올렸을 때만 뷰어 도구 모음 표시"},
+        {L"settings.detachedtoolbar", L"분리한 창에서도 도구 모음을 항상 표시"},
         {L"settings.simplehidesidenav", L"심플 모드에서 사이드바를 숨기면 위쪽의 작은 버튼 줄도 숨기기"},
         {L"settings.simplehidesidenav.note", L"창 맨 위로 커서를 가져가면 이미지 위에 그 줄을 표시합니다"},
         {L"settings.pagegauge",       L"커서를 뷰어 아래쪽으로 가져가면 페이지 게이지 표시"},
@@ -2943,7 +2948,7 @@ static void LoadKo()
             L"  ・PDF, 동영상, 움직이는 이미지, 투명한 부분이 있는 이미지, 약 420만 화소를 넘는 이미지에는 적용되지 않습니다. 설정의 「{settings.tab.shortcuts}」에서 키를 지정하면 켜고 끈 모습을 비교할 수 있습니다\r\n"
             L"\r\n"
             L"■ 뷰어 분리/되돌리기\r\n"
-            L"  ・뷰어 도구 모음 오른쪽 끝의 버튼으로 뷰어를 별도 창으로 분리할 수 있습니다. 그 창을 닫으면 원래대로 돌아갑니다. 분리한 창에서는 커서를 맨 위로 가져갈 때만 도구 모음이 나타납니다\r\n"},
+            L"  ・뷰어 도구 모음 오른쪽 끝의 버튼으로 뷰어를 별도 창으로 분리할 수 있습니다. 그 창을 닫으면 원래대로 돌아갑니다. 분리한 창에서는 커서를 맨 위로 가져갈 때만 도구 모음이 나타납니다. 설정의 「{settings.display}」에서 「{settings.detachedtoolbar}」를 켜면 항상 표시됩니다(동영상과 전체 화면 제외)\r\n"},
         {L"help.text.tree",
             L"■ 네 가지 모드\r\n"
             L"  ・일반 모드: 즐겨찾기, 자주 사용하는 폴더, 드라이브를 표시합니다\r\n"
@@ -3390,6 +3395,7 @@ static void LoadEs()
         {L"settings.showaddress",   L"Mostrar barra de direcciones"},
         {L"settings.showstatus",    L"Mostrar barra de estado"},
         {L"settings.autohidetoolbar", L"Mostrar la barra del visor solo al pasar el cursor"},
+        {L"settings.detachedtoolbar", L"Mostrar siempre la barra en la ventana separada"},
         {L"settings.simplehidesidenav", L"En modo simple, ocultar también la fila de botones pequeños al ocultar la barra lateral"},
         {L"settings.simplehidesidenav.note", L"Lleva el cursor al borde superior de la ventana para mostrar la fila sobre la imagen"},
         {L"settings.pagegauge",       L"Mostrar una barra de páginas al llevar el cursor abajo del visor"},
@@ -3544,7 +3550,7 @@ static void LoadEs()
             L"  ・No afecta a PDF, vídeos, imágenes animadas, imágenes con transparencia ni imágenes de más de unos 4,2 megapíxeles. Asigne una tecla en «{settings.tab.shortcuts}», en la configuración, para comparar\r\n"
             L"\r\n"
             L"■ Separar / devolver el visor\r\n"
-            L"  ・El botón del extremo derecho de la barra del visor separa el visor en su propia ventana. Al cerrar esa ventana vuelve a su sitio. En esa ventana, la barra aparece solo al llevar el cursor arriba\r\n"},
+            L"  ・El botón del extremo derecho de la barra del visor separa el visor en su propia ventana. Al cerrar esa ventana vuelve a su sitio. En esa ventana, la barra aparece solo al llevar el cursor arriba. Active «{settings.detachedtoolbar}» en la pestaña «{settings.display}» de la configuración para mantenerla visible (salvo con vídeos y en pantalla completa)\r\n"},
         {L"help.text.tree",
             L"■ Cuatro modos\r\n"
             L"  ・Modo normal: Muestra favoritos, carpetas frecuentes y unidades\r\n"
@@ -3991,6 +3997,7 @@ static void LoadPtBR()
         {L"settings.showaddress",   L"Mostrar barra de endereço"},
         {L"settings.showstatus",    L"Mostrar barra de status"},
         {L"settings.autohidetoolbar", L"Mostrar a barra do visualizador só ao passar o cursor"},
+        {L"settings.detachedtoolbar", L"Mostrar sempre a barra na janela separada"},
         {L"settings.simplehidesidenav", L"No modo simples, ocultar também a fileira de botões pequenos ao ocultar a barra lateral"},
         {L"settings.simplehidesidenav.note", L"Leve o cursor ao topo da janela para mostrar a fileira sobre a imagem"},
         {L"settings.pagegauge",       L"Mostrar uma barra de páginas ao levar o cursor à parte inferior do visualizador"},
@@ -4145,7 +4152,7 @@ static void LoadPtBR()
             L"  ・Não afeta PDFs, vídeos, imagens animadas, imagens com transparência nem imagens com mais de cerca de 4,2 megapixels. Atribua uma tecla em “{settings.tab.shortcuts}”, nas configurações, para comparar\r\n"
             L"\r\n"
             L"■ Separar / devolver o visualizador\r\n"
-            L"  ・O botão na ponta direita da barra do visualizador separa o visualizador em uma janela própria. Ao fechar essa janela, ele volta. Nessa janela, a barra só aparece ao levar o cursor ao topo\r\n"},
+            L"  ・O botão na ponta direita da barra do visualizador separa o visualizador em uma janela própria. Ao fechar essa janela, ele volta. Nessa janela, a barra só aparece ao levar o cursor ao topo. Ative “{settings.detachedtoolbar}” na aba “{settings.display}” das configurações para mantê-la visível (exceto em vídeos e em tela cheia)\r\n"},
         {L"help.text.tree",
             L"■ Quatro modos\r\n"
             L"  ・Modo normal: Mostra favoritos, pastas frequentes e unidades\r\n"
@@ -4592,6 +4599,7 @@ static void LoadFr()
         {L"settings.showaddress",   L"Afficher la barre d’adresse"},
         {L"settings.showstatus",    L"Afficher la barre d’état"},
         {L"settings.autohidetoolbar", L"Afficher la barre de la visionneuse seulement au survol"},
+        {L"settings.detachedtoolbar", L"Toujours afficher la barre dans la fenêtre détachée"},
         {L"settings.simplehidesidenav", L"En mode simple, masquer aussi la rangée de petits boutons quand la barre latérale est masquée"},
         {L"settings.simplehidesidenav.note", L"Amenez le curseur tout en haut de la fenêtre pour afficher la rangée sur l’image"},
         {L"settings.pagegauge",       L"Afficher une jauge de pages quand le curseur est en bas de la visionneuse"},
@@ -4746,7 +4754,7 @@ static void LoadFr()
             L"  ・Sans effet sur les PDF, les vidéos, les images animées, les images avec transparence et celles de plus d'environ 4,2 mégapixels. Attribuez une touche dans « {settings.tab.shortcuts} » des paramètres pour comparer\r\n"
             L"\r\n"
             L"■ Détacher / rattacher la visionneuse\r\n"
-            L"  ・Le bouton à droite de la barre de la visionneuse la détache dans sa propre fenêtre. Fermez cette fenêtre pour la remettre en place. Dans cette fenêtre, la barre n’apparaît qu’en amenant le curseur en haut\r\n"},
+            L"  ・Le bouton à droite de la barre de la visionneuse la détache dans sa propre fenêtre. Fermez cette fenêtre pour la remettre en place. Dans cette fenêtre, la barre n’apparaît qu’en amenant le curseur en haut. Activez « {settings.detachedtoolbar} » dans l'onglet « {settings.display} » des paramètres pour la garder visible (sauf pour les vidéos et en plein écran)\r\n"},
         {L"help.text.tree",
             L"■ Quatre modes\r\n"
             L"  ・Mode normal : Affiche les favoris, les dossiers fréquents et les lecteurs\r\n"
@@ -5193,6 +5201,7 @@ static void LoadDe()
         {L"settings.showaddress",   L"Adressleiste anzeigen"},
         {L"settings.showstatus",    L"Statusleiste anzeigen"},
         {L"settings.autohidetoolbar", L"Betrachter-Leiste nur beim Darüberfahren anzeigen"},
+        {L"settings.detachedtoolbar", L"Leiste im gelösten Fenster immer anzeigen"},
         {L"settings.simplehidesidenav", L"Im einfachen Modus bei ausgeblendeter Seitenleiste auch die kleine Schaltflächenzeile ausblenden"},
         {L"settings.simplehidesidenav.note", L"Mit dem Mauszeiger an den oberen Fensterrand fahren, um die Zeile über dem Bild anzuzeigen"},
         {L"settings.pagegauge",       L"Seitenleiste anzeigen, wenn der Cursor unten im Betrachter ist"},
@@ -5347,7 +5356,7 @@ static void LoadDe()
             L"  ・Wirkt nicht bei PDFs, Videos, animierten Bildern, Bildern mit Transparenz und Bildern über etwa 4,2 Megapixel. Weisen Sie in den Einstellungen unter „{settings.tab.shortcuts}“ eine Taste zu, um zu vergleichen\r\n"
             L"\r\n"
             L"■ Betrachter lösen / zurückholen\r\n"
-            L"  ・Mit der Schaltfläche ganz rechts in der Betrachter-Leiste lässt sich der Betrachter in ein eigenes Fenster lösen. Schließen Sie das Fenster, um ihn zurückzuholen. In diesem Fenster erscheint die Leiste nur, wenn der Mauszeiger oben ist\r\n"},
+            L"  ・Mit der Schaltfläche ganz rechts in der Betrachter-Leiste lässt sich der Betrachter in ein eigenes Fenster lösen. Schließen Sie das Fenster, um ihn zurückzuholen. In diesem Fenster erscheint die Leiste nur, wenn der Mauszeiger oben ist. Mit „{settings.detachedtoolbar}“ im Reiter „{settings.display}“ der Einstellungen bleibt sie immer sichtbar (außer bei Videos und im Vollbild)\r\n"},
         {L"help.text.tree",
             L"■ Vier Modi\r\n"
             L"  ・Normalmodus: Zeigt Favoriten, häufig verwendete Ordner und Laufwerke\r\n"
@@ -5794,6 +5803,7 @@ static void LoadRu()
         {L"settings.showaddress",   L"Показывать адресную строку"},
         {L"settings.showstatus",    L"Показывать строку состояния"},
         {L"settings.autohidetoolbar", L"Показывать панель просмотра только при наведении"},
+        {L"settings.detachedtoolbar", L"Всегда показывать панель в открепленном окне"},
         {L"settings.simplehidesidenav", L"В простом режиме при скрытой боковой панели скрывать и ряд маленьких кнопок"},
         {L"settings.simplehidesidenav.note", L"Наведите курсор на самый верх окна, чтобы показать ряд поверх изображения"},
         {L"settings.pagegauge",       L"Показывать шкалу страниц при наведении курсора на низ области просмотра"},
@@ -5948,7 +5958,7 @@ static void LoadRu()
             L"  ・Не действует на PDF, видео, анимированные изображения, изображения с прозрачностью и изображения больше примерно 4,2 мегапикселя. Назначьте клавишу на вкладке «{settings.tab.shortcuts}» в настройках, чтобы сравнивать\r\n"
             L"\r\n"
             L"■ Открепить / вернуть просмотр\r\n"
-            L"  ・Кнопка справа на панели просмотра открепляет просмотр в отдельное окно. Закройте это окно, чтобы вернуть его. В этом окне панель появляется, только если навести курсор на верх\r\n"},
+            L"  ・Кнопка справа на панели просмотра открепляет просмотр в отдельное окно. Закройте это окно, чтобы вернуть его. В этом окне панель появляется, только если навести курсор на верх. Чтобы панель была видна всегда, включите «{settings.detachedtoolbar}» на вкладке «{settings.display}» в настройках (кроме видео и полноэкранного режима)\r\n"},
         {L"help.text.tree",
             L"■ Четыре режима\r\n"
             L"  ・Обычный режим: Показывает избранное, часто используемые папки и диски\r\n"
@@ -6395,6 +6405,7 @@ static void LoadVi()
         {L"settings.showaddress",   L"Hiện thanh địa chỉ"},
         {L"settings.showstatus",    L"Hiện thanh trạng thái"},
         {L"settings.autohidetoolbar", L"Chỉ hiện thanh công cụ trình xem khi đưa con trỏ tới"},
+        {L"settings.detachedtoolbar", L"Luôn hiện thanh công cụ trong cửa sổ đã tách"},
         {L"settings.simplehidesidenav", L"Ở chế độ đơn giản, khi ẩn thanh bên thì ẩn luôn hàng nút nhỏ phía trên"},
         {L"settings.simplehidesidenav.note", L"Đưa con trỏ lên mép trên cùng của cửa sổ để hiện hàng nút trên ảnh"},
         {L"settings.pagegauge",       L"Hiện thanh trang khi đưa con trỏ xuống dưới trình xem"},
@@ -6549,7 +6560,7 @@ static void LoadVi()
             L"  ・Không có tác dụng với PDF, video, ảnh động, ảnh có phần trong suốt và ảnh trên khoảng 4,2 megapixel. Gán phím ở thẻ “{settings.tab.shortcuts}” của cài đặt để so sánh khi bật và tắt\r\n"
             L"\r\n"
             L"■ Tách / gắn lại trình xem\r\n"
-            L"  ・Nút ở đầu phải thanh công cụ trình xem tách trình xem ra cửa sổ riêng. Đóng cửa sổ đó để gắn lại. Trong cửa sổ đó, thanh công cụ chỉ hiện khi đưa con trỏ lên trên cùng\r\n"},
+            L"  ・Nút ở đầu phải thanh công cụ trình xem tách trình xem ra cửa sổ riêng. Đóng cửa sổ đó để gắn lại. Trong cửa sổ đó, thanh công cụ chỉ hiện khi đưa con trỏ lên trên cùng. Bật “{settings.detachedtoolbar}” ở thẻ “{settings.display}” của cài đặt để thanh luôn hiện (trừ khi xem video và toàn màn hình)\r\n"},
         {L"help.text.tree",
             L"■ Bốn chế độ\r\n"
             L"  ・Chế độ bình thường: Hiển thị mục yêu thích, thư mục thường dùng và ổ đĩa\r\n"
@@ -6996,6 +7007,7 @@ static void LoadTh()
         {L"settings.showaddress",   L"แสดงแถบที่อยู่"},
         {L"settings.showstatus",    L"แสดงแถบสถานะ"},
         {L"settings.autohidetoolbar", L"แสดงแถบเครื่องมือของตัวแสดงภาพเฉพาะเมื่อชี้เคอร์เซอร์"},
+        {L"settings.detachedtoolbar", L"แสดงแถบเครื่องมือตลอดเวลาในหน้าต่างที่แยกออกมา"},
         {L"settings.simplehidesidenav", L"ในโหมดเรียบง่าย เมื่อซ่อนแถบด้านข้าง ให้ซ่อนแถวปุ่มเล็กด้านบนด้วย"},
         {L"settings.simplehidesidenav.note", L"เลื่อนเคอร์เซอร์ไปที่ขอบบนสุดของหน้าต่างเพื่อแสดงแถวปุ่มบนภาพ"},
         {L"settings.pagegauge",       L"แสดงแถบหน้าเมื่อเลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพ"},
@@ -7150,7 +7162,7 @@ static void LoadTh()
             L"  ・ไม่มีผลกับ PDF วิดีโอ ภาพเคลื่อนไหว ภาพที่มีส่วนโปร่งใส และภาพที่เกินประมาณ 4.2 ล้านพิกเซล กำหนดปุ่มในแท็บ “{settings.tab.shortcuts}” ของการตั้งค่าเพื่อเปรียบเทียบตอนเปิดและปิด\r\n"
             L"\r\n"
             L"■ แยก / นำกลับตัวแสดงภาพ\r\n"
-            L"  ・ปุ่มด้านขวาสุดของแถบเครื่องมือตัวแสดงภาพจะแยกตัวแสดงภาพออกเป็นหน้าต่างของตัวเอง ปิดหน้าต่างนั้นเพื่อนำกลับ ในหน้าต่างนั้น แถบเครื่องมือจะแสดงเมื่อเลื่อนเคอร์เซอร์ไปด้านบนสุดเท่านั้น\r\n"},
+            L"  ・ปุ่มด้านขวาสุดของแถบเครื่องมือตัวแสดงภาพจะแยกตัวแสดงภาพออกเป็นหน้าต่างของตัวเอง ปิดหน้าต่างนั้นเพื่อนำกลับ ในหน้าต่างนั้น แถบเครื่องมือจะแสดงเมื่อเลื่อนเคอร์เซอร์ไปด้านบนสุดเท่านั้น เปิด “{settings.detachedtoolbar}” ในแท็บ “{settings.display}” ของการตั้งค่าเพื่อให้แสดงตลอดเวลา (ยกเว้นวิดีโอและโหมดเต็มหน้าจอ)\r\n"},
         {L"help.text.tree",
             L"■ สี่โหมด\r\n"
             L"  ・โหมดปกติ: แสดงรายการโปรด, โฟลเดอร์ที่ใช้บ่อย และไดรฟ์\r\n"

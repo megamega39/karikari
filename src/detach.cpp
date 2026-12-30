@@ -174,6 +174,16 @@ void ToggleViewerDetach()
     else Detach(true);
 }
 
+void ViewerDetachToggleToolbar()
+{
+    AppSettings s;
+    LoadSettings(s);
+    s.detachedToolbarAlways = !s.detachedToolbarAlways;
+    SaveSettings(s);
+    InvalidateSettingsCache();
+    if (g_float) LayoutChildren(g_app.wnd.hwndMain);
+}
+
 void ViewerDetachRestore(const AppSettings& s)
 {
     g_floatRect = s.detachedRect;

@@ -159,6 +159,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"simpleHideSideNav", s.simpleHideSideNav);
     JsonGetBool(json, L"detachedViewer", s.detachedViewer);
     JsonGetBool(json, L"detachedMaximized", s.detachedMaximized);
+    JsonGetBool(json, L"detachedToolbarAlways", s.detachedToolbarAlways);
     {
         int dx, dy, dw, dh;
         if (JsonGetInt(json, L"detachedX", dx) && JsonGetInt(json, L"detachedY", dy) &&
@@ -303,6 +304,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"  \"simpleHideSideNav\": " + std::wstring(s.simpleHideSideNav ? L"true" : L"false") + L",\n";
     json += L"  \"detachedViewer\": " + std::wstring(s.detachedViewer ? L"true" : L"false") + L",\n";
     json += L"  \"detachedMaximized\": " + std::wstring(s.detachedMaximized ? L"true" : L"false") + L",\n";
+    json += L"  \"detachedToolbarAlways\": " + std::wstring(s.detachedToolbarAlways ? L"true" : L"false") + L",\n";
     if (!IsRectEmpty(&s.detachedRect))
     {
         json += L"  \"detachedX\": " + std::to_wstring(s.detachedRect.left) + L",\n";
@@ -451,6 +453,7 @@ enum {
     IDC_HIDE_CURSOR = 288,   // 動かさないでいるとカーソルを隠す
     IDC_AI_UPSCALE = 289,    // AI で高画質にする
     IDC_PAGE_GAUGE_ALWAYS = 290, // ページゲージを常に表示する
+    IDC_DETACHED_TOOLBAR = 291,  // 切り離した窓でもツールバーを常に表示する
 };
 
 static HFONT g_dlgFont = nullptr;
@@ -756,6 +759,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"toggle_click_zones") return L"settings.clickzones";
     if (action == L"ai_upscale")      return L"settings.aiupscale";
     if (action == L"page_gauge_always") return L"settings.pagegaugealways";
+    if (action == L"detached_toolbar") return L"settings.detachedtoolbar";
     if (action == L"toggle_binding")  return L"kb.binding";
     if (action == L"rotate_cw")       return L"kb.rotate";
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
@@ -1720,6 +1724,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_SHOW_ADDRESS,  &AppSettings::showAddressBar },
     { IDC_SHOW_STATUS,   &AppSettings::showStatusBar },
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
+    { IDC_DETACHED_TOOLBAR, &AppSettings::detachedToolbarAlways },
     { IDC_SIMPLE_HIDE_SIDENAV, &AppSettings::simpleHideSideNav },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
     { IDC_PAGE_GAUGE_ALWAYS, &AppSettings::pageGaugeAlways },
@@ -2246,6 +2251,7 @@ void ShowSettingsDialog(HWND hwndParent)
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
     Check(IDC_SHOW_STATUS, L"settings.showstatus");
     Check(IDC_AUTOHIDE_TOOLBAR, L"settings.autohidetoolbar");
+    Check(IDC_DETACHED_TOOLBAR, L"settings.detachedtoolbar");
     Check(IDC_SIMPLE_HIDE_SIDENAV, L"settings.simplehidesidenav");
     Note(L"settings.simplehidesidenav.note", true);
     Check(IDC_PAGE_GAUGE, L"settings.pagegauge");

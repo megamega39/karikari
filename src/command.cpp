@@ -762,6 +762,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"stars")          HandleCommand(hwnd, IDM_NAV_STARS);
     else if (action.size() == 6 && action.compare(0, 5, L"rate_") == 0) RateCurrent(action[5] - L'0');
     else if (action == L"detach_viewer")  HandleCommand(hwnd, IDM_VIEW_DETACH);
+    else if (action == L"detached_toolbar") ViewerDetachToggleToolbar();
     else if (action == L"keep_zoom")      HandleCommand(hwnd, IDM_VIEW_KEEP_ZOOM);
     else if (action == L"simple_viewer_toolbar") HandleCommand(hwnd, IDM_NAV_SIMPLE_VIEWER_TB);
     else if (action == L"list_view")      HandleCommand(hwnd, IDM_NAV_LIST);

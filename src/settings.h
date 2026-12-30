@@ -87,6 +87,7 @@ struct AppSettings {
     bool simpleViewerToolbar = false;     // シンプルモードでもビューアーのツールバーを出す
     bool detachedViewer = false;          // ビューアーを別の窓に切り離していた（次に開いた時も切り離す。detach.cpp）
     RECT detachedRect = {};               // 切り離した窓の位置と大きさ（普通の大きさの時。空なら未保存）
+    bool detachedToolbarAlways = false;   // 切り離した窓でも、ツールバーを画像に重ねずに常に出す
     bool detachedMaximized = false;       // 切り離した窓を最大化していた
     bool simpleHideSideNav = true;        // シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す（窓の一番上に寄せると重ねて出す）。初期値はオン（ユーザーの希望）
     bool starRating = true;               // 5 段階の星を使う。オフならツールバーの星・表紙の印・メニューを出さない（★画面と付けた星は残す）
