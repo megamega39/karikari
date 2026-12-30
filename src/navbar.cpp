@@ -4,6 +4,7 @@
 #include "i18n.h"
 #include "utils.h"
 #include "settings.h"
+#include <cmath>
 
 // 一番上の列の大きさ（設定の %）。元の大きさ（100%）の数字に掛けて使う
 static int NavPct() { return GetCachedSettings().navBarScale; }
@@ -40,34 +41,55 @@ static const NavButtonDef kNavButtonsRight[] = {
     { IDM_NAV_HELP,        L"\uE897", L"ヘルプ" },
 };
 
-// 32bitビットマップに正しいアルファ付きテキストを描画するヘルパー
-// 手法: 白テキストを黒背景に描画 → 輝度をアルファに → 目標色でプリマルチプライ
-static void RenderTextToBitmap(HDC hdcMem, HFONT hFont, const wchar_t* text, int textLen,
-                               int cx, int cy, void* pBits, BYTE tR, BYTE tG, BYTE tB)
-{
-    HFONT hOldFont = (HFONT)SelectObject(hdcMem, hFont);
-    memset(pBits, 0, cx * cy * 4);
-    SetBkMode(hdcMem, TRANSPARENT);
-    SetTextColor(hdcMem, RGB(255, 255, 255)); // 白テキスト → 黒背景
-
-    RECT rcText = { 0, 0, cx, cy };
-    DrawTextW(hdcMem, text, textLen, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-
-    // 輝度をアルファに変換、目標色でプリマルチプライ
-    BYTE* pixels = (BYTE*)pBits;
-    for (int i = 0; i < cx * cy; i++)
-    {
-        BYTE alpha = (std::max)({ pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2] });
-        pixels[i * 4 + 0] = (BYTE)(tB * alpha / 255); // B
-        pixels[i * 4 + 1] = (BYTE)(tG * alpha / 255); // G
-        pixels[i * 4 + 2] = (BYTE)(tR * alpha / 255); // R
-        pixels[i * 4 + 3] = alpha;
-    }
-    SelectObject(hdcMem, hOldFont);
-}
-
 static void RenderLetterToBitmap(HDC hdcScreen, const wchar_t* text, int cx, int cy, void* pBits,
                                  BYTE tR, BYTE tG, BYTE tB, int kHeight = 23); // kHeight: 字の高さ
+
+// 本棚の絵（フォントの U+E82D と同じ形）。縦横の直線だけの絵なので、フォントのままだと線がドットの境目に
+// かかって灰色ににじむ（22 ドットでは上の方がつぶれる）。線の外側をドットにそろえ、太さは隣の絵と同じ（端数は薄い線で足す）にする。height: 絵の高さ
+static constexpr wchar_t kBookIcon = L'\uE82D';
+static void RenderBookToBitmap(int cx, int cy, void* pBits, BYTE tR, BYTE tG, BYTE tB, int height)
+{
+    auto at = [height](int v) { return (v * height + 16) / 32; }; // フォントの絵は 32 ドットで線がそろう。その座標から
+    const double t = std::max(1.0, height / 16.0); // フォントの線の太さ
+    const int w = at(24), left = (cx - w) / 2, top = (cy - height) / 2;
+    // 端数の薄い所は、狭いすき間（題名の札の中、本の厚み）と反対の側に出す。すき間が灰色で埋まらないように
+    const double solid = std::floor(t), soft = t - solid;
+    const int shift = soft > 0.25 ? 1 : 0; // 札の外側に薄い線が出る分、上の線から離す
+    const int labelL = at(4), labelT = std::max(2, at(4)) + shift, labelB = std::max(labelT + 3, at(10) + shift);
+    const int cover = std::min(at(28), (int)(height - t - 1)); // 表紙の下の線の下端。その下が本の厚み
+
+    // 角の丸い四角の中か。直線の外側は整数の座標なので、くっきり出る
+    auto inside = [](double x, double y, double l, double tp, double r, double b, double rad) {
+        if (x < l || x >= r || y < tp || y >= b) return false;
+        const double dx = std::max({ l + rad - x, x - (r - rad), 0.0 }), dy = std::max({ tp + rad - y, y - (b - rad), 0.0 });
+        return dx * dx + dy * dy <= rad * rad;
+    };
+    auto frame = [&](double x, double y, double l, double tp, double r, double b, double rad, double in, double out) {
+        return inside(x, y, l - out, tp - out, r + out, b + out, rad + out) &&
+               !inside(x, y, l + in, tp + in, r - in, b - in, std::max(0.0, rad - in));
+    };
+    const double rad = 4.0 * height / 32;
+    auto hit = [&](double x, double y) {
+        if (x < 0 || x >= w || y < 0 || y >= height) return false;
+        if (y >= cover - t && y < cover && x >= solid) return true;                  // 表紙の下
+        if (frame(x, y, labelL, labelT, w - labelL, labelB, 0.75, solid, soft)) return true; // 題名の札
+        if (y >= cover && x >= w / 2.0) return y >= height - t;                  // 厚みの右は開いている
+        return frame(x, y, 0, 0, w, height, rad, t, 0);
+    };
+
+    BYTE* pixels = (BYTE*)pBits;
+    for (int y = 0; y < cy; y++)
+        for (int x = 0; x < cx; x++, pixels += 4)
+        {
+            int n = 0;
+            for (int i = 0; i < 64; i++) n += hit(x - left + (i % 8 + 0.5) / 8, y - top + (i / 8 + 0.5) / 8);
+            const int alpha = n * 255 / 64;
+            pixels[0] = (BYTE)(tB * alpha / 255);
+            pixels[1] = (BYTE)(tG * alpha / 255);
+            pixels[2] = (BYTE)(tR * alpha / 255);
+            pixels[3] = (BYTE)alpha;
+        }
+}
 
 // イメージリストをファイルキャッシュから読み込み/保存
 #include <shlobj.h>
@@ -131,7 +153,7 @@ static HIMAGELIST CreateNavIconList(bool disabled)
 
     // キャッシュは元の大きさ（100%）の絵だけ。他の大きさは毎回描く（20 個ほどなので速い）
     const bool useCache = !disabled && NavPct() == 100;
-    const std::wstring cacheName = IconCacheName(ThemeIsDark() ? L"navbar_icons_dark" : L"navbar_icons");
+    const std::wstring cacheName = IconCacheName(ThemeIsDark() ? L"navbar_icons6_dark" : L"navbar_icons6");
     HIMAGELIST cached = useCache ? LoadImageListCache(cacheName.c_str()) : nullptr;
     // ボタンの数が変わっていたら作り直す（古い絵で並びがずれないように）
     if (cached && ImageList_GetImageCount(cached) == (int)icons.size()) return cached;
@@ -140,9 +162,6 @@ static HIMAGELIST CreateNavIconList(bool disabled)
     const BYTE fg = disabled ? (ThemeIsDark() ? 0x58 : 180) : (ThemeIsDark() ? 0xD8 : 50);
     const int sz = NS(36);
     HIMAGELIST hil = ImageList_Create(sz, sz, ILC_COLOR32, (int)icons.size(), 4);
-    HFONT hFont = CreateFontW(NS(27), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
     HDC hdcScreen = GetDC(nullptr);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
     for (const wchar_t* icon : icons)
@@ -156,12 +175,13 @@ static HIMAGELIST CreateNavIconList(bool disabled)
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
         // 英字は専用の描き方、PUA グリフ（U+E000〜）は Segoe Fluent Icons
         if (icon[0] < 0xE000) RenderLetterToBitmap(hdcScreen, icon, sz, sz, pBits, fg, fg, fg, NS(23));
-        else RenderTextToBitmap(hdcMem, hFont, icon, 1, sz, sz, pBits, fg, fg, fg);
+        else if (icon[0] == kBookIcon) RenderBookToBitmap(sz, sz, pBits, fg, fg, fg, NS(27));
+        else RenderIconGlyph(icon, NS(27), sz, sz, pBits, RGB(fg, fg, fg));
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
         DeleteObject(hbmp);
     }
-    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen); DeleteObject(hFont);
+    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen);
     if (useCache) SaveImageListCache(hil, cacheName.c_str());
     return hil;
 }
@@ -382,8 +402,6 @@ static HIMAGELIST CreateSideIconList(const NavButtonDef (&defs)[N], bool disable
 {
     const BYTE fg = disabled ? (ThemeIsDark() ? 0x58 : 180) : (ThemeIsDark() ? 0xD8 : 50);
     HIMAGELIST hil = ImageList_Create(kSideIcon, kSideIcon, ILC_COLOR32, 8, 2);
-    HFONT hFont = CreateFontW(18, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, IconFontName());
     HDC hdcScreen = GetDC(nullptr);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
     for (auto& btn : defs)
@@ -398,12 +416,13 @@ static HIMAGELIST CreateSideIconList(const NavButtonDef (&defs)[N], bool disable
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
         // 英字は専用の描き方（ナビバーの右端と同じ。字の高さはアイコンに合わせて縮める）
         if (btn.icon[0] < 0xE000) RenderLetterToBitmap(hdcScreen, btn.icon, kSideIcon, kSideIcon, pBits, fg, fg, fg, 15);
-        else RenderTextToBitmap(hdcMem, hFont, btn.icon, 1, kSideIcon, kSideIcon, pBits, fg, fg, fg);
+        else if (btn.icon[0] == kBookIcon) RenderBookToBitmap(kSideIcon, kSideIcon, pBits, fg, fg, fg, 18);
+        else RenderIconGlyph(btn.icon, 18, kSideIcon, kSideIcon, pBits, RGB(fg, fg, fg));
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
         DeleteObject(hbmp);
     }
-    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen); DeleteObject(hFont);
+    DeleteDC(hdcMem); ReleaseDC(nullptr, hdcScreen);
     return hil;
 }
 

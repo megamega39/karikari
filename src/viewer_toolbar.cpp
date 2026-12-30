@@ -55,53 +55,17 @@ static const ViewerImgDef kViewerImages[] = {
     { L"\uE9E9", true  },  // 25: Correction (Equalizer)
 };
 
-// 白テキスト→黒背景で描画し、輝度をアルファに変換して目標色でプリマルチプライ
-static void RenderTextToBitmap32(HDC hdcMem, HFONT hFont, const wchar_t* text, int textLen,
-                                  int cx, int cy, void* pBits, BYTE tR, BYTE tG, BYTE tB)
-{
-    HFONT hOldFont = (HFONT)SelectObject(hdcMem, hFont);
-    memset(pBits, 0, cx * cy * 4);
-    SetBkMode(hdcMem, TRANSPARENT);
-    SetTextColor(hdcMem, RGB(255, 255, 255));
-
-    RECT rcText = { 0, 0, cx, cy };
-    DrawTextW(hdcMem, text, textLen, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-
-    BYTE* pixels = (BYTE*)pBits;
-    for (int i = 0; i < cx * cy; i++)
-    {
-        BYTE alpha = (std::max)({ pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2] });
-        pixels[i * 4 + 0] = (BYTE)(tB * alpha / 255);
-        pixels[i * 4 + 1] = (BYTE)(tG * alpha / 255);
-        pixels[i * 4 + 2] = (BYTE)(tR * alpha / 255);
-        pixels[i * 4 + 3] = alpha;
-    }
-    SelectObject(hdcMem, hOldFont);
-}
-
 static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
 {
     // キャッシュから読み込み試行（アイコン数が一致する場合のみ使用）
     constexpr int kExpectedCount = _countof(kViewerImages);
-    HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"viewer_icons_dark" : L"viewer_icons").c_str());
+    HIMAGELIST cached = LoadImageListCache(IconCacheName(ThemeIsDark() ? L"viewer_icons4_dark" : L"viewer_icons4").c_str());
     if (cached && ImageList_GetImageCount(cached) == kExpectedCount) return cached;
     if (cached) ImageList_Destroy(cached);
 
     const BYTE fg = ThemeIsDark() ? 0xD8 : 50;
     constexpr int kCount = _countof(kViewerImages);
     HIMAGELIST hil = ImageList_Create(cx, cy, ILC_COLOR32, kCount, 4);
-
-    HFONT hIconFont = CreateFontW(
-        20, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH,
-        IconFontName());
-
-    HFONT hTextFont = CreateFontW(
-        18, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        ANTIALIASED_QUALITY, DEFAULT_PITCH,
-        L"Segoe UI");
 
     HDC hdcScreen = GetDC(nullptr);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
@@ -120,9 +84,8 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
         HBITMAP hbmp = CreateDIBSection(hdcMem, &bmi, DIB_RGB_COLORS, &pBits, nullptr, 0);
         HBITMAP hOld = (HBITMAP)SelectObject(hdcMem, hbmp);
 
-        HFONT hFont = kViewerImages[i].useIconFont ? hIconFont : hTextFont;
-        RenderTextToBitmap32(hdcMem, hFont, kViewerImages[i].text, -1,
-                             cx, cy, pBits, fg, fg, fg);
+        if (kViewerImages[i].useIconFont) RenderIconGlyph(kViewerImages[i].text, 20, cx, cy, pBits, RGB(fg, fg, fg));
+        else RenderIconText(kViewerImages[i].text, kViewerImages[i].text[1] ? 11 : 13, cx, cy, pBits, RGB(fg, fg, fg)); // 1:1 は幅に収まるように少し小さく
 
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);
@@ -131,10 +94,8 @@ static HIMAGELIST CreateViewerIconImageList(int cx, int cy)
 
     DeleteDC(hdcMem);
     ReleaseDC(nullptr, hdcScreen);
-    DeleteObject(hIconFont);
-    DeleteObject(hTextFont);
 
-    SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"viewer_icons_dark" : L"viewer_icons").c_str());
+    SaveImageListCache(hil, IconCacheName(ThemeIsDark() ? L"viewer_icons4_dark" : L"viewer_icons4").c_str());
     return hil;
 }
 
