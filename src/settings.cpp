@@ -155,6 +155,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetBool(json, L"showBars", s.showBars);
     JsonGetBool(json, L"showSidebar", s.showSidebar);
     JsonGetBool(json, L"hideFileList", s.hideFileList);
+    JsonGetBool(json, L"hideViewerToolbar", s.hideViewerToolbar);
     JsonGetBool(json, L"showNavBar", s.showNavBar);
     JsonGetBool(json, L"showAddressBar", s.showAddressBar);
     JsonGetBool(json, L"showStatusBar", s.showStatusBar);
@@ -301,6 +302,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"],\n";
 
     json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L",\n";
+    json += L"  \"hideViewerToolbar\": " + std::wstring(s.hideViewerToolbar ? L"true" : L"false") + L",\n";
     json += L"  \"hideFileList\": " + std::wstring(s.hideFileList ? L"true" : L"false") + L",\n";
     json += L"  \"showSidebar\": " + std::wstring(s.showSidebar ? L"true" : L"false") + L",\n";
     json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
@@ -774,6 +776,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
     if (action == L"toggle_sidebar")  return L"nav.toggle_sidebar";
     if (action == L"toggle_file_list") return L"settings.hidefilelist";
+    if (action == L"toggle_viewer_toolbar") return L"nav.toggle_viewertb";
     if (action == L"toggle_navbar")   return L"nav.toggle_navbar";
     if (action == L"toggle_addressbar") return L"nav.toggle_addressbar";
     if (action == L"simple_mode")     return L"menu.simple_mode";

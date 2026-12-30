@@ -6,6 +6,7 @@ struct UiState {
     bool simple = false;   // シンプルモード（バーだけを隠し、サイドバーは残す）
     bool sidebar = true;   // サイドバー（ツリー + ファイルリスト）
     bool hideFileList = false; // サイドバーの中のファイル一覧だけを隠し、ツリーを下まで広げる
+    bool hideViewerToolbar = false; // 右の画面のツールバーだけを隠す（シンプルモードは simpleViewerToolbar で別に決める）
     bool bars = true;      // アドレス/ツール/ステータスバー
     bool navBar = true;
     bool addressBar = true; // アドレスバーだけを隠す設定（bars・simple とは別）
@@ -39,7 +40,7 @@ inline UiVisibility ComputeUiVisibility(const UiState& s)
     v.addressBar = v.statusBar = chrome && s.bars;
     v.addressBar = v.addressBar && s.addressBar;
     v.statusBar = v.statusBar && s.statusBar;
-    v.viewerToolbar = !s.fullscreen && !s.simple && s.bars; // ビューアーの窓（切り離していればその窓）の全画面で隠す
+    v.viewerToolbar = !s.fullscreen && !s.simple && s.bars && !s.hideViewerToolbar; // ビューアーの窓（切り離していればその窓）の全画面で隠す
     if (!s.fullscreen && s.simple && s.simpleViewerToolbar) v.viewerToolbar = true; // 小さなツールバーのボタンで出せる
     v.sidebar = side;
     v.fileList = side && !s.hideFileList;

@@ -189,6 +189,7 @@ static void LoadJa()
         {L"nav.hover",      L"ホバープレビュー"},
         {L"nav.toggle_bars", L"バーを隠す"},
         {L"nav.toggle_sidebar", L"サイドバー非表示"},
+        {L"nav.toggle_viewertb", L"右の画面のツールバーを隠す"},
         {L"nav.toggle_navbar", L"ナビゲーションバー非表示"},
         {L"nav.toggle_addressbar", L"アドレスバー表示切替"},
         {L"menu.open",        L"開く..."},
@@ -505,6 +506,7 @@ static void LoadJa()
             L"  ・Esc キーで元に戻ります\r\n"
             L"  ・{menu.simple_mode}（X）: バーを隠し、サイドバーだけを残します\r\n"
             L"  ・ナビバー右側の、下に区切りのある窓の形のボタンで、ツリーの下のファイル一覧だけを隠し、ツリーを下まで広げられます。もう一度押すと戻ります。隠していてもページは今まで通り送れます\r\n"
+            L"  ・その隣の、上に区切りのある窓の形のボタンで、右の画面のツールバーだけを隠せます。もう一度押すと戻ります\r\n"
             L"  ・ダブルクリックでも全画面を切り替えられます（操作を割り当てた場所では全画面にならず、その操作になります。既定では真ん中で全画面になります）\r\n"
             L"\r\n"
             L"■ バーの表示\r\n"
@@ -808,6 +810,7 @@ static void LoadEn()
         {L"nav.hover",      L"Hover Preview"},
         {L"nav.toggle_bars", L"Hide bars"},
         {L"nav.toggle_sidebar", L"Hide sidebar"},
+        {L"nav.toggle_viewertb", L"Hide the viewer toolbar"},
         {L"nav.toggle_navbar", L"Hide navigation bar"},
         {L"nav.toggle_addressbar", L"Toggle address bar"},
         {L"menu.open",        L"Open..."},
@@ -1117,6 +1120,7 @@ static void LoadEn()
             L"  ・Press Esc to return to normal view\r\n"
             L"  ・{menu.simple_mode} (X): hides the bars and keeps only the sidebar\r\n"
             L"  ・The button on the right of the navigation bar shaped like a window with a lower pane hides only the file list and lets the tree fill the sidebar. Press it again to bring the list back. You can still turn pages while it is hidden\r\n"
+            L"  ・The button next to it, shaped like a window with an upper pane, hides only the viewer toolbar. Press it again to bring it back\r\n"
             L"  ・Double-click also toggles fullscreen (areas with a screen-click action run that action instead; by default only the center toggles fullscreen)\r\n"
             L"\r\n"
             L"■ Bars\r\n"
@@ -1420,6 +1424,7 @@ static void LoadZhCN()
         {L"nav.hover",      L"悬停预览"},
         {L"nav.toggle_bars", L"隐藏各栏"},
         {L"nav.toggle_sidebar", L"隐藏侧边栏"},
+        {L"nav.toggle_viewertb", L"隐藏查看器工具栏"},
         {L"nav.toggle_navbar", L"隐藏导航栏"},
         {L"nav.toggle_addressbar", L"切换地址栏"},
         {L"menu.open",        L"打开..."},
@@ -1729,6 +1734,7 @@ static void LoadZhCN()
             L"  ・按 Esc 返回正常视图\r\n"
             L"  ・{menu.simple_mode}（X）：隐藏各栏，仅保留侧边栏\r\n"
             L"  ・导航栏右侧形似下方带分隔的窗口的按钮，可以只隐藏文件列表，让文件夹树延伸到底部。再按一次即可恢复。隐藏时仍可照常翻页\r\n"
+            L"  ・旁边形似上方带分隔的窗口的按钮，可以只隐藏查看器工具栏。再按一次即可恢复\r\n"
             L"  ・双击也可切换全屏（分配了操作的区域会执行该操作；默认仅中间可切换全屏）\r\n"
             L"\r\n"
             L"■ 栏的显示\r\n"
@@ -2030,6 +2036,7 @@ static void LoadZhTW()
         {L"nav.hover",      L"懸停預覽"},
         {L"nav.toggle_bars", L"隱藏各列"},
         {L"nav.toggle_sidebar", L"隱藏側邊欄"},
+        {L"nav.toggle_viewertb", L"隱藏檢視器工具列"},
         {L"nav.toggle_navbar", L"隱藏導覽列"},
         {L"nav.toggle_addressbar", L"切換網址列"},
         {L"menu.open",        L"開啟..."},
@@ -2339,6 +2346,7 @@ static void LoadZhTW()
             L"  ・按 Esc 返回正常檢視\r\n"
             L"  ・{menu.simple_mode}（X）：隱藏各列，僅保留側邊欄\r\n"
             L"  ・導覽列右側形似下方有分隔的視窗的按鈕，可以只隱藏檔案清單，讓資料夾樹延伸到底部。再按一次即可恢復。隱藏時仍可照常翻頁\r\n"
+            L"  ・旁邊形似上方有分隔的視窗的按鈕，可以只隱藏檢視器工具列。再按一次即可恢復\r\n"
             L"  ・按兩下也可切換全螢幕（指定了操作的區域會執行該操作；預設僅中間可切換全螢幕）\r\n"
             L"\r\n"
             L"■ 列的顯示\r\n"
@@ -2640,6 +2648,7 @@ static void LoadKo()
         {L"nav.hover",      L"호버 미리보기"},
         {L"nav.toggle_bars", L"바 숨기기"},
         {L"nav.toggle_sidebar", L"사이드바 숨기기"},
+        {L"nav.toggle_viewertb", L"뷰어 도구 모음 숨기기"},
         {L"nav.toggle_navbar", L"내비게이션 바 숨기기"},
         {L"nav.toggle_addressbar", L"주소 표시줄 전환"},
         {L"menu.open",        L"열기..."},
@@ -2949,6 +2958,7 @@ static void LoadKo()
             L"  ・Esc 키로 일반 보기로 돌아갑니다\r\n"
             L"  ・{menu.simple_mode} (X): 바를 숨기고 사이드바만 남깁니다\r\n"
             L"  ・내비게이션 바 오른쪽의 아래쪽이 나뉜 창 모양 버튼으로 파일 목록만 숨기고 트리를 아래까지 넓힐 수 있습니다. 다시 누르면 돌아옵니다. 숨긴 동안에도 페이지는 그대로 넘길 수 있습니다\r\n"
+            L"  ・그 옆의 위쪽이 나뉜 창 모양 버튼으로 뷰어 도구 모음만 숨길 수 있습니다. 다시 누르면 돌아옵니다\r\n"
             L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다 (동작을 지정한 영역에서는 그 동작을 합니다. 기본값에서는 가운데에서만 전체 화면 전환)\r\n"
             L"\r\n"
             L"■ 바 표시\r\n"
@@ -3250,6 +3260,7 @@ static void LoadEs()
         {L"nav.hover",      L"Vista previa"},
         {L"nav.toggle_bars", L"Ocultar barras"},
         {L"nav.toggle_sidebar", L"Ocultar barra lateral"},
+        {L"nav.toggle_viewertb", L"Ocultar la barra del visor"},
         {L"nav.toggle_navbar", L"Ocultar barra de navegación"},
         {L"nav.toggle_addressbar", L"Mostrar/ocultar barra de direcciones"},
         {L"menu.open",        L"Abrir..."},
@@ -3559,6 +3570,7 @@ static void LoadEs()
             L"  ・Presione Esc para volver a la vista normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta las barras y deja solo la barra lateral\r\n"
             L"  ・El botón a la derecha de la barra de navegación, con forma de ventana con un panel inferior, oculta solo la lista de archivos y amplía el árbol hasta abajo. Púlselo otra vez para recuperarla. Puede seguir pasando páginas\r\n"
+            L"  ・El botón contiguo, con forma de ventana con un panel superior, oculta solo la barra del visor. Púlselo otra vez para recuperarla\r\n"
             L"  ・El doble clic también alterna la pantalla completa (en las zonas con una acción asignada se ejecuta esa acción; de forma predeterminada solo el centro alterna la pantalla completa)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
@@ -3860,6 +3872,7 @@ static void LoadPtBR()
         {L"nav.hover",      L"Pré-visualização"},
         {L"nav.toggle_bars", L"Ocultar barras"},
         {L"nav.toggle_sidebar", L"Ocultar barra lateral"},
+        {L"nav.toggle_viewertb", L"Ocultar a barra do visualizador"},
         {L"nav.toggle_navbar", L"Ocultar barra de navegação"},
         {L"nav.toggle_addressbar", L"Mostrar/ocultar barra de endereço"},
         {L"menu.open",        L"Abrir..."},
@@ -4169,6 +4182,7 @@ static void LoadPtBR()
             L"  ・Pressione Esc para voltar à visualização normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta as barras e mantém só a barra lateral\r\n"
             L"  ・O botão à direita da barra de navegação, em forma de janela com um painel inferior, oculta só a lista de arquivos e amplia a árvore até embaixo. Pressione de novo para trazê-la de volta. Você ainda pode virar as páginas\r\n"
+            L"  ・O botão ao lado, em forma de janela com um painel superior, oculta só a barra do visualizador. Pressione de novo para trazê-la de volta\r\n"
             L"  ・O clique duplo também alterna a tela cheia (nas áreas com uma ação atribuída, executa essa ação; por padrão só o centro alterna a tela cheia)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
@@ -4470,6 +4484,7 @@ static void LoadFr()
         {L"nav.hover",      L"Aperçu"},
         {L"nav.toggle_bars", L"Masquer les barres"},
         {L"nav.toggle_sidebar", L"Masquer la barre latérale"},
+        {L"nav.toggle_viewertb", L"Masquer la barre de la visionneuse"},
         {L"nav.toggle_navbar", L"Masquer la barre de navigation"},
         {L"nav.toggle_addressbar", L"Afficher/masquer la barre d’adresse"},
         {L"menu.open",        L"Ouvrir..."},
@@ -4779,6 +4794,7 @@ static void LoadFr()
             L"  ・Appuyez sur Échap pour revenir à la vue normale\r\n"
             L"  ・{menu.simple_mode} (X) : masque les barres et garde la barre latérale\r\n"
             L"  ・Le bouton à droite de la barre de navigation, en forme de fenêtre avec un volet inférieur, masque seulement la liste de fichiers et étend l'arborescence jusqu'en bas. Appuyez de nouveau pour la rétablir. Vous pouvez toujours tourner les pages\r\n"
+            L"  ・Le bouton voisin, en forme de fenêtre avec un volet supérieur, masque seulement la barre de la visionneuse. Appuyez de nouveau pour la rétablir\r\n"
             L"  ・Le double-clic bascule aussi en plein écran (dans les zones ayant une action, il exécute cette action ; par défaut, seul le centre bascule en plein écran)\r\n"
             L"\r\n"
             L"■ Barres\r\n"
@@ -5080,6 +5096,7 @@ static void LoadDe()
         {L"nav.hover",      L"Hover-Vorschau"},
         {L"nav.toggle_bars", L"Leisten ausblenden"},
         {L"nav.toggle_sidebar", L"Seitenleiste ausblenden"},
+        {L"nav.toggle_viewertb", L"Betrachter-Leiste ausblenden"},
         {L"nav.toggle_navbar", L"Navigationsleiste ausblenden"},
         {L"nav.toggle_addressbar", L"Adressleiste ein/aus"},
         {L"menu.open",        L"Öffnen..."},
@@ -5389,6 +5406,7 @@ static void LoadDe()
             L"  ・Drücken Sie Esc, um zur normalen Ansicht zurückzukehren\r\n"
             L"  ・{menu.simple_mode} (X): blendet die Leisten aus, nur die Seitenleiste bleibt\r\n"
             L"  ・Die Schaltfläche rechts in der Navigationsleiste, ein Fenster mit unterem Bereich, blendet nur die Dateiliste aus und erweitert den Baum bis nach unten. Ein weiterer Klick holt sie zurück. Blättern geht weiterhin\r\n"
+            L"  ・Die Schaltfläche daneben, ein Fenster mit oberem Bereich, blendet nur die Betrachter-Leiste aus. Ein weiterer Klick holt sie zurück\r\n"
             L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus (in Bereichen mit zugewiesener Aktion wird diese ausgeführt; standardmäßig schaltet nur die Mitte in den Vollbildmodus)\r\n"
             L"\r\n"
             L"■ Leisten\r\n"
@@ -5690,6 +5708,7 @@ static void LoadRu()
         {L"nav.hover",      L"Предпросмотр"},
         {L"nav.toggle_bars", L"Скрыть панели"},
         {L"nav.toggle_sidebar", L"Скрыть боковую панель"},
+        {L"nav.toggle_viewertb", L"Скрыть панель просмотра"},
         {L"nav.toggle_navbar", L"Скрыть навигационную панель"},
         {L"nav.toggle_addressbar", L"Показать/скрыть адресную строку"},
         {L"menu.open",        L"Открыть..."},
@@ -5999,6 +6018,7 @@ static void LoadRu()
             L"  ・Нажмите Esc для возврата к обычному виду\r\n"
             L"  ・{menu.simple_mode} (X): скрывает панели, остаётся только боковая\r\n"
             L"  ・Кнопка справа на панели навигации в виде окна с нижней областью скрывает только список файлов и растягивает дерево до низа. Нажмите ещё раз, чтобы вернуть список. Листать страницы можно как обычно\r\n"
+            L"  ・Соседняя кнопка в виде окна с верхней областью скрывает только панель просмотра. Нажмите ещё раз, чтобы вернуть её\r\n"
             L"  ・Двойной щелчок тоже переключает полноэкранный режим (в областях с назначенным действием выполняется это действие; по умолчанию полноэкранный режим переключается только в центре)\r\n"
             L"\r\n"
             L"■ Панели\r\n"
@@ -6300,6 +6320,7 @@ static void LoadVi()
         {L"nav.hover",      L"Xem trước"},
         {L"nav.toggle_bars", L"Ẩn các thanh"},
         {L"nav.toggle_sidebar", L"Ẩn thanh bên"},
+        {L"nav.toggle_viewertb", L"Ẩn thanh công cụ trình xem"},
         {L"nav.toggle_navbar", L"Ẩn thanh điều hướng"},
         {L"nav.toggle_addressbar", L"Bật/tắt thanh địa chỉ"},
         {L"menu.open",        L"Mở..."},
@@ -6609,6 +6630,7 @@ static void LoadVi()
             L"  ・Nhấn Esc để quay lại chế độ bình thường\r\n"
             L"  ・{menu.simple_mode} (X): ẩn các thanh, chỉ giữ thanh bên\r\n"
             L"  ・Nút bên phải thanh điều hướng, có hình cửa sổ với ngăn dưới, chỉ ẩn danh sách tệp và mở rộng cây xuống tận dưới. Nhấn lại để hiện lại. Vẫn lật trang được như thường\r\n"
+            L"  ・Nút bên cạnh, có hình cửa sổ với ngăn trên, chỉ ẩn thanh công cụ trình xem. Nhấn lại để hiện lại\r\n"
             L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình (ở vùng đã gán thao tác sẽ chạy thao tác đó; mặc định chỉ vùng giữa chuyển toàn màn hình)\r\n"
             L"\r\n"
             L"■ Các thanh\r\n"
@@ -6910,6 +6932,7 @@ static void LoadTh()
         {L"nav.hover",      L"แสดงตัวอย่าง"},
         {L"nav.toggle_bars", L"ซ่อนแถบ"},
         {L"nav.toggle_sidebar", L"ซ่อนแถบด้านข้าง"},
+        {L"nav.toggle_viewertb", L"ซ่อนแถบเครื่องมือตัวแสดงภาพ"},
         {L"nav.toggle_navbar", L"ซ่อนแถบนำทาง"},
         {L"nav.toggle_addressbar", L"แสดง/ซ่อนแถบที่อยู่"},
         {L"menu.open",        L"เปิด..."},
@@ -7219,6 +7242,7 @@ static void LoadTh()
             L"  ・กด Esc เพื่อกลับสู่มุมมองปกติ\r\n"
             L"  ・{menu.simple_mode} (X): ซ่อนแถบต่างๆ เหลือเฉพาะแถบด้านข้าง\r\n"
             L"  ・ปุ่มทางขวาของแถบนำทางที่เป็นรูปหน้าต่างมีช่องด้านล่าง จะซ่อนเฉพาะรายการไฟล์และขยายแผนผังลงไปจนสุด กดอีกครั้งเพื่อแสดงกลับ ระหว่างซ่อนยังพลิกหน้าได้ตามปกติ\r\n"
+            L"  ・ปุ่มถัดไปที่เป็นรูปหน้าต่างมีช่องด้านบน จะซ่อนเฉพาะแถบเครื่องมือตัวแสดงภาพ กดอีกครั้งเพื่อแสดงกลับ\r\n"
             L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน (ในพื้นที่ที่กำหนดการทำงานไว้จะทำงานนั้นแทน ค่าเริ่มต้นสลับเต็มหน้าจอได้เฉพาะตรงกลาง)\r\n"
             L"\r\n"
             L"■ แถบต่างๆ\r\n"

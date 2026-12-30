@@ -141,7 +141,7 @@ void DeleteLegacyIconCaches()
     for (const wchar_t* name : { L"navbar_icons.cache", L"navbar_right.cache", L"viewer_icons.cache" })
         DeleteFileW((GetDataDir() + L"\\" + name).c_str());
     for (const wchar_t* base : { L"navbar_right", L"navbar_right_dark", L"navbar_icons", L"navbar_icons_dark",
-                                 L"navbar_icons3", L"navbar_icons3_dark", L"navbar_icons4", L"navbar_icons4_dark", L"navbar_icons5", L"navbar_icons5_dark", L"viewer_icons", L"viewer_icons_dark",
+                                 L"navbar_icons3", L"navbar_icons3_dark", L"navbar_icons4", L"navbar_icons4_dark", L"navbar_icons5", L"navbar_icons5_dark", L"navbar_icons6", L"navbar_icons6_dark", L"viewer_icons", L"viewer_icons_dark",
                                  L"viewer_icons2", L"viewer_icons2_dark", L"viewer_icons3", L"viewer_icons3_dark" }) // 描き方が前のもの
         DeleteFileW((GetDataDir() + L"\\" + IconCacheName(base)).c_str());
 }

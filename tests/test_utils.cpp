@@ -381,12 +381,13 @@ TEST(UiVisibility, AllCombinations) {
             s.simpleViewerToolbar = (m + tree) & 1; // 組み合わせを散らす
             s.simpleHideSideNav = ((m >> 1) + tree) & 1;
             s.hideFileList = ((m >> 2) + (m >> 3) + tree) & 1;
+            s.hideViewerToolbar = ((m >> 4) + tree) & 1;
             const UiVisibility v = ComputeUiVisibility(s);
             const bool chrome = !s.fullscreen && !s.simple;
             EXPECT_EQ(v.navBar, chrome && s.navBar);
             EXPECT_EQ(v.addressBar, chrome && s.bars && s.addressBar); // アドレスバー・ステータスバーは1つだけ隠せる
             EXPECT_EQ(v.statusBar, chrome && s.bars && s.statusBar);
-            EXPECT_EQ(v.viewerToolbar, (chrome && s.bars) || (!s.fullscreen && s.simple && s.simpleViewerToolbar));
+            EXPECT_EQ(v.viewerToolbar, (chrome && s.bars && !s.hideViewerToolbar) || (!s.fullscreen && s.simple && s.simpleViewerToolbar));
             const bool side = !s.fullscreen && s.sidebar; // シンプルモードでも残る
             EXPECT_EQ(v.sidebar, side);
             EXPECT_EQ(v.fileList, side && !s.hideFileList); // 一覧だけを隠しても、ツリーは残る

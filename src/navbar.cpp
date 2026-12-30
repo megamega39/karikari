@@ -36,6 +36,7 @@ static const NavButtonDef kNavButtons[] = {
 static const NavButtonDef kNavButtonsRight[] = {
     { IDM_NAV_TOGGLE_SIDEBAR, L"\uE90C", L"サイドバー表示切替" },
     { IDM_NAV_TOGGLE_FILELIST, L"\uE90E", L"ファイル一覧だけを隠す" },
+    { IDM_NAV_TOGGLE_VIEWER_TB, L"\uF8FE", L"右のツールバーだけを隠す" }, // kTopPaneIcon
     { IDM_NAV_SIMPLE_MODE, L"S", L"シンプルモード" },
     { IDM_NAV_TOGGLE_BARS, L"\uE740", L"バーを隠して広く表示" },
     { IDM_NAV_SETTINGS,    L"\uE713", L"設定" },
@@ -48,6 +49,7 @@ static void RenderLetterToBitmap(HDC hdcScreen, const wchar_t* text, int cx, int
 // 本棚の絵（フォントの U+E82D と同じ形）。縦横の直線だけの絵なので、フォントのままだと線がドットの境目に
 // かかって灰色ににじむ（22 ドットでは上の方がつぶれる）。線の外側をドットにそろえ、太さは隣の絵と同じ（端数は薄い線で足す）にする。height: 絵の高さ
 static constexpr wchar_t kBookIcon = L'\uE82D';
+static constexpr wchar_t kTopPaneIcon = L'\uF8FE'; // 上に区切りのある窓。フォントに無いので、下に区切りのある窓（U+E90E）を上下逆にして描く
 static void RenderBookToBitmap(int cx, int cy, void* pBits, BYTE tR, BYTE tG, BYTE tB, int height)
 {
     auto at = [height](int v) { return (v * height + 16) / 32; }; // フォントの絵は 32 ドットで線がそろう。その座標から
@@ -154,7 +156,7 @@ static HIMAGELIST CreateNavIconList(bool disabled)
 
     // キャッシュは元の大きさ（100%）の絵だけ。他の大きさは毎回描く（20 個ほどなので速い）
     const bool useCache = !disabled && NavPct() == 100;
-    const std::wstring cacheName = IconCacheName(ThemeIsDark() ? L"navbar_icons6_dark" : L"navbar_icons6");
+    const std::wstring cacheName = IconCacheName(ThemeIsDark() ? L"navbar_icons7_dark" : L"navbar_icons7");
     HIMAGELIST cached = useCache ? LoadImageListCache(cacheName.c_str()) : nullptr;
     // ボタンの数が変わっていたら作り直す（古い絵で並びがずれないように）
     if (cached && ImageList_GetImageCount(cached) == (int)icons.size()) return cached;
@@ -177,6 +179,12 @@ static HIMAGELIST CreateNavIconList(bool disabled)
         // 英字は専用の描き方、PUA グリフ（U+E000〜）は Segoe Fluent Icons
         if (icon[0] < 0xE000) RenderLetterToBitmap(hdcScreen, icon, sz, sz, pBits, fg, fg, fg, NS(23));
         else if (icon[0] == kBookIcon) RenderBookToBitmap(sz, sz, pBits, fg, fg, fg, NS(27));
+        else if (icon[0] == kTopPaneIcon)
+        {
+            RenderIconGlyph(L"\uE90E", NS(27), sz, sz, pBits, RGB(fg, fg, fg));
+            DWORD* px = static_cast<DWORD*>(pBits);
+            for (int y = 0; y < sz / 2; y++) std::swap_ranges(px + y * sz, px + (y + 1) * sz, px + (sz - 1 - y) * sz);
+        }
         else RenderIconGlyph(icon, NS(27), sz, sz, pBits, RGB(fg, fg, fg));
         SelectObject(hdcMem, hOld);
         ImageList_Add(hil, hbmp, nullptr);

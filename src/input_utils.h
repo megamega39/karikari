@@ -348,6 +348,7 @@ inline std::vector<KeyBinding> DefaultKeyBindings()
     Add(L"toggle_bars",    L"バーを隠して広く表示", { K('T') });
     Add(L"toggle_sidebar", L"サイドバー表示切替", { K('S') });
     Add(L"toggle_file_list", L"ファイル一覧だけを隠す", {});
+    Add(L"toggle_viewer_toolbar", L"右のツールバーだけを隠す", {});
     Add(L"toggle_navbar",  L"ナビバー非表示",     { K('N') });
     Add(L"toggle_addressbar", L"アドレスバー表示切替", {});
     Add(L"simple_mode",    L"シンプルモード",    { K('X') });

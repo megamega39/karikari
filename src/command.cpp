@@ -374,6 +374,12 @@ void HandleCommand(HWND hwnd, UINT cmd)
     // バー一括表示切替（アドレス/ツール/ステータス）
     case IDM_NAV_TOGGLE_BARS:
     {
+        // ツールバーだけを隠していて、ほかに消える物が無い時は、押しても何も起きないように見えるのでツールバーを出す
+        if (g_app.showBars && GetCachedSettings().hideViewerToolbar && !g_app.showAddressBar && !g_app.showStatusBar)
+        {
+            HandleCommand(hwnd, IDM_NAV_TOGGLE_VIEWER_TB);
+            break;
+        }
         g_app.showBars = !g_app.showBars;
         RECT rc; GetClientRect(g_app.wnd.hwndMain, &rc);
         SendMessageW(g_app.wnd.hwndMain, WM_SIZE, 0, MAKELPARAM(rc.right, rc.bottom));
@@ -417,6 +423,21 @@ void HandleCommand(HWND hwnd, UINT cmd)
         AppSettings ss = GetCachedSettings();
         ss.showSidebar = g_app.showSidebar;
         SaveSettings(ss);
+        break;
+    }
+
+    // 右の画面のツールバーだけを隠す・出す
+    case IDM_NAV_TOGGLE_VIEWER_TB:
+    {
+        if (g_app.simpleMode) { HandleCommand(hwnd, IDM_NAV_SIMPLE_VIEWER_TB); break; } // シンプルモードは専用の設定で
+        AppSettings ss;
+        LoadSettings(ss);
+        // 「バーを隠す」で消えている時に押したら、出したいという事なので、そちらを戻す
+        ss.hideViewerToolbar = g_app.showBars && !ss.hideViewerToolbar;
+        ss.showBars = g_app.showBars = true;
+        SaveSettings(ss);
+        InvalidateSettingsCache();
+        LayoutChildren(g_app.wnd.hwndMain);
         break;
     }
 
@@ -794,6 +815,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"toggle_bars")    HandleCommand(hwnd, IDM_NAV_TOGGLE_BARS);
     else if (action == L"toggle_sidebar") HandleCommand(hwnd, IDM_NAV_TOGGLE_SIDEBAR);
     else if (action == L"toggle_file_list") HandleCommand(hwnd, IDM_NAV_TOGGLE_FILELIST);
+    else if (action == L"toggle_viewer_toolbar") HandleCommand(hwnd, IDM_NAV_TOGGLE_VIEWER_TB);
     else if (action == L"toggle_navbar")  HandleCommand(hwnd, IDM_NAV_TOGGLE_NAVBAR);
     else if (action == L"toggle_addressbar") HandleCommand(hwnd, IDM_NAV_TOGGLE_ADDRESSBAR);
     else if (action == L"simple_mode")    HandleCommand(hwnd, IDM_NAV_SIMPLE_MODE);

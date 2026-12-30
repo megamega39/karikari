@@ -538,6 +538,7 @@ static UiVisibility CurrentUiVisibility()
     s.simpleViewerToolbar = g_app.simpleViewerToolbar;
     s.sidebar = g_app.showSidebar;
     s.hideFileList = GetCachedSettings().hideFileList;
+    s.hideViewerToolbar = GetCachedSettings().hideViewerToolbar;
     s.bars = g_app.showBars;
     s.navBar = g_app.showNavBar;
     s.addressBar = g_app.showAddressBar;
