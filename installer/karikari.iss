@@ -1,8 +1,8 @@
 ; karikari Inno Setup Script
-; v1.9.4
+; v1.9.5
 
 #define MyAppName "karikari"
-#define MyAppVersion "1.9.4"
+#define MyAppVersion "1.9.5"
 #define MyAppPublisher "megamega39"
 #define MyAppURL "https://github.com/megamega39/karikari"
 #define MyAppExeName "karikari.exe"
@@ -63,6 +63,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\build\Release\karikari.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\third_party\libmpv-2.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\third_party\7z.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\third_party\karikari_ai.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\ai\LICENSE.txt"; DestDir: "{app}"; DestName: "LICENSE-AI.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

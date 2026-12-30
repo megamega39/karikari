@@ -33,6 +33,8 @@ $sources = [ordered]@{
     'karikari.exe' = 'build\Release\karikari.exe'
     '7z.dll'       = 'third_party\7z.dll'
     'libmpv-2.dll' = 'third_party\libmpv-2.dll'
+    'karikari_ai.dll' = 'third_party\karikari_ai.dll'
+    'LICENSE-AI.txt' = 'ai\LICENSE.txt' # karikari_ai.dll の中のライブラリの分
     'LICENSE.txt'  = 'LICENSE'
     'readme.txt'   = 'installer\readme.txt' # 利用者向けの説明書（Vector は同梱が条件）
 }

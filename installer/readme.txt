@@ -16,6 +16,8 @@ karikari は、Windows 向けの画像・動画・音声ビューアです。
 ・画像の上でマウスを動かさないでいると、カーソルを隠す（動かすと戻ります）
 ・自動ページ送り（間隔 1〜60 秒、シャッフルも）
 ・画像の補正（E キー。薄い線・黄ばみ・暗いスキャンを見やすく。元のファイルは変えません）
+・拡大した画像を AI（waifu2x）で高画質に（初めはオフ。設定の「パフォーマンス」タブ）。
+  この PC の GPU で処理し、画像を外へ送りません（Vulkan に対応した GPU が必要）
 ・深い絞り込み: ツリーで選んだフォルダから下を全部探す（Ctrl+Shift+F）
 ・ビューアーを別のウィンドウに切り離せる（2 画面で使う時に便利）
 ・サイドバー全体・ファイル一覧だけ・ツールバーだけを、上のボタンで隠せる
@@ -65,7 +67,8 @@ karikari フォルダごと削除してください。
 ■ ライセンス
 karikari は GNU General Public License v3.0 で配布しています（同梱の LICENSE.txt）。
 ソースコード: https://github.com/megamega39/karikari
-同梱のライブラリ: 7z.dll（7-Zip、GNU LGPL）、libmpv-2.dll（mpv、GNU GPL）
+同梱のライブラリ: 7z.dll（7-Zip、GNU LGPL）、libmpv-2.dll（mpv、GNU GPL）、
+  karikari_ai.dll（waifu2x・ncnn など、MIT と BSD。同梱の LICENSE-AI.txt）
 karikari.exe に組み込み: libwebp（BSD）、lunasvg・plutovg（MIT）
 
 ■ 不具合の報告・要望

@@ -90,29 +90,33 @@ karikari is an image, video, and audio viewer for Windows. Browse folders and ar
 
 **Search terms**: image viewer, manga, comic, archive, video
 
-## このバージョンの最新情報（1.9.4。ストアの前の版 1.9.2 からのまとめ）
+## このバージョンの最新情報（1.9.5。1.9.4 からの変更）
+
+ストアに 1.9.4 が出ていなければ、前の版（1.9.2）からのまとめにする（1.9.4 の分はこのファイルの履歴にある）
 
 **日本語**
-- 画像の補正（薄い線・黄ばんだ紙・暗いスキャン・ぼやけを見やすく。E キー。初めはオフで、元のファイルは変わりません）
-- ツリーの「ネットワーク」から、NAS やほかのパソコンの共有フォルダを開けるように
-- 本や画像に ★1〜5 を付けられる星評価。★画面に星の数ごとに並びます
-- 画面の上に並ぶボタンを隠す・並べ替える
-- ビューアーを別のウィンドウに切り離せるように
-- 一番上の列のボタンの大きさの設定、シンプルモードで上のボタンの列も隠す設定
-- ファイル一覧の見出しに、並べ替えの向き（▲▼）
+- 拡大した画像を、漫画やイラスト向けの AI（waifu2x）で高画質に（初めはオフ。設定の「パフォーマンス」。PC の GPU で処理し、画像は外へ送りません）
+- 動画・音声が終わったら、同じフォルダの次の動画・音声を続けて再生（再生バーのくり返しボタン）
+- ファイル一覧だけ・右のツールバーだけを隠すボタン
+- ページゲージを、画像と重ねずに常に表示できるように
+- 画像の回転を、同じ本・フォルダの中では保つように
+- 書庫の中のフォルダや書庫を、ツリーにも表示
+- グリッド表示の大きさを Ctrl+ホイールで変えられるように
+- アイコンのにじみを直しました
 
 **English**
-- Image correction for faint lines, yellowed paper, dark scans and blurry pages (E key; off at first, and the original files are never changed)
-- Open shared folders on a NAS or other PCs from "Network" in the tree
-- Star ratings: rate books and images from 1 to 5; the star screen groups them by stars
-- Hide or rearrange the buttons at the top of the screen
-- Detach the viewer into its own window
-- Settings for the size of the top row buttons and for hiding the small button row in simple mode
-- The file list header shows the sort direction
+- Enhance enlarged images with waifu2x, an AI made for manga and illustrations (off at first; turn it on in the "Performance" tab of Settings; runs on your PC's GPU and never sends images anywhere)
+- Continue with the next video or audio file in the same folder when one ends (repeat button on the playback bar)
+- Buttons to hide only the file list or only the viewer toolbar
+- The page gauge can stay visible without covering the image
+- Image rotation is kept within the same book or folder
+- Folders and archives inside an archive also appear in the tree
+- Change the size of the grid view with Ctrl+Wheel
+- Sharper icons
 
 ## スクリーンショット
 
-README の画像（`sample.png`、`sample_folder.png`、`sample_simple.png` と、それぞれの `_ja`、1440x880）をそのまま使える。日本語の欄に `_ja`（ダーク）、英語の欄にもう一方（ライト）。2026-12-29 に 1.9.4 で撮り直した
+README の画像（`sample.png`、`sample_folder.png`、`sample_simple.png` と、それぞれの `_ja`、1440x880）をそのまま使える。日本語の欄に `_ja`（ダーク）、英語の欄にもう一方（ライト）。2026-12-31 に 1.9.5 で撮り直した
 
 ## 年齢区分
 
