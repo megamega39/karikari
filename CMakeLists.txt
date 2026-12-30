@@ -169,6 +169,7 @@ if(BUILD_TESTS)
         tests/test_text_format.cpp
         tests/test_click_zones.cpp
         tests/test_slideshow_logic.cpp
+        tests/test_media_repeat.cpp
         tests/test_search_logic.cpp
         tests/test_network_path.cpp
         tests/test_shelf_sync.cpp

@@ -20,7 +20,7 @@ void MediaTogglePlayPause();
 void MediaSeek(double seconds);
 void MediaSetVolume(double vol);   // 0.0-1.0
 void MediaSetSpeed(double speed);  // 0.5-2.0
-void MediaToggleLoop();
+void MediaCycleRepeat(); // 終わった後の動き: なし → 1 本を繰り返す → 次を続けて再生
 double MediaGetPosition();
 double MediaGetDuration();
 bool MediaIsPlaying();

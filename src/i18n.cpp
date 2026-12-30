@@ -286,7 +286,9 @@ static void LoadJa()
         {L"drive.cdrom",        L"CD/DVDドライブ"},
         {L"drive.local",        L"ローカルディスク"},
         // メディアツールチップ
-        {L"media.loop",         L"ループ再生"},
+        {L"media.repeat.off",   L"くり返し: なし"},
+        {L"media.repeat.one",   L"くり返し: 1本を繰り返す"},
+        {L"media.repeat.next",  L"くり返し: 次の動画・音声を続けて再生"},
         {L"media.autoplay",     L"自動再生"},
         {L"media.speed",        L"再生速度"},
         {L"media.volume",       L"音量"},
@@ -468,6 +470,7 @@ static void LoadJa()
             L"■ 動画・音声を再生する\r\n"
             L"  ・Space キーで再生と一時停止を切り替えられます\r\n"
             L"  ・再生バーの「A」ボタンで自動再生のオン/オフを切り替えられます\r\n"
+            L"  ・再生バーのくり返しボタンは、押すたびに「なし」「1本を繰り返す」「同じフォルダ・書庫の次の動画・音声を続けて再生」と替わります。「{settings.wrap}」がオンなら、最後の次は最初に戻ります\r\n"
             L"\r\n"
             L"■ 書庫のサムネイル一覧\r\n"
             L"  ・書庫を開くと、まず中の画像が右にサムネイルで並びます。クリックでそのページを表示します\r\n"
@@ -895,7 +898,9 @@ static void LoadEn()
         {L"drive.removable",    L"Removable Disk"},
         {L"drive.cdrom",        L"CD/DVD Drive"},
         {L"drive.local",        L"Local Disk"},
-        {L"media.loop",         L"Loop"},
+        {L"media.repeat.off",   L"Repeat: off"},
+        {L"media.repeat.one",   L"Repeat: this file"},
+        {L"media.repeat.next",  L"Repeat: continue with the next video or audio file"},
         {L"media.autoplay",     L"Auto Play"},
         {L"media.speed",        L"Playback Speed"},
         {L"media.volume",       L"Volume"},
@@ -1075,6 +1080,7 @@ static void LoadEn()
             L"■ Playing Video & Audio\r\n"
             L"  ・Press Space to toggle play/pause\r\n"
             L"  ・Press the \"A\" button on the playback bar to toggle auto-play on/off\r\n"
+            L"  ・The repeat button on the playback bar cycles through off, repeat this file, and continue with the next video or audio file in the same folder or archive. If “{settings.wrap}” is on, it returns to the first after the last\r\n"
             L"\r\n"
             L"■ Archive thumbnails\r\n"
             L"  ・When you open an archive, its images first appear as thumbnails on the right. Click one to show that page\r\n"
@@ -1502,7 +1508,9 @@ static void LoadZhCN()
         {L"drive.removable",    L"可移动磁盘"},
         {L"drive.cdrom",        L"CD/DVD 驱动器"},
         {L"drive.local",        L"本地磁盘"},
-        {L"media.loop",         L"循环播放"},
+        {L"media.repeat.off",   L"重复：关"},
+        {L"media.repeat.one",   L"重复：单个文件"},
+        {L"media.repeat.next",  L"重复：继续播放下一个视频或音频"},
         {L"media.autoplay",     L"自动播放"},
         {L"media.speed",        L"播放速度"},
         {L"media.volume",       L"音量"},
@@ -1682,6 +1690,7 @@ static void LoadZhCN()
             L"■ 播放视频和音频\r\n"
             L"  ・按 Space 键切换播放/暂停\r\n"
             L"  ・按播放栏的「A」按钮切换自动播放开/关\r\n"
+            L"  ・播放栏的重复按钮每按一次，依次切换为「关」「单个文件重复」「继续播放同一文件夹或压缩包中的下一个视频或音频」。「{settings.wrap}」开启时，播完最后一个会回到第一个\r\n"
             L"\r\n"
             L"■ 书库缩略图\r\n"
             L"  ・打开书库后，右侧会先以缩略图列出其中的图片。点击即可显示该页\r\n"
@@ -2107,7 +2116,9 @@ static void LoadZhTW()
         {L"drive.removable",    L"卸除式磁碟"},
         {L"drive.cdrom",        L"CD/DVD 光碟機"},
         {L"drive.local",        L"本機磁碟"},
-        {L"media.loop",         L"循環播放"},
+        {L"media.repeat.off",   L"重複：關"},
+        {L"media.repeat.one",   L"重複：單一檔案"},
+        {L"media.repeat.next",  L"重複：繼續播放下一個影片或音訊"},
         {L"media.autoplay",     L"自動播放"},
         {L"media.speed",        L"播放速度"},
         {L"media.volume",       L"音量"},
@@ -2287,6 +2298,7 @@ static void LoadZhTW()
             L"■ 播放影片和音訊\r\n"
             L"  ・按 Space 鍵切換播放/暫停\r\n"
             L"  ・按播放列的「A」按鈕切換自動播放開/關\r\n"
+            L"  ・播放列的重複按鈕每按一次，依序切換為「關」「單一檔案重複」「繼續播放同一資料夾或壓縮檔中的下一個影片或音訊」。「{settings.wrap}」開啟時，播完最後一個會回到第一個\r\n"
             L"\r\n"
             L"■ 書庫縮圖\r\n"
             L"  ・開啟書庫後，右側會先以縮圖列出其中的圖片。點選即可顯示該頁\r\n"
@@ -2712,7 +2724,9 @@ static void LoadKo()
         {L"drive.removable",    L"이동식 디스크"},
         {L"drive.cdrom",        L"CD/DVD 드라이브"},
         {L"drive.local",        L"로컬 디스크"},
-        {L"media.loop",         L"반복 재생"},
+        {L"media.repeat.off",   L"반복: 끔"},
+        {L"media.repeat.one",   L"반복: 이 파일"},
+        {L"media.repeat.next",  L"반복: 다음 동영상·음악 이어서 재생"},
         {L"media.autoplay",     L"자동 재생"},
         {L"media.speed",        L"재생 속도"},
         {L"media.volume",       L"음량"},
@@ -2892,6 +2906,7 @@ static void LoadKo()
             L"■ 동영상 및 오디오 재생\r\n"
             L"  ・Space 키로 재생/일시정지를 전환합니다\r\n"
             L"  ・재생 바의 「A」 버튼으로 자동 재생 켜기/끄기를 전환합니다\r\n"
+            L"  ・재생 바의 반복 버튼은 누를 때마다 끔, 이 파일 반복, 같은 폴더·압축 파일의 다음 동영상·음악 이어서 재생으로 바뀝니다. 「{settings.wrap}」가 켜져 있으면 마지막 다음에 처음으로 돌아갑니다\r\n"
             L"\r\n"
             L"■ 압축 파일 썸네일\r\n"
             L"  ・압축 파일을 열면 먼저 안의 이미지가 오른쪽에 썸네일로 표시됩니다. 클릭하면 그 페이지를 표시합니다\r\n"
@@ -3317,7 +3332,9 @@ static void LoadEs()
         {L"drive.removable",    L"Disco extraíble"},
         {L"drive.cdrom",        L"Unidad CD/DVD"},
         {L"drive.local",        L"Disco local"},
-        {L"media.loop",         L"Repetir"},
+        {L"media.repeat.off",   L"Repetición: no"},
+        {L"media.repeat.one",   L"Repetición: este archivo"},
+        {L"media.repeat.next",  L"Repetición: seguir con el siguiente vídeo o audio"},
         {L"media.autoplay",     L"Reproducción automática"},
         {L"media.speed",        L"Velocidad de reproducción"},
         {L"media.volume",       L"Volumen"},
@@ -3497,6 +3514,7 @@ static void LoadEs()
             L"■ Reproducir vídeo y audio\r\n"
             L"  ・Presione Espacio para alternar reproducción/pausa\r\n"
             L"  ・Presione el botón \"A\" en la barra de reproducción para activar/desactivar la reproducción automática\r\n"
+            L"  ・El botón de repetición de la barra de reproducción alterna entre no repetir, repetir este archivo y seguir con el siguiente vídeo o audio de la misma carpeta o archivo comprimido. Con «{settings.wrap}» activado, tras el último vuelve al primero\r\n"
             L"\r\n"
             L"■ Miniaturas del archivo\r\n"
             L"  ・Al abrir un archivo comprimido, sus imágenes aparecen primero como miniaturas a la derecha. Haga clic en una para mostrar esa página\r\n"
@@ -3922,7 +3940,9 @@ static void LoadPtBR()
         {L"drive.removable",    L"Disco removível"},
         {L"drive.cdrom",        L"Unidade CD/DVD"},
         {L"drive.local",        L"Disco local"},
-        {L"media.loop",         L"Repetir"},
+        {L"media.repeat.off",   L"Repetição: não"},
+        {L"media.repeat.one",   L"Repetição: este arquivo"},
+        {L"media.repeat.next",  L"Repetição: continuar com o próximo vídeo ou áudio"},
         {L"media.autoplay",     L"Reprodução automática"},
         {L"media.speed",        L"Velocidade de reprodução"},
         {L"media.volume",       L"Volume"},
@@ -4102,6 +4122,7 @@ static void LoadPtBR()
             L"■ Reproduzir vídeo e áudio\r\n"
             L"  ・Pressione Espaço para alternar reprodução/pausa\r\n"
             L"  ・Pressione o botão \"A\" na barra de reprodução para ativar/desativar reprodução automática\r\n"
+            L"  ・O botão de repetição da barra de reprodução alterna entre não repetir, repetir este arquivo e continuar com o próximo vídeo ou áudio da mesma pasta ou arquivo compactado. Com “{settings.wrap}” ativado, depois do último volta ao primeiro\r\n"
             L"\r\n"
             L"■ Miniaturas do arquivo\r\n"
             L"  ・Ao abrir um arquivo compactado, as imagens aparecem primeiro como miniaturas à direita. Clique em uma para mostrar a página\r\n"
@@ -4527,7 +4548,9 @@ static void LoadFr()
         {L"drive.removable",    L"Disque amovible"},
         {L"drive.cdrom",        L"Lecteur CD/DVD"},
         {L"drive.local",        L"Disque local"},
-        {L"media.loop",         L"Boucle"},
+        {L"media.repeat.off",   L"Répétition : non"},
+        {L"media.repeat.one",   L"Répétition : ce fichier"},
+        {L"media.repeat.next",  L"Répétition : enchaîner avec la vidéo ou l’audio suivant"},
         {L"media.autoplay",     L"Lecture automatique"},
         {L"media.speed",        L"Vitesse de lecture"},
         {L"media.volume",       L"Volume"},
@@ -4707,6 +4730,7 @@ static void LoadFr()
             L"■ Lire des vidéos et de l'audio\r\n"
             L"  ・Appuyez sur Espace pour basculer lecture/pause\r\n"
             L"  ・Appuyez sur le bouton « A » de la barre de lecture pour activer/désactiver la lecture automatique\r\n"
+            L"  ・Le bouton de répétition de la barre de lecture passe de « non » à « ce fichier », puis à l’enchaînement avec la vidéo ou l’audio suivant du même dossier ou de la même archive. Si « {settings.wrap} » est activé, la lecture revient au premier après le dernier\r\n"
             L"\r\n"
             L"■ Miniatures de l'archive\r\n"
             L"  ・À l'ouverture d'une archive, ses images s'affichent d'abord en miniatures à droite. Cliquez sur l'une d'elles pour afficher la page\r\n"
@@ -5132,7 +5156,9 @@ static void LoadDe()
         {L"drive.removable",    L"Wechseldatenträger"},
         {L"drive.cdrom",        L"CD/DVD-Laufwerk"},
         {L"drive.local",        L"Lokaler Datenträger"},
-        {L"media.loop",         L"Schleife"},
+        {L"media.repeat.off",   L"Wiederholung: aus"},
+        {L"media.repeat.one",   L"Wiederholung: diese Datei"},
+        {L"media.repeat.next",  L"Wiederholung: mit nächstem Video oder Audio fortfahren"},
         {L"media.autoplay",     L"Automatische Wiedergabe"},
         {L"media.speed",        L"Wiedergabegeschwindigkeit"},
         {L"media.volume",       L"Lautstärke"},
@@ -5312,6 +5338,7 @@ static void LoadDe()
             L"■ Video und Audio abspielen\r\n"
             L"  ・Drücken Sie Leertaste, um zwischen Wiedergabe und Pause zu wechseln\r\n"
             L"  ・Drücken Sie die Taste \"A\" in der Wiedergabeleiste, um die automatische Wiedergabe ein-/auszuschalten\r\n"
+            L"  ・Die Wiederholungstaste der Wiedergabeleiste wechselt zwischen aus, dieser Datei und dem Fortfahren mit dem nächsten Video oder Audio im selben Ordner oder Archiv. Ist „{settings.wrap}“ aktiv, geht es nach dem letzten wieder beim ersten weiter\r\n"
             L"\r\n"
             L"■ Miniaturen im Archiv\r\n"
             L"  ・Beim Öffnen eines Archivs erscheinen seine Bilder zuerst als Miniaturen rechts. Ein Klick zeigt die Seite an\r\n"
@@ -5737,7 +5764,9 @@ static void LoadRu()
         {L"drive.removable",    L"Съёмный диск"},
         {L"drive.cdrom",        L"CD/DVD-дисковод"},
         {L"drive.local",        L"Локальный диск"},
-        {L"media.loop",         L"Зацикливание"},
+        {L"media.repeat.off",   L"Повтор: выкл."},
+        {L"media.repeat.one",   L"Повтор: этот файл"},
+        {L"media.repeat.next",  L"Повтор: продолжать со следующего видео или аудио"},
         {L"media.autoplay",     L"Автовоспроизведение"},
         {L"media.speed",        L"Скорость воспроизведения"},
         {L"media.volume",       L"Громкость"},
@@ -5917,6 +5946,7 @@ static void LoadRu()
             L"■ Воспроизведение видео и аудио\r\n"
             L"  ・Нажмите Пробел для переключения воспроизведения/паузы\r\n"
             L"  ・Нажмите кнопку «A» на панели воспроизведения для включения/выключения автовоспроизведения\r\n"
+            L"  ・Кнопка повтора на панели воспроизведения переключает режимы: выключено, повтор этого файла, переход к следующему видео или аудио в той же папке или архиве. Если включено «{settings.wrap}», после последнего начнётся первый\r\n"
             L"\r\n"
             L"■ Миниатюры архива\r\n"
             L"  ・При открытии архива его изображения сначала показываются миниатюрами справа. Щёлкните, чтобы открыть страницу\r\n"
@@ -6342,7 +6372,9 @@ static void LoadVi()
         {L"drive.removable",    L"Đĩa di động"},
         {L"drive.cdrom",        L"Ổ đĩa CD/DVD"},
         {L"drive.local",        L"Ổ đĩa cục bộ"},
-        {L"media.loop",         L"Lặp lại"},
+        {L"media.repeat.off",   L"Lặp lại: tắt"},
+        {L"media.repeat.one",   L"Lặp lại: tệp này"},
+        {L"media.repeat.next",  L"Lặp lại: phát tiếp video hoặc âm thanh kế tiếp"},
         {L"media.autoplay",     L"Tự động phát"},
         {L"media.speed",        L"Tốc độ phát"},
         {L"media.volume",       L"Âm lượng"},
@@ -6522,6 +6554,7 @@ static void LoadVi()
             L"■ Phát video và âm thanh\r\n"
             L"  ・Nhấn Space để chuyển đổi phát/tạm dừng\r\n"
             L"  ・Nhấn nút \"A\" trên thanh phát để bật/tắt tự động phát\r\n"
+            L"  ・Nút lặp lại trên thanh phát lần lượt chuyển giữa tắt, lặp lại tệp này và phát tiếp video hoặc âm thanh kế tiếp trong cùng thư mục hoặc tệp nén. Nếu bật “{settings.wrap}”, sau tệp cuối sẽ quay về tệp đầu\r\n"
             L"\r\n"
             L"■ Hình thu nhỏ trong tệp nén\r\n"
             L"  ・Khi mở tệp nén, các ảnh bên trong hiện trước dưới dạng hình thu nhỏ ở bên phải. Nhấp vào một ảnh để xem trang đó\r\n"
@@ -6947,7 +6980,9 @@ static void LoadTh()
         {L"drive.removable",    L"ดิสก์แบบถอดได้"},
         {L"drive.cdrom",        L"ไดรฟ์ CD/DVD"},
         {L"drive.local",        L"ดิสก์ภายใน"},
-        {L"media.loop",         L"เล่นวนซ้ำ"},
+        {L"media.repeat.off",   L"เล่นซ้ำ: ปิด"},
+        {L"media.repeat.one",   L"เล่นซ้ำ: ไฟล์นี้"},
+        {L"media.repeat.next",  L"เล่นซ้ำ: เล่นวิดีโอหรือเสียงถัดไปต่อ"},
         {L"media.autoplay",     L"เล่นอัตโนมัติ"},
         {L"media.speed",        L"ความเร็วในการเล่น"},
         {L"media.volume",       L"ระดับเสียง"},
@@ -7127,6 +7162,7 @@ static void LoadTh()
             L"■ เล่นวิดีโอและเสียง\r\n"
             L"  ・กด Space เพื่อสลับเล่น/หยุดชั่วคราว\r\n"
             L"  ・กดปุ่ม \"A\" บนแถบเล่นเพื่อเปิด/ปิดเล่นอัตโนมัติ\r\n"
+            L"  ・ปุ่มเล่นซ้ำบนแถบเล่นจะสลับระหว่างปิด เล่นไฟล์นี้ซ้ำ และเล่นวิดีโอหรือเสียงถัดไปในโฟลเดอร์หรือไฟล์บีบอัดเดียวกัน หากเปิด “{settings.wrap}” เมื่อจบไฟล์สุดท้ายจะกลับไปไฟล์แรก\r\n"
             L"\r\n"
             L"■ ภาพย่อในไฟล์บีบอัด\r\n"
             L"  ・เมื่อเปิดไฟล์บีบอัด ภาพข้างในจะแสดงเป็นภาพย่อทางขวาก่อน คลิกภาพเพื่อแสดงหน้านั้น\r\n"

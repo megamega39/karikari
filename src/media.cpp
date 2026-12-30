@@ -1,4 +1,6 @@
 #include "media.h"
+#include "media_repeat.h"
+#include <atomic>
 #include "detach.h"
 #include "file_utils.h"
 #include "icon_font.h"
@@ -113,7 +115,10 @@ static mpv_handle* g_mpv = nullptr;
 static HWND g_mediaHwnd = nullptr;
 static HWND g_renderHwnd = nullptr;
 static HWND g_controlBar = nullptr;
-static bool g_isLoop = false;
+static MediaRepeat g_repeat = MediaRepeat::Off;
+static std::atomic<bool> g_mfEnded{ false }; // MF で最後まで再生した（別スレッドから知らせる）
+static bool g_endHandled = false;            // 今の「最後まで来た」には、もう対応した
+static bool g_advancing = false;             // 続けて再生で次へ移っている（自動再生がオフでも始める）
 static bool g_isPlaying = false;
 static bool g_mpvAvailable = false;
 static bool g_mfInitialized = false;
@@ -126,6 +131,7 @@ static int g_hoverBtn = 0; // 0=none, 1=loop, 2=autoplay, 3=vol, 4=speed, 5=play
 static HWND g_tooltip = nullptr;
 static double g_speed = 1.0;
 static const double kSpeeds[] = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0 };
+static void CheckMediaEnd();
 static void GetLoopBtnRect(HWND h, RECT& o);
 static void GetAutoPlayBtnRect(HWND h, RECT& o);
 static void GetSpeedBtnRect(HWND h, RECT& o);
@@ -212,8 +218,8 @@ public:
                 if (g_mfAudioVolume) g_mfAudioVolume->SetMasterVolume((float)g_volume);
             }
         } else if (type == MESessionEnded) {
-            if (g_isLoop) { PROPVARIANT v; PropVariantInit(&v); v.vt = VT_I8; v.hVal.QuadPart = 0; session->Start(&GUID_NULL, &v); PropVariantClear(&v); }
-            else { g_isPlaying = false; }
+            if (g_repeat == MediaRepeat::One) { PROPVARIANT v; PropVariantInit(&v); v.vt = VT_I8; v.hVal.QuadPart = 0; session->Start(&GUID_NULL, &v); PropVariantClear(&v); }
+            else { g_isPlaying = false; g_mfEnded = true; }
         }
         session->BeginGetEvent(this, nullptr);
         return S_OK;
@@ -321,7 +327,7 @@ static void PaintControlBar(HWND hwnd, HDC hdc) {
     RECT lr; GetLoopBtnRect(hwnd, lr);
     {
         RECT bgRect = { lr.left - 2, lr.top + 4, lr.right + 2, lr.bottom - 4 };
-        if (g_isLoop)
+        if (g_repeat != MediaRepeat::Off)
         {
             HBRUSH hBg = CreateSolidBrush(RGB(66, 133, 244));
             FillRect(hdc, &bgRect, hBg);
@@ -344,8 +350,8 @@ static void PaintControlBar(HWND hwnd, HDC hdc) {
         static HFONT hLoopFont = CreateFontW(-16, 0, 0, 0, FW_NORMAL, 0, 0, 0,
             DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, IconFontName());
         HFONT hPrev = hLoopFont ? (HFONT)SelectObject(hdc, hLoopFont) : nullptr;
-        // U+E8EE = RepeatAll アイコン
-        DrawTextW(hdc, L"\uE8EE", -1, &lr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        // U+E8ED = RepeatOne、U+E8EE = RepeatAll
+        DrawTextW(hdc, g_repeat == MediaRepeat::One ? L"\uE8ED" : L"\uE8EE", -1, &lr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         if (hPrev) SelectObject(hdc, hPrev);
     }
     SetTextColor(hdc, RGB(220, 220, 220));
@@ -432,12 +438,18 @@ static void PaintControlBar(HWND hwnd, HDC hdc) {
     SelectObject(hdc, hOld);
 }
 
+static const wchar_t* RepeatTip()
+{
+    return I18nGet(g_repeat == MediaRepeat::One ? L"media.repeat.one" : g_repeat == MediaRepeat::Next ? L"media.repeat.next"
+                                                                                                     : L"media.repeat.off").c_str();
+}
+
 static void OnControlBarClick(HWND hwnd, int x, int y, bool drag) {
     if (!drag && x < 44) { MediaTogglePlayPause(); InvalidateRect(hwnd,0,TRUE); return; }
     RECT sr; GetSeekBarRect(hwnd, sr);
     if (!drag) {
         RECT lr; GetLoopBtnRect(hwnd, lr);
-        if (x>=lr.left&&x<lr.right) { MediaToggleLoop(); InvalidateRect(hwnd,0,TRUE); return; }
+        if (x>=lr.left&&x<lr.right) { MediaCycleRepeat(); g_hoverBtn = 0; /* 名札を新しい状態に */ InvalidateRect(hwnd,0,TRUE); return; }
         // 自動再生トグル
         RECT ar; GetAutoPlayBtnRect(hwnd, ar);
         if (x>=ar.left&&x<ar.right) {
@@ -521,7 +533,7 @@ static LRESULT CALLBACK ControlBarWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 ti.uFlags = TTF_IDISHWND;
                 ti.hwnd = h;
                 ti.uId = (UINT_PTR)h;
-                if (newHover == 1) ti.lpszText = (LPWSTR)I18nGet(L"media.loop").c_str();
+                if (newHover == 1) ti.lpszText = (LPWSTR)RepeatTip();
                 else if (newHover == 2) ti.lpszText = (LPWSTR)I18nGet(L"media.autoplay").c_str();
                 else if (newHover == 4) ti.lpszText = (LPWSTR)I18nGet(L"media.speed").c_str();
                 else if (newHover == 3) ti.lpszText = (LPWSTR)I18nGet(L"media.volume").c_str();
@@ -555,6 +567,7 @@ static LRESULT CALLBACK ControlBarWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         // 常に再描画（位置・時間表示を更新）
         InvalidateRect(h, nullptr, TRUE);
         if(g_mfVideoDisplay) g_mfVideoDisplay->RepaintVideo();
+        CheckMediaEnd(); // 次のファイルに移ることがあるので、最後に
         return 0;
     }
     case WM_ERASEBKGND: return 1;
@@ -707,7 +720,8 @@ bool MediaInit(HINSTANCE hInst) {
     if (LoadLibraryExW(L"mfplat.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32) &&
         LoadLibraryExW(L"mf.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32))
         g_mfInitialized = SUCCEEDED(MFStartup(MF_VERSION));
-    g_isLoop = GetCachedSettings().loopMedia;
+    g_repeat = GetCachedSettings().loopMedia ? MediaRepeat::One
+             : GetCachedSettings().continuousMedia ? MediaRepeat::Next : MediaRepeat::Off;
 
     // GDI ブラシ初期化
     g_brDark  = CreateSolidBrush(RGB(30, 30, 30));
@@ -786,7 +800,7 @@ static bool PlayWithMpv(const std::wstring& path) {
     fn_set_property(g_mpv, "volume", MPV_FORMAT_INT64, &vol);
 
     // ループ
-    fn_set_property_string(g_mpv, "loop-file", g_isLoop ? "inf" : "no");
+    fn_set_property_string(g_mpv, "loop-file", g_repeat == MediaRepeat::One ? "inf" : "no");
 
     // 再生
     std::string u8path = WideToUtf8(path);
@@ -860,12 +874,44 @@ void MediaPlay(const std::wstring& path) {
         StartAutoHidePolling(g_renderHwnd);
 
     // 自動再生OFF: 読み込み直後に一時停止
-    if (!GetCachedSettings().autoPlayMedia)
+    if (!GetCachedSettings().autoPlayMedia && !g_advancing)
         MediaTogglePlayPause();
+}
+
+// 続けて再生: 最後まで来たら、一覧の並びで次の動画・音声へ（再生中のタイマーから呼ぶ）
+static void CheckMediaEnd()
+{
+    if (g_seekDragging) return; // シークバーを端まで動かしている途中
+    bool ended = false;
+    if (g_usingMF) ended = g_mfEnded;
+    else if (g_mpv)
+    {
+        int eof = 0; // keep-open なので、最後の絵で止まったまま eof-reached が立つ
+        ended = fn_get_property(g_mpv, "eof-reached", MPV_FORMAT_FLAG, &eof) >= 0 && eof && g_isPlaying;
+    }
+    if (!ended) { g_endHandled = false; return; }
+    if (g_endHandled) return; // 止まった後でボタンを切り替えても、急に次へは行かない
+    g_endHandled = true;
+    if (g_repeat != MediaRepeat::Next || !g_app.nav.isMediaMode) return;
+
+    // 再生中に一覧が別の場所に替わっていたら、進まない
+    const auto& files = g_app.nav.viewableFiles;
+    const auto it = g_app.nav.viewableFileIndex.find(ToLowerW(g_app.nav.shownFile));
+    if (it == g_app.nav.viewableFileIndex.end()) return;
+    const int next = NextMediaIndex(it->second, (int)files.size(), GetCachedSettings().wrapNavigation,
+                                    [&files](int i) { return IsMediaFile(files[i]); });
+    if (next < 0) return;
+    const double speed = g_speed; // 選んだ速さは続ける
+    g_advancing = true;
+    GoToFile(next);
+    g_advancing = false;
+    if (speed != 1.0 && g_isPlaying && !g_usingMF) { g_speed = speed; MediaSetSpeed(speed); }
 }
 
 void MediaStop() {
     g_mediaError.clear();
+    g_mfEnded = false;
+    g_endHandled = false;
     if (g_updateTimer && g_controlBar) { KillTimer(g_controlBar, g_updateTimer); g_updateTimer = 0; }
     if (g_renderHwnd) KillTimer(g_renderHwnd, kAutoHideTimer);
     g_autoHideActive = false;
@@ -943,14 +989,15 @@ void MediaSetSpeed(double speed) {
     }
 }
 
-void MediaToggleLoop() {
-    g_isLoop = !g_isLoop;
+void MediaCycleRepeat() {
+    g_repeat = NextMediaRepeat(g_repeat);
     if (g_mpv && !g_usingMF)
-        fn_set_property_string(g_mpv, "loop-file", g_isLoop ? "inf" : "no");
+        fn_set_property_string(g_mpv, "loop-file", g_repeat == MediaRepeat::One ? "inf" : "no");
     // 設定に永続化
     AppSettings s;
     if (LoadSettings(s)) {
-        s.loopMedia = g_isLoop;
+        s.loopMedia = g_repeat == MediaRepeat::One;
+        s.continuousMedia = g_repeat == MediaRepeat::Next;
         SaveSettings(s);
         InvalidateSettingsCache();
     }

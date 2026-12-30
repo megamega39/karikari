@@ -41,7 +41,8 @@ struct AppSettings {
     bool spreadFirstSingle = true;    // 見開き時最初のページを単独表示（leeyez_kai準拠）
     bool recursiveLoad = false;       // サブフォルダ再帰読み込み
     bool autoPlayMedia = true;        // 動画自動再生
-    bool loopMedia = false;            // 動画ループ再生
+    bool loopMedia = false;            // 動画・音声の 1 本を繰り返す
+    bool continuousMedia = false;      // 終わったら次の動画・音声を続けて再生する（loopMedia とは同時にオンにしない）
     float spreadThreshold = 1.0f;     // 見開き判定閾値
     int thumbnailSize = 111;          // 左の一覧のグリッドの絵の大きさ（初期値はユーザーが選んだ大きさ）
     int shelfCoverWidth = 260;        // 右の一覧（書庫・フォルダ・本棚）のサムネイルの幅（96 DPI で。高さは ×1.4）
