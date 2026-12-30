@@ -1,5 +1,11 @@
 # 開発進捗メモ
 
+## 2026-12-31: README と readme.txt を、1.9.4 の後の機能に合わせる
+
+- README（日・英）に、AI で高画質に、書庫の中のツリー、常に出すページゲージ、切り離した窓のツールバー、グリッドの大きさ、回転を保つ、続けて再生、一部だけ隠すボタンを足した。ライブラリの表に waifu2x・ncnn を足した
+- readme.txt（配布物に入る方）には、AI のことをまだ書いていない。karikari_ai.dll が配布物に入っていないので、同梱する時に、機能とライセンスの行を一緒に足す
+- 公開の時に残っていること: karikari_ai.dll と ai/LICENSE.txt の同梱（setup・portable・msix）、README の画像の撮り直し、store_listing.md
+
 ## 2026-12-31: 右の画面のツールバーだけを隠すボタン
 
 - ナビバーの「ファイル一覧だけを隠す」の隣に足した。キー（`toggle_viewer_toolbar`、初めは割り当てなし）もある。設定は `hideViewerToolbar`、初めはオフ
