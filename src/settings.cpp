@@ -492,9 +492,9 @@ static HWND MkUpDown(HWND hDlg, HWND hBuddy, int id, int lo, int hi, int val)
     return hw;
 }
 
-static HWND MkCombo(HWND hDlg, int x, int y, int w, int h, int id)
+static HWND MkCombo(HWND hDlg, int x, int y, int w, int h, int id, DWORD extraStyle = 0)
 {
-    HWND hw = CreateWindowExW(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST, x, y, w, h, hDlg, (HMENU)(INT_PTR)id, g_app.hInstance, nullptr);
+    HWND hw = CreateWindowExW(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | extraStyle, x, y, w, h, hDlg, (HMENU)(INT_PTR)id, g_app.hInstance, nullptr);
     SendMessageW(hw, WM_SETFONT, (WPARAM)g_dlgFont, TRUE);
     return hw;
 }
@@ -2358,9 +2358,9 @@ void ShowSettingsDialog(HWND hwndParent)
         for (int i = 0; i < kClickZoneCount; i++)
         {
             if (i == static_cast<int>(ClickZone::Center)) continue; // 真ん中は選べない（ユーザーの希望。いつも何もしない場所）
-            HWND combo = CC(MkCombo(hDlg, gridL, 0, cellW, S(320), IDC_ZONE_FIRST + i));
+            HWND combo = CC(MkCombo(hDlg, gridL, 0, cellW, S(320), IDC_ZONE_FIRST + i, WS_VSCROLL)); // 画面に入りきらない時だけスクロールバーが出る
             SendMessageW(combo, CB_SETDROPPEDWIDTH, std::max(cellW, S(240)), 0);
-            SendMessageW(combo, CB_SETMINVISIBLE, 20, 0);
+            SendMessageW(combo, CB_SETMINVISIBLE, _countof(kZoneActions) + 1, 0); // 「なし」も入れて全部の行を出す（足りないと先頭の「なし」が隠れる）
         }
         // 操作する場所の広さ（%）と、その広さの図。マスの下（位置は LayoutClickTab）
         g_clickLayout.edgeLabel = CC(TX(MkLabel(hDlg, gridL, 0, S(100), S(20), I18nGet(L"settings.zone.edge").c_str()), L"settings.zone.edge"));
