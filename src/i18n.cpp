@@ -385,6 +385,7 @@ static void LoadJa()
         {L"settings.showstatus",    L"ステータスバーを表示"},
         {L"settings.autohidetoolbar", L"ビューアーのツールバーは、カーソルを合わせた時だけ出す"},
         {L"settings.detachedtoolbar", L"切り離した窓でもツールバーを常に表示する"},
+        {L"settings.hidefilelist", L"ファイル一覧だけを隠す（ツリーを広げる）"},
         {L"settings.simplehidesidenav", L"シンプルモードでサイドバーを隠した時は、上の小さなボタンの列も隠す"},
         {L"settings.simplehidesidenav.note", L"窓の一番上にカーソルを寄せると、列を画像の上に出します"},
         {L"settings.pagegauge",       L"ビューアーの下にカーソルを寄せるとページゲージを出す"},
@@ -503,6 +504,7 @@ static void LoadJa()
             L"  ・F11 キーで全画面に切り替えられます\r\n"
             L"  ・Esc キーで元に戻ります\r\n"
             L"  ・{menu.simple_mode}（X）: バーを隠し、サイドバーだけを残します\r\n"
+            L"  ・ナビバー右側の、下に区切りのある窓の形のボタンで、ツリーの下のファイル一覧だけを隠し、ツリーを下まで広げられます。もう一度押すと戻ります。隠していてもページは今まで通り送れます\r\n"
             L"  ・ダブルクリックでも全画面を切り替えられます（操作を割り当てた場所では全画面にならず、その操作になります。既定では真ん中で全画面になります）\r\n"
             L"\r\n"
             L"■ バーの表示\r\n"
@@ -995,6 +997,7 @@ static void LoadEn()
         {L"settings.showstatus",    L"Show status bar"},
         {L"settings.autohidetoolbar", L"Show the viewer toolbar only when the cursor is over it"},
         {L"settings.detachedtoolbar", L"Always show the toolbar in the detached viewer window"},
+        {L"settings.hidefilelist", L"Hide only the file list (expand the tree)"},
         {L"settings.simplehidesidenav", L"In simple mode, also hide the small button row when the sidebar is hidden"},
         {L"settings.simplehidesidenav.note", L"Move the cursor to the very top of the window to show the row over the image"},
         {L"settings.pagegauge",       L"Show a page gauge when the cursor is at the bottom of the viewer"},
@@ -1113,6 +1116,7 @@ static void LoadEn()
             L"  ・Press F11 to toggle fullscreen\r\n"
             L"  ・Press Esc to return to normal view\r\n"
             L"  ・{menu.simple_mode} (X): hides the bars and keeps only the sidebar\r\n"
+            L"  ・The button on the right of the navigation bar shaped like a window with a lower pane hides only the file list and lets the tree fill the sidebar. Press it again to bring the list back. You can still turn pages while it is hidden\r\n"
             L"  ・Double-click also toggles fullscreen (areas with a screen-click action run that action instead; by default only the center toggles fullscreen)\r\n"
             L"\r\n"
             L"■ Bars\r\n"
@@ -1605,6 +1609,7 @@ static void LoadZhCN()
         {L"settings.showstatus",    L"显示状态栏"},
         {L"settings.autohidetoolbar", L"仅在光标移到查看器工具栏上时显示"},
         {L"settings.detachedtoolbar", L"在分离的窗口中也始终显示工具栏"},
+        {L"settings.hidefilelist", L"仅隐藏文件列表（扩大文件夹树）"},
         {L"settings.simplehidesidenav", L"简洁模式下隐藏侧边栏时，也隐藏上方的小按钮行"},
         {L"settings.simplehidesidenav.note", L"将光标移到窗口最上方时，在图像上显示该行"},
         {L"settings.pagegauge",       L"光标移到查看器底部时显示页面进度条"},
@@ -1723,6 +1728,7 @@ static void LoadZhCN()
             L"  ・按 F11 切换全屏\r\n"
             L"  ・按 Esc 返回正常视图\r\n"
             L"  ・{menu.simple_mode}（X）：隐藏各栏，仅保留侧边栏\r\n"
+            L"  ・导航栏右侧形似下方带分隔的窗口的按钮，可以只隐藏文件列表，让文件夹树延伸到底部。再按一次即可恢复。隐藏时仍可照常翻页\r\n"
             L"  ・双击也可切换全屏（分配了操作的区域会执行该操作；默认仅中间可切换全屏）\r\n"
             L"\r\n"
             L"■ 栏的显示\r\n"
@@ -2213,6 +2219,7 @@ static void LoadZhTW()
         {L"settings.showstatus",    L"顯示狀態列"},
         {L"settings.autohidetoolbar", L"僅在游標移到檢視器工具列上時顯示"},
         {L"settings.detachedtoolbar", L"在分離的視窗中也一律顯示工具列"},
+        {L"settings.hidefilelist", L"僅隱藏檔案清單（擴大資料夾樹）"},
         {L"settings.simplehidesidenav", L"簡潔模式下隱藏側邊欄時，也隱藏上方的小按鈕列"},
         {L"settings.simplehidesidenav.note", L"將游標移到視窗最上方時，在圖片上顯示該列"},
         {L"settings.pagegauge",       L"游標移到檢視器底部時顯示頁面進度條"},
@@ -2331,6 +2338,7 @@ static void LoadZhTW()
             L"  ・按 F11 切換全螢幕\r\n"
             L"  ・按 Esc 返回正常檢視\r\n"
             L"  ・{menu.simple_mode}（X）：隱藏各列，僅保留側邊欄\r\n"
+            L"  ・導覽列右側形似下方有分隔的視窗的按鈕，可以只隱藏檔案清單，讓資料夾樹延伸到底部。再按一次即可恢復。隱藏時仍可照常翻頁\r\n"
             L"  ・按兩下也可切換全螢幕（指定了操作的區域會執行該操作；預設僅中間可切換全螢幕）\r\n"
             L"\r\n"
             L"■ 列的顯示\r\n"
@@ -2821,6 +2829,7 @@ static void LoadKo()
         {L"settings.showstatus",    L"상태 표시줄 표시"},
         {L"settings.autohidetoolbar", L"커서를 올렸을 때만 뷰어 도구 모음 표시"},
         {L"settings.detachedtoolbar", L"분리한 창에서도 도구 모음을 항상 표시"},
+        {L"settings.hidefilelist", L"파일 목록만 숨기기(트리 넓히기)"},
         {L"settings.simplehidesidenav", L"심플 모드에서 사이드바를 숨기면 위쪽의 작은 버튼 줄도 숨기기"},
         {L"settings.simplehidesidenav.note", L"창 맨 위로 커서를 가져가면 이미지 위에 그 줄을 표시합니다"},
         {L"settings.pagegauge",       L"커서를 뷰어 아래쪽으로 가져가면 페이지 게이지 표시"},
@@ -2939,6 +2948,7 @@ static void LoadKo()
             L"  ・F11 키로 전체 화면을 전환합니다\r\n"
             L"  ・Esc 키로 일반 보기로 돌아갑니다\r\n"
             L"  ・{menu.simple_mode} (X): 바를 숨기고 사이드바만 남깁니다\r\n"
+            L"  ・내비게이션 바 오른쪽의 아래쪽이 나뉜 창 모양 버튼으로 파일 목록만 숨기고 트리를 아래까지 넓힐 수 있습니다. 다시 누르면 돌아옵니다. 숨긴 동안에도 페이지는 그대로 넘길 수 있습니다\r\n"
             L"  ・더블 클릭으로도 전체 화면을 전환할 수 있습니다 (동작을 지정한 영역에서는 그 동작을 합니다. 기본값에서는 가운데에서만 전체 화면 전환)\r\n"
             L"\r\n"
             L"■ 바 표시\r\n"
@@ -3429,6 +3439,7 @@ static void LoadEs()
         {L"settings.showstatus",    L"Mostrar barra de estado"},
         {L"settings.autohidetoolbar", L"Mostrar la barra del visor solo al pasar el cursor"},
         {L"settings.detachedtoolbar", L"Mostrar siempre la barra en la ventana separada"},
+        {L"settings.hidefilelist", L"Ocultar solo la lista de archivos (ampliar el árbol)"},
         {L"settings.simplehidesidenav", L"En modo simple, ocultar también la fila de botones pequeños al ocultar la barra lateral"},
         {L"settings.simplehidesidenav.note", L"Lleva el cursor al borde superior de la ventana para mostrar la fila sobre la imagen"},
         {L"settings.pagegauge",       L"Mostrar una barra de páginas al llevar el cursor abajo del visor"},
@@ -3547,6 +3558,7 @@ static void LoadEs()
             L"  ・Presione F11 para alternar pantalla completa\r\n"
             L"  ・Presione Esc para volver a la vista normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta las barras y deja solo la barra lateral\r\n"
+            L"  ・El botón a la derecha de la barra de navegación, con forma de ventana con un panel inferior, oculta solo la lista de archivos y amplía el árbol hasta abajo. Púlselo otra vez para recuperarla. Puede seguir pasando páginas\r\n"
             L"  ・El doble clic también alterna la pantalla completa (en las zonas con una acción asignada se ejecuta esa acción; de forma predeterminada solo el centro alterna la pantalla completa)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
@@ -4037,6 +4049,7 @@ static void LoadPtBR()
         {L"settings.showstatus",    L"Mostrar barra de status"},
         {L"settings.autohidetoolbar", L"Mostrar a barra do visualizador só ao passar o cursor"},
         {L"settings.detachedtoolbar", L"Mostrar sempre a barra na janela separada"},
+        {L"settings.hidefilelist", L"Ocultar só a lista de arquivos (ampliar a árvore)"},
         {L"settings.simplehidesidenav", L"No modo simples, ocultar também a fileira de botões pequenos ao ocultar a barra lateral"},
         {L"settings.simplehidesidenav.note", L"Leve o cursor ao topo da janela para mostrar a fileira sobre a imagem"},
         {L"settings.pagegauge",       L"Mostrar uma barra de páginas ao levar o cursor à parte inferior do visualizador"},
@@ -4155,6 +4168,7 @@ static void LoadPtBR()
             L"  ・Pressione F11 para alternar tela cheia\r\n"
             L"  ・Pressione Esc para voltar à visualização normal\r\n"
             L"  ・{menu.simple_mode} (X): oculta as barras e mantém só a barra lateral\r\n"
+            L"  ・O botão à direita da barra de navegação, em forma de janela com um painel inferior, oculta só a lista de arquivos e amplia a árvore até embaixo. Pressione de novo para trazê-la de volta. Você ainda pode virar as páginas\r\n"
             L"  ・O clique duplo também alterna a tela cheia (nas áreas com uma ação atribuída, executa essa ação; por padrão só o centro alterna a tela cheia)\r\n"
             L"\r\n"
             L"■ Barras\r\n"
@@ -4645,6 +4659,7 @@ static void LoadFr()
         {L"settings.showstatus",    L"Afficher la barre d’état"},
         {L"settings.autohidetoolbar", L"Afficher la barre de la visionneuse seulement au survol"},
         {L"settings.detachedtoolbar", L"Toujours afficher la barre dans la fenêtre détachée"},
+        {L"settings.hidefilelist", L"Masquer seulement la liste de fichiers (agrandir l'arborescence)"},
         {L"settings.simplehidesidenav", L"En mode simple, masquer aussi la rangée de petits boutons quand la barre latérale est masquée"},
         {L"settings.simplehidesidenav.note", L"Amenez le curseur tout en haut de la fenêtre pour afficher la rangée sur l’image"},
         {L"settings.pagegauge",       L"Afficher une jauge de pages quand le curseur est en bas de la visionneuse"},
@@ -4763,6 +4778,7 @@ static void LoadFr()
             L"  ・Appuyez sur F11 pour basculer en plein écran\r\n"
             L"  ・Appuyez sur Échap pour revenir à la vue normale\r\n"
             L"  ・{menu.simple_mode} (X) : masque les barres et garde la barre latérale\r\n"
+            L"  ・Le bouton à droite de la barre de navigation, en forme de fenêtre avec un volet inférieur, masque seulement la liste de fichiers et étend l'arborescence jusqu'en bas. Appuyez de nouveau pour la rétablir. Vous pouvez toujours tourner les pages\r\n"
             L"  ・Le double-clic bascule aussi en plein écran (dans les zones ayant une action, il exécute cette action ; par défaut, seul le centre bascule en plein écran)\r\n"
             L"\r\n"
             L"■ Barres\r\n"
@@ -5253,6 +5269,7 @@ static void LoadDe()
         {L"settings.showstatus",    L"Statusleiste anzeigen"},
         {L"settings.autohidetoolbar", L"Betrachter-Leiste nur beim Darüberfahren anzeigen"},
         {L"settings.detachedtoolbar", L"Leiste im gelösten Fenster immer anzeigen"},
+        {L"settings.hidefilelist", L"Nur die Dateiliste ausblenden (Baum vergrößern)"},
         {L"settings.simplehidesidenav", L"Im einfachen Modus bei ausgeblendeter Seitenleiste auch die kleine Schaltflächenzeile ausblenden"},
         {L"settings.simplehidesidenav.note", L"Mit dem Mauszeiger an den oberen Fensterrand fahren, um die Zeile über dem Bild anzuzeigen"},
         {L"settings.pagegauge",       L"Seitenleiste anzeigen, wenn der Cursor unten im Betrachter ist"},
@@ -5371,6 +5388,7 @@ static void LoadDe()
             L"  ・Drücken Sie F11, um den Vollbildmodus umzuschalten\r\n"
             L"  ・Drücken Sie Esc, um zur normalen Ansicht zurückzukehren\r\n"
             L"  ・{menu.simple_mode} (X): blendet die Leisten aus, nur die Seitenleiste bleibt\r\n"
+            L"  ・Die Schaltfläche rechts in der Navigationsleiste, ein Fenster mit unterem Bereich, blendet nur die Dateiliste aus und erweitert den Baum bis nach unten. Ein weiterer Klick holt sie zurück. Blättern geht weiterhin\r\n"
             L"  ・Ein Doppelklick schaltet ebenfalls in den Vollbildmodus (in Bereichen mit zugewiesener Aktion wird diese ausgeführt; standardmäßig schaltet nur die Mitte in den Vollbildmodus)\r\n"
             L"\r\n"
             L"■ Leisten\r\n"
@@ -5861,6 +5879,7 @@ static void LoadRu()
         {L"settings.showstatus",    L"Показывать строку состояния"},
         {L"settings.autohidetoolbar", L"Показывать панель просмотра только при наведении"},
         {L"settings.detachedtoolbar", L"Всегда показывать панель в открепленном окне"},
+        {L"settings.hidefilelist", L"Скрыть только список файлов (расширить дерево)"},
         {L"settings.simplehidesidenav", L"В простом режиме при скрытой боковой панели скрывать и ряд маленьких кнопок"},
         {L"settings.simplehidesidenav.note", L"Наведите курсор на самый верх окна, чтобы показать ряд поверх изображения"},
         {L"settings.pagegauge",       L"Показывать шкалу страниц при наведении курсора на низ области просмотра"},
@@ -5979,6 +5998,7 @@ static void LoadRu()
             L"  ・Нажмите F11 для переключения полноэкранного режима\r\n"
             L"  ・Нажмите Esc для возврата к обычному виду\r\n"
             L"  ・{menu.simple_mode} (X): скрывает панели, остаётся только боковая\r\n"
+            L"  ・Кнопка справа на панели навигации в виде окна с нижней областью скрывает только список файлов и растягивает дерево до низа. Нажмите ещё раз, чтобы вернуть список. Листать страницы можно как обычно\r\n"
             L"  ・Двойной щелчок тоже переключает полноэкранный режим (в областях с назначенным действием выполняется это действие; по умолчанию полноэкранный режим переключается только в центре)\r\n"
             L"\r\n"
             L"■ Панели\r\n"
@@ -6469,6 +6489,7 @@ static void LoadVi()
         {L"settings.showstatus",    L"Hiện thanh trạng thái"},
         {L"settings.autohidetoolbar", L"Chỉ hiện thanh công cụ trình xem khi đưa con trỏ tới"},
         {L"settings.detachedtoolbar", L"Luôn hiện thanh công cụ trong cửa sổ đã tách"},
+        {L"settings.hidefilelist", L"Chỉ ẩn danh sách tệp (mở rộng cây)"},
         {L"settings.simplehidesidenav", L"Ở chế độ đơn giản, khi ẩn thanh bên thì ẩn luôn hàng nút nhỏ phía trên"},
         {L"settings.simplehidesidenav.note", L"Đưa con trỏ lên mép trên cùng của cửa sổ để hiện hàng nút trên ảnh"},
         {L"settings.pagegauge",       L"Hiện thanh trang khi đưa con trỏ xuống dưới trình xem"},
@@ -6587,6 +6608,7 @@ static void LoadVi()
             L"  ・Nhấn F11 để chuyển đổi toàn màn hình\r\n"
             L"  ・Nhấn Esc để quay lại chế độ bình thường\r\n"
             L"  ・{menu.simple_mode} (X): ẩn các thanh, chỉ giữ thanh bên\r\n"
+            L"  ・Nút bên phải thanh điều hướng, có hình cửa sổ với ngăn dưới, chỉ ẩn danh sách tệp và mở rộng cây xuống tận dưới. Nhấn lại để hiện lại. Vẫn lật trang được như thường\r\n"
             L"  ・Nhấp đúp cũng chuyển đổi toàn màn hình (ở vùng đã gán thao tác sẽ chạy thao tác đó; mặc định chỉ vùng giữa chuyển toàn màn hình)\r\n"
             L"\r\n"
             L"■ Các thanh\r\n"
@@ -7077,6 +7099,7 @@ static void LoadTh()
         {L"settings.showstatus",    L"แสดงแถบสถานะ"},
         {L"settings.autohidetoolbar", L"แสดงแถบเครื่องมือของตัวแสดงภาพเฉพาะเมื่อชี้เคอร์เซอร์"},
         {L"settings.detachedtoolbar", L"แสดงแถบเครื่องมือตลอดเวลาในหน้าต่างที่แยกออกมา"},
+        {L"settings.hidefilelist", L"ซ่อนเฉพาะรายการไฟล์ (ขยายแผนผัง)"},
         {L"settings.simplehidesidenav", L"ในโหมดเรียบง่าย เมื่อซ่อนแถบด้านข้าง ให้ซ่อนแถวปุ่มเล็กด้านบนด้วย"},
         {L"settings.simplehidesidenav.note", L"เลื่อนเคอร์เซอร์ไปที่ขอบบนสุดของหน้าต่างเพื่อแสดงแถวปุ่มบนภาพ"},
         {L"settings.pagegauge",       L"แสดงแถบหน้าเมื่อเลื่อนเคอร์เซอร์ไปที่ด้านล่างของตัวแสดงภาพ"},
@@ -7195,6 +7218,7 @@ static void LoadTh()
             L"  ・กด F11 เพื่อสลับเต็มจอ\r\n"
             L"  ・กด Esc เพื่อกลับสู่มุมมองปกติ\r\n"
             L"  ・{menu.simple_mode} (X): ซ่อนแถบต่างๆ เหลือเฉพาะแถบด้านข้าง\r\n"
+            L"  ・ปุ่มทางขวาของแถบนำทางที่เป็นรูปหน้าต่างมีช่องด้านล่าง จะซ่อนเฉพาะรายการไฟล์และขยายแผนผังลงไปจนสุด กดอีกครั้งเพื่อแสดงกลับ ระหว่างซ่อนยังพลิกหน้าได้ตามปกติ\r\n"
             L"  ・ดับเบิลคลิกก็สลับเต็มหน้าจอได้เช่นกัน (ในพื้นที่ที่กำหนดการทำงานไว้จะทำงานนั้นแทน ค่าเริ่มต้นสลับเต็มหน้าจอได้เฉพาะตรงกลาง)\r\n"
             L"\r\n"
             L"■ แถบต่างๆ\r\n"

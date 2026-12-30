@@ -17,3 +17,5 @@ void HandleDoubleClick();
 void RunViewerAction(const std::wstring& action);
 // 深い絞り込みをオンにして、ツリーの絞り込み欄に入る（通常モードでなければ戻す）。scope が空ならツリーで選んでいるフォルダから下
 void BeginDeepSearchAt(const std::wstring& scope);
+
+void FileListHiddenChanged(); // ファイル一覧だけを隠す設定（hideFileList）が替わった後に呼ぶ

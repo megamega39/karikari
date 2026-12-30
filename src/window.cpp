@@ -537,6 +537,7 @@ static UiVisibility CurrentUiVisibility()
     s.simple = g_app.simpleMode;
     s.simpleViewerToolbar = g_app.simpleViewerToolbar;
     s.sidebar = g_app.showSidebar;
+    s.hideFileList = GetCachedSettings().hideFileList;
     s.bars = g_app.showBars;
     s.navBar = g_app.showNavBar;
     s.addressBar = g_app.showAddressBar;
@@ -671,10 +672,10 @@ static void ApplyUiVisibility(bool show)
     set(w.hwndViewerTbLeft, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
     set(w.hwndViewerTbRight, v.viewerToolbar && (!g_tbOverlay || g_tbPeek));
     set(w.hwndMainSplitter, v.mainSplitter);
-    set(w.hwndSidebarSplitter, v.sidebar);
-    set(w.hwndFilterBox, v.sidebar);
-    set(w.hwndFilterPad, v.sidebar);
-    set(w.hwndList, v.sidebar);
+    set(w.hwndSidebarSplitter, v.fileList);
+    set(w.hwndFilterBox, v.fileList);
+    set(w.hwndFilterPad, v.fileList);
+    set(w.hwndList, v.fileList);
     set(w.hwndTree, v.tree);
     set(w.hwndTreeFilter, v.tree && g_treeFilterW >= 24);
     set(w.hwndTreeDeepBtn, v.tree && v.folderHeader && g_treeFilterW >= 24); // 深い絞り込みは通常モードだけ
@@ -702,7 +703,7 @@ static LRESULT CALLBACK RedrawGuardProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
     {
         const UiVisibility v = CurrentUiVisibility();
         const bool want = (hwnd == g_app.wnd.hwndTree) ? v.tree
-                        : (hwnd == g_app.wnd.hwndHistoryList) ? v.history : v.sidebar;
+                        : (hwnd == g_app.wnd.hwndHistoryList) ? v.history : v.fileList;
         if (!want) ShowWindow(hwnd, SW_HIDE);
     }
     return r;
@@ -935,7 +936,7 @@ void LayoutChildren(HWND hwndParent)
     constexpr int headerH = 24; // 全モード統一（通常/本棚/履歴）
     const bool shelfMode = IsShelfTreeMode(GetTreeMode());
 
-    int treeH = sidebarSplit - headerH;
+    int treeH = (GetCachedSettings().hideFileList ? sideH : sidebarSplit) - headerH; // 一覧を隠している時は下まで
     if (treeH < 0) treeH = 0;
     int listY = sidebarSplit + kSplitterW;
     int listH = sideH - listY;

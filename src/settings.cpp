@@ -1,5 +1,6 @@
 #include "correction_dialog.h"
 #include "settings.h"
+#include "command.h"
 #include "upscale.h"
 #include "rating.h"
 #include "initial_language.h"
@@ -153,6 +154,7 @@ bool LoadSettings(AppSettings& s)
     JsonGetIntArray(json, L"columnWidths", s.columnWidths);
     JsonGetBool(json, L"showBars", s.showBars);
     JsonGetBool(json, L"showSidebar", s.showSidebar);
+    JsonGetBool(json, L"hideFileList", s.hideFileList);
     JsonGetBool(json, L"showNavBar", s.showNavBar);
     JsonGetBool(json, L"showAddressBar", s.showAddressBar);
     JsonGetBool(json, L"showStatusBar", s.showStatusBar);
@@ -299,6 +301,7 @@ bool SaveSettings(const AppSettings& s)
     json += L"],\n";
 
     json += L"  \"showBars\": " + std::wstring(s.showBars ? L"true" : L"false") + L",\n";
+    json += L"  \"hideFileList\": " + std::wstring(s.hideFileList ? L"true" : L"false") + L",\n";
     json += L"  \"showSidebar\": " + std::wstring(s.showSidebar ? L"true" : L"false") + L",\n";
     json += L"  \"showNavBar\": " + std::wstring(s.showNavBar ? L"true" : L"false") + L",\n";
     json += L"  \"showAddressBar\": " + std::wstring(s.showAddressBar ? L"true" : L"false") + L",\n";
@@ -458,6 +461,7 @@ enum {
     IDC_AI_UPSCALE = 289,    // AI で高画質にする
     IDC_PAGE_GAUGE_ALWAYS = 290, // ページゲージを常に表示する
     IDC_KEEP_ROTATION = 292,     // 同じ本の中では回転を保つ
+    IDC_HIDE_FILELIST = 293,     // ファイル一覧だけを隠す
     IDC_DETACHED_TOOLBAR = 291,  // 切り離した窓でもツールバーを常に表示する
 };
 
@@ -769,6 +773,7 @@ static std::wstring I18nKeyForAction(const std::wstring& action)
     if (action == L"rotate_cw")       return L"kb.rotate";
     if (action == L"toggle_bars")     return L"nav.toggle_bars";
     if (action == L"toggle_sidebar")  return L"nav.toggle_sidebar";
+    if (action == L"toggle_file_list") return L"settings.hidefilelist";
     if (action == L"toggle_navbar")   return L"nav.toggle_navbar";
     if (action == L"toggle_addressbar") return L"nav.toggle_addressbar";
     if (action == L"simple_mode")     return L"menu.simple_mode";
@@ -1731,6 +1736,7 @@ static const CheckSetting kCheckSettings[] = {
     { IDC_AUTOHIDE_TOOLBAR, &AppSettings::autoHideViewerToolbar },
     { IDC_KEEP_ROTATION, &AppSettings::keepRotation },
     { IDC_DETACHED_TOOLBAR, &AppSettings::detachedToolbarAlways },
+    { IDC_HIDE_FILELIST, &AppSettings::hideFileList },
     { IDC_SIMPLE_HIDE_SIDENAV, &AppSettings::simpleHideSideNav },
     { IDC_PAGE_GAUGE,    &AppSettings::pageGauge },
     { IDC_PAGE_GAUGE_ALWAYS, &AppSettings::pageGaugeAlways },
@@ -2027,7 +2033,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
                 g_app.showStatusBar = s.showStatusBar;
                 LayoutChildren(g_app.wnd.hwndMain);
             }
-            LayoutChildren(g_app.wnd.hwndMain); // ツールバーを重ねるか（autoHideViewerToolbar）
+            FileListHiddenChanged(); // 配置もここで（ツールバーを重ねるか autoHideViewerToolbar の分も）
             if (ratingChanged) RatingSettingChanged();
             CacheInit((size_t)s.cacheSizeMB * 1024 * 1024);
             ThumbDiskConfigure(s.thumbDiskCache, s.thumbDiskCacheMB);
@@ -2257,6 +2263,7 @@ void ShowSettingsDialog(HWND hwndParent)
     Section(L"settings.uisection"); // バーなどを出すかどうか
     Check(IDC_SHOW_ADDRESS, L"settings.showaddress");
     Check(IDC_SHOW_STATUS, L"settings.showstatus");
+    Check(IDC_HIDE_FILELIST, L"settings.hidefilelist");
     Check(IDC_AUTOHIDE_TOOLBAR, L"settings.autohidetoolbar");
     Check(IDC_DETACHED_TOOLBAR, L"settings.detachedtoolbar");
     Check(IDC_SIMPLE_HIDE_SIDENAV, L"settings.simplehidesidenav");

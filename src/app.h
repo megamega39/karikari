@@ -71,6 +71,7 @@ enum NavCommand : UINT {
     IDM_NAV_STARS = 257,     // ★画面（切り替え）
     IDM_NAV_SIMPLE_VIEWER_TB = 258, // シンプルモードでビューアーのツールバーを出す・隠す
     IDM_NAV_SEARCH = 259,    // 深い絞り込み（切り替え。絞り込み欄の横のトグル）
+    IDM_NAV_TOGGLE_FILELIST = 260, // ファイル一覧だけを隠す・出す（ツリーは残す）
 };
 
 // ビューアーコマンド

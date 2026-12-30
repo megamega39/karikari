@@ -34,7 +34,8 @@ static const NavButtonDef kNavButtons[] = {
 
 // 初めは右端に配置するボタン（並べ替えで左右を移れるので、絵は左右で同じ 1 つの一覧を使う。左の続きの番号）
 static const NavButtonDef kNavButtonsRight[] = {
-    { IDM_NAV_TOGGLE_SIDEBAR, L"\uE700", L"サイドバー表示切替" },
+    { IDM_NAV_TOGGLE_SIDEBAR, L"\uE90C", L"サイドバー表示切替" },
+    { IDM_NAV_TOGGLE_FILELIST, L"\uE90E", L"ファイル一覧だけを隠す" },
     { IDM_NAV_SIMPLE_MODE, L"S", L"シンプルモード" },
     { IDM_NAV_TOGGLE_BARS, L"\uE740", L"バーを隠して広く表示" },
     { IDM_NAV_SETTINGS,    L"\uE713", L"設定" },
@@ -389,7 +390,7 @@ static const NavButtonDef kSideNavButtons[] = {
     { IDM_NAV_STARS,     L"\uE734", nullptr },
 };
 static const NavButtonDef kSideNavButtonsRight[] = {
-    { IDM_NAV_TOGGLE_SIDEBAR, L"\uE700", nullptr }, // ツリーを出す・隠す（ナビバー右端と同じ順）
+    { IDM_NAV_TOGGLE_SIDEBAR, L"\uE90C", nullptr }, // ツリーを出す・隠す（ナビバー右端と同じ順）
     { IDM_NAV_SIMPLE_VIEWER_TB, L"\uE70D", nullptr }, // ビューアーのツールバーを出す・隠す
     { IDM_NAV_SIMPLE_MODE, L"S", nullptr },
     { IDM_NAV_SETTINGS,  L"\uE713", nullptr },

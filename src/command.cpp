@@ -420,6 +420,18 @@ void HandleCommand(HWND hwnd, UINT cmd)
         break;
     }
 
+    // ファイル一覧だけを隠す・出す
+    case IDM_NAV_TOGGLE_FILELIST:
+    {
+        AppSettings ss;
+        LoadSettings(ss);
+        ss.hideFileList = !ss.hideFileList;
+        SaveSettings(ss);
+        InvalidateSettingsCache();
+        FileListHiddenChanged();
+        break;
+    }
+
     // 設定 / ヘルプ
     case IDM_NAV_SETTINGS: ShowSettingsDialog(hwnd); break;
     case IDM_NAV_HELP:
@@ -563,6 +575,16 @@ void BeginDeepSearchAt(const std::wstring& scope)
         SetFocus(box);
         SendMessageW(box, EM_SETSEL, 0, -1);
     }
+}
+
+// 設定 hideFileList が替わった後に呼ぶ: フォーカスと配置を合わせる
+void FileListHiddenChanged()
+{
+    const bool hide = GetCachedSettings().hideFileList;
+    const HWND focus = GetFocus();
+    if (hide && focus && (focus == g_app.wnd.hwndList || focus == g_app.wnd.hwndFilterBox))
+        SetFocus(g_app.wnd.hwndMain); // 見えない所にキー入力が行かないように
+    LayoutChildren(g_app.wnd.hwndMain);
 }
 
 // 画像だけ表示: シンプルモードにしてサイドバーも隠す。もう一度で入る前の状態に戻す
@@ -771,6 +793,7 @@ static void ExecuteAction(HWND hwnd, const std::wstring& action, HWND focused)
     else if (action == L"settings")       HandleCommand(hwnd, IDM_NAV_SETTINGS);
     else if (action == L"toggle_bars")    HandleCommand(hwnd, IDM_NAV_TOGGLE_BARS);
     else if (action == L"toggle_sidebar") HandleCommand(hwnd, IDM_NAV_TOGGLE_SIDEBAR);
+    else if (action == L"toggle_file_list") HandleCommand(hwnd, IDM_NAV_TOGGLE_FILELIST);
     else if (action == L"toggle_navbar")  HandleCommand(hwnd, IDM_NAV_TOGGLE_NAVBAR);
     else if (action == L"toggle_addressbar") HandleCommand(hwnd, IDM_NAV_TOGGLE_ADDRESSBAR);
     else if (action == L"simple_mode")    HandleCommand(hwnd, IDM_NAV_SIMPLE_MODE);

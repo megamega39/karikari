@@ -25,6 +25,7 @@ static const ItemName kItems[] = {
     { IDM_NAV_HELP, L"help", L"ui.help" },
     { IDM_NAV_TOGGLE_BARS, L"toggle_bars", L"nav.toggle_bars" },
     { IDM_NAV_TOGGLE_SIDEBAR, L"toggle_sidebar", L"nav.toggle_sidebar" },
+    { IDM_NAV_TOGGLE_FILELIST, L"toggle_file_list", L"settings.hidefilelist" },
     { IDM_NAV_SIMPLE_MODE, L"simple_mode", L"menu.simple_mode" },
     { IDM_NAV_SIMPLE_VIEWER_TB, L"simple_viewer_toolbar", L"nav.simple_viewertb" },
     { IDM_VIEW_FIRST, L"first_page", L"kb.first_page" },

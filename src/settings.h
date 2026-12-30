@@ -65,6 +65,7 @@ struct AppSettings {
     std::vector<int> columnWidths;        // ファイルリスト列幅（空=デフォルト）
     bool showBars = true;                 // 3 バー一括表示（アドレス/ツール/ステータス）
     bool showSidebar = true;              // 左サイドバー（ツリー + ファイルリスト）表示
+    bool hideFileList = false;            // その中のファイル一覧だけを隠し、ツリーを下まで広げる
     bool showNavBar = true;               // ナビゲーションバー表示
     bool showAddressBar = false;          // アドレスバー表示（バーを隠す・シンプルモードとは別に、これだけ隠せる）。初期値はオフ（ユーザーの希望。使う人は少ない）
     bool showStatusBar = false;           // ステータスバー表示（アドレスバーと同じく、これだけ隠せる）。初期値はオフ（ユーザーの希望）

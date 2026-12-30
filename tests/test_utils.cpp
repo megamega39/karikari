@@ -380,6 +380,7 @@ TEST(UiVisibility, AllCombinations) {
             s.statusBar = m & 64;
             s.simpleViewerToolbar = (m + tree) & 1; // 組み合わせを散らす
             s.simpleHideSideNav = ((m >> 1) + tree) & 1;
+            s.hideFileList = ((m >> 2) + (m >> 3) + tree) & 1;
             const UiVisibility v = ComputeUiVisibility(s);
             const bool chrome = !s.fullscreen && !s.simple;
             EXPECT_EQ(v.navBar, chrome && s.navBar);
@@ -388,6 +389,7 @@ TEST(UiVisibility, AllCombinations) {
             EXPECT_EQ(v.viewerToolbar, (chrome && s.bars) || (!s.fullscreen && s.simple && s.simpleViewerToolbar));
             const bool side = !s.fullscreen && s.sidebar; // シンプルモードでも残る
             EXPECT_EQ(v.sidebar, side);
+            EXPECT_EQ(v.fileList, side && !s.hideFileList); // 一覧だけを隠しても、ツリーは残る
             // ツリーか履歴のどちらか一方だけ
             EXPECT_EQ(v.tree + v.history, side ? 1 : 0);
             EXPECT_EQ(v.folderHeader + v.bookshelfHeader + v.history, side ? 1 : 0);
